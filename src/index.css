@@ -1,0 +1,16 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0f1117; color: #e6e6e6; }
+a { color: inherit; }
+.nav { display: flex; align-items: baseline; gap: 14px; padding: 14px 32px; border-bottom: 1px solid #222; position: sticky; top: 0; background: #0f1117ee; backdrop-filter: blur(6px); z-index: 5; }
+.brand { font-weight: 800; font-size: 18px; text-decoration: none; }
+.nav-sub { color: #778; font-size: 13px; }
+.page { padding: 24px 32px 48px; }
+.muted { color: #9aa; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 24px; }
+.card { display: block; text-decoration: none; background: #1a1d27; border: 1px solid #262a36; border-radius: 12px; padding: 18px; transition: border-color .15s, transform .15s; }
+.card:hover { border-color: #5b6dab; transform: translateY(-2px); }
+.card h2 { margin: 6px 0; font-size: 18px; }
+.card p { color: #aab; font-size: 14px; margin: 0 0 12px; }
+.date { font-size: 12px; color: #778; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.tags span { font-size: 11px; background: #262a36; padding: 3px 8px; border-radius: 99px; color: #bbc; }
