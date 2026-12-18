@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { TOPICS } from "../topics";
 import { PROFILE } from "../profile";
 import Icon from "../components/Icon.jsx";
+import { Line, Wordmark } from "../components/Line.jsx";
 
 function useTypewriter(words, speed = 70, hold = 1600) {
   const [i, setI] = useState(0);
@@ -11,7 +12,7 @@ function useTypewriter(words, speed = 70, hold = 1600) {
   useEffect(() => {
     const w = words[i % words.length];
     const t = setTimeout(() => {
-      if (!del && text === w) return setDel(true);
+      if (!del && text === w) { setDel(true); return; }
       if (del && text === "") { setDel(false); setI((n) => n + 1); return; }
       setText(del ? w.slice(0, text.length - 1) : w.slice(0, text.length + 1));
     }, !del && text === w ? hold : del ? speed / 2 : speed);
@@ -23,7 +24,10 @@ function useTypewriter(words, speed = 70, hold = 1600) {
 function Spotlight() {
   const ref = useRef(null);
   useEffect(() => {
-    const move = (e) => ref.current?.style.setProperty("--mx", `${e.clientX}px`) || ref.current?.style.setProperty("--my", `${e.clientY}px`);
+    const move = (e) => {
+      ref.current?.style.setProperty("--mx", `${e.clientX}px`);
+      ref.current?.style.setProperty("--my", `${e.clientY}px`);
+    };
     addEventListener("pointermove", move);
     return () => removeEventListener("pointermove", move);
   }, []);
@@ -50,31 +54,32 @@ const MARQUEE = ["AI", "Data", "Jobs", "Future", "Tech", "Culture", "Science", "
 
 export default function Home() {
   const role = useTypewriter(PROFILE.roles);
+  const yt = PROFILE.socials.find((s) => s.name === "YouTube");
   return (
     <main className="landing">
+      <div className="dotgrid" aria-hidden="true" />
       <Spotlight />
-      <div className="aurora" aria-hidden="true"><span /><span /><span /></div>
-      <div className="gridlines" aria-hidden="true" />
+      <div className="grain" aria-hidden="true" />
 
       <section className="hero">
         <div className="hero-left">
-        <div className="pill"><i className="dot" /> Fun experiments. Real data. New topic drops often.</div>
-        <h1 className="hero-title">
-          <span className="hi">Hey, I'm</span>
-          <span className="name" data-text={PROFILE.name}>{PROFILE.name}</span>
-        </h1>
-        <p className="role"><span className="mono">&gt;</span> {role}<span className="caret" /></p>
-        <p className="lede">{PROFILE.tagline} <b>My Findings</b> is my playground: part research, part entertainment, all curiosity.</p>
-        <div className="cta">
-          <a href="#findings" className="btn primary" onClick={(e) => { e.preventDefault(); document.getElementById("findings").scrollIntoView({ behavior: "smooth" }); }}>Explore findings ↓</a>
-          <a href={PROFILE.socials[0].url} target="_blank" rel="noreferrer" className="btn ghost"><Icon name="YouTube" size={18} /> Watch on YouTube</a>
-        </div>
+          <div className="chip"><i className="dot" /> Fun experiments. Real data. New drops often.</div>
+          <h1 className="hero-title">
+            <span className="hi">Hey, I'm</span>
+            <span className="name">{PROFILE.name}<b>.</b></span>
+          </h1>
+          <p className="role"><span className="mono">&gt;</span> {role}<span className="caret" /></p>
+          <p className="lede">I dig into <span className="it">weird</span> questions, crunch the data, and turn the answers into things you can <span className="hl">play with</span>. <strong>My Findings</strong> is my playground: part research, part entertainment, all curiosity.</p>
+          <div className="cta">
+            <a href="#findings" className="btn primary" onClick={(e) => { e.preventDefault(); document.getElementById("findings").scrollIntoView({ behavior: "smooth" }); }}>Explore findings <Line name="down" size={18} /></a>
+            <a href={yt.url} target="_blank" rel="noreferrer" className="btn ghost"><Icon name="YouTube" size={18} /> Watch on YouTube</a>
+          </div>
         </div>
 
         <div className="orbit" aria-hidden="true">
-          <div className="ring r1"><b>🤖</b></div>
-          <div className="ring r2"><b>📊</b></div>
-          <div className="ring r3"><b>🔭</b></div>
+          <div className="ring r1"><b><Line name="bot" size={22} /></b></div>
+          <div className="ring r2"><b><Line name="chart" size={22} /></b></div>
+          <div className="ring r3"><b><Line name="telescope" size={22} /></b></div>
           <div className="core">
             <span className="core-num">{String(TOPICS.length).padStart(2, "0")}</span>
             <span className="core-lbl">findings</span>
@@ -83,32 +88,32 @@ export default function Home() {
       </section>
 
       <div className="marquee" aria-hidden="true">
-        <div className="track">{[...MARQUEE, ...MARQUEE].map((m, i) => <span key={i}>{m} <em>✦</em></span>)}</div>
+        <div className="track">{[...MARQUEE, ...MARQUEE].map((m, i) => <span key={i}>{m} <i /></span>)}</div>
       </div>
 
       <section id="findings" className="section">
         <header className="sec-head">
-          <span className="mono kicker">// 01 — the lab</span>
-          <h2>Latest findings</h2>
+          <span className="label">01 · The lab</span>
+          <h2>Latest <span className="it">findings</span></h2>
         </header>
         <div className="findings">
           {TOPICS.map((t, i) => (
             <TiltCard key={t.slug} to={`/${t.slug}`}>
               <div className="f-top">
-                <span className="mono">#{String(TOPICS.length - i).padStart(3, "0")}</span>
-                <span className="mono">{t.date}</span>
+                <span className="label">#{String(TOPICS.length - i).padStart(3, "0")}</span>
+                <span className="label">{t.date}</span>
               </div>
               {t.preview && <div className="f-preview">{t.preview.map((c, k) => <i key={k} style={{ background: c }} />)}</div>}
               <h3>{t.title}</h3>
               <p>{t.summary}</p>
               <div className="f-foot">
                 <div className="tags">{t.tags.map((g) => <span key={g}>{g}</span>)}</div>
-                <span className="arrow">↗</span>
+                <span className="arrow"><Line name="arrow" size={18} /></span>
               </div>
             </TiltCard>
           ))}
           <div className="finding soon">
-            <span className="mono">#{String(TOPICS.length + 1).padStart(3, "0")}</span>
+            <span className="label">#{String(TOPICS.length + 1).padStart(3, "0")}</span>
             <h3>Next topic loading<span className="dots"><i>.</i><i>.</i><i>.</i></span></h3>
             <p>Something new is cooking. Follow along so you don't miss it.</p>
           </div>
@@ -117,39 +122,40 @@ export default function Home() {
 
       <section className="section about">
         <header className="sec-head">
-          <span className="mono kicker">// 02 — who's behind this</span>
-          <h2>About me</h2>
+          <span className="label">02 · Who's behind this</span>
+          <h2>About <span className="it">me</span></h2>
         </header>
         <div className="about-grid">
           <div className="about-card big">
-            <p>I'm <b>{PROFILE.name}</b>, a <b>software developer</b> by day and a <b>content creator</b> the rest of the time. I love taking a big question, researching it properly, and turning the answer into something visual and fun.</p>
+            <p>I'm <strong>{PROFILE.name}</strong>, a <span className="hl">software developer</span> by day and a content creator the rest of the time. I love taking a big question, researching it properly, and turning the answer into something visual and fun.</p>
             <p className="muted">This site is purely for fun and entertainment. The numbers come from real research mixed with my own estimates, so enjoy them, question them, and come argue with me in the comments.</p>
           </div>
-          <div className="about-card stat"><span className="big-num">{"</>"}</span><span>writes code</span></div>
-          <div className="about-card stat"><span className="big-num">▶</span><span>makes videos</span></div>
-          <div className="about-card stat"><span className="big-num">?</span><span>asks questions</span></div>
+          <div className="about-card stat dark"><Line name="code" size={40} /><span>writes code</span></div>
+          <div className="about-card stat lime"><Line name="play" size={40} /><span>makes reels</span></div>
+          <div className="about-card stat"><Line name="spark" size={40} /><span>asks questions</span></div>
         </div>
       </section>
 
       <section className="section">
         <header className="sec-head">
-          <span className="mono kicker">// 03 — say hi</span>
-          <h2>Follow the journey</h2>
+          <span className="label">03 · Say hi</span>
+          <h2>Follow the <span className="it">journey</span></h2>
         </header>
         <div className="socials">
           {PROFILE.socials.map((s) => (
-            <a key={s.name} href={s.url} target="_blank" rel="noreferrer" className={`social ${s.name.toLowerCase()}`}>
+            <a key={s.name} href={s.url} target="_blank" rel="noreferrer" className="social">
               <Icon name={s.name} size={26} />
               <div><b>{s.name}</b><span>{s.handle}</span></div>
-              <span className="arrow">↗</span>
+              <span className="arrow"><Line name="arrow" size={16} /></span>
             </a>
           ))}
         </div>
       </section>
 
       <footer className="site-foot">
+        <Wordmark />
         <span>© {new Date().getFullYear()} {PROFILE.name} · My Findings</span>
-        <span className="mono">built for fun, not financial advice ✌</span>
+        <span className="label">built for fun, not advice</span>
       </footer>
     </main>
   );

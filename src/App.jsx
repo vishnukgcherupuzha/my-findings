@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { TOPICS } from "./topics";
 import Home from "./pages/Home.jsx";
 import { useTheme } from "./theme";
+import { Line, Wordmark } from "./components/Line.jsx";
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -19,9 +20,9 @@ export default function App() {
     <>
       <ScrollTop />
       <nav className="nav">
-        <Link to="/" className="brand"><span className="logo">MF</span> My Findings</Link>
+        <Link to="/" className="brand"><Wordmark /><span className="label">/ my findings</span></Link>
         <button className="theme-btn" onClick={toggle} aria-label="Toggle light and dark mode" title="Toggle theme">
-          <span className={`knob ${theme}`}>{theme === "dark" ? "🌙" : "☀️"}</span>
+          <span className={`knob ${theme}`}><Line name={theme === "dark" ? "moon" : "sun"} size={14} stroke={2.4} /></span>
         </button>
       </nav>
       <Suspense fallback={<p className="page">Loading...</p>}>

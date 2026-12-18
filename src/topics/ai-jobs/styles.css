@@ -1,5 +1,5 @@
-.ai-jobs h1 { margin: 0 0 6px; font-size: 26px; }
-.ai-jobs h2 { margin: 32px 0 12px; font-size: 19px; }
+.ai-jobs h1 { margin: 0 0 6px; font-size: clamp(30px, 4vw, 48px); font-weight: 800; letter-spacing: -.035em; }
+.ai-jobs h2 { margin: 32px 0 12px; font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
 .ai-jobs .sub { max-width: 900px; font-size: 14px; margin: 0 0 20px; }
 .ai-jobs .controls { display: flex; gap: 12px; flex-wrap: wrap; margin: 20px 0; align-items: center; }
 .ai-jobs input, .ai-jobs select { background: var(--input); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 14px; }
@@ -7,8 +7,8 @@
 .ai-jobs .legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 .ai-jobs .legend .bar { width: 220px; height: 12px; border-radius: 6px; background: linear-gradient(90deg, #1a9850, #91cf60, #fee08b, #fc8d59, #d73027); }
 .ai-jobs .stats { display: flex; gap: 12px; flex-wrap: wrap; }
-.ai-jobs .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; min-width: 150px; }
-.ai-jobs .stat b { display: block; font-size: 22px; }
+.ai-jobs .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 14px 18px; box-shadow: var(--shadow-sm); min-width: 150px; }
+.ai-jobs .stat b { display: block; font: 700 24px "JetBrains Mono", monospace; }
 .ai-jobs .stat span { font-size: 12px; color: var(--muted); }
 .ai-jobs .matrix { border-collapse: separate; border-spacing: 3px; font-size: 13px; }
 .ai-jobs .matrix th { font-weight: 600; color: var(--muted); padding: 6px 8px; text-align: left; white-space: nowrap; }
@@ -25,5 +25,5 @@
 .ai-jobs .tip { position: fixed; pointer-events: none; background: #000d; color: #fff; border: 1px solid #444; padding: 10px 12px; border-radius: 8px; font-size: 12px; max-width: 280px; z-index: 9; }
 .ai-jobs .tabs { display: flex; gap: 4px; }
 .ai-jobs .tabs button { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; border-radius: 6px; cursor: pointer; }
-.ai-jobs .tabs button.on { background: var(--a1); color: #fff; }
+.ai-jobs .tabs button.on { background: var(--lime); color: var(--on-lime); border-color: transparent; }
 .ai-jobs .foot { margin-top: 40px; padding-top: 20px; color: var(--faint); font-size: 12px; border-top: 1px solid var(--border); line-height: 1.6; }
