@@ -4,6 +4,15 @@ import { lazy } from "react";
 // To add a topic: create src/topics/<slug>/ with an index.jsx default export, then add an entry below.
 export const TOPICS = [
   {
+    slug: "how-rare-are-you",
+    title: "How Rare Are You?",
+    summary: "Pick your traits and watch 8.1 billion people shrink down to the few who are exactly like you.",
+    date: "2026-12-18",
+    tags: ["Fun", "Probability", "Quiz"],
+    preview: ["#CBF53D","#9AAA88","#9AAA88","#DFE5D3","#9AAA88","#DFE5D3","#DFE5D3","#9AAA88","#DFE5D3","#DFE5D3","#DFE5D3","#9AAA88","#DFE5D3","#DFE5D3","#9AAA88","#DFE5D3","#DFE5D3","#DFE5D3","#DFE5D3","#9AAA88","#DFE5D3","#DFE5D3","#DFE5D3","#DFE5D3"],
+    component: lazy(() => import("./how-rare-are-you/index.jsx")),
+  },
+  {
     slug: "ai-jobs",
     title: "Which Human Jobs Can AI Replace?",
     summary: "Heatmap of 270 occupations, unskilled to expert, scored by AI replacement probability.",

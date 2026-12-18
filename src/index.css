@@ -46,11 +46,11 @@ a { color: inherit; }
 .page { padding: 24px clamp(16px, 4vw, 48px) 48px; }
 ::selection { background: var(--lime); color: var(--on-lime); }
 .hl {
-  color: var(--on-lime); padding: 0 .12em; margin: 0 -.04em; border-radius: .12em;
+  color: var(--ink); padding: 0 .12em; margin: 0 -.04em; border-radius: .12em;
   background: linear-gradient(transparent 12%, var(--lime) 12%, var(--lime) 88%, transparent 88%) no-repeat;
   background-size: 0% 100%; animation: sweep .7s .9s cubic-bezier(.25,1,.5,1) forwards;
 }
-@keyframes sweep { to { background-size: 100% 100%; } }
+@keyframes sweep { to { background-size: 100% 100%; color: var(--on-lime); } }
 .wm { font-weight: 700; letter-spacing: -.045em; color: var(--ink); }
 .wm b { color: var(--lime); -webkit-text-stroke: var(--wm-stroke); paint-order: stroke fill; font-weight: 700; }
 .label { font: 500 12px "JetBrains Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
@@ -226,5 +226,5 @@ a { color: inherit; }
   .about-card.big { grid-column: 1 / -1; }
   .about-card.stat { padding: 18px; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .hl { background-size: 100% 100%; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .hl { background-size: 100% 100%; color: var(--on-lime); } }
 .brand .wm b { -webkit-text-stroke-width: .7px; }
