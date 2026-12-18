@@ -45,13 +45,27 @@ export const CURRENCIES = [
   { code: "INR", symbol: "₹", rate: 85, tax: 0.18, taxNote: "Estimated, including 18% GST", date: "US_CHECKED" },
 ];
 
-// Everyday things, priced in USD, for "that's the same as..." comparisons.
-export const EQUIVALENTS = [
-  { label: "cups of coffee", usd: 4.5 },
-  { label: "Netflix Standard subscriptions", usd: 17.99 },
-  { label: "plates of Kerala porotta + beef fry", usd: 2.4 },
-  { label: "cinema tickets", usd: 12 },
-];
+// Everyday things, priced locally in each currency, for "that's the same as..." comparisons.
+export const EQUIVALENTS = {
+  USD: [
+    { label: "cups of coffee", price: 4.5 },
+    { label: "Netflix Standard plans", price: 17.99 },
+    { label: "plates of porotta + beef fry", price: 12 },
+    { label: "cinema tickets", price: 12 },
+  ],
+  GBP: [
+    { label: "cups of coffee", price: 3.5 },
+    { label: "Netflix Standard plans", price: 12.99 },
+    { label: "plates of porotta + beef fry", price: 9 },
+    { label: "cinema tickets", price: 11 },
+  ],
+  INR: [
+    { label: "cups of chaya (tea)", price: 20 },
+    { label: "Netflix Standard plans", price: 499 },
+    { label: "plates of porotta + beef fry", price: 150 },
+    { label: "cinema tickets", price: 200 },
+  ],
+};
 
 export const PRESETS = [
   { name: "Curious", desc: "Just one assistant", pick: { chatgpt: "Plus" } },

@@ -64,3 +64,4 @@
   .bill { position: static; padding: 18px; }
   .total { font-size: 44px; }
 }
+.equiv small { color: var(--ink-3); font-size: 12px; }

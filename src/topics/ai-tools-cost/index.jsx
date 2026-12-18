@@ -96,7 +96,7 @@ export default function AiToolsCost() {
               </ul>
               <div className="equiv">
                 <span className="label">Every month, that's the same as</span>
-                {EQUIVALENTS.map((e) => <div key={e.label}><b>{(total / (e.usd * rate)).toFixed(1)}</b> {e.label}</div>)}
+                {EQUIVALENTS[C.code].map((e) => <div key={e.label}><b>{(total / e.price).toFixed(1)}</b> {e.label} <small>({money(e.price, dp(e.price))} each)</small></div>)}
               </div>
               <button className="reset" onClick={() => setPick({})}>Clear all</button>
             </>
