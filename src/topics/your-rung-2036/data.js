@@ -2,7 +2,7 @@
 // Typed with JSDoc (the site is plain JS + Vite; no TS build step).
 
 /** @typedef {"student"|"junior"|"mid"|"senior"|"lead"|"non"} RoleId */
-/** @typedef {"frontend"|"backend"|"mobile"|"data"|"devops"|"qa"} AreaId */
+/** @typedef {"fullstack"|"frontend"|"backend"|"mobile"|"desktop"|"embedded"|"games"|"data"|"ml"|"devops"|"security"|"qa"|"platform"|"architect"|"blockchain"} AreaId */
 /** @typedef {"auto"|"chat"|"agents"} AiUseId */
 /** @typedef {{ title: string, line: string }} Skill */
 /** @typedef {[number, number, number, number, number]} Day  typing, reviewing, designing, talking, fixing */
@@ -51,7 +51,7 @@ export const COPY = {
   },
   link: { pre: "In Finding #001,", job: "Software Engineer", mid: "scored 55%. That's how many of the", it: "tasks", post: "robots can take on. This page shows what the job turns into instead.", btn: "See all 270 jobs →", to: "/ai-jobs" },
   privacy: "Just for fun: nothing you pick is saved or sent anywhere.",
-  method: "~ The 2036 ladder and every day bar are my estimates, not data. They're informed by: US BLS 2024–34 projections; the Stanford Digital Economy Lab on early-career jobs; Northeastern/IZA (2026) on junior vacancies; Burning Glass entry-level postings; METR's agent and developer-productivity studies; reported shares of AI-written code at Google and AI labs. Your AI-use answer nudges your 2026 bar.",
+  method: "~ The 2036 ladder and every day bar are my estimates, not data. They're informed by: US BLS 2024–34 projections; the Stanford Digital Economy Lab on early-career jobs; Northeastern/IZA (2026) on junior vacancies; Burning Glass entry-level postings; METR's agent and developer-productivity studies; reported shares of AI-written code at Google and AI labs. Work areas follow the Stack Overflow 2025 Developer Survey's developer types. Your AI-use answer nudges your 2026 bar.",
 };
 
 export const PICKERS = [
@@ -88,14 +88,23 @@ export const ROLES = [
     day: { 2016: [0, 0, 40, 50, 10], 2026: [5, 20, 35, 35, 5], 2036: [5, 25, 35, 30, 5] } },
 ];
 
-/** @type {{ id: AreaId, label: string, skill: Skill }[]} */
+/** Based on Stack Overflow Developer Survey 2025 developer types. @type {{ id: AreaId, label: string, skill: Skill }[]} */
 export const AREAS = [
+  { id: "fullstack", label: "Full-stack", skill: { title: "Glue the whole thing", line: "Agents build each layer. You make sure front, back and data actually fit." } },
   { id: "frontend", label: "Frontend", skill: { title: "Taste and real users", line: "Agents build screens fast. Knowing which one people love is you." } },
   { id: "backend", label: "Backend", skill: { title: "Data and contracts", line: "Data models and APIs an agent can't guess from a ticket." } },
   { id: "mobile", label: "Mobile", skill: { title: "Device reality", line: "Battery, offline, app stores: the messy real world." } },
-  { id: "data", label: "Data", skill: { title: "Smell a wrong number", line: "Agents produce charts confidently, even wrong ones." } },
-  { id: "devops", label: "DevOps / Cloud", skill: { title: "Cost and incidents", line: "Agents can spin up servers. Someone must stop the bill exploding." } },
+  { id: "desktop", label: "Desktop / Enterprise apps", skill: { title: "Legacy whisperer", line: "Old systems nobody documented. Agents need you to explain them." } },
+  { id: "embedded", label: "Embedded / IoT", skill: { title: "Hardware truth", line: "Timing, memory and real devices. Wrong code here breaks physical things." } },
+  { id: "games", label: "Games", skill: { title: "Feel and fun", line: "Agents can build mechanics. Knowing what feels good to play is human." } },
+  { id: "data", label: "Data engineering", skill: { title: "Smell a wrong number", line: "Agents produce pipelines and charts confidently, even wrong ones." } },
+  { id: "ml", label: "AI / ML engineering", skill: { title: "Evals, not vibes", line: "Measure whether the model is actually right, cheap and safe." } },
+  { id: "devops", label: "DevOps / Cloud / SRE", skill: { title: "Cost and incidents", line: "Agents can spin up servers. Someone must stop the bill exploding." } },
+  { id: "security", label: "Security", skill: { title: "Attack the agents", line: "AI-written code and AI agents are the new attack surface." } },
   { id: "qa", label: "QA / Testing", skill: { title: "Verify AI work", line: "Testing turns into checking whether AI output is correct." } },
+  { id: "platform", label: "Platform / Dev tools", skill: { title: "Build the agent's road", line: "Guardrails, CI and tooling that let a team of agents ship safely." } },
+  { id: "architect", label: "Architect", skill: { title: "Boundaries that last", line: "Agents follow the shape you give a system. Get the shape right." } },
+  { id: "blockchain", label: "Blockchain / Fintech", skill: { title: "Money can't be undone", line: "Rules, audits and code where one bug costs real money." } },
 ];
 
 /** shift: points moved from reviewing to typing in the 2026 bar (negative = typing to reviewing). */
