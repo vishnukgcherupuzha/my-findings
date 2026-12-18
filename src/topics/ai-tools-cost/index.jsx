@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CATEGORIES, CHECKED, CURRENCIES, EQUIVALENTS, PRESETS, TOOLS } from "./data";
+import { CATEGORIES, CURRENCIES, EQUIVALENTS, PRESETS, TOOLS, UK_CHECKED, US_CHECKED } from "./data";
+
+const DATES = { US_CHECKED, UK_CHECKED };
 import TopicOutro from "../../components/TopicOutro.jsx";
 import "./styles.css";
 
@@ -25,16 +27,29 @@ export default function AiToolsCost() {
   const [pick, setPick] = useState({});
   const [yearly, setYearly] = useState(false);
   const [cur, setCur] = useState(0);
-  const { symbol, rate } = CURRENCIES[cur];
-  const money = (usd, dp = 0) => `${symbol}${(usd * rate).toLocaleString("en", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`;
+  const C = CURRENCIES[cur];
+  const { symbol, rate, tax } = C;
+  // All maths in the chosen currency. Use the vendor's own local price when we have it, else estimate with tax.
+  const priceOf = (p, yr) => {
+    if (C.local && p[C.local] != null) {
+      const local = yr && p[C.local + "Annual"] != null ? p[C.local + "Annual"] : yr && p.annual ? p[C.local] * (p.annual / p.price) : p[C.local];
+      return { v: local, est: yr && p.annual && p[C.local + "Annual"] == null };
+    }
+    const usd = yr && p.annual ? p.annual : p.price;
+    return { v: usd * rate * (1 + tax), est: cur !== 0 };
+  };
+  const money = (v, dp = 0) => `${symbol}${v.toLocaleString("en", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`;
+  const dp = (v) => (v % 1 && v < 100 ? 2 : 0);
 
   const lines = useMemo(() => TOOLS.filter((t) => pick[t.id]).map((t) => {
     const p = t.plans.find((x) => x.name === pick[t.id]);
-    return { tool: t, plan: p, monthly: yearly && p.annual ? p.annual : p.price };
-  }), [pick, yearly]);
+    const { v, est } = priceOf(p, yearly);
+    return { tool: t, plan: p, monthly: v, list: priceOf(p, false).v, est };
+  }), [pick, yearly, cur]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const total = lines.reduce((s, l) => s + l.monthly, 0);
-  const listTotal = lines.reduce((s, l) => s + l.plan.price, 0);
+  const listTotal = lines.reduce((s, l) => s + l.list, 0);
+  const anyEst = lines.some((l) => l.est);
   const shown = useTween(total);
   const byCat = Object.keys(CATEGORIES).map((c) => ({ c, v: lines.filter((l) => l.tool.cat === c).reduce((s, l) => s + l.monthly, 0) })).filter((x) => x.v);
   const toggle = (id, name) => setPick((p) => { const n = { ...p }; if (n[id] === name) delete n[id]; else n[id] = name; return n; });
@@ -63,7 +78,8 @@ export default function AiToolsCost() {
           </div>
 
           <span className="label">{lines.length ? `${lines.length} tool${lines.length > 1 ? "s" : ""}` : "Nothing picked yet"}</span>
-          <div className="total">{money(shown, total % 1 && total < 100 ? 2 : 0)}<span>/mo</span></div>
+          <div className="total">{anyEst ? "~" : ""}{money(shown, dp(total))}<span>/mo</span></div>
+          <div className="taxnote">{C.taxNote} · prices as of {DATES[C.date]}</div>
           <div className="sub-totals">
             <div><b>{money(total * 12)}</b><small>per year</small></div>
             <div><b>{money(total * 60)}</b><small>in 5 years</small></div>
@@ -80,7 +96,7 @@ export default function AiToolsCost() {
               </ul>
               <div className="equiv">
                 <span className="label">Every month, that's the same as</span>
-                {EQUIVALENTS.map((e) => <div key={e.label}><b>{(total / e.usd).toFixed(1)}</b> {e.label}</div>)}
+                {EQUIVALENTS.map((e) => <div key={e.label}><b>{(total / (e.usd * rate)).toFixed(1)}</b> {e.label}</div>)}
               </div>
               <button className="reset" onClick={() => setPick({})}>Clear all</button>
             </>
@@ -97,10 +113,10 @@ export default function AiToolsCost() {
                     <div className="tool-top"><h3>{t.name}</h3><small>{t.by}</small></div>
                     <div className="plans">
                       {t.plans.map((p) => {
-                        const v = yearly && p.annual ? p.annual : p.price;
+                        const { v, est } = priceOf(p, yearly);
                         return (
-                          <button key={p.name} className={pick[t.id] === p.name ? "on" : ""} onClick={() => toggle(t.id, p.name)}>
-                            {p.name}<small>{money(v, v % 1 ? 2 : 0)}{yearly && p.annual ? "*" : ""}</small>
+                          <button key={p.name} className={pick[t.id] === p.name ? "on" : ""} onClick={() => toggle(t.id, p.name)} title={est ? "Estimated from the US price" : "Official price"}>
+                            {p.name}<small>{est ? "~" : ""}{money(v, dp(v))}{yearly && p.annual ? "*" : ""}</small>
                           </button>
                         );
                       })}
@@ -116,8 +132,8 @@ export default function AiToolsCost() {
       <TopicOutro slug="ai-tools-cost" title="What does your AI stack really cost?" />
 
       <footer className="foot">
-        <b>Prices:</b> US list prices per month before tax, checked {CHECKED} from each company's pricing page. * means the yearly-billing price, shown per month. Plans without yearly billing stay at the monthly price.<br />
-        <b>Currencies:</b> GBP and INR are rough conversions for comparison. Local prices are often set separately (ChatGPT Plus is ₹1,999 in India, for example), and prices change often, so check before you buy.<br />
+        <b>Prices:</b> US list prices are before sales tax, checked {US_CHECKED} on each company's pricing page. UK prices are each company's own pound price, checked {UK_CHECKED}. Anthropic says its UK prices include 20% VAT. OpenAI and Google don't say, but their pound prices are what UK cards are charged. * means the yearly-billing price, shown per month.<br />
+        <b>~ means estimated:</b> where a company doesn't publish a local price, we convert the US price (£1 = $1.27, ₹85 = $1) and add tax (20% VAT for the UK, 18% GST for India). App Store and Play Store prices are often higher, and prices change often, so check before you buy.<br />
         <b>Just for fun:</b> nothing you pick is saved or sent anywhere. All the maths runs in your browser.
       </footer>
     </main>

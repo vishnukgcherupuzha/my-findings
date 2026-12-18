@@ -1,6 +1,8 @@
-// US list prices per month, checked December 2026 (before tax).
-// `annual` = effective monthly price when billed yearly, only where the vendor offers it.
-export const CHECKED = "18 Dec 2026";
+// price / annual: US list prices per month, before tax, checked US_CHECKED.
+// gb / gbAnnual: the vendor's own UK price in pounds as charged (Anthropic says it includes 20% VAT), checked UK_CHECKED.
+// Where a UK price isn't published we estimate it: USD x rate x (1 + VAT). Same for India with 18% GST.
+export const US_CHECKED = "18 Dec 2026";
+export const UK_CHECKED = "13 Dec 2026";
 
 export const CATEGORIES = {
   chat: { label: "AI assistants", color: "#CBF53D" },
@@ -11,17 +13,17 @@ export const CATEGORIES = {
 
 export const TOOLS = [
   { id: "chatgpt", name: "ChatGPT", by: "OpenAI", cat: "chat", plans: [
-    { name: "Go", price: 8 }, { name: "Plus", price: 20 }, { name: "Pro 100", price: 100 }, { name: "Pro 200", price: 200 }, { name: "Pro 500", price: 500 },
+    { name: "Go", price: 8, gb: 7 }, { name: "Plus", price: 20, gb: 20 }, { name: "Pro 100", price: 100, gb: 89 }, { name: "Pro 200", price: 200 }, { name: "Pro 500", price: 500 },
   ] },
   { id: "claude", name: "Claude", by: "Anthropic", cat: "chat", plans: [
-    { name: "Pro", price: 20, annual: 200 / 12 }, { name: "Max", price: 100 }, { name: "Ultra", price: 200 },
+    { name: "Pro", price: 20, annual: 200 / 12, gb: 18, gbAnnual: 15 }, { name: "Max", price: 100, gb: 90 }, { name: "Ultra", price: 200, gb: 180 },
   ] },
   { id: "gemini", name: "Gemini", by: "Google AI", cat: "chat", plans: [
-    { name: "AI Plus", price: 4.99 }, { name: "AI Pro", price: 19.99, annual: 199.99 / 12 }, { name: "Ultra 5x", price: 99.99 }, { name: "Ultra 20x", price: 199.99 },
+    { name: "AI Plus", price: 4.99, gb: 4.49 }, { name: "AI Pro", price: 19.99, annual: 199.99 / 12, gb: 18.99 }, { name: "Ultra 5x", price: 99.99, gb: 79.99 }, { name: "Ultra 20x", price: 199.99, gb: 189.99 },
   ] },
   { id: "perplexity", name: "Perplexity", by: "Perplexity", cat: "chat", plans: [{ name: "Pro", price: 20, annual: 17 }] },
   { id: "grok", name: "Grok", by: "xAI", cat: "chat", plans: [{ name: "Premium", price: 30 }] },
-  { id: "m365", name: "Microsoft 365 Copilot", by: "Microsoft", cat: "chat", plans: [{ name: "Personal", price: 9.99 }, { name: "Premium", price: 19.99 }] },
+  { id: "m365", name: "Microsoft 365 Copilot", by: "Microsoft", cat: "chat", plans: [{ name: "Personal", price: 9.99 }, { name: "Premium", price: 19.99, gb: 18.99 }] },
 
   { id: "copilot", name: "GitHub Copilot", by: "GitHub", cat: "code", plans: [{ name: "Pro", price: 10 }, { name: "Pro+", price: 39 }, { name: "Max", price: 100 }] },
   { id: "cursor", name: "Cursor", by: "Cursor", cat: "code", plans: [{ name: "Plus", price: 8 }, { name: "Premium", price: 30 }, { name: "Super", price: 100 }] },
@@ -37,11 +39,10 @@ export const TOOLS = [
   { id: "suno", name: "Suno", by: "Suno", cat: "audio", plans: [{ name: "Pro", price: 10, annual: 8 }, { name: "Premier", price: 30, annual: 24 }] },
 ];
 
-// Rough conversions for display only. Local prices often differ (e.g. ChatGPT Plus is ₹1,999 in India).
 export const CURRENCIES = [
-  { code: "USD", symbol: "$", rate: 1 },
-  { code: "GBP", symbol: "£", rate: 0.79 },
-  { code: "INR", symbol: "₹", rate: 85 },
+  { code: "USD", symbol: "$", rate: 1, tax: 0, taxNote: "US prices before sales tax", date: "US_CHECKED" },
+  { code: "GBP", symbol: "£", rate: 0.79, tax: 0.2, local: "gb", taxNote: "UK prices including 20% VAT", date: "UK_CHECKED" },
+  { code: "INR", symbol: "₹", rate: 85, tax: 0.18, taxNote: "Estimated, including 18% GST", date: "US_CHECKED" },
 ];
 
 // Everyday things, priced in USD, for "that's the same as..." comparisons.
