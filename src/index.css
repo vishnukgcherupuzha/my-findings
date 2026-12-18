@@ -228,3 +228,35 @@ a { color: inherit; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .hl { background-size: 100% 100%; color: var(--on-lime); } }
 .brand .wm b { -webkit-text-stroke-width: .7px; }
+
+/* TOPIC OUTRO (follow + share this page) */
+.outro { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 56px; }
+.outro-card { padding: 26px; border-radius: 28px; border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px; }
+.outro-card h3 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.03em; }
+.outro-card p { margin: 0; color: var(--ink-2); line-height: 1.55; font-size: 15px; }
+.outro-card.follow { background: var(--solid); color: var(--on-solid); }
+.outro-card.follow .wm { color: var(--on-solid); font-size: 34px; }
+.outro-card.follow p { color: color-mix(in srgb, var(--on-solid) 75%, transparent); }
+.outro-card.sharepage { background: var(--surface); }
+.outro-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.pill-link {
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;
+  background: color-mix(in srgb, var(--on-solid) 10%, transparent); color: var(--on-solid); transition: all .2s;
+}
+.pill-link:hover { background: var(--lime); color: var(--on-lime); transform: translateY(-2px); }
+.icon-link {
+  width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; text-decoration: none;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--hairline); transition: all .2s;
+}
+.icon-link:hover { background: var(--lime); color: var(--on-lime); border-color: transparent; transform: translateY(-2px); }
+.copybox { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; border-radius: 999px; background: var(--paper); border: 1px solid var(--hairline); }
+.copybox .mono { flex: 1; font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.copybox button { border: 0; cursor: pointer; padding: 10px 18px; border-radius: 999px; font: 600 14px Inter, sans-serif; background: var(--solid); color: var(--on-solid); transition: all .2s; }
+.copybox button:hover, .copybox button.ok { background: var(--lime); color: var(--on-lime); }
+@media (max-width: 760px) { .outro { grid-template-columns: 1fr; } }
+
+/* nav follow icons (visible on every page, incl. shared deep links) */
+.nav-right { display: flex; align-items: center; gap: 6px; }
+.nav-soc { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2); transition: all .2s; }
+.nav-soc:hover { color: var(--on-lime); background: var(--lime); }
+.nav-right .theme-btn { margin-left: 8px; }

@@ -5,6 +5,8 @@ import { TOPICS } from "./topics";
 import Home from "./pages/Home.jsx";
 import { useTheme } from "./theme";
 import { Line, Wordmark } from "./components/Line.jsx";
+import Icon from "./components/Icon.jsx";
+import { PROFILE } from "./profile";
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -21,9 +23,16 @@ export default function App() {
       <ScrollTop />
       <nav className="nav">
         <Link to="/" className="brand"><Wordmark /><span className="label">/ my findings</span></Link>
-        <button className="theme-btn" onClick={toggle} aria-label="Toggle light and dark mode" title="Toggle theme">
-          <span className={`knob ${theme}`}><Line name={theme === "dark" ? "moon" : "sun"} size={14} stroke={2.4} /></span>
-        </button>
+        <div className="nav-right">
+          {PROFILE.socials.filter((s) => s.name !== "GitHub").map((s) => (
+            <a key={s.name} href={s.url} target="_blank" rel="noreferrer" className="nav-soc" title={`${s.name} ${s.handle}`} aria-label={s.name}>
+              <Icon name={s.name} size={17} />
+            </a>
+          ))}
+          <button className="theme-btn" onClick={toggle} aria-label="Toggle light and dark mode" title="Toggle theme">
+            <span className={`knob ${theme}`}><Line name={theme === "dark" ? "moon" : "sun"} size={14} stroke={2.4} /></span>
+          </button>
+        </div>
       </nav>
       <Suspense fallback={<p className="page">Loading...</p>}>
         <Routes>
