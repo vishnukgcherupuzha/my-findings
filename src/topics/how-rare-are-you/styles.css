@@ -51,3 +51,4 @@
 
 .result-actions .btn { flex: 1; justify-content: center; padding: 14px 16px; }
 .reset { align-self: flex-start; margin-top: 8px; background: none; border: 0; padding: 0; color: var(--sage); font: 500 13px Inter, sans-serif; text-decoration: underline; cursor: pointer; }
+.result .btn.primary:disabled { background: color-mix(in srgb, var(--on-solid) 10%, transparent); color: color-mix(in srgb, var(--on-solid) 60%, transparent); box-shadow: none; opacity: 1; }

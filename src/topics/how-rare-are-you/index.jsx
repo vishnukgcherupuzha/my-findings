@@ -88,7 +88,7 @@ export default function HowRare() {
             {Array.from({ length: DOTS }, (_, i) => <i key={i} className={i < lit ? "on" : ""} style={{ transitionDelay: `${(i % 40) * 6}ms` }} />)}
           </div>
           <div className="result-actions">
-            <button className="btn primary" onClick={download} disabled={!picked || busy}>Download image</button>
+            <button className="btn primary" onClick={download} disabled={!picked || busy}>{busy ? "Creating image..." : picked ? "Download my result" : "Pick a trait to get your image"}</button>
             </div>
           {picked > 0 && <button className="reset" onClick={() => setAns({})}>Reset all answers</button>}
         </aside>
