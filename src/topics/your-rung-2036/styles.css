@@ -90,3 +90,6 @@
   .day-bar i { font-size: 10px; }
   .ladder { padding: 4px 10px; }
 }
+.rung-page .day-legend { list-style: none; padding: 0; margin: 12px 0 0; font-size: 13px; color: var(--ink-2); }
+.rung-page .day-legend li { display: flex; align-items: center; gap: 8px; }
+.rung-page .day-legend li i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
