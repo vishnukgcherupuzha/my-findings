@@ -5,7 +5,7 @@
 /** @typedef {"fullstack"|"frontend"|"backend"|"mobile"|"desktop"|"embedded"|"games"|"data"|"ml"|"devops"|"security"|"qa"|"platform"|"architect"|"blockchain"} AreaId */
 /** @typedef {"auto"|"chat"|"agents"} AiUseId */
 /** @typedef {{ title: string, line: string }} Skill */
-/** @typedef {[number, number, number, number, number]} Day  typing, reviewing, designing, talking, fixing */
+/** @typedef {[number, number, number, number, number]} Day  typing, directing (prompting, steering, testing AI output), designing, talking, fixing */
 /**
  * @typedef {{ id: RoleId, label: string, sub: string, rung2016: string|null, rung2036: string,
  *   next: Skill, skills: [Skill, Skill], day: Record<2016|2026|2036, Day> }} Role
@@ -112,7 +112,7 @@ export const AREAS = [
 export const AI_USE = [
   { id: "auto", label: "Autocomplete", sub: "it finishes my lines", shift: 10 },
   { id: "chat", label: "Chat helper", sub: "I ask, then copy", shift: 0 },
-  { id: "agents", label: "Agents do most of it", sub: "I direct and review", shift: -15 },
+  { id: "agents", label: "Agents do most of it", sub: "I prompt, steer and test", shift: -15 },
 ];
 
 /** Bottom to top. @type {Rung[]} */
@@ -139,7 +139,7 @@ export const SIDE_DOORS = [
 
 export const DAY_CATEGORIES = [
   { id: "typing", label: "Typing code", color: "#9AAA88" },
-  { id: "reviewing", label: "Reviewing AI work", color: "#CBF53D" },
+  { id: "reviewing", label: "Directing & checking AI", color: "#CBF53D" },
   { id: "designing", label: "Designing & deciding", color: "#7FB7A4" },
   { id: "talking", label: "Talking to people", color: "#E8B04B" },
   { id: "fixing", label: "Fixing & firefighting", color: "#D2553F" },
