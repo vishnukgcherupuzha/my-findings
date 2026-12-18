@@ -21,36 +21,36 @@ export const QUESTIONS = [
     ],
   },
   {
-    id: "blood", q: "Blood type", options: [
+    id: "blood", q: "Blood type", short: "Blood", options: [
       { label: "O+", p: 0.38 }, { label: "A+", p: 0.27 }, { label: "B+", p: 0.22 }, { label: "AB+", p: 0.06 },
       { label: "O-", p: 0.03 }, { label: "A-", p: 0.02 }, { label: "B-", p: 0.01 }, { label: "AB-", p: 0.005 },
     ],
   },
-  { id: "hand", q: "Which hand do you write with?", options: [{ label: "Right", p: 0.89 }, { label: "Left", p: 0.1 }, { label: "Both (ambidextrous)", p: 0.01 }] },
+  { id: "hand", q: "Which hand do you write with?", short: "Hand", options: [{ label: "Right", p: 0.89 }, { label: "Left", p: 0.1 }, { label: "Both (ambidextrous)", p: 0.01 }] },
   {
-    id: "eyes", q: "Eye colour", options: [
+    id: "eyes", q: "Eye colour", short: "Eyes", options: [
       { label: "Brown", p: 0.7 }, { label: "Blue", p: 0.09 }, { label: "Hazel", p: 0.05 }, { label: "Amber", p: 0.05 },
       { label: "Green", p: 0.02 }, { label: "Grey", p: 0.01 }, { label: "Two different colours", p: 0.002 },
     ],
   },
   {
-    id: "hair", q: "Natural hair colour", options: [
+    id: "hair", q: "Natural hair colour", short: "Hair", options: [
       { label: "Black", p: 0.6 }, { label: "Brown", p: 0.3 }, { label: "Blonde", p: 0.03 }, { label: "Red", p: 0.015 },
     ],
   },
-  { id: "bday", q: "Birthday", options: [{ label: "A normal date (your exact day)", p: 1 / 365.25 }, { label: "29 February", p: 1 / 1461 }] },
-  { id: "twin", q: "Are you a twin?", options: [{ label: "Yes", p: 0.024 }, { label: "No", p: 0.976 }] },
+  { id: "bday", q: "Birthday", short: "Birthday", options: [{ label: "Any normal date", p: 1 / 365.25 }, { label: "29 February", p: 1 / 1461 }] },
+  { id: "twin", q: "Are you a twin?", short: "Twin", options: [{ label: "Yes", p: 0.024 }, { label: "No", p: 0.976 }] },
   {
-    id: "colour", q: "Colour blind?", options: [
+    id: "colour", q: "Colour blind?", short: "Colour blind", options: [
       { label: "Yes", p: (a) => (a.sex === "Male" ? 0.08 : a.sex === "Female" ? 0.005 : 0.043) },
       { label: "No", p: (a) => (a.sex === "Male" ? 0.92 : a.sex === "Female" ? 0.995 : 0.957) },
     ],
   },
-  { id: "milk", q: "Can you drink milk with no trouble?", options: [{ label: "Yes", p: 0.35 }, { label: "No, lactose intolerant", p: 0.65 }] },
-  { id: "sneeze", q: "Do you sneeze when you look at bright sun?", options: [{ label: "Yes", p: 0.25 }, { label: "No", p: 0.75 }] },
-  { id: "coriander", q: "Does coriander taste like soap?", options: [{ label: "Yes", p: 0.12 }, { label: "No", p: 0.88 }] },
-  { id: "wisdom", q: "Born without a wisdom tooth (at least one)?", options: [{ label: "Yes", p: 0.22 }, { label: "No", p: 0.78 }] },
-  { id: "langs", q: "Languages you speak", options: [{ label: "One", p: 0.4 }, { label: "Two", p: 0.43 }, { label: "Three or more", p: 0.17 }] },
+  { id: "milk", q: "Can you drink milk with no trouble?", short: "Milk OK", options: [{ label: "Yes", p: 0.35 }, { label: "No, lactose intolerant", p: 0.65 }] },
+  { id: "sneeze", q: "Do you sneeze when you look at bright sun?", short: "Sun sneeze", options: [{ label: "Yes", p: 0.25 }, { label: "No", p: 0.75 }] },
+  { id: "coriander", q: "Does coriander taste like soap?", short: "Coriander = soap", options: [{ label: "Yes", p: 0.12 }, { label: "No", p: 0.88 }] },
+  { id: "wisdom", q: "Born without a wisdom tooth (at least one)?", short: "Missing wisdom tooth", options: [{ label: "Yes", p: 0.22 }, { label: "No", p: 0.78 }] },
+  { id: "langs", q: "Languages you speak", short: "Languages", options: [{ label: "One", p: 0.4 }, { label: "Two", p: 0.43 }, { label: "Three or more", p: 0.17 }] },
 ];
 
 export const SOURCES =
