@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QUESTIONS, REGIONS, SOURCES, WORLD } from "./data";
 import { renderResultCard } from "./shareCard";
+import Icon from "../../components/Icon.jsx";
 import "./styles.css";
 
-const DOTS = 640;
+const DOTS = 480;
 const fmt = (n) => (n >= 1e6 ? new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n) : Math.round(n).toLocaleString("en"));
 const verdict = (n) =>
   n >= 1e8 ? "Pretty common" : n >= 1e6 ? "Uncommon" : n >= 1e4 ? "Rare" : n >= 100 ? "Very rare" : n >= 1 ? "Ultra rare" : "One of a kind";
@@ -76,6 +77,20 @@ export default function HowRare() {
     } catch { /* share cancelled */ } finally { setBusy(false); }
   };
   const canShareFiles = typeof navigator !== "undefined" && !!navigator.canShare;
+  const [linkCopied, setLinkCopied] = useState(false);
+  const pageUrl = `${location.origin}${location.pathname}#/how-rare-are-you`;
+  const shareText = picked ? `I'm 1 in ${fmt(oneIn)} people ${place}. How rare are you?` : "How rare are you? Find out in 30 seconds.";
+  const enc = encodeURIComponent;
+  const SOCIAL = [
+    { name: "WhatsApp", href: `https://wa.me/?text=${enc(`${shareText} ${pageUrl}`)}` },
+    { name: "X", href: `https://twitter.com/intent/tweet?text=${enc(shareText)}&url=${enc(pageUrl)}` },
+    { name: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${enc(pageUrl)}` },
+    { name: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${enc(pageUrl)}` },
+    { name: "Telegram", href: `https://t.me/share/url?url=${enc(pageUrl)}&text=${enc(shareText)}` },
+  ];
+  const copyLink = async () => {
+    try { await navigator.clipboard.writeText(pageUrl); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 1800); } catch { /* clipboard blocked */ }
+  };
 
   return (
     <main className="page rare">
@@ -101,8 +116,23 @@ export default function HowRare() {
           <div className="result-actions">
             <button className="btn primary" onClick={download} disabled={!picked || busy}>Download image</button>
             <button className="btn ghost" onClick={share} disabled={!picked || busy}>{copied ? "Copied!" : canShareFiles ? "Share" : "Copy text"}</button>
-            <button className="btn ghost" onClick={() => setAns({})} disabled={!picked}>Reset</button>
+            </div>
+          {picked > 0 && <button className="reset" onClick={() => setAns({})}>Reset all answers</button>}
+          <div className="share-row">
+            <span className="label">Share</span>
+            <button className={`soc copy ${linkCopied ? "ok" : ""}`} onClick={copyLink} title="Copy link" aria-label="Copy link">
+              {linkCopied
+                ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>}
+              <span>{linkCopied ? "Copied" : "Copy link"}</span>
+            </button>
+            {SOCIAL.map((s) => (
+              <a key={s.name} className="soc" href={s.href} target="_blank" rel="noreferrer" title={`Share on ${s.name}`} aria-label={`Share on ${s.name}`}>
+                <Icon name={s.name} size={18} />
+              </a>
+            ))}
           </div>
+          <p className="share-tip">Instagram tip: download the image, then post it to your story.</p>
         </aside>
 
         <section className="questions">

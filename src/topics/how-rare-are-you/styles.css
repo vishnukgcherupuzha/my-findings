@@ -18,7 +18,7 @@
 .count { font: 700 clamp(48px, 6vw, 76px) "JetBrains Mono", monospace; letter-spacing: -.04em; color: var(--lime); line-height: 1.05; margin-top: 8px; }
 .count-sub { font-size: 15px; opacity: .8; }
 .verdict { display: inline-flex; align-items: center; gap: 10px; margin: 14px 0 10px; font-weight: 700; }
-.crowd { display: grid; grid-template-columns: repeat(32, 1fr); gap: 3px; margin: 8px 0 18px; }
+.crowd { display: grid; grid-template-columns: repeat(40, 1fr); gap: 3px; margin: 8px 0 18px; }
 .crowd i { aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, var(--on-solid) 14%, transparent); transition: background .4s, transform .4s; }
 .crowd i.on { background: var(--lime); transform: scale(1.1); }
 .result-actions { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -48,3 +48,19 @@
   .crowd { display: none; }
   .count { font-size: 44px; }
 }
+
+/* share row */
+.share-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--on-solid) 12%, transparent); }
+.share-row .label { margin-right: 4px; }
+.soc {
+  height: 40px; min-width: 40px; padding: 0 11px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: color-mix(in srgb, var(--on-solid) 10%, transparent); color: var(--on-solid); border: 0; cursor: pointer;
+  font: 600 13px Inter, sans-serif; text-decoration: none; transition: background .2s, color .2s, transform .2s;
+}
+.soc:hover { background: var(--lime); color: var(--on-lime); transform: translateY(-2px); }
+.soc.copy.ok { background: var(--lime); color: var(--on-lime); }
+.share-tip { margin: 12px 0 0; font-size: 12px; color: var(--sage); }
+.result-actions .btn { flex: 1; justify-content: center; padding: 14px 16px; }
+.reset { align-self: flex-start; margin-top: 8px; background: none; border: 0; padding: 0; color: var(--sage); font: 500 13px Inter, sans-serif; text-decoration: underline; cursor: pointer; }
+.share-row .label { width: 100%; margin: 0 0 2px; }
+.share-row .soc.copy { flex: 1 0 100%; }
