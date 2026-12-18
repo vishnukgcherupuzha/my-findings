@@ -4,6 +4,15 @@ import { lazy } from "react";
 // To add a topic: create src/topics/<slug>/ with an index.jsx default export, then add an entry below.
 export const TOPICS = [
   {
+    slug: "your-rung-2036",
+    title: "Where's Your Rung in 2036?",
+    summary: "Pick your role and see where your coding job sits on the ladder in 10 years, what your day looks like, and what to learn next.",
+    date: "2026-12-18",
+    tags: ["AI", "Jobs", "Career"],
+    preview: ["#9AAA88","#9AAA88","#CBF53D","#CBF53D","#7FB7A4","#E8B04B","#9AAA88","#CBF53D","#CBF53D","#7FB7A4","#7FB7A4","#E8B04B","#CBF53D","#CBF53D","#CBF53D","#7FB7A4","#7FB7A4","#E8B04B","#CBF53D","#7FB7A4","#7FB7A4","#7FB7A4","#E8B04B","#E8B04B"],
+    component: lazy(() => import("./your-rung-2036/index.jsx")),
+  },
+  {
     slug: "ai-tools-cost",
     title: "What Does Your AI Stack Really Cost?",
     summary: "Pick the AI tools you pay for and see your monthly bill, your 5-year total and what else that money could buy.",
