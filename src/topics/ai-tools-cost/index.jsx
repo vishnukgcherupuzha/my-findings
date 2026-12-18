@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORIES, CURRENCIES, EQUIVALENTS, PRESETS, TOOLS, UK_CHECKED, US_CHECKED } from "./data";
 
 const DATES = { US_CHECKED, UK_CHECKED };
+import PayingBack from "./PayingBack.jsx";
 import TopicOutro from "../../components/TopicOutro.jsx";
 import "./styles.css";
 
@@ -128,6 +129,8 @@ export default function AiToolsCost() {
           ))}
         </section>
       </div>
+
+      {total > 0 && <PayingBack total={total} code={C.code} money={(v) => money(v, dp(v))} />}
 
       <TopicOutro slug="ai-tools-cost" title="What does your AI stack really cost?" />
 

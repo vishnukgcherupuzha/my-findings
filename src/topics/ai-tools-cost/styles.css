@@ -65,3 +65,39 @@
   .total { font-size: 44px; }
 }
 .equiv small { color: var(--ink-3); font-size: 12px; }
+
+/* Is it paying for itself? */
+.payback { margin-top: 56px; }
+.payback h2 { font-size: clamp(30px, 4vw, 48px); font-weight: 800; letter-spacing: -.035em; margin: 8px 0 10px; }
+.payback header p { max-width: 640px; margin: 0 0 22px; line-height: 1.6; }
+.pb-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.pb-card { padding: 22px; border-radius: 24px; background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 14px; }
+.pb-card label { display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--ink-2); }
+.pb-card label b { color: var(--ink); }
+.num-in { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 14px; background: var(--paper); border: 1px solid var(--hairline); font: 600 16px "JetBrains Mono", monospace; color: var(--ink); }
+.num-in input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font: inherit; color: inherit; }
+.num-in small { font: 500 12px Inter, sans-serif; color: var(--ink-3); }
+.pb-card input[type="range"] { width: 100%; accent-color: var(--lime-deep); }
+.hint { margin: 0; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+.hint b { color: var(--ink); }
+.roi { font: 700 clamp(44px, 5vw, 64px) "JetBrains Mono", monospace; letter-spacing: -.04em; line-height: 1; }
+.roi-sub { font-size: 14px; color: var(--ink-2); }
+.verdict-card.great .roi, .verdict-card.good .roi { color: var(--lime-deep); }
+.verdict-card.ok .roi { color: #C98A1B; }
+.verdict-card.bad .roi { color: #D2553F; }
+.meter { position: relative; height: 12px; border-radius: 999px; background: var(--paper); border: 1px solid var(--hairline); overflow: visible; }
+.meter i { display: block; height: 100%; border-radius: 999px; background: var(--lime); transition: width .5s; }
+.verdict-card.bad .meter i { background: #D2553F; }
+.verdict-card.ok .meter i { background: #E8B04B; }
+.meter b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+.meter-scale { display: flex; justify-content: space-between; font: 500 11px "JetBrains Mono", monospace; color: var(--ink-3); }
+.meter-scale span:nth-child(2) { margin-left: -6%; }
+.v-text { margin: 0; font-weight: 700; font-size: 16px; }
+.invest .small { margin: 0; font-size: 14px; }
+.inv-rows { display: grid; gap: 8px; }
+.inv-rows div { display: grid; grid-template-columns: 70px 1fr; align-items: baseline; padding: 10px 14px; border-radius: 14px; background: var(--paper); }
+.inv-rows span { font-size: 13px; color: var(--ink-3); }
+.inv-rows b { font: 700 20px "JetBrains Mono", monospace; letter-spacing: -.02em; color: var(--lime-deep); }
+.inv-rows small { grid-column: 2; font-size: 12px; color: var(--ink-3); }
+.pb-note { margin: 12px 0 0; font-size: 12px; color: var(--ink-3); }
+@media (max-width: 980px) { .pb-grid { grid-template-columns: 1fr; } }
