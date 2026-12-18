@@ -234,14 +234,14 @@ a { color: inherit; }
 .outro-card { padding: 26px; border-radius: 28px; border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px; }
 .outro-card h3 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.03em; }
 .outro-card p { margin: 0; color: var(--ink-2); line-height: 1.55; font-size: 15px; }
-.outro-card.follow { background: var(--solid); color: var(--on-solid); }
-.outro-card.follow .wm { color: var(--on-solid); font-size: 34px; }
-.outro-card.follow p { color: color-mix(in srgb, var(--on-solid) 75%, transparent); }
+.outro-card.follow { background: var(--surface); color: var(--ink); }
+.outro-card.follow .wm { font-size: 34px; }
+
 .outro-card.sharepage { background: var(--surface); }
 .outro-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .pill-link {
   display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;
-  background: color-mix(in srgb, var(--on-solid) 10%, transparent); color: var(--on-solid); transition: all .2s;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--hairline); transition: all .2s;
 }
 .pill-link:hover { background: var(--lime); color: var(--on-lime); transform: translateY(-2px); }
 .icon-link {
