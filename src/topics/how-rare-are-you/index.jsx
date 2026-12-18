@@ -32,7 +32,6 @@ function useTween(target) {
 export default function HowRare() {
   const [region, setRegion] = useState(0);
   const [ans, setAns] = useState({});
-  const [copied, setCopied] = useState(false);
 
   const { count, picked } = useMemo(() => {
     let c = REGIONS[region].pop, n = 0;
@@ -66,17 +65,6 @@ export default function HowRare() {
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     } finally { setBusy(false); }
   };
-  const share = async () => {
-    setBusy(true);
-    try {
-      const blob = await makeCard();
-      const file = new File([blob], "how-rare-am-i.png", { type: "image/png" });
-      const text = `I'm 1 in ${fmt(oneIn)} people ${place}. How rare are you?`;
-      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text, url: location.href });
-      else { await navigator.clipboard.writeText(`${text} ${location.href}`); setCopied(true); setTimeout(() => setCopied(false), 1800); }
-    } catch { /* share cancelled */ } finally { setBusy(false); }
-  };
-  const canShareFiles = typeof navigator !== "undefined" && !!navigator.canShare;
 
   return (
     <main className="page rare">
@@ -101,7 +89,6 @@ export default function HowRare() {
           </div>
           <div className="result-actions">
             <button className="btn primary" onClick={download} disabled={!picked || busy}>Download image</button>
-            <button className="btn ghost" onClick={share} disabled={!picked || busy}>{copied ? "Copied!" : canShareFiles ? "Share" : "Copy text"}</button>
             </div>
           {picked > 0 && <button className="reset" onClick={() => setAns({})}>Reset all answers</button>}
         </aside>

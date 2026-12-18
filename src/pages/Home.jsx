@@ -50,6 +50,7 @@ function TiltCard({ children, to }) {
   );
 }
 
+const YEAR = new Date().getFullYear();
 const MARQUEE = ["AI", "Data", "Jobs", "Future", "Tech", "Culture", "Science", "Money", "Weird Questions", "Heatmaps", "Experiments"];
 
 export default function Home() {
@@ -154,7 +155,7 @@ export default function Home() {
 
       <footer className="site-foot">
         <Wordmark />
-        <span>© {new Date().getFullYear()} {PROFILE.name} · My Findings</span>
+        <span>© {YEAR} {PROFILE.name} · My Findings</span>
         <span className="label">built for fun, not advice</span>
       </footer>
     </main>
