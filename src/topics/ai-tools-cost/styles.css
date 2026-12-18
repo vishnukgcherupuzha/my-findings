@@ -1,0 +1,65 @@
+.cost { max-width: 1280px; margin: 0 auto; }
+.cost-head h1 { font-size: clamp(38px, 5.6vw, 76px); font-weight: 800; letter-spacing: -.04em; margin: 10px 0 12px; line-height: 1.02; }
+.cost-head p { max-width: 640px; font-size: 17px; line-height: 1.6; margin: 0 0 20px; }
+.presets { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 32px; }
+.presets button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 16px; border-radius: 16px; cursor: pointer;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--card-border); font: 600 14px Inter, sans-serif; transition: border-color .2s, transform .2s;
+}
+.presets button small { font-weight: 500; font-size: 12px; color: var(--ink-3); }
+.presets button:hover { border-color: var(--sage); transform: translateY(-1px); }
+
+.cost-layout { display: grid; grid-template-columns: 400px 1fr; gap: 28px; align-items: start; }
+.bill {
+  position: sticky; top: 84px; padding: 26px; border-radius: 28px; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--card-border); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px;
+}
+.seg { display: flex; padding: 4px; border-radius: 999px; background: var(--paper); border: 1px solid var(--hairline); }
+.seg button { flex: 1; border: 0; background: none; padding: 9px 10px; border-radius: 999px; cursor: pointer; font: 600 13px Inter, sans-serif; color: var(--ink-2); }
+.seg button.on { background: var(--lime); color: var(--on-lime); }
+.seg.small { align-self: flex-start; margin-bottom: 10px; }
+.seg.small button { font: 600 12px "JetBrains Mono", monospace; padding: 6px 12px; }
+.bill .label { color: var(--ink-3); }
+.total { font: 700 clamp(46px, 5.4vw, 70px) "JetBrains Mono", monospace; letter-spacing: -.04em; color: var(--lime-deep); line-height: 1.05; }
+.total span { font-size: 18px; color: var(--ink-3); margin-left: 4px; letter-spacing: 0; }
+.sub-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sub-totals div { padding: 12px 14px; border-radius: 16px; background: var(--paper); display: flex; flex-direction: column; }
+.sub-totals b { font: 700 20px "JetBrains Mono", monospace; letter-spacing: -.02em; }
+.sub-totals small { color: var(--ink-3); font-size: 12px; }
+.saving { font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 12px; background: var(--sage-soft); color: var(--ink); }
+.stack { display: flex; height: 14px; border-radius: 999px; overflow: hidden; gap: 2px; margin-top: 10px; }
+.stack i { transition: flex .5s; min-width: 4px; }
+.legend { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend li i { width: 10px; height: 10px; border-radius: 3px; }
+.legend li span { margin-left: auto; font-family: "JetBrains Mono", monospace; color: var(--ink); }
+.equiv { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); display: grid; gap: 4px; font-size: 14px; color: var(--ink-2); }
+.equiv b { font-family: "JetBrains Mono", monospace; color: var(--ink); }
+.cost .reset { align-self: flex-start; margin-top: 8px; background: none; border: 0; padding: 0; color: var(--ink-3); font: 500 13px Inter, sans-serif; text-decoration: underline; cursor: pointer; }
+
+.cat { margin-bottom: 26px; }
+.cat h2 { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; letter-spacing: -.01em; margin: 0 0 12px; }
+.cat h2 i { width: 12px; height: 12px; border-radius: 4px; }
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.tool { padding: 18px; border-radius: 22px; background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); transition: border-color .3s; }
+.tool.on { border-color: color-mix(in srgb, var(--lime) 70%, transparent); }
+.tool-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.tool-top h3 { margin: 0; font-size: 16px; font-weight: 700; }
+.tool-top small { color: var(--ink-3); font-size: 12px; }
+.plans { display: flex; flex-wrap: wrap; gap: 8px; }
+.plans button {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; cursor: pointer;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--hairline); font: 600 13px Inter, sans-serif; transition: border-color .2s, transform .2s;
+}
+.plans button small { font: 500 11px "JetBrains Mono", monospace; color: var(--ink-3); }
+.plans button:hover { border-color: var(--sage); transform: translateY(-1px); }
+.plans button.on { background: var(--lime); color: var(--on-lime); border-color: transparent; }
+.plans button.on small { color: var(--on-lime); opacity: .7; }
+
+.cost .foot { margin-top: 48px; padding-top: 20px; color: var(--ink-3); font-size: 12px; border-top: 1px solid var(--hairline); line-height: 1.7; }
+
+@media (max-width: 900px) {
+  .cost-layout { grid-template-columns: 1fr; }
+  .bill { position: static; padding: 18px; }
+  .total { font-size: 44px; }
+}
