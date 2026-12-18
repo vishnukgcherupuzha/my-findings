@@ -65,27 +65,27 @@ export const ROLES = [
   { id: "student", label: "Student / graduate", sub: "not working yet", rung2016: "trainee", rung2036: "builder",
     next: { title: "Builder", line: "Get hired by showing a small product you shipped with agents, not a list of courses." },
     skills: [{ title: "Read code fluently", line: "Even if you rarely write it, you must spot what's wrong." }, { title: "Ship one real thing", line: "A tiny app real people use beats ten tutorials." }],
-    day: { 2016: [55, 0, 10, 10, 25], 2026: [20, 15, 30, 20, 15], 2036: [3, 10, 45, 30, 12] } },
+    day: { 2016: [55, 0, 10, 10, 25], 2026: [20, 15, 30, 20, 15], 2036: [1, 2, 60, 30, 7] } },
   { id: "junior", label: "Junior developer", sub: "0–2 years", rung2016: "junior", rung2036: "builder",
     next: { title: "Agent lead", line: "Stop being the person who types the ticket. Become the person who owns the feature." },
     skills: [{ title: "Review like a detective", line: "Find the bug the agent hid in confident-looking code." }, { title: "Own something end to end", line: "Idea, build, release, users: all yours, even if it's small." }],
-    day: { 2016: [55, 0, 10, 10, 25], 2026: [20, 15, 35, 15, 15], 2036: [3, 12, 50, 22, 13] } },
+    day: { 2016: [55, 0, 10, 10, 25], 2026: [20, 15, 35, 15, 15], 2036: [1, 3, 64, 25, 7] } },
   { id: "mid", label: "Mid-level developer", sub: "3–6 years", rung2016: "mid", rung2036: "agentlead",
     next: { title: "System owner", line: "Move from 'my feature works' to 'the whole system is safe, fast and cheap'." },
     skills: [{ title: "Run agents in parallel", line: "Several agents, one feature, no chaos." }, { title: "Write unmissable specs", line: "So clear an agent can't misunderstand them." }],
-    day: { 2016: [45, 0, 20, 15, 20], 2026: [12, 12, 46, 20, 10], 2036: [2, 10, 55, 25, 8] } },
+    day: { 2016: [45, 0, 20, 15, 20], 2026: [12, 12, 46, 20, 10], 2036: [0, 2, 68, 25, 5] } },
   { id: "senior", label: "Senior developer", sub: "6+ years", rung2016: "senior", rung2036: "owner",
     next: { title: "Direction", line: "Decide what gets built and why, not only how." },
     skills: [{ title: "Think in failures", line: "Security, cost and what happens when it breaks." }, { title: "Make architecture calls", line: "And explain the trade-offs to non-engineers." }],
-    day: { 2016: [40, 0, 25, 20, 15], 2026: [6, 8, 51, 25, 10], 2036: [2, 8, 57, 27, 6] } },
+    day: { 2016: [40, 0, 25, 20, 15], 2026: [6, 8, 51, 25, 10], 2036: [0, 2, 66, 28, 4] } },
   { id: "lead", label: "Tech lead / Principal", sub: "sets direction", rung2016: "lead", rung2036: "direction",
     next: { title: "Stay on top", line: "Your rung survives. The risk is a team with no juniors coming up behind you." },
     skills: [{ title: "Pick the right problem", line: "When building is cheap, choosing is the job." }, { title: "Grow people anyway", line: "Create the learning rung your company stopped hiring for." }],
-    day: { 2016: [25, 0, 30, 35, 10], 2026: [3, 5, 52, 35, 5], 2036: [1, 5, 56, 34, 4] } },
+    day: { 2016: [25, 0, 30, 35, 10], 2026: [3, 5, 52, 35, 5], 2036: [0, 1, 63, 33, 3] } },
   { id: "non", label: "I don't code", sub: "another field", rung2016: null, rung2036: "domain",
     next: { title: "Domain builder", line: "Use agents to build tools for your own field. Your know-how is the entry ticket." },
     skills: [{ title: "Turn know-how into tools", line: "You know the problem better than any coder." }, { title: "Learn code basics", line: "Enough to read it and tell when it's wrong." }],
-    day: { 2016: [0, 0, 40, 50, 10], 2026: [5, 15, 40, 35, 5], 2036: [5, 15, 45, 30, 5] } },
+    day: { 2016: [0, 0, 40, 50, 10], 2026: [5, 15, 40, 35, 5], 2036: [0, 3, 62, 30, 5] } },
 ];
 
 /** Based on Stack Overflow Developer Survey 2025 developer types. @type {{ id: AreaId, label: string, skill: Skill }[]} */
@@ -127,7 +127,7 @@ export const LADDER_2016 = [
 /** Bottom to top. @type {Rung[]} */
 export const LADDER_2036 = [
   { id: "builder", name: "Builder", line: "ships small, whole things with agents", tag: "NEW" },
-  { id: "agentlead", name: "Agent lead", line: "runs agents, owns a feature to real users", tag: "NEW" },
+  { id: "agentlead", name: "Agent lead", line: "hands whole jobs to AI, owns a feature to real users", tag: "NEW" },
   { id: "owner", name: "System owner", line: "architecture, security, cost, reliability" },
   { id: "direction", name: "Direction", line: "what to build, which bets, people" },
 ];
