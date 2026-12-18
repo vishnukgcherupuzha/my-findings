@@ -95,7 +95,7 @@ export default function AiJobs() {
                   const l = JOBS.filter((j) => j.category === c && j.skill === s);
                   if (!l.length) return <td key={s} className="empty">-</td>;
                   const v = Math.round(avg(l));
-                  return <td key={s} style={{ background: color(v) }} title={l.map((j) => `${j.title} ${j.score}%`).join("\n")} onClick={() => pick(c, s)}>{v}%<br /><small>{l.length} jobs</small></td>;
+                  return <td key={s} style={{ background: color(v) }} title={l.map((j) => `${j.title} ${j.score}%`).join("\n")} onClick={() => pick(c, s)}>{v}%<br /><small>{l.length} job{l.length > 1 ? "s" : ""}</small></td>;
                 })}
                 <td style={{ background: color(a) }} onClick={() => pick(c)}>{Math.round(a)}%</td>
               </tr>

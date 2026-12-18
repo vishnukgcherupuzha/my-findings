@@ -9,6 +9,7 @@ export const TOPICS = [
     summary: "Heatmap of 270 occupations, unskilled to expert, scored by AI replacement probability.",
     date: "2026-12-18",
     tags: ["AI", "Jobs", "Economy"],
+    preview: ["#d73027","#fc8d59","#d73027","#fee08b","#fc8d59","#91cf60","#d73027","#fee08b","#1a9850","#fc8d59","#91cf60","#1a9850","#fc8d59","#d73027","#fee08b","#91cf60","#d73027","#1a9850","#fee08b","#fc8d59","#1a9850","#91cf60","#d73027","#fee08b"],
     component: lazy(() => import("./ai-jobs/index.jsx")),
   },
 ];

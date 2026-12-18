@@ -1,14 +1,26 @@
 import { Suspense } from "react";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
+import { useEffect } from "react";
 import { TOPICS } from "./topics";
 import Home from "./pages/Home.jsx";
+import { useTheme } from "./theme";
+
+function ScrollTop() {
+  const { pathname } = useLocation();
+  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  return null;
+}
 
 export default function App() {
+  const [theme, toggle] = useTheme();
   return (
     <>
+      <ScrollTop />
       <nav className="nav">
-        <Link to="/" className="brand">My Findings</Link>
-        <span className="nav-sub">research notes, one topic at a time</span>
+        <Link to="/" className="brand"><span className="logo">MF</span> My Findings</Link>
+        <button className="theme-btn" onClick={toggle} aria-label="Toggle light and dark mode" title="Toggle theme">
+          <span className={`knob ${theme}`}>{theme === "dark" ? "🌙" : "☀️"}</span>
+        </button>
       </nav>
       <Suspense fallback={<p className="page">Loading...</p>}>
         <Routes>
