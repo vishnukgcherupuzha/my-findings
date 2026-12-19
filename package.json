@@ -4,10 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "wrangler pages dev",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "db:migrate:local": "wrangler d1 migrations apply my-findings --local",
+    "db:migrate": "wrangler d1 migrations apply my-findings --remote"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.2.0",
@@ -28,6 +30,10 @@
     "@types/react-dom": "^19.3.0",
     "oxlint": "^1.97.0",
     "satori": "^0.67.1",
-    "vite": "^8.4.3"
+    "vite": "^8.4.3",
+    "wrangler": "^4.176.0"
+  },
+  "engines": {
+    "node": ">=22.23"
   }
 }

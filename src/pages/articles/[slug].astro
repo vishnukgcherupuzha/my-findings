@@ -2,6 +2,7 @@
 import { render } from "astro:content";
 import Base from "../../layouts/Base.astro";
 import AdSlot from "../../components/AdSlot.astro";
+import Subscribe from "../../components/Subscribe.astro";
 import { getArticles, fmtDate, tagSlug } from "../../lib/content.js";
 import { SITE } from "../../site.js";
 
@@ -47,6 +48,7 @@ const SLOT_END = import.meta.env.PUBLIC_AD_SLOT_ARTICLE_END ?? "";
       </section>
     )}
     {d.tags.length > 0 && <nav class="tag-list" aria-label="Tags" style="margin-top:28px">{d.tags.map((t) => <a href={`/tags/${tagSlug(t)}`}>{t}</a>)}</nav>}
+    <Subscribe source={`article:${entry.id}`} />
     {ads && <AdSlot slot={SLOT_END} />}
   </main>
 </Base>

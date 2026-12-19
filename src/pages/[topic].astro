@@ -2,6 +2,7 @@
 // Interactive tools (the original "findings"). Each component is its own JS chunk,
 // pre-rendered to HTML at build time and hydrated in the browser.
 import Base from "../layouts/Base.astro";
+import Subscribe from "../components/Subscribe.astro";
 import { TOPICS } from "../topics/index.js";
 import { SITE } from "../site.js";
 import AiJobs from "../topics/ai-jobs/index.jsx";
@@ -30,4 +31,5 @@ const jsonLd = [
   {s === "ai-tools-cost" && <AiToolsCost client:load />}
   {s === "how-rare-are-you" && <HowRare client:load />}
   {s === "your-rung-2036" && <YourRung client:load />}
+  <div class="prose-wrap" style="padding-top:0"><Subscribe source={`tool:${s}`} /></div>
 </Base>
