@@ -4,6 +4,7 @@ import { useEditorStore } from "./store.js";
 import Canvas from "./Canvas.jsx";
 import { Inspector, LeftPanel } from "./Panels.jsx";
 import Palette from "./Palette.jsx";
+import { makeTable } from "./table.js";
 import { DEFAULT_FONT, HIGHLIGHTS, MOD, SWATCHES, clamp, downloadBlob, printHtml, readImage, round } from "./util.js";
 
 const loadLib = () => import("../../../lib/pdf/convert.js");
@@ -178,6 +179,7 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
     { group: "Insert", icon: "T", label: "Text", keys: "T", keywords: "type write", run: () => addAtCenter({ type: "text", text: "Type something", size: 18, font: DEFAULT_FONT, color: "#1C1F16", sx: 1, fresh: true }) },
     { group: "Insert", icon: "H1", label: "Heading", keywords: "title big", run: () => addAtCenter({ type: "text", text: "Heading", size: 36, bold: true, font: DEFAULT_FONT, color: "#1C1F16", sx: 1, fresh: true }) },
     { group: "Insert", icon: "¶", label: "Paragraph box", keywords: "wrap multiline", run: () => addAtCenter({ type: "text", text: "Write a paragraph here. Text wraps inside the box.", size: 14, w: 320, font: DEFAULT_FONT, color: "#1C1F16", sx: 1, fresh: true }) },
+    { group: "Insert", icon: "▦", label: "Table 3 × 3", keywords: "grid rows columns", run: () => { const p = doc.pages[view]; api.add(view, makeTable(3, 3, { x: 48, y: round(p.h / 2 - 60), width: p.w - 96, size: 12, font: DEFAULT_FONT, color: "#1C1F16" })); } },
     { group: "Insert", icon: "▭", label: "Box", keys: "R", run: () => addAtCenter({ type: "rect", kind: "rect", fill: "rgba(203,245,61,.25)", stroke: "#1C1F16", strokeWidth: 1.5, radius: 6, w: 160, h: 90 }) },
     { group: "Insert", icon: "▤", label: "Highlight", keys: "H", keywords: "marker", run: () => addAtCenter({ type: "rect", kind: "highlight", fill: HIGHLIGHTS[0], blend: "multiply", radius: 2, w: 160, h: 22 }) },
     { group: "Insert", icon: "◻", label: "Eraser patch", keys: "E", keywords: "whiteout cover remove redact", run: () => addAtCenter({ type: "rect", kind: "whiteout", fill: "#FFFFFF", w: 160, h: 40 }) },
@@ -309,6 +311,12 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
 
       <main className="pe-center">
         <Canvas doc={doc} sel={sel} editing={editing} zoom={zoom} tool={tool} api={api} setTool={setTool} onView={onView} scrollRef={scrollRef} setZoom={setZoom}
+          clip={clip} onPaste={(pi, at) => {
+            const items = clip.current || [];
+            if (!items.length) return;
+            const minX = Math.min(...items.map((i) => i.x)), minY = Math.min(...items.map((i) => i.y));
+            items.forEach((it) => api.add(pi, { ...it, origin: false, x: round(at.x + it.x - minX), y: round(at.y + it.y - minY) }));
+          }}
           onImageTool={(pi, at) => { imgTarget.current = { pi, at }; imgInput.current?.click(); }} />
         {selItems.length > 0 && !editing && <FormatBar items={selItems} sel={sel} api={api} scrollRef={scrollRef} zoom={zoom} doc={doc} onMore={() => setPalette(true)} />}
         <div className="pe-pager">Page {view + 1} of {doc.pages.length}</div>

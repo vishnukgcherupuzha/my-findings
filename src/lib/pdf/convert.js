@@ -208,6 +208,8 @@ export function itemCss(it) {
     if (it.underline) base.push("text-decoration:underline");
     if (it.w) base.push(`width:${px(it.w)}`, "white-space:pre-wrap", "overflow-wrap:anywhere", `text-align:${it.align || "left"}`, "line-height:1.3");
     if (it.bg) base.push(`background:${it.bg}`);
+  } else if (it.type === "table") {
+    base.push(`width:${px(it.cols.reduce((a, b) => a + b, 0))}`, `font-size:${px(it.size)}`, `font-family:${it.font}`, `color:${it.color}`);
   } else {
     base.push(`width:${px(it.w)}`, `height:${px(it.h)}`);
     if (it.type === "rect") {
@@ -220,6 +222,19 @@ export function itemCss(it) {
   return base.join(";");
 }
 
+/** CSS for one table cell (row r). Shared by the editor and the export so both look identical. */
+export function tableCellCss(it, r) {
+  const pad = it.pad ?? 6;
+  const out = [`border:${px(it.strokeWidth ?? 1)} solid ${it.stroke || "#1C1F16"}`, `padding:${px(pad)}`, `height:${px(it.size * 1.3 + pad * 2)}`,
+    "vertical-align:top", "white-space:pre-wrap", "overflow-wrap:anywhere", "text-align:left"];
+  if (it.header && r === 0) out.push(`background:${it.headerFill || "#DFE5D3"}`, "font-weight:700");
+  return out.join(";");
+}
+
+const tableHtml = (it, style) =>
+  `<table class="tb" style="${style}"><colgroup>${it.cols.map((w) => `<col style="width:${px(w)}">`).join("")}</colgroup><tbody>${it.cells
+    .map((row, r) => `<tr>${row.map((c) => `<td style="${esc(tableCellCss(it, r))}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+
 /** Render the page model to one self-contained HTML document. `print` lays pages out 1:1 for Save as PDF. */
 export function renderHtml(model, { print = false } = {}) {
   const pages = model.pages.map((p, i) => {
@@ -227,6 +242,7 @@ export function renderHtml(model, { print = false } = {}) {
       const style = esc(itemCss(it));
       if (it.type === "text") return `<span class="t" style="${style}">${esc(it.text)}</span>`;
       if (it.type === "image") return `<img class="im" alt="" src="${it.src}" style="${style}">`;
+      if (it.type === "table") return tableHtml(it, style);
       return `<div class="r" style="${style}"></div>`;
     }).join("");
     const links = (p.links || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener" style="left:${px(l.x)};top:${px(l.y)};width:${px(l.w)};height:${px(l.h)}"></a>`).join("");
@@ -242,6 +258,7 @@ export function renderHtml(model, { print = false } = {}) {
 ${layout}
 .bg{position:absolute;inset:0;width:100%;height:100%;user-select:none}
 .tx>*{position:absolute;transform-origin:0 0}.t{white-space:pre;line-height:1}.im{object-fit:fill}
+.tb{border-collapse:collapse;table-layout:fixed;line-height:1.3}
 .ln a{position:absolute}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 </style></head><body>

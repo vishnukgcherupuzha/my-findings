@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { FONTS, HIGHLIGHTS, KINDS, MOD, SWATCHES, kindOf, labelOf, round } from "./util.js";
-import { ColorField, Icons, NumberField, Segmented, Select, Slider, SwitchRow, Tip, TipProvider } from "./ui.jsx";
+import { ColorField, NumberField, Segmented, Select, Slider, SwitchRow, Tip, TipProvider } from "./ui.jsx";
+import { Icons } from "./icons.js";
+import { tableOps, tableWidth } from "./table.js";
 
 /* ---------------- Left: pages + layers ---------------- */
 
@@ -175,6 +177,40 @@ export function Inspector({ doc, sel, view, api, onExport }) {
           </Section>
         )}
 
+        {it?.type === "table" && (
+          <>
+            <Section title="Table">
+              <div className="pe-pair even">
+                <NumberField label="Rows" value={it.cells.length} min={1} max={60} onChange={(v) => set(tableOps.grid(it, Math.round(v), it.cols.length))} />
+                <NumberField label="Cols" value={it.cols.length} min={1} max={20} onChange={(v) => set(tableOps.grid(it, it.cells.length, Math.round(v)))} />
+              </div>
+              <div className="pe-pair even">
+                <button type="button" className="pe-btn" onClick={() => set(tableOps.insertRow(it, it.cells.length))}>{Icons.plus}Add row</button>
+                <button type="button" className="pe-btn" onClick={() => set(tableOps.insertCol(it, it.cols.length))}>{Icons.plus}Add column</button>
+              </div>
+              <div className="pe-pair even">
+                <NumberField label="Width" value={round(tableWidth(it))} min={40} onChange={(v) => set(tableOps.resize(it, v))} />
+                <button type="button" className="pe-btn" onClick={() => set(tableOps.distribute(it))}>Equal columns</button>
+              </div>
+              <p className="pe-hint">Right-click a cell to insert or delete rows and columns. Double-click a cell to type, Tab moves to the next cell.</p>
+            </Section>
+            <Section title="Style">
+              <SwitchRow checked={!!it.header} onChange={(v) => set({ header: v })}>Header row</SwitchRow>
+              {it.header && <Field label="Header"><ColorField label="Header fill" value={it.headerFill} swatches={["#DFE5D3", "#9ECBDC", "#F6E94B", "#FFFFFF", "#1C1F16"]} onChange={(c) => set({ headerFill: c })} /></Field>}
+              <Field label="Border"><ColorField label="Border colour" value={it.stroke} swatches={SWATCHES.slice(0, 7)} onChange={(c) => set({ stroke: c })} /></Field>
+              <div className="pe-pair even">
+                <NumberField label="Border" value={it.strokeWidth ?? 1} min={0} max={8} step={0.5} onChange={(v) => set({ strokeWidth: v })} />
+                <NumberField label="Padding" value={it.pad ?? 6} min={0} max={30} onChange={(v) => set({ pad: v })} />
+              </div>
+              <div className="pe-pair">
+                <NumberField label="Size" value={round(it.size)} min={6} max={48} step={0.5} onChange={(v) => set({ size: v })} />
+                <Select label="Font" value={FONTS.some((f) => f.value === it.font) ? it.font : FONTS[0].value} options={FONTS.map((f) => ({ value: f.value, label: f.label, style: { fontFamily: f.value } }))} onChange={(v) => set({ font: v })} />
+              </div>
+              <Field label="Text"><ColorField label="Text colour" value={it.color} swatches={SWATCHES.slice(0, 7)} onChange={(c) => set({ color: c })} /></Field>
+            </Section>
+          </>
+        )}
+
         {it?.type === "image" && (
           <Section title="Image"><img className="pe-imgprev" src={it.src} alt="" /></Section>
         )}
@@ -186,7 +222,7 @@ export function Inspector({ doc, sel, view, api, onExport }) {
               <NumberField label="Y" value={round(it.y)} onChange={(v) => set({ y: v })} />
               <NumberField label="↻" title="Rotation in degrees" value={it.angle || 0} suffix="°" min={-360} max={360} onChange={(v) => set({ angle: v })} />
             </div>
-            {it.type !== "text" && (
+            {it.type !== "text" && it.type !== "table" && (
               <div className="pe-pair even">
                 <NumberField label="W" value={round(it.w)} min={1} onChange={(v) => set({ w: v })} />
                 <NumberField label="H" value={round(it.h)} min={1} onChange={(v) => set({ h: v })} />

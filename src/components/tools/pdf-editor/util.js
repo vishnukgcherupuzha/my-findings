@@ -1,9 +1,12 @@
 import { itemCss } from "../../../lib/pdf/convert.js";
 
 /** React style object for a model element (same CSS as the exported HTML). */
-export function styleObj(it) {
+export const styleObj = (it) => cssObj(itemCss(it));
+
+/** "a-b:c;d:e" -> { aB: "c", d: "e" } */
+export function cssObj(css) {
   const o = {};
-  for (const decl of itemCss(it).split(";")) {
+  for (const decl of css.split(";")) {
     const i = decl.indexOf(":");
     if (i < 0) continue;
     const k = decl.slice(0, i).trim().replace(/-([a-z])/g, (_, c) => c.toUpperCase());
@@ -32,9 +35,13 @@ export const KINDS = {
   highlight: { icon: "▤", name: "Highlight" },
   whiteout: { icon: "◻", name: "Eraser" },
   image: { icon: "▨", name: "Image" },
+  table: { icon: "▦", name: "Table" },
 };
 export const kindOf = (it) => (it.type === "rect" ? it.kind || "rect" : it.type);
-export const labelOf = (it) => (it.type === "text" ? it.text.trim().slice(0, 60) || "Empty text" : KINDS[kindOf(it)]?.name || "Element");
+export const labelOf = (it) =>
+  it.type === "text" ? it.text.trim().slice(0, 60) || "Empty text"
+    : it.type === "table" ? `Table ${it.cols.length} × ${it.cells.length}`
+      : KINDS[kindOf(it)]?.name || "Element";
 
 export function readImage(file) {
   return new Promise((resolve, reject) => {

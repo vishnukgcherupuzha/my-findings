@@ -1,6 +1,9 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_FONT, HIGHLIGHTS, clamp, fitSize, round, styleObj } from "./util.js";
 import { cellAt, cellAtSync, preloadCells, slotIn } from "./cells.js";
+import TableItem from "./TableItem.jsx";
+import { CanvasMenu } from "./Menus.jsx";
+import { makeTable, tableOps } from "./table.js";
 
 const DRAW_DEFAULTS = {
   rect: { type: "rect", kind: "rect", fill: "rgba(203,245,61,.25)", stroke: "#1C1F16", strokeWidth: 1.5, radius: 6 },
@@ -97,9 +100,11 @@ const Item = memo(function Item({ it, pi, selected, editing, single, h: H, caret
   );
 });
 
-export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, onView, scrollRef, setZoom, onImageTool }) {
+export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, onView, scrollRef, setZoom, onImageTool, clip, onPaste }) {
   const [marquee, setMarquee] = useState(null); // {page, x, y, w, h} in page units
   const [hoverCell, setHoverCell] = useState(null); // detected table cell under the pointer
+  const [menu, setMenu] = useState(null); // context for the right-click menu: { pi, at, item?, table? }
+  const tableCell = useRef(null); // { pi, id, r, c } last focused table cell
   const hoverRaf = useRef(0);
   const caretAt = useRef(null);
   const zoomRef = useRef(zoom);
@@ -255,6 +260,52 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     });
   }
 
+  function onContext(e, pi) {
+    const p0 = pagePoint(e, e.currentTarget);
+    const el = e.target.closest(".pe-it");
+    const item = el && doc.pages[pi].items.find((i) => i.id === el.dataset.id);
+    if (item && !(sel.page === pi && sel.ids.includes(item.id))) api.select(pi, [item.id]);
+    let table = null;
+    const td = e.target.closest("td");
+    if (item?.type === "table" && td) {
+      const r = td.parentElement.rowIndex, c = td.cellIndex;
+      table = { id: item.id, r, c, rows: item.cells.length, cols: item.cols.length };
+      tableCell.current = { pi, id: item.id, r, c };
+    }
+    setMenu({ pi, at: p0, item, table });
+  }
+
+  function insertTable(pi, at, rows, cols) {
+    const p = doc.pages[pi];
+    const width = Math.min(p.w - 48, Math.max(240, cols * 110));
+    const x = round(Math.min(Math.max(24, at.x), p.w - width - 24)), y = round(Math.max(24, at.y));
+    api.add(pi, makeTable(rows, cols, { x, y, width, size: 12, font: DEFAULT_FONT, color: "#1C1F16" }));
+  }
+
+  const menuActions = {
+    insertTable: (r, c) => insertTable(menu.pi, menu.at, r, c),
+    insertText: () => addTextAt(menu.pi, menu.at, cellAtSync(doc.pages[menu.pi], menu.at.x, menu.at.y)),
+    insertBox: () => api.add(menu.pi, { type: "rect", kind: "rect", fill: "rgba(203,245,61,.25)", stroke: "#1C1F16", strokeWidth: 1.5, radius: 6, x: round(menu.at.x), y: round(menu.at.y), w: 160, h: 90 }),
+    insertImage: () => onImageTool(menu.pi, menu.at),
+    canPaste: !!clip?.current?.length,
+    paste: () => onPaste(menu.pi, menu.at),
+    duplicate: () => api.duplicate(sel.page, sel.ids),
+    front: () => api.reorder(sel.page, sel.ids, "front"),
+    back: () => api.reorder(sel.page, sel.ids, "back"),
+    removeSelected: () => api.remove(sel.page, sel.ids),
+    table: (op, at) => {
+      const t = doc.pages[menu.pi].items.find((i) => i.id === menu.table.id);
+      const patch = t && tableOps[op](t, at);
+      if (patch) api.update(menu.pi, [t.id], patch);
+    },
+    editCell: () => {
+      const { pi, id, r, c } = tableCell.current || {};
+      const td = scrollRef.current?.querySelector(`[data-id="${id}"] tr:nth-child(${r + 1}) td:nth-child(${c + 1})`);
+      td?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      void pi;
+    },
+  };
+
   function onPageDown(e, pi) {
     if (e.button !== 0) return;
     const pageEl = e.currentTarget;
@@ -308,7 +359,12 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     commit: (pi, it, t, sz) => live.current.onCommit(pi, it, t, sz),
     fit: (pi, it, patch) => live.current.onFit(pi, it, patch),
     handle: (e, it, pi, k) => live.current.onHandle(e, it, pi, k),
-  }), []);
+    patch: (pi, id, patch, opts) => api.update(pi, [id], patch, opts),
+    edit: (id) => api.edit(id),
+    select: (pi, id) => api.select(pi, [id]),
+    checkpoint: () => api.checkpoint(),
+    cellFocus: (pi, id, r, c) => { tableCell.current = { pi, id, r, c }; },
+  }), [api]);
 
   return (
     <div className={`pe-canvas tool-${tool}`} ref={scrollRef}>
@@ -316,11 +372,15 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
         {doc.pages.map((p, pi) => (
           <div className="pe-pagewrap" key={p.id}>
             <span className="pe-pnum">Page {pi + 1}</span>
-            <div className="pe-page" data-i={pi} style={{ width: p.w * zoom, height: p.h * zoom }} onPointerDown={(e) => onPageDown(e, pi)} onMouseDown={(e) => { if (tool === "text") e.preventDefault(); }}
+            <CanvasMenu ctx={menu} actions={menuActions}>
+            <div className="pe-page" data-i={pi} onContextMenu={(e) => onContext(e, pi)} style={{ width: p.w * zoom, height: p.h * zoom }} onPointerDown={(e) => onPageDown(e, pi)} onMouseDown={(e) => { if (tool === "text") e.preventDefault(); }}
               onDoubleClick={(e) => onPageDbl(e, pi)} onPointerMove={(e) => onPageMove(e, pi)} onPointerEnter={() => preloadCells(p)} onPointerLeave={() => setHoverCell(null)}>
               <div className="pe-pi" style={{ width: p.w, height: p.h, transform: `scale(${zoom})`, "--z": zoom }}>
                 {p.bg && <img className="pe-bg" src={p.bg} alt="" draggable={false} />}
-                {p.items.map((it) => (
+                {p.items.map((it) => it.type === "table" ? (
+                  <TableItem key={it.id} it={it} pi={pi} h={H} zoomRef={zoomRef}
+                    selected={sel.page === pi && sel.ids.includes(it.id)} editing={editing === it.id} />
+                ) : (
                   <Item
                     key={it.id}
                     it={it}
@@ -340,6 +400,7 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
                 {marquee?.page === pi && <div className="pe-marquee" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />}
               </div>
             </div>
+            </CanvasMenu>
           </div>
         ))}
       </div>
