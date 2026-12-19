@@ -267,20 +267,23 @@ a { color: inherit; }
 .nav-right .theme-btn { margin-left: 8px; }
 @media (max-width: 480px) { .brand .label { display: none; } .nav-right { gap: 2px; } .nav-right .theme-btn { margin-left: 4px; } }
 
-/* home: three pillars */
-.pillars-sec { padding-top: 70px; }
-.pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-.pillar { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 26px; border-radius: 28px; text-decoration: none; color: var(--ink);
-  background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow); transition: transform .2s, border-color .2s; }
-.pillar:hover { transform: translateY(-4px); border-color: var(--lime-deep); }
-.pillar.live { border: 2px solid var(--lime); }
-.pillar:not(.live) { background: transparent; border: 1.5px dashed var(--hairline); box-shadow: none; }
-.p-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-.p-emoji { color: var(--ink); width: 54px; height: 54px; display: grid; place-items: center; border-radius: 16px; background: var(--sage-soft); }
-.p-status { font: 600 11px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .06em; padding: 5px 11px; border-radius: 99px; background: var(--sage-soft); color: var(--ink-2); }
-.p-status.live { background: var(--lime); color: var(--on-lime); }
-.pillar h3 { margin: 0; font-size: 30px; letter-spacing: -.03em; font-weight: 800; }
-.pillar p { margin: 0; color: var(--ink-2); line-height: 1.5; flex: 1; }
-.pillar p b { color: var(--ink); }
-.p-go { margin-top: 8px; font-weight: 700; font-size: 14px; }
-@media (max-width: 900px) { .pillars { grid-template-columns: 1fr; gap: 12px; } .pillar { padding: 20px; } .pillar h3 { font-size: 24px; } }
+/* home: rows (tools, articles, findings), 4 cards each */
+.row-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.row-head .more { flex: none; }
+.row-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.row-grid .finding { min-width: 0; }
+.row-grid .finding .arrow { flex: none; }
+.tcard, .acard { display: flex; flex-direction: column; gap: 8px; padding: 22px; border-radius: 24px; background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); color: var(--ink); text-decoration: none; transition: transform .15s, border-color .15s; min-width: 0; }
+.tcard:hover, .acard:hover { transform: translateY(-4px); border-color: var(--lime-deep); }
+.tcard h3, .acard h3 { margin: 0; font-size: 21px; letter-spacing: -.02em; line-height: 1.2; }
+.tcard p, .acard p { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; flex: 1; }
+.t-ic { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; background: var(--lime); color: var(--on-lime); margin-bottom: 4px; }
+.t-go { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; margin-top: 6px; }
+.acard { padding: 14px 14px 20px; }
+.acard > :not(.a-pv) { padding: 0 6px; }
+.a-pv { position: relative; overflow: hidden; display: flex; align-items: flex-end; height: 110px; padding: 14px 16px; border-radius: 14px; background: var(--solid); color: var(--on-solid); margin-bottom: 4px; }
+.a-pv::after { content: ""; position: absolute; right: -30px; top: -30px; width: 120px; height: 120px; border-radius: 50%; background: var(--lime); opacity: .9; }
+.a-pv b { position: relative; z-index: 1; font-size: 19px; letter-spacing: -.02em; line-height: 1.1; max-width: 75%; }
+@media (max-width: 1100px) { .row-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .row-grid { gap: 12px; } .row-grid .finding { padding: 14px; border-radius: 20px; min-height: 0; gap: 8px; } .row-grid .finding h3 { font-size: 17px; } .row-grid .finding p { font-size: 13.5px; } .row-grid .f-top .label:last-child { display: none; } .tcard { padding: 16px; } .tcard h3, .acard h3 { font-size: 17px; } .tcard p, .acard p { font-size: 13.5px; } .a-pv { height: 84px; } .a-pv b { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .tcard:hover, .acard:hover { transform: none; } }

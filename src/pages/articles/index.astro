@@ -1,33 +1,25 @@
 ---
-// Library of everything: written articles and interactive findings, filterable by type and topic.
+// Written articles, filterable by topic. Interactive findings live on /findings.
 // Filtering is progressive: without JS every card shows, and /articles?tag=<slug> deep links work.
 import Base from "../../layouts/Base.astro";
 import ComingSoon from "../../components/ComingSoon.astro";
 import { getAllEntries, fmtDate, tagSlug } from "../../lib/content.js";
-import { TOPICS } from "../../topics/index.js";
-const entries = await getAllEntries();
+const entries = (await getAllEntries()).filter((e) => e.kind === "article");
 const counts = new Map<string, number>();
 for (const e of entries) for (const t of e.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
 const tags = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-const preview = Object.fromEntries(TOPICS.map((t) => [`/${t.slug}`, t.preview]));
-const nArticles = entries.filter((e) => e.kind === "article").length;
 ---
 {entries.length === 0 ? (
   <ComingSoon id="articles" />
 ) : (
-<Base title="Articles" description="Educational explainers, how-to guides and interactive findings on AI, jobs, money and the future of work.">
+<Base title="Articles" description="Plain-English explainers and how-to guides on AI, jobs, money, tools and the future of work.">
   <main class="lib">
     <header class="lib-head">
       <h1>Articles</h1>
-      <p class="lede">Explainers, how-to guides and interactive findings. Filter by type or topic.</p>
+      <p class="lede">Plain-English explainers and how-to guides. Looking for something to play with? Try the <a href="/findings">findings</a>.</p>
     </header>
 
     <div class="filters" data-filters>
-      <div class="seg" role="group" aria-label="Type">
-        <button type="button" data-kind="all" aria-pressed="true">All <span>{entries.length}</span></button>
-        <button type="button" data-kind="article" aria-pressed="false">Articles <span>{nArticles}</span></button>
-        <button type="button" data-kind="tool" aria-pressed="false">Interactive <span>{entries.length - nArticles}</span></button>
-      </div>
       <div class="chips" role="group" aria-label="Topic">
         <button type="button" data-tag="" aria-pressed="true">All topics</button>
         {tags.map(([t, n]) => <button type="button" data-tag={tagSlug(t)} aria-pressed="false">{t} <span>{n}</span></button>)}
@@ -38,13 +30,11 @@ const nArticles = entries.filter((e) => e.kind === "article").length;
 
     <ul class="cards">
       {entries.map((e) => (
-        <li data-kind={e.kind} data-tags={e.tags.map(tagSlug).join(" ")}>
+        <li data-tags={e.tags.map(tagSlug).join(" ")}>
           <a href={e.url}>
-            {e.kind === "tool" && preview[e.url]
-              ? <div class="pv">{preview[e.url].slice(0, 12).map((c) => <i style={`background:${c}`} />)}</div>
-              : <div class="pv txt" aria-hidden="true"><b>{e.title.split(/[:?]/)[0]}</b></div>}
+            <div class="pv txt" aria-hidden="true"><b>{e.title.split(/[:?]/)[0]}</b></div>
             <div class="meta">
-              <span class="kind" data-k={e.kind}>{e.kind === "tool" ? "Interactive" : "Article"}</span>
+              <span class="kind">Article</span>
               <time datetime={e.date.toISOString()}>{fmtDate(e.date)}</time>
             </div>
             <h2>{e.title}</h2>
@@ -66,30 +56,27 @@ const nArticles = entries.filter((e) => e.kind === "article").length;
     const count = document.querySelector("[data-count]")!;
     const empty = document.querySelector<HTMLElement>("[data-empty]")!;
     const q = new URLSearchParams(location.search);
-    const state = { kind: q.get("type") || "all", tag: q.get("tag") || "" };
+    const state = { tag: q.get("tag") || "" };
     const apply = () => {
-      root.querySelectorAll<HTMLButtonElement>("[data-kind]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.kind === state.kind)));
       root.querySelectorAll<HTMLButtonElement>("[data-tag]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tag === state.tag)));
       let n = 0;
       for (const c of cards) {
-        const ok = (state.kind === "all" || c.dataset.kind === state.kind) && (!state.tag || c.dataset.tags!.split(" ").includes(state.tag));
+        const ok = !state.tag || c.dataset.tags!.split(" ").includes(state.tag);
         c.hidden = !ok; if (ok) n++;
       }
       count.textContent = `${n} result${n === 1 ? "" : "s"}`;
       empty.hidden = n > 0;
       const u = new URL(location.href);
       state.tag ? u.searchParams.set("tag", state.tag) : u.searchParams.delete("tag");
-      state.kind !== "all" ? u.searchParams.set("type", state.kind) : u.searchParams.delete("type");
       history.replaceState(null, "", u);
     };
     root.addEventListener("click", (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
       if (!b) return;
-      if (b.dataset.kind) state.kind = b.dataset.kind;
       if (b.dataset.tag !== undefined) state.tag = b.dataset.tag;
       apply();
     });
-    document.querySelector("[data-reset]")?.addEventListener("click", () => { state.kind = "all"; state.tag = ""; apply(); });
+    document.querySelector("[data-reset]")?.addEventListener("click", () => { state.tag = ""; apply(); });
     apply();
   }
 </script>
@@ -98,12 +85,10 @@ const nArticles = entries.filter((e) => e.kind === "article").length;
   .lib { max-width: 1180px; margin: 0 auto; padding: 56px clamp(16px, 4vw, 32px) 48px; }
   h1 { font-size: clamp(40px, 6vw, 72px); letter-spacing: -.04em; line-height: 1; font-weight: 800; margin: 0 0 12px; }
   .lede { font-size: 19px; color: var(--ink-2); max-width: 600px; line-height: 1.5; margin: 0 0 28px; }
+  .lede a { color: inherit; text-decoration-color: var(--lime-deep); text-underline-offset: 3px; }
 
   .filters { position: sticky; top: 64px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 12px 0;
     background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--hairline); }
-  .seg { display: inline-flex; padding: 4px; border-radius: 99px; background: var(--paper-2); border: 1px solid var(--hairline); }
-  .seg button { border: 0; background: none; padding: 7px 14px; border-radius: 99px; font: 600 14px inherit; font-family: inherit; color: var(--ink-2); cursor: pointer; }
-  .seg button[aria-pressed="true"] { background: var(--solid); color: var(--on-solid); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips button { border: 1px solid var(--hairline); background: var(--surface); padding: 6px 12px; border-radius: 99px; font: 500 13.5px inherit; font-family: inherit; color: var(--ink-2); cursor: pointer; transition: border-color .12s; }
   .chips button:hover { border-color: var(--lime-deep); color: var(--ink); }
@@ -124,8 +109,6 @@ const nArticles = entries.filter((e) => e.kind === "article").length;
   .meta, .cards h2, .cards p, .tg { padding: 0 6px; }
   .meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-3); }
   .kind { font-weight: 700; }
-  .kind[data-k="tool"] { color: var(--lime-deep); }
-  :global([data-theme="dark"]) .kind[data-k="tool"] { color: var(--lime); }
   .cards h2 { margin: 0; font-size: 21px; letter-spacing: -.02em; line-height: 1.2; }
   .cards p { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; flex: 1; }
   .tg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
