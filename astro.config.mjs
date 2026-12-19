@@ -10,6 +10,6 @@ export default defineConfig({
   site: SITE.url,
   trailingSlash: "never",
   build: { format: "file" },
-  integrations: [react(), mdx(), sitemap()],
+  integrations: [react(), mdx(), sitemap({ filter: (page) => !page.includes("/admin") })],
   prefetch: { prefetchAll: false, defaultStrategy: "hover" },
 });

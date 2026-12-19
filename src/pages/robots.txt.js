@@ -12,8 +12,9 @@ export function GET() {
     "User-agent: *",
     "Allow: /",
     "Disallow: /api/",
+    "Disallow: /admin",
     "",
-    ...AI_BOTS.flatMap((b) => [`User-agent: ${b}`, "Allow: /", "Disallow: /api/", ""]),
+    ...AI_BOTS.flatMap((b) => [`User-agent: ${b}`, "Allow: /", "Disallow: /api/", "Disallow: /admin", ""]),
     `Sitemap: ${SITE.url}/sitemap-index.xml`,
     "",
   ].join("\n");

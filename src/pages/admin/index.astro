@@ -1,0 +1,164 @@
+---
+import Base from "../../layouts/Base.astro";
+---
+<Base title="Admin" description="Site admin." noindex footer={false}>
+  <main class="admin" id="admin" hidden>
+    <header class="ad-head">
+      <div>
+        <span class="label">Admin</span>
+        <h1>Dashboard</h1>
+        <p class="muted">Signed in as <b id="who"></b></p>
+      </div>
+      <button class="btn ghost" id="logout">Sign out</button>
+    </header>
+
+    <section class="kpis" id="kpis"></section>
+
+    <div class="ad-grid">
+      <section class="ad-card wide">
+        <div class="card-head">
+          <h2>Subscribers</h2>
+          <div class="tools">
+            <input id="q" type="search" placeholder="Search email…" aria-label="Search subscribers" />
+            <a class="btn primary small" href="/api/admin/subscribers.csv">Download CSV</a>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Email</th><th>Signed up on</th><th>Date</th><th></th></tr></thead>
+            <tbody id="subs"></tbody>
+          </table>
+        </div>
+        <div class="pager"><button id="prev" class="link">← Newer</button><span id="pageinfo"></span><button id="next" class="link">Older →</button></div>
+      </section>
+
+      <section class="ad-card">
+        <h2>Where people subscribe</h2>
+        <ul class="bars" id="sources"></ul>
+      </section>
+      <section class="ad-card">
+        <h2>Most viewed</h2>
+        <ul class="bars" id="views"></ul>
+      </section>
+      <section class="ad-card wide">
+        <h2>Recent feedback</h2>
+        <ul class="fb" id="feedback"></ul>
+      </section>
+    </div>
+  </main>
+  <p class="loading" id="loading">Loading…</p>
+</Base>
+
+<script>
+  const $ = (id: string) => document.getElementById(id)!;
+  const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  const date = (s: string) => new Date(s.replace(" ", "T") + "Z").toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const toLogin = () => location.replace(`/admin/login?next=${encodeURIComponent(location.pathname)}`);
+  async function api(path: string, init?: RequestInit) {
+    const r = await fetch(path, init);
+    if (r.status === 401 || r.status === 403) { toLogin(); throw new Error("auth"); }
+    return r.json();
+  }
+  const bars = (el: HTMLElement, rows: { label: string; n: number }[], empty: string) => {
+    const max = Math.max(1, ...rows.map((r) => r.n));
+    el.innerHTML = rows.length ? rows.map((r) => `<li><span>${esc(r.label)}</span><i style="width:${(r.n / max) * 100}%"></i><b>${r.n}</b></li>`).join("") : `<li class="empty">${empty}</li>`;
+  };
+
+  let page = 0, q = "", total = 0;
+  async function loadSubs() {
+    const d = await api(`/api/admin/subscribers?page=${page}&q=${encodeURIComponent(q)}`);
+    total = d.total;
+    $("subs").innerHTML = d.rows.length ? d.rows.map((r: any) => `
+      <tr class="${r.unsubscribed_at ? "off" : ""}">
+        <td>${esc(r.email)}</td><td>${esc(r.source || "-")}</td><td>${date(r.created_at)}</td>
+        <td>${r.unsubscribed_at ? "<small>removed</small>" : `<button class="link rm" data-id="${r.id}">Remove</button>`}</td>
+      </tr>`).join("") : `<tr><td colspan="4" class="empty">No subscribers yet.</td></tr>`;
+    $("pageinfo").textContent = total ? `${page * 50 + 1}-${Math.min(total, page * 50 + 50)} of ${total}` : "";
+    ($("prev") as HTMLButtonElement).disabled = page === 0;
+    ($("next") as HTMLButtonElement).disabled = (page + 1) * 50 >= total;
+  }
+  async function loadStats() {
+    const d = await api("/api/admin/stats");
+    const t = d.totals;
+    $("kpis").innerHTML = [
+      [t.subscribers, "subscribers"], [`+${t.newThisWeek}`, "new this week"], [t.views, "page views"],
+      [`${t.helpfulUp} / ${t.helpfulDown}`, "👍 / 👎 feedback"],
+    ].map(([v, l]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
+    bars($("sources"), d.bySource.map((r: any) => ({ label: r.source, n: r.n })), "No signups yet.");
+    bars($("views"), d.topViews.map((r: any) => ({ label: r.slug, n: r.views })), "No views counted yet.");
+    $("feedback").innerHTML = d.recentFeedback.length ? d.recentFeedback.map((f: any) => `
+      <li><span class="fb-top">${f.helpful === 1 ? "👍" : f.helpful === 0 ? "👎" : "💬"} <b>${esc(f.slug)}</b> <small>${date(f.created_at)}</small></span>${f.message ? `<p>${esc(f.message)}</p>` : ""}</li>`).join("") : `<li class="empty">No feedback yet.</li>`;
+  }
+
+  (async () => {
+    const me = await fetch("/api/auth/me").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (!me || me.user.role !== "admin") return toLogin();
+    $("who").textContent = me.user.email;
+    $("loading").remove(); $("admin").hidden = false;
+    await Promise.all([loadStats(), loadSubs()]);
+  })();
+
+  let t: number;
+  $("q").addEventListener("input", (e) => { clearTimeout(t); t = window.setTimeout(() => { q = (e.target as HTMLInputElement).value; page = 0; loadSubs(); }, 250); });
+  $("prev").addEventListener("click", () => { page--; loadSubs(); });
+  $("next").addEventListener("click", () => { page++; loadSubs(); });
+  $("subs").addEventListener("click", async (e) => {
+    const b = (e.target as HTMLElement).closest(".rm") as HTMLButtonElement | null;
+    if (!b || !confirm("Remove this subscriber? They won't get emails anymore.")) return;
+    await api(`/api/admin/subscribers/${b.dataset.id}/remove`, { method: "POST" });
+    loadSubs(); loadStats();
+  });
+  $("logout").addEventListener("click", async () => { await fetch("/api/auth/logout", { method: "POST" }); location.replace("/admin/login"); });
+</script>
+
+<style is:global>
+  .admin { max-width: 1320px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 48px) 60px; }
+  .loading { text-align: center; padding: 80px 0; color: var(--ink-3); }
+  .admin .ad-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+  .admin td .link { font-size: 12px; }
+  @media (max-width: 600px) { .admin td { white-space: normal; } .admin th:nth-child(2), .admin td:nth-child(2) { display: none; } .admin td:first-child { word-break: break-all; } }
+  .admin h1 { margin: 6px 0 4px; font-size: clamp(34px, 5vw, 56px); letter-spacing: -.04em; line-height: 1; }
+  .admin h2 { margin: 0 0 14px; font-size: 18px; letter-spacing: -.01em; }
+  .admin .muted { margin: 0; color: var(--ink-3); font-size: 14px; }
+  .admin .btn { border: 0; cursor: pointer; font: 600 14px Inter, sans-serif; }
+  .admin .btn.ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--card-border); }
+  .admin .btn.small { padding: 10px 16px; font-size: 13px; }
+  .admin .link { background: none; border: 0; color: var(--ink-2); font: 600 13px Inter, sans-serif; cursor: pointer; text-decoration: underline; padding: 6px; }
+  .admin .link:disabled { opacity: .35; cursor: default; text-decoration: none; }
+  .admin .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+  .admin .kpi { padding: 18px 20px; border-radius: 22px; background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; }
+  .admin .kpi:first-child { background: var(--lime); color: var(--on-lime); border-color: transparent; }
+  .admin .kpi b { font: 700 34px "JetBrains Mono", monospace; letter-spacing: -.03em; }
+  .admin .kpi span { font-size: 13px; opacity: .75; }
+  .admin .ad-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .admin .ad-card { padding: 22px; border-radius: 24px; background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); min-width: 0; }
+  .admin .ad-card.wide { grid-column: 1 / -1; }
+  .admin .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .admin .card-head h2 { margin: 0; }
+  .admin .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  .admin .tools input { min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--hairline); background: var(--paper); color: var(--ink); font: 500 14px Inter, sans-serif; min-width: 220px; }
+  .admin .table-wrap { overflow-x: auto; }
+  .admin table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .admin th { text-align: left; font: 600 11px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); padding: 8px 10px; border-bottom: 1px solid var(--hairline); }
+  .admin td { padding: 12px 10px; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
+  .admin td:first-child { font-weight: 600; }
+  .admin tr.off td { opacity: .45; text-decoration: line-through; }
+  .admin .empty { color: var(--ink-3); text-align: center; padding: 24px; }
+  .admin .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; color: var(--ink-3); }
+  .admin .bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .admin .bars li { display: grid; grid-template-columns: 140px 1fr 40px; gap: 10px; align-items: center; font-size: 13px; }
+  .admin .bars li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .admin .bars li i { display: block; height: 10px; border-radius: 99px; background: var(--lime); min-width: 4px; }
+  .admin .bars li b { font: 700 12px "JetBrains Mono", monospace; text-align: right; }
+  .admin .bars li.empty, .admin .fb li.empty { display: block; }
+  .admin .fb { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .admin .fb li { padding: 12px 14px; border-radius: 14px; background: var(--paper); }
+  .admin .fb small { color: var(--ink-3); margin-left: 6px; }
+  .admin .fb p { margin: 6px 0 0; color: var(--ink-2); line-height: 1.5; white-space: pre-wrap; }
+  @media (max-width: 800px) {
+    .admin .kpis { grid-template-columns: 1fr 1fr; }
+    .admin .ad-grid { grid-template-columns: 1fr; }
+    .admin .tools input { min-width: 0; flex: 1; }
+    .admin .bars li { grid-template-columns: 100px 1fr 32px; }
+  }
+</style>

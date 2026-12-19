@@ -1,0 +1,57 @@
+---
+import Base from "../../layouts/Base.astro";
+---
+<Base title="Sign in" description="Admin sign in." noindex footer={false}>
+  <main class="auth-wrap">
+    <form class="auth-card" id="login-form" novalidate>
+      <span class="label">Admin</span>
+      <h1>Sign in</h1>
+      <p class="muted">Only the site owner can sign in for now.</p>
+      <label>Email<input name="email" type="email" autocomplete="username" required /></label>
+      <label>Password
+        <span class="pw"><input name="password" type="password" autocomplete="current-password" required minlength="1" /><button type="button" class="show" aria-label="Show password">Show</button></span>
+      </label>
+      <button class="btn primary" type="submit">Sign in</button>
+      <p class="err" role="alert" aria-live="polite"></p>
+    </form>
+  </main>
+</Base>
+
+<script>
+  const f = document.getElementById("login-form") as HTMLFormElement;
+  const err = f.querySelector(".err")!;
+  const btn = f.querySelector("button[type=submit]") as HTMLButtonElement;
+  const next = new URLSearchParams(location.search).get("next");
+  const dest = next && next.startsWith("/admin") ? next : "/admin";
+  fetch("/api/auth/me").then((r) => { if (r.ok) location.replace(dest); }).catch(() => {});
+  f.querySelector(".show")!.addEventListener("click", (e) => {
+    const i = f.password as HTMLInputElement, b = e.currentTarget as HTMLButtonElement;
+    i.type = i.type === "password" ? "text" : "password"; b.textContent = i.type === "password" ? "Show" : "Hide";
+  });
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    err.textContent = ""; btn.disabled = true; btn.textContent = "Signing in…";
+    try {
+      const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: f.email.value, password: f.password.value }) });
+      const d = await r.json().catch(() => ({}));
+      if (d.ok) { location.replace(dest); return; }
+      err.textContent = d.error || "Sign in failed.";
+    } catch { err.textContent = "Can't reach the server. (The admin only works on the deployed site or `npm run preview`.)"; }
+    btn.disabled = false; btn.textContent = "Sign in";
+  });
+</script>
+
+<style>
+  .auth-wrap { min-height: calc(100vh - 140px); display: grid; place-items: center; padding: 40px 16px; }
+  .auth-card { width: 100%; max-width: 400px; display: grid; gap: 14px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow); }
+  h1 { margin: 0; font-size: 36px; letter-spacing: -.03em; }
+  .muted { margin: -6px 0 4px; color: var(--ink-3); font-size: 14px; }
+  label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+  input { min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--hairline); background: var(--paper); color: var(--ink); font: 500 16px Inter, sans-serif; width: 100%; box-sizing: border-box; }
+  input:focus { outline: 2px solid var(--lime-deep); outline-offset: 1px; }
+  .pw { position: relative; display: block; }
+  .show { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--ink-3); font: 600 12px Inter, sans-serif; cursor: pointer; padding: 8px; }
+  .btn { border: 0; cursor: pointer; justify-content: center; min-height: 50px; font: 700 15px Inter, sans-serif; }
+  .btn:disabled { opacity: .6; }
+  .err { margin: 0; min-height: 1.2em; color: #C24545; font-size: 14px; font-weight: 600; }
+</style>

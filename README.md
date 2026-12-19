@@ -31,3 +31,19 @@ Hosted as a Cloudflare Worker (`my-findings`) with static assets from `dist` and
 - Build vars (Worker > Settings > Build > Variables): `PUBLIC_ADSENSE_CLIENT`, `PUBLIC_AD_SLOT_ARTICLE_TOP`, `PUBLIC_AD_SLOT_ARTICLE_END`.
 - Optional Turnstile: `npx wrangler secret put TURNSTILE_SECRET`.
 - Security > Bots: keep "Block AI bots" off if you want AI search to cite you.
+
+## Admin
+
+There is no public sign-up. Accounts live in the `users` table (role `admin` or `user`).
+
+```bash
+npm run admin:create -- you@example.com          # create/reset an admin on the live site (asks for a password)
+npm run admin:create -- you@example.com --local  # same, for local testing with `npm run preview`
+```
+
+Then sign in at `/admin/login`. The dashboard at `/admin` shows subscribers (search, remove, CSV export),
+where people subscribe, most-viewed pages and recent feedback. Sessions last 30 days, are stored as SHA-256
+hashes, and 5 failed logins from one IP lock it out for 15 minutes. `/admin` is excluded from the sitemap and robots.
+
+Adding normal user logins later: create accounts with `--user`, and wrap new API routes in `requireRole("user", ...)`
+(see `worker/auth.js`).
