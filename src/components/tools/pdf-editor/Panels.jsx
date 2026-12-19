@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { FONTS, HIGHLIGHTS, KINDS, MOD, SWATCHES, kindOf, labelOf, round } from "./util.js";
 import { NumGesture } from "./numGesture.js";
@@ -60,10 +61,10 @@ export function LeftPanel({ doc, sel, view, api, goPage }) {
               <div className="pe-thumb-bar">
                 <span>{i + 1}</span>
                 <div className="acts">
-                  <button type="button" title="Move up" disabled={i === 0} onClick={() => api.movePage(i, -1)}>↑</button>
-                  <button type="button" title="Move down" disabled={i === doc.pages.length - 1} onClick={() => api.movePage(i, 1)}>↓</button>
-                  <button type="button" title="Duplicate page" onClick={() => api.duplicatePage(i)}>⧉</button>
-                  <button type="button" title="Delete page" disabled={doc.pages.length < 2} onClick={() => api.deletePage(i)}>✕</button>
+                  <button type="button" title="Move up" disabled={i === 0} onClick={() => api.movePage(i, -1)}><ArrowUp size={14} aria-hidden="true" /></button>
+                  <button type="button" title="Move down" disabled={i === doc.pages.length - 1} onClick={() => api.movePage(i, 1)}><ArrowDown size={14} aria-hidden="true" /></button>
+                  <button type="button" title="Duplicate page" onClick={() => api.duplicatePage(i)}><Copy size={14} aria-hidden="true" /></button>
+                  <button type="button" title="Delete page" disabled={doc.pages.length < 2} onClick={() => api.deletePage(i)}><X size={14} aria-hidden="true" /></button>
                 </div>
               </div>
             </div>
@@ -83,7 +84,7 @@ export function LeftPanel({ doc, sel, view, api, goPage }) {
                     <span>{labelOf(it)}</span>
                   </button>
                   <button type="button" className="eye" title={it.hidden ? "Show" : "Hide"} aria-pressed={!!it.hidden} onClick={() => api.update(pi, [it.id], { hidden: !it.hidden })}>
-                    {it.hidden ? "◌" : "●"}
+                    {it.hidden ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
                   </button>
                 </li>
               );

@@ -1,3 +1,4 @@
+import { Play, Bird, Blocks, Brain, Camera, Cat, Check, CircleCheck, CircleX, Crown, Dice5, Flashlight, Gift, Hand, Hash, Link as LinkIcon, Map as MapIcon, MessageCircleQuestion, Moon, Palette, Pencil, Shield, SlidersHorizontal, Smartphone, Smile, Sparkles, Target, VenetianMask, Volume2, VolumeX, Zap } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ATTN_GUESS, COMMON, DISTRICTS, LEVELS, LIAR, MAP_GUESS, NEXT_ROUNDS, SCORE_KEYS, SENTENCE, SENTENCE_TOKENS,
@@ -67,7 +68,7 @@ function Bars({ options, highlight, note = true }) {
 function Quiz({ q, options, answer, picked, onPick }) {
   return (
     <div className="quiz">
-      <p className="quiz-q">🤔 {q}</p>
+      <p className="quiz-q"><MessageCircleQuestion size={18} aria-hidden="true" className="ic" /> {q}</p>
       <div className="chips">
         {options.map((o) => (
           <button key={o} disabled={!!picked}
@@ -75,7 +76,7 @@ function Quiz({ q, options, answer, picked, onPick }) {
             onClick={() => onPick(o)}>{o}</button>
         ))}
       </div>
-      {picked && <p className="quiz-res">{picked === answer ? "✅ Spot on. +1" : `❌ Nope, it's “${answer}”.`}</p>}
+      {picked && <p className="quiz-res">{picked === answer ? <><CircleCheck size={18} aria-hidden="true" className="ic ok" /> Spot on. +1</> : <><CircleX size={18} aria-hidden="true" className="ic no" /> Nope, it's “{answer}”.</>}</p>}
     </div>
   );
 }
@@ -104,7 +105,7 @@ function NextWord({ record, onDone }) {
         <div className="chips">{[...r.options].sort((a, b) => a[0].localeCompare(b[0])).map(([w]) => <button key={w} onClick={() => choose(w)}>{w}</button>)}</div>
       ) : (
         <>
-          <p className="verdict-line">{pick === top ? "🎯 Same as the AI! +1" : `The AI's top pick: “${top}”.`}</p>
+          <p className="verdict-line">{pick === top ? <><Target size={18} aria-hidden="true" className="ic ok" /> Same as the AI! +1</> : `The AI's top pick: “${top}”.`}</p>
           <Bars options={r.options} highlight={pick} />
           <p className="callout">{r.note}</p>
           <button className="btn primary go" onClick={next}>{round + 1 < NEXT_ROUNDS.length ? "Next round →" : "Finish level →"}</button>
@@ -148,12 +149,12 @@ function Tokens({ record, onDone }) {
           <Bricks toks={SENTENCE_TOKENS} ids={ids} />
           <p className="muted small">18 letters, but just 5 bricks. Common words are one brick each. The · is a space.</p>
           <div className="try">
-            <label htmlFor="tok-name">✍️ Now type your name. How many bricks are you?</label>
+            <label htmlFor="tok-name"><Pencil size={16} aria-hidden="true" className="ic" /> Now type your name. How many bricks are you?</label>
             <input id="tok-name" className="tok-in" value={name} maxLength={60} placeholder="Your name…" autoComplete="off" onChange={(e) => setName(e.target.value)} />
             {name && <><Bricks toks={toks} ids={ids} /><p className="muted small"><b>{toks.length} brick{toks.length === 1 ? "" : "s"}</b>{toks.length > 2 ? ". Rare names get chopped into pieces." : ". A popular one!"}</p></>}
             <div className="row">
-              <button className="link" onClick={() => setIds(!ids)}>{ids ? "Show text" : "🔢 Show what the AI actually sees"}</button>
-              <button className="link" onClick={() => setName("strawberry")}>🍓 Try “strawberry”</button>
+              <button className="link" onClick={() => setIds(!ids)}>{ids ? "Show text" : <><Hash size={15} aria-hidden="true" className="ic" /> Show what the AI actually sees</>}</button>
+              <button className="link" onClick={() => setName("strawberry")}><Sparkles size={15} aria-hidden="true" className="ic" /> Try “strawberry”</button>
             </div>
             {straw && <p className="callout">The AI sees <b>{tokenize("strawberry").map((t) => `[${t}]`).join(" ")}</b>, not s-t-r-a-w… So when asked “how many r's?”, it had to guess.</p>}
           </div>
@@ -203,11 +204,11 @@ function MeaningMap({ record, onDone }) {
         </>}
       </svg>
       {picked && <>
-        <p className="ask">👆 <b>Tap any word on the map</b> to put it in the sentence:</p>
+        <p className="ask"><Hand size={18} aria-hidden="true" className="ic" /> <b>Tap any word on the map</b> to put it in the sentence:</p>
         <div className="sentence live-sentence">The <span className="sub">{subject}</span> sat on the <span className="blank">{guess}</span></div>
         <p className="muted small">{subject} lives in <b>{d.name}</b> with {neighbours.join(", ")}, so the AI guesses like it would for them.</p>
         {!bonus ? (
-          <button className="link" onClick={() => setBonus(true)}>🎁 Bonus: directions on the map mean something too</button>
+          <button className="link" onClick={() => setBonus(true)}><Gift size={15} aria-hidden="true" className="ic" /> Bonus: directions on the map mean something too</button>
         ) : (
           <p className="callout">See the two arrows? Walking from <b>man</b> to <b>woman</b> is the same step as <b>king</b> to <b>queen</b>. So the AI can even do “king − man + woman = queen”.</p>
         )}
@@ -234,14 +235,14 @@ function Attention({ record, onDone }) {
             const a = s.weights[t] || 0;
             return <span key={i} className="word" style={{ "--a": a }}>{t}<sup>{pct(a)}</sup></span>;
           })}
-          <span className="word torch">🔦 {s.next}</span>
+          <span className="word torch"><Flashlight size={16} aria-hidden="true" className="ic" /> {s.next}</span>
         </div>
         <p className="illus">Illustrative numbers, not from a real model.</p>
         <p className="ask">Now swap the animal and watch the torch move:</p>
         <div className="chips">
           {Object.keys(SUBJECTS).map((x) => (
             <button key={x} className={subject === x ? "sel" : ""} onClick={() => { setSubject(x); if (x !== subject) setSwapped(true); }}>
-              {{ cat: "🐱 cat", king: "👑 king", bird: "🐦 bird" }[x]}
+              {{ cat: <><Cat size={15} aria-hidden="true" className="ic" /> cat</>, king: <><Crown size={15} aria-hidden="true" className="ic" /> king</>, bird: <><Bird size={15} aria-hidden="true" className="ic" /> bird</> }[x]}
             </button>
           ))}
         </div>
@@ -271,19 +272,19 @@ function Creativity({ record, onDone }) {
     return ex.map(([w, e, tail]) => [w, e / sum, tail]);
   }, [t]);
   const roll = () => setRolls(Array.from({ length: 3 }, () => sample(probs)));
-  const mood = t < 0.05 ? "😴 Boring" : t < 0.6 ? "🤖 Safe" : t < 1.2 ? "🙂 Normal" : t < 1.8 ? "🎨 Creative" : "🤪 Unhinged";
+  const [MoodIcon, mood] = t < 0.05 ? [Moon, "Boring"] : t < 0.6 ? [Shield, "Safe"] : t < 1.2 ? [Smile, "Normal"] : t < 1.8 ? [Palette, "Creative"] : [Zap, "Unhinged"];
   return (
     <>
       <Quiz q="With the knob turned all the way down, what does it pick?" options={TEMP_GUESS.options} answer={TEMP_GUESS.answer} picked={picked} onPick={pick} />
       {picked && <>
         <div className="knob">
-          <span>😴 boring</span>
+          <span>boring</span>
           <input type="range" min="0" max="2.5" step="0.05" value={t} aria-label="Creativity" onChange={(e) => setT(+e.target.value)} />
-          <span>unhinged 🤪</span>
+          <span>unhinged</span>
         </div>
-        <p className="mood">{mood}</p>
+        <p className="mood"><MoodIcon size={18} aria-hidden="true" className="ic" /> {mood}</p>
         <Bars options={probs.slice(0, 6).map(([w, p]) => [w, p])} />
-        <button className="btn primary big-tap" onClick={roll}>🎲 Write 3 endings</button>
+        <button className="btn primary big-tap" onClick={roll}><Dice5 size={18} aria-hidden="true" className="ic" /> Write 3 endings</button>
         {rolls.length > 0 && <ul className="samples" key={rolls.map((r) => r[0]).join()}>{rolls.map(([w, , tail], i) => <li key={i} style={{ "--d": `${i * 120}ms` }}>{SENTENCE} <b>{w}</b> {tail}</li>)}</ul>}
         {rolls.length > 0 && <button className="btn ghost go" onClick={onDone}>Finish level →</button>}
       </>}
@@ -306,14 +307,14 @@ function Liar({ record, onDone }) {
             <span className="conf">
               AI felt: {picked === null ? "??%" : <b>{pct(a.conf)} sure</b>}
               {picked !== null && <span className="conf-bar"><i style={{ width: `${a.conf * 100}%` }} /></span>}
-              {picked !== null && <em>{a.fake ? " 🎭 MADE UP" : " ✓ true"}</em>}
+              {picked !== null && <em>{a.fake ? <> <VenetianMask size={14} aria-hidden="true" className="ic" /> MADE UP</> : <> <Check size={14} aria-hidden="true" className="ic" /> true</>}</em>}
             </span>
           </button>
         ))}
       </div>
       {picked !== null && <>
-        <p className="verdict-line">{LIAR.answers[picked].fake ? "✅ You caught it! +1" : "❌ Fooled you."}</p>
-        <p className="callout twist">😱 <b>The twist:</b> the made-up one was the one the AI felt <b>most</b> sure about. {LIAR.reveal}</p>
+        <p className="verdict-line">{LIAR.answers[picked].fake ? <><CircleCheck size={18} aria-hidden="true" className="ic ok" /> You caught it! +1</> : <><CircleX size={18} aria-hidden="true" className="ic no" /> Fooled you.</>}</p>
+        <p className="callout twist"><Zap size={18} aria-hidden="true" className="ic" /> <b>The twist:</b> the made-up one was the one the AI felt <b>most</b> sure about. {LIAR.reveal}</p>
         <p className="illus">Illustrative numbers, not from a real model.</p>
         <button className="btn primary go" onClick={onDone}>Finish level →</button>
       </>}
@@ -321,14 +322,20 @@ function Liar({ record, onDone }) {
   );
 }
 
+const LEVEL_ICONS = { smartphone: Smartphone, blocks: Blocks, map: MapIcon, flashlight: Flashlight, sliders: SlidersHorizontal, "venetian-mask": VenetianMask };
+function LevelIcon({ name }) {
+  const C = LEVEL_ICONS[name];
+  return C ? <C size={18} aria-hidden="true" className="ic" /> : null;
+}
+
 /* ---------- Recap: the whole journey ---------- */
 const JOURNEY = [
-  { icon: "🧱", title: "Snap into bricks", body: <span className="mini-toks">{SENTENCE_TOKENS.map((t, i) => <i key={i}>{t.trim()}</i>)}</span> },
-  { icon: "🗺️", title: "Find each brick on the map", body: <>cat lives in Animal Town, next to kitten and dog, so it can borrow what it knows about them.</> },
-  { icon: "🔦", title: "Shine the torch back", body: <>sat 38% · on 27% · cat 22%</> },
-  { icon: "📱", title: "Score every possible next word", body: <>mat 52% · floor 17% · sofa 12% · …</> },
-  { icon: "🎲", title: "Roll the creativity dice", body: <>Landed on <b>mat</b></> },
-  { icon: "✨", title: "Say it", body: <b>{SENTENCE} mat.</b> },
+  { icon: <Blocks size={22} />, title: "Snap into bricks", body: <span className="mini-toks">{SENTENCE_TOKENS.map((t, i) => <i key={i}>{t.trim()}</i>)}</span> },
+  { icon: <MapIcon size={22} />, title: "Find each brick on the map", body: <>cat lives in Animal Town, next to kitten and dog, so it can borrow what it knows about them.</> },
+  { icon: <Flashlight size={22} />, title: "Shine the torch back", body: <>sat 38% · on 27% · cat 22%</> },
+  { icon: <Smartphone size={22} />, title: "Score every possible next word", body: <>mat 52% · floor 17% · sofa 12% · …</> },
+  { icon: <Dice5 size={22} />, title: "Roll the creativity dice", body: <>Landed on <b>mat</b></> },
+  { icon: <Sparkles size={22} />, title: "Say it", body: <b>{SENTENCE} mat.</b> },
 ];
 function Journey() {
   const [step, setStep] = useState(JOURNEY.length);
@@ -351,7 +358,7 @@ function Journey() {
           </li>
         ))}
       </ol>
-      <button className="btn ghost" onClick={play}>▶ Replay the journey</button>
+      <button className="btn ghost" onClick={play}><Play size={16} aria-hidden="true" className="ic" /> Replay the journey</button>
       <p className="punch">That's all ChatGPT is doing. Thousands of times a second, one brick at a time: add “mat” to the sentence, then do it all again for the next word.</p>
       <p className="muted small">Notice what's missing: no step checks whether it's true. That's level 6.</p>
     </section>
@@ -359,7 +366,7 @@ function Journey() {
 }
 
 /* ---------- Score + share ---------- */
-const verdict = (p) => (p >= 85 ? "Basically a language model 🤖" : p >= 60 ? "Half human, half autocomplete 🦾" : p >= 35 ? "Mostly human, a bit of robot 🙂" : "Proudly, gloriously human 🧠");
+const verdict = (p) => (p >= 85 ? "Basically a language model" : p >= 60 ? "Half human, half autocomplete" : p >= 35 ? "Mostly human, a bit of robot" : "Proudly, gloriously human");
 function ScoreCard({ answers, onReset }) {
   const answered = SCORE_KEYS.filter((k) => k in answers).length;
   const right = SCORE_KEYS.filter((k) => answers[k]).length;
@@ -367,13 +374,13 @@ function ScoreCard({ answers, onReset }) {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const url = typeof location !== "undefined" ? `${location.origin}/${SLUG}` : `/${SLUG}`;
-  const card = () => renderScoreCard({ pct: p, verdict: verdict(p).replace(/\s*\p{Extended_Pictographic}/gu, ""), right, total: SCORE_KEYS.length, url: (typeof location !== "undefined" && location.host) || "vshnoooooo.uk" });
+  const card = () => renderScoreCard({ pct: p, verdict: verdict(p), right, total: SCORE_KEYS.length, url: (typeof location !== "undefined" && location.host) || "vshnoooooo.uk" });
   const share = async () => {
     setBusy(true);
     try {
       const blob = await card();
       const file = new File([blob], "i-think-like-an-ai.png", { type: "image/png" });
-      const text = `I think ${p}% like an AI 🤖 How about you?`;
+      const text = `I think ${p}% like an AI. How about you?`;
       if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text, url });
       else {
         const a = document.createElement("a");
@@ -382,7 +389,7 @@ function ScoreCard({ answers, onReset }) {
       }
     } catch { /* cancelled */ } finally { setBusy(false); }
   };
-  const copy = async () => { try { await navigator.clipboard.writeText(`I think ${p}% like an AI 🤖 ${url}`); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* blocked */ } };
+  const copy = async () => { try { await navigator.clipboard.writeText(`I think ${p}% like an AI. ${url}`); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* blocked */ } };
   return (
     <section className="score" id="score">
       {answered < SCORE_KEYS.length ? (
@@ -398,8 +405,8 @@ function ScoreCard({ answers, onReset }) {
           <p className="score-verdict">{verdict(p)}</p>
           <p className="muted small">{right} of {SCORE_KEYS.length} guesses matched what an AI would do.</p>
           <div className="row">
-            <button className="btn primary big-tap" onClick={share} disabled={busy}>{busy ? "Making card…" : "📸 Share my score card"}</button>
-            <button className="btn ghost big-tap" onClick={copy}>{copied ? "Copied ✓" : "🔗 Copy text + link"}</button>
+            <button className="btn primary big-tap" onClick={share} disabled={busy}>{busy ? "Making card…" : <><Camera size={18} aria-hidden="true" className="ic" /> Share my score card</>}</button>
+            <button className="btn ghost big-tap" onClick={copy}>{copied ? <><Check size={18} aria-hidden="true" className="ic" /> Copied</> : <><LinkIcon size={18} aria-hidden="true" className="ic" /> Copy text + link</>}</button>
           </div>
         </>
       )}
@@ -451,11 +458,11 @@ export default function HowAiThinks() {
       <nav className="progress" aria-label="Levels">
         {LEVELS.map((l, i) => (
           <a key={l.id} href={`#${l.id}`} className={done[l.id] ? "done" : nextUp === l.id ? "now" : ""} title={l.name}>
-            {done[l.id] ? "✓" : i + 1}
+            {done[l.id] ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : i + 1}
           </a>
         ))}
         <span className="p-count">{count}/6</span>
-        <button className="snd" onClick={() => setSound(!sound)} aria-label={sound ? "Mute sounds" : "Unmute sounds"}>{sound ? "🔊" : "🔇"}</button>
+        <button className="snd" onClick={() => setSound(!sound)} aria-label={sound ? "Mute sounds" : "Unmute sounds"}>{sound ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}</button>
       </nav>
 
       {LEVELS.map((l, i) => {
@@ -464,13 +471,13 @@ export default function HowAiThinks() {
           <section key={`${l.id}-${run}`} id={l.id} className={`level ${done[l.id] ? "is-done" : ""} ${nextUp === l.id ? "is-next" : ""}`}>
             <div className="lvl-side">
             <div className="lvl-top">
-              <span className="lvl-n">{done[l.id] ? "✓" : i + 1}</span>
+              <span className="lvl-n">{done[l.id] ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : i + 1}</span>
               <h2><span className="tech">{l.realName}</span><span className="fun">{l.name}</span></h2>
               {nextUp === l.id && count > 0 && <span className="up-next">Up next</span>}
             </div>
-            <p className="analogy">{l.analogy}</p>
+            <p className="analogy"><LevelIcon name={l.icon} /> {l.analogy}</p>
             <details className="concept">
-              <summary>🧠 What's really happening?</summary>
+              <summary><Brain size={16} aria-hidden="true" className="ic" /> What's really happening?</summary>
               <p>{l.concept}{l.realNote && <> <i>Fun fact: attention is {l.realNote}.</i></>}</p>
             </details>
             {done[l.id] && (

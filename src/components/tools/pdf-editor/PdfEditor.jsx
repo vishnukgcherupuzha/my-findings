@@ -1,4 +1,4 @@
-import { Maximize, MessageSquare, Minimize, Share2 } from "lucide-react";
+import { BringToFront, Copy, Ellipsis, Eraser, FileCode, FileDown, FilePlus, FolderOpen, Heading1, Highlighter, ImagePlus, Maximize, MessageSquare, Minimize, MoveHorizontal, Pilcrow, Redo2, Scan, SendToBack, Share2, Square, Table, Trash2, Type, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFileDrop } from "../pdf/useFileDrop.js";
 import { Provider } from "react-redux";
@@ -219,29 +219,29 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
 
   const has = sel.ids.length > 0;
   const commands = useMemo(() => [
-    { group: "Insert", icon: "T", label: "Text", keys: "T", keywords: "type write", run: () => addAtCenter({ type: "text", text: "Type something", size: 18, font: DEFAULT_FONT, color: "#1C1F16", sx: 1, fresh: true }) },
-    { group: "Insert", icon: "H1", label: "Heading", keywords: "title big", run: () => addAtCenter({ type: "text", text: "Heading", size: 36, bold: true, font: DEFAULT_FONT, color: "#1C1F16", sx: 1, fresh: true }) },
-    { group: "Insert", icon: "¶", label: "Paragraph box", keywords: "wrap multiline", run: () => addAtCenter({ type: "text", text: "Write a paragraph here. Text wraps inside the box.", size: 14, w: 320, font: DEFAULT_FONT, color: "#1C1F16", sx: 1, fresh: true }) },
-    { group: "Insert", icon: "▦", label: "Table 3 × 3", keywords: "grid rows columns", run: () => { const p = doc.pages[view]; api.add(view, makeTable(3, 3, { x: 48, y: round(p.h / 2 - 60), width: p.w - 96, size: 12, font: DEFAULT_FONT, color: "#1C1F16" })); } },
-    { group: "Insert", icon: "▭", label: "Box", keys: "R", run: () => addAtCenter({ type: "rect", kind: "rect", fill: "rgba(203,245,61,.25)", stroke: "#1C1F16", strokeWidth: 1.5, radius: 6, w: 160, h: 90 }) },
-    { group: "Insert", icon: "▤", label: "Highlight", keys: "H", keywords: "marker", run: () => addAtCenter({ type: "rect", kind: "highlight", fill: HIGHLIGHTS[0], blend: "multiply", radius: 2, w: 160, h: 22 }) },
-    { group: "Insert", icon: "◻", label: "Eraser patch", keys: "E", keywords: "whiteout cover remove redact", run: () => addAtCenter({ type: "rect", kind: "whiteout", fill: "#FFFFFF", w: 160, h: 40 }) },
-    { group: "Insert", icon: "▨", label: "Image", keys: "I", keywords: "picture photo logo signature", run: () => { imgTarget.current = null; imgInput.current?.click(); } },
-    { group: "Selection", icon: "⧉", label: "Duplicate", keys: `${MOD} D`, disabled: !has, run: () => api.duplicate(sel.page, sel.ids) },
-    { group: "Selection", icon: "⌫", label: "Delete", keys: "⌫", disabled: !has, run: () => api.remove(sel.page, sel.ids) },
-    { group: "Selection", icon: "↑", label: "Bring to front", keys: `${MOD} ]`, disabled: !has, run: () => api.reorder(sel.page, sel.ids, "front") },
-    { group: "Selection", icon: "↓", label: "Send to back", keys: `${MOD} [`, disabled: !has, run: () => api.reorder(sel.page, sel.ids, "back") },
-    { group: "Page", icon: "+", label: "Add blank page", keywords: "new page", run: () => api.addPage(view) },
-    { group: "Page", icon: "⧉", label: "Duplicate this page", run: () => api.duplicatePage(view) },
-    { group: "Page", icon: "✕", label: "Delete this page", disabled: doc.pages.length < 2, run: () => api.deletePage(view) },
-    { group: "View", icon: "⤢", label: "Fit width", keys: `${MOD} 0`, run: () => fit("width") },
-    { group: "View", icon: "▯", label: "Fit page", run: () => fit("page") },
-    { group: "Document", icon: "⇩", label: "Save as PDF", keys: `${MOD} P`, keywords: "export print download", run: () => exportAs("pdf") },
-    { group: "Document", icon: "</>", label: "Download HTML", keys: `${MOD} S`, keywords: "export", run: () => exportAs("html") },
-    { group: "Document", icon: "↶", label: "Undo", keys: `${MOD} Z`, disabled: !past.length, run: api.undo },
-    { group: "Document", icon: "↷", label: "Redo", keys: `${MOD} ⇧ Z`, disabled: !future.length, run: api.redo },
-    { group: "Document", icon: "⇪", label: "Open another PDF", keywords: "new upload", run: pick },
-    { group: "Document", icon: "✕", label: "Close and clear from this browser", keywords: "discard reset start over delete", run: () => { if (!state.dirty || confirm("Close this PDF? Edits you haven't downloaded will be removed from this browser.")) api.reset(); } },
+    { group: "Insert", icon: <Type size={16} aria-hidden="true" />, label: "Text", keys: "T", keywords: "type write", run: () => addAtCenter({ type: "text", text: "Type something", size: 18, font: DEFAULT_FONT, color: "#1C1F16", sx: 1, fresh: true }) },
+    { group: "Insert", icon: <Heading1 size={16} aria-hidden="true" />, label: "Heading", keywords: "title big", run: () => addAtCenter({ type: "text", text: "Heading", size: 36, bold: true, font: DEFAULT_FONT, color: "#1C1F16", sx: 1, fresh: true }) },
+    { group: "Insert", icon: <Pilcrow size={16} aria-hidden="true" />, label: "Paragraph box", keywords: "wrap multiline", run: () => addAtCenter({ type: "text", text: "Write a paragraph here. Text wraps inside the box.", size: 14, w: 320, font: DEFAULT_FONT, color: "#1C1F16", sx: 1, fresh: true }) },
+    { group: "Insert", icon: <Table size={16} aria-hidden="true" />, label: "Table 3 × 3", keywords: "grid rows columns", run: () => { const p = doc.pages[view]; api.add(view, makeTable(3, 3, { x: 48, y: round(p.h / 2 - 60), width: p.w - 96, size: 12, font: DEFAULT_FONT, color: "#1C1F16" })); } },
+    { group: "Insert", icon: <Square size={16} aria-hidden="true" />, label: "Box", keys: "R", run: () => addAtCenter({ type: "rect", kind: "rect", fill: "rgba(203,245,61,.25)", stroke: "#1C1F16", strokeWidth: 1.5, radius: 6, w: 160, h: 90 }) },
+    { group: "Insert", icon: <Highlighter size={16} aria-hidden="true" />, label: "Highlight", keys: "H", keywords: "marker", run: () => addAtCenter({ type: "rect", kind: "highlight", fill: HIGHLIGHTS[0], blend: "multiply", radius: 2, w: 160, h: 22 }) },
+    { group: "Insert", icon: <Eraser size={16} aria-hidden="true" />, label: "Eraser patch", keys: "E", keywords: "whiteout cover remove redact", run: () => addAtCenter({ type: "rect", kind: "whiteout", fill: "#FFFFFF", w: 160, h: 40 }) },
+    { group: "Insert", icon: <ImagePlus size={16} aria-hidden="true" />, label: "Image", keys: "I", keywords: "picture photo logo signature", run: () => { imgTarget.current = null; imgInput.current?.click(); } },
+    { group: "Selection", icon: <Copy size={16} aria-hidden="true" />, label: "Duplicate", keys: `${MOD} D`, disabled: !has, run: () => api.duplicate(sel.page, sel.ids) },
+    { group: "Selection", icon: <Trash2 size={16} aria-hidden="true" />, label: "Delete", keys: "⌫", disabled: !has, run: () => api.remove(sel.page, sel.ids) },
+    { group: "Selection", icon: <BringToFront size={16} aria-hidden="true" />, label: "Bring to front", keys: `${MOD} ]`, disabled: !has, run: () => api.reorder(sel.page, sel.ids, "front") },
+    { group: "Selection", icon: <SendToBack size={16} aria-hidden="true" />, label: "Send to back", keys: `${MOD} [`, disabled: !has, run: () => api.reorder(sel.page, sel.ids, "back") },
+    { group: "Page", icon: <FilePlus size={16} aria-hidden="true" />, label: "Add blank page", keywords: "new page", run: () => api.addPage(view) },
+    { group: "Page", icon: <Copy size={16} aria-hidden="true" />, label: "Duplicate this page", run: () => api.duplicatePage(view) },
+    { group: "Page", icon: <Trash2 size={16} aria-hidden="true" />, label: "Delete this page", disabled: doc.pages.length < 2, run: () => api.deletePage(view) },
+    { group: "View", icon: <MoveHorizontal size={16} aria-hidden="true" />, label: "Fit width", keys: `${MOD} 0`, run: () => fit("width") },
+    { group: "View", icon: <Scan size={16} aria-hidden="true" />, label: "Fit page", run: () => fit("page") },
+    { group: "Document", icon: <FileDown size={16} aria-hidden="true" />, label: "Save as PDF", keys: `${MOD} P`, keywords: "export print download", run: () => exportAs("pdf") },
+    { group: "Document", icon: <FileCode size={16} aria-hidden="true" />, label: "Download HTML", keys: `${MOD} S`, keywords: "export", run: () => exportAs("html") },
+    { group: "Document", icon: <Undo2 size={16} aria-hidden="true" />, label: "Undo", keys: `${MOD} Z`, disabled: !past.length, run: api.undo },
+    { group: "Document", icon: <Redo2 size={16} aria-hidden="true" />, label: "Redo", keys: `${MOD} ⇧ Z`, disabled: !future.length, run: api.redo },
+    { group: "Document", icon: <FolderOpen size={16} aria-hidden="true" />, label: "Open another PDF", keywords: "new upload", run: pick },
+    { group: "Document", icon: <X size={16} aria-hidden="true" />, label: "Close and clear from this browser", keywords: "discard reset start over delete", run: () => { if (!state.dirty || confirm("Close this PDF? Edits you haven't downloaded will be removed from this browser.")) api.reset(); } },
   ], [doc, sel, view, past.length, future.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keyboard: tools, edits, clipboard, zoom.
@@ -383,7 +383,7 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
             <span className="dot" />
             <p><b>Welcome back.</b> We restored your edits from {ago(state.restoredAt)}.</p>
             <button type="button" className="pe-banner-btn" onClick={() => { if (confirm("Start over? This removes the restored edits from this browser.")) api.reset(); }}>Start over</button>
-            <button type="button" className="pe-banner-x" aria-label="Dismiss" onClick={api.dismissRestored}>✕</button>
+            <button type="button" className="pe-banner-x" aria-label="Dismiss" onClick={api.dismissRestored}><X size={16} aria-hidden="true" /></button>
           </div>
         )}
         {!state.restoredAt && <LocalNotice />}
@@ -465,9 +465,9 @@ function FormatBar({ items, sel, api, scrollRef, zoom, doc, onMore }) {
         </>
       ) : null}
       <span className="pe-div" />
-      <button type="button" onClick={() => api.duplicate(sel.page, sel.ids)} title={`Duplicate (${MOD} D)`} aria-label="Duplicate">⧉</button>
-      <button type="button" className="del" onClick={() => api.remove(sel.page, sel.ids)} title="Delete (⌫)" aria-label="Delete">✕</button>
-      <button type="button" onClick={onMore} title="More commands (/)" aria-label="More">⋯</button>
+      <button type="button" onClick={() => api.duplicate(sel.page, sel.ids)} title={`Duplicate (${MOD} D)`} aria-label="Duplicate"><Copy size={16} aria-hidden="true" /></button>
+      <button type="button" className="del" onClick={() => api.remove(sel.page, sel.ids)} title="Delete (⌫)" aria-label="Delete"><Trash2 size={16} aria-hidden="true" /></button>
+      <button type="button" onClick={onMore} title="More commands (/)" aria-label="More"><Ellipsis size={16} aria-hidden="true" /></button>
     </div>
   );
 }

@@ -6,32 +6,32 @@ export const SENTENCE_TOKENS = ["The", " cat", " sat", " on", " the"];
 
 export const LEVELS = [
   {
-    id: "next-word", name: "Guess the next word", analogy: "📱 Like your phone's autocomplete, but trained on half the internet.",
+    id: "next-word", name: "Guess the next word", icon: "smartphone", analogy: "Like your phone's autocomplete, but trained on half the internet.",
     soWhat: "This is why AI is great at common phrases but makes things up about rare facts.", realName: "Next-token prediction",
     concept: "A language model looks at the text so far and gives every possible next token a probability. Then it picks one and repeats.",
   },
   {
-    id: "tokens", name: "Lego bricks", analogy: "🧱 AI doesn't read letters. It snaps text into bricks called tokens.",
+    id: "tokens", name: "Lego bricks", icon: "blocks", analogy: "AI doesn't read letters. It snaps text into bricks called tokens.",
     soWhat: "This is why AI is billed in tokens, and why it famously miscounted the r's in “strawberry”.", realName: "Tokenization",
     concept: "Before anything else, text is split into tokens: common words or chunks of words. Each token becomes a number the model can work with.",
   },
   {
-    id: "meaning-map", name: "The meaning city", analogy: "🗺️ Every brick gets an address on a giant map. Words that mean similar things live in the same neighbourhood, so the AI can borrow what it knows.",
+    id: "meaning-map", name: "The meaning city", icon: "map", analogy: "Every brick gets an address on a giant map. Words that mean similar things live in the same neighbourhood, so the AI can borrow what it knows.",
     soWhat: "This is why AI gets what you mean even when you use different words.", realName: "Embeddings",
     concept: "Each token is turned into a long list of numbers, a point in a space with thousands of directions. Tokens with similar meanings end up close together.",
   },
   {
-    id: "attention", name: "The torch", analogy: "🔦 Before guessing, the blank shines a torch back at every earlier word.",
+    id: "attention", name: "The torch", icon: "flashlight", analogy: "Before guessing, the blank shines a torch back at every earlier word.",
     soWhat: "This is why AI can follow a long chat and know what “it” or “that” refers to.", realName: "Attention", realNote: "the T in GPT (Transformer)",
     concept: "Attention lets each token score how relevant every earlier token is, then blend in the important ones. Transformers stack dozens of these layers.",
   },
   {
-    id: "creativity", name: "The creativity knob", analogy: "🎛️ The AI doesn't always take the top guess. It rolls weighted dice.",
+    id: "creativity", name: "The creativity knob", icon: "sliders", analogy: "The AI doesn't always take the top guess. It rolls weighted dice.",
     soWhat: "This is why asking the same question twice gives you different answers.", realName: "Temperature",
     concept: "Instead of always taking the top token, the model samples from the probabilities. Temperature squashes or flattens those odds: low is safe, high is wild.",
   },
   {
-    id: "spot-the-liar", name: "Spot the liar", analogy: "🃏 The AI has a perfect poker face. It sounds just as sure when it's wrong.",
+    id: "spot-the-liar", name: "Spot the liar", icon: "venetian-mask", analogy: "The AI has a perfect poker face. It sounds just as sure when it's wrong.",
     soWhat: "This is why you should double-check any fact, name or link an AI gives you.", realName: "Hallucination",
     concept: "The model only predicts likely-sounding text. It has no built-in fact check, so it can state false things with the same high probability as true ones.",
   },

@@ -21,7 +21,7 @@ export async function renderScoreCard({ pct, verdict, right, total, url }) {
   ctx.fillStyle = C.lime; ctx.font = "700 280px 'JetBrains Mono Variable', monospace";
   ctx.fillText(`${pct}%`, P - 10, 540);
   ctx.fillStyle = C.ink; ctx.font = "800 72px 'Inter Variable', Inter, sans-serif";
-  ctx.fillText("like an AI 🤖", P, 650);
+  ctx.fillText("like an AI", P, 650);
 
   ctx.fillStyle = C.ink2; ctx.font = "600 44px 'Inter Variable', Inter, sans-serif";
   ctx.fillText(verdict, P, 760);

@@ -1,3 +1,4 @@
+import { Bot, Handshake, ShieldCheck, TriangleAlert, Wrench } from "lucide-react";
 import { useMemo, useState } from "react";
 import { JOBS, SKILLS } from "./data";
 import TopicOutro from "../../components/TopicOutro.jsx";
@@ -13,7 +14,7 @@ function color(v) {
   }
   return "rgb(215,48,39)";
 }
-const verdict = (v) => v >= 80 ? ["Very likely replaced", "🤖"] : v >= 60 ? ["Likely replaced", "⚠️"] : v >= 40 ? ["Partly automated", "🔧"] : v >= 20 ? ["AI helps, you stay", "🤝"] : ["Very safe", "🛡️"];
+const verdict = (v) => v >= 80 ? ["Very likely replaced", Bot] : v >= 60 ? ["Likely replaced", TriangleAlert] : v >= 40 ? ["Partly automated", Wrench] : v >= 20 ? ["AI helps, you stay", Handshake] : ["Very safe", ShieldCheck];
 const avg = (l) => (l.length ? l.reduce((a, j) => a + j.score, 0) / l.length : 0);
 const CATS = [...new Set(JOBS.map((j) => j.category))];
 const SORTS = [["risk", "Riskiest"], ["low", "Safest"], ["name", "A-Z"]];
@@ -40,7 +41,7 @@ export default function AiJobs() {
   const reset = () => { setQ(""); setCat(""); setSkill(0); setSort("risk"); };
   const peers = sel ? JOBS.filter((j) => j.category === sel.category && j !== sel) : [];
   const saferPeers = sel ? peers.filter((j) => j.score < sel.score - 15).sort((a, b) => a.score - b.score).slice(0, 3) : [];
-  const [vText, vIcon] = sel ? verdict(sel.score) : ["", ""];
+  const [vText, VIcon] = sel ? verdict(sel.score) : ["", null];
   const stats = [
     [filtered.length, "jobs shown"],
     [`${Math.round(avg(filtered))}%`, "average risk"],
@@ -76,7 +77,7 @@ export default function AiJobs() {
               <h2>{sel.title}</h2>
               <p className="muted small">{sel.category} · {SKILLS[sel.skill]}</p>
               <div className="big-score" style={{ color: color(sel.score) }}>{sel.score}<span>%</span></div>
-              <p className="v-line">{vIcon} {vText}</p>
+              <p className="v-line">{VIcon && <VIcon size={18} aria-hidden="true" style={{ verticalAlign: "-3px" }} />} {vText}</p>
               <div className="gauge"><i style={{ left: `${sel.score}%` }} /></div>
               <div className="gauge-lbl"><span>Safe</span><span>Replaceable</span></div>
               <p className="small">Sector average: <b>{Math.round(avg([sel, ...peers]))}%</b>. {sel.score > avg([sel, ...peers]) ? "Riskier than most jobs in your sector." : "Safer than most jobs in your sector."}</p>

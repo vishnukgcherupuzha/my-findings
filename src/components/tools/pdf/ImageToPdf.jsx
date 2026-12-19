@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { useFileDrop } from "./useFileDrop.js";
 import { HANDOFF_KEY, idbStorage } from "../pdf-editor/state/idbStorage.js";
@@ -148,9 +149,9 @@ export default function ImageToPdf() {
               <b>{i + 1}</b>
               <span title={im.name}>{im.name}</span>
               <div className="acts">
-                <button type="button" aria-label="Move earlier" disabled={i === 0} onClick={() => move(i, i - 1)}>←</button>
+                <button type="button" aria-label="Move earlier" disabled={i === 0} onClick={() => move(i, i - 1)}><ArrowLeft size={14} aria-hidden="true" /></button>
                 <button type="button" aria-label="Move later" disabled={i === images.length - 1} onClick={() => move(i, i + 1)}>→</button>
-                <button type="button" aria-label={`Remove ${im.name}`} onClick={() => remove(i)}>✕</button>
+                <button type="button" aria-label={`Remove ${im.name}`} onClick={() => remove(i)}><X size={14} aria-hidden="true" /></button>
               </div>
             </div>
           </li>
