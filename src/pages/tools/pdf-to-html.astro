@@ -1,6 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import ToolAbout from "../../components/ToolAbout.astro";
+import ToolEngage from "../../components/ToolEngage.astro";
 import { toolSeo } from "../../tools.js";
 const seo = toolSeo("pdf-to-html");
 import PdfToHtml from "../../components/tools/pdf/PdfToHtml.jsx";
@@ -17,6 +18,7 @@ import "../../components/tools/pdf/stage.css";
     </header>
     <PdfToHtml client:only="react" />
   </main>
+  <ToolEngage slug="pdf-to-html" />
   <ToolAbout slug="pdf-to-html" />
 </Base>
 

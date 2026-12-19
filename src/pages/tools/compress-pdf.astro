@@ -1,6 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import ToolAbout from "../../components/ToolAbout.astro";
+import ToolEngage from "../../components/ToolEngage.astro";
 import { toolSeo } from "../../tools.js";
 const seo = toolSeo("compress-pdf");
 import CompressPdf from "../../components/tools/pdf/CompressPdf.jsx";
@@ -17,6 +18,7 @@ import "../../components/tools/pdf/stage.css";
     </header>
     <CompressPdf client:only="react" />
   </main>
+  <ToolEngage slug="compress-pdf" />
   <ToolAbout slug="compress-pdf" />
 </Base>
 

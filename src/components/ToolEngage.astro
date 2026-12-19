@@ -1,0 +1,116 @@
+---
+// Share + feedback card shown on every tool page. Plain HTML with a small inline script, no framework.
+import { getTool } from "../tools.js";
+import { SITE } from "../site.js";
+interface Props { slug: string }
+const t = getTool(Astro.props.slug);
+const url = `${SITE.url}/tools/${t.slug}`;
+const text = `${t.name}: free, runs in your browser, no upload. ${t.blurb.split(". ")[0]}.`;
+const e = encodeURIComponent;
+const links = [
+  ["WhatsApp", `https://wa.me/?text=${e(`${text} ${url}`)}`],
+  ["X", `https://x.com/intent/post?text=${e(text)}&url=${e(url)}`],
+  ["LinkedIn", `https://www.linkedin.com/sharing/share-offsite/?url=${e(url)}`],
+  ["Facebook", `https://www.facebook.com/sharer/sharer.php?u=${e(url)}`],
+  ["Reddit", `https://www.reddit.com/submit?url=${e(url)}&title=${e(t.title)}`],
+  ["Email", `mailto:?subject=${e(`Try this: ${t.name}`)}&body=${e(`${text}\n\n${url}`)}`],
+];
+const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
+---
+<section class="tool-engage" data-slug={t.slug} data-url={url} data-title={t.name} data-text={text}>
+  <div class="card share">
+    <h2>Like it? Share it with a friend</h2>
+    <p>It's free and your friend's files stay on their device too.</p>
+    <div class="row">
+      <button type="button" class="btn-main js-native" hidden>📤 Share…</button>
+      <button type="button" class="btn-main js-copy">🔗 Copy link</button>
+      {links.map(([name, href]) => <a class="chip" href={href} target="_blank" rel="noopener noreferrer" aria-label={`Share on ${name}`}>{name}</a>)}
+    </div>
+  </div>
+
+  <form class="card feedback js-fb" novalidate>
+    <h2>Got feedback?</h2>
+    <p>Bug, idea, missing feature? It goes straight to my inbox, I read every one.</p>
+    <div class="row votes" role="group" aria-label="Did this tool work for you?">
+      <span>Did it work for you?</span>
+      <button type="button" class="chip js-vote" data-v="true" aria-pressed="false">👍 Yes</button>
+      <button type="button" class="chip js-vote" data-v="false" aria-pressed="false">👎 Not really</button>
+    </div>
+    <label class="sr" for={`fb-msg-${t.slug}`}>Your feedback</label>
+    <textarea id={`fb-msg-${t.slug}`} name="message" rows="3" maxlength="4000" placeholder="What should I fix or add?" required></textarea>
+    <label class="sr" for={`fb-mail-${t.slug}`}>Your email (optional)</label>
+    <input id={`fb-mail-${t.slug}`} name="email" type="email" autocomplete="email" placeholder="Your email, if you'd like a reply (optional)" />
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    {sitekey && <div class="cf-turnstile" data-sitekey={sitekey}></div>}
+    <div class="row">
+      <button type="submit" class="btn-main">Send feedback</button>
+      <a class="alt" href={`mailto:${SITE.email}?subject=${e(`Feedback: ${t.name}`)}`}>or email me directly</a>
+    </div>
+    <p class="status" role="status" aria-live="polite"></p>
+  </form>
+</section>
+{sitekey && <script is:inline async defer src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>}
+
+<script>
+  document.querySelectorAll<HTMLElement>(".tool-engage").forEach((root) => {
+    const { slug, url, title, text } = root.dataset as Record<string, string>;
+    const copy = root.querySelector<HTMLButtonElement>(".js-copy")!;
+    copy.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(url); copy.textContent = "✅ Link copied"; }
+      catch { prompt("Copy this link:", url); }
+      setTimeout(() => (copy.textContent = "🔗 Copy link"), 2000);
+    });
+    const native = root.querySelector<HTMLButtonElement>(".js-native")!;
+    if (navigator.share) {
+      native.hidden = false;
+      native.addEventListener("click", () => navigator.share({ title, text, url }).catch(() => {}));
+    }
+
+    const form = root.querySelector<HTMLFormElement>(".js-fb")!;
+    const status = form.querySelector<HTMLElement>(".status")!;
+    let helpful: string | null = null;
+    const post = (data: Record<string, unknown>) =>
+      fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, page: location.href, ...data }) })
+        .then((r) => r.json().catch(() => ({ ok: r.ok })));
+    form.querySelectorAll<HTMLButtonElement>(".js-vote").forEach((b) => b.addEventListener("click", () => {
+      helpful = b.dataset.v!;
+      form.querySelectorAll(".js-vote").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      post({ helpful }).catch(() => {});
+      status.textContent = helpful === "true" ? "Glad it helped! Share it with someone above 🙌" : "Sorry about that. Tell me what went wrong below?";
+    }));
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(form);
+      const message = String(fd.get("message") || "").trim();
+      if (!message) { status.textContent = "Please write a message first."; return; }
+      const btn = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+      btn.disabled = true; status.textContent = "Sending…";
+      try {
+        const res = await post({ message, email: fd.get("email"), website: fd.get("website"), helpful, "cf-turnstile-response": fd.get("cf-turnstile-response") });
+        if (!res.ok) throw new Error(res.error || "failed");
+        form.reset(); status.textContent = "Thanks! Your feedback was sent. 💚";
+      } catch (err) {
+        status.textContent = `Couldn't send (${(err as Error).message}). Use "email me directly" instead.`;
+      } finally { btn.disabled = false; }
+    });
+  });
+</script>
+
+<style>
+  .tool-engage { max-width: 1320px; margin: 32px auto 0; padding: 0 clamp(16px, 4vw, 48px); display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .card { padding: 24px; border-radius: 20px; border: 1px solid var(--hairline); background: var(--paper); display: flex; flex-direction: column; gap: 10px; }
+  .card h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; color: var(--ink); }
+  .card p { margin: 0; color: var(--ink-2); line-height: 1.5; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .btn-main { font: inherit; font-weight: 700; cursor: pointer; padding: 9px 16px; border-radius: 99px; border: 0; background: var(--lime); color: var(--on-lime); }
+  .btn-main:disabled { opacity: .6; cursor: wait; }
+  .chip { font: inherit; font-size: 14px; cursor: pointer; padding: 7px 14px; border-radius: 99px; border: 1px solid var(--hairline); background: transparent; color: var(--ink); text-decoration: none; }
+  .chip:hover, .chip[aria-pressed="true"] { border-color: var(--lime-deep); background: var(--sage-soft); }
+  .votes span { color: var(--ink-2); font-size: 14px; margin-right: 4px; }
+  textarea, input { font: inherit; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--hairline); background: var(--paper-2); color: var(--ink); }
+  textarea { resize: vertical; }
+  .alt { color: var(--ink-2); font-size: 14px; }
+  .status { min-height: 1.2em; font-size: 14px; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>

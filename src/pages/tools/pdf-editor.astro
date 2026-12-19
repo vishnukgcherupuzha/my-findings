@@ -1,6 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import ToolAbout from "../../components/ToolAbout.astro";
+import ToolEngage from "../../components/ToolEngage.astro";
 import { toolSeo } from "../../tools.js";
 const seo = toolSeo("pdf-editor");
 import PdfEditor from "../../components/tools/pdf-editor/PdfEditor.jsx";
@@ -19,6 +20,7 @@ import "../../components/tools/pdf-editor/ui.css";
     </header>
     <PdfEditor client:only="react" />
   </main>
+  <ToolEngage slug="pdf-editor" />
   <ToolAbout slug="pdf-editor" />
 </Base>
 
