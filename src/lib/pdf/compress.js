@@ -166,8 +166,9 @@ async function flatten(input, L, password, onProgress) {
   const pdfjs = await import("pdfjs-dist");
   const { default: workerUrl } = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+  const task = pdfjs.getDocument({ data: input.slice(), password, isEvalSupported: false });
   let src;
-  try { src = await pdfjs.getDocument({ data: input.slice(), password }).promise; }
+  try { src = await task.promise; }
   catch (e) { if (e?.name === "PasswordException") throw new PasswordException(e.message); throw e; }
 
   const out = await PDFDocument.create();
@@ -185,6 +186,6 @@ async function flatten(input, L, password, onProgress) {
     page.cleanup();
     onProgress(i, src.numPages);
   }
-  await src.destroy();
+  await task.destroy();
   return out.save({ useObjectStreams: true });
 }
