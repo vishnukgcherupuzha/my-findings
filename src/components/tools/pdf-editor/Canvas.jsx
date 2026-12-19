@@ -140,7 +140,34 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
       requestAnimationFrame(() => { el.scrollLeft = ox * (z1 / z0) - (e.clientX - r.left); el.scrollTop = oy * (z1 / z0) - (e.clientY - r.top); });
     };
     el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
+    // Two-finger pinch on touch screens, anchored between the fingers.
+    let pinch = null;
+    const mid = (t) => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2, d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) });
+    const onTs = (e) => {
+      if (e.touches.length !== 2) return;
+      const m = mid(e.touches), r = el.getBoundingClientRect();
+      pinch = { z0: zoomRef.current, d0: m.d, ox: m.x - r.left + el.scrollLeft, oy: m.y - r.top + el.scrollTop };
+    };
+    const onTm = (e) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      const m = mid(e.touches), r = el.getBoundingClientRect();
+      const z1 = clamp(round(pinch.z0 * (m.d / pinch.d0) * 100) / 100, 0.2, 4);
+      if (z1 === zoomRef.current) return;
+      const k = z1 / pinch.z0;
+      setZoom(z1);
+      requestAnimationFrame(() => { el.scrollLeft = pinch ? pinch.ox * k - (m.x - r.left) : el.scrollLeft; el.scrollTop = pinch ? pinch.oy * k - (m.y - r.top) : el.scrollTop; });
+    };
+    const onTe = (e) => { if (e.touches.length < 2) pinch = null; };
+    el.addEventListener("touchstart", onTs, { passive: true });
+    el.addEventListener("touchmove", onTm, { passive: false });
+    el.addEventListener("touchend", onTe);
+    el.addEventListener("touchcancel", onTe);
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("touchstart", onTs); el.removeEventListener("touchmove", onTm);
+      el.removeEventListener("touchend", onTe); el.removeEventListener("touchcancel", onTe);
+    };
   }, [scrollRef, setZoom]);
 
   const pagePoint = (e, pageEl) => {
@@ -158,9 +185,10 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
       moved = true;
       move(dx, dy, ev);
     };
-    const up = (ev) => { removeEventListener("pointermove", mm); removeEventListener("pointerup", up); end?.(moved, ev); };
+    const up = (ev) => { removeEventListener("pointermove", mm); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); end?.(moved, ev); };
     addEventListener("pointermove", mm);
     addEventListener("pointerup", up);
+    addEventListener("pointercancel", up);
   };
 
   function onItemDown(e, it, pi) {
@@ -170,6 +198,8 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     if (e.button !== 0) return;
     e.preventDefault();
     const already = sel.page === pi && sel.ids.includes(it.id);
+    // Touch: the first tap only selects, so a swipe over the page still scrolls. Drag once selected.
+    if (e.pointerType === "touch" && !already) { api.select(pi, [it.id]); return; }
     if (e.shiftKey) { api.select(pi, [it.id], true); return; }
     const ids = already ? sel.ids : [it.id];
     if (!already) api.select(pi, ids);
@@ -331,7 +361,8 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
       return;
     }
 
-    // Select tool on empty page: marquee selection.
+    // Select tool on empty page: marquee selection. On touch a swipe scrolls, a tap deselects.
+    if (e.pointerType === "touch") { api.select(pi, []); return; }
     e.preventDefault();
     if (!e.shiftKey) api.select(pi, []);
     const before = e.shiftKey && sel.page === pi ? sel.ids : [];

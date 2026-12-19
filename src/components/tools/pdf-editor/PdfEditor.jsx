@@ -13,13 +13,16 @@ import { DEFAULT_FONT, HIGHLIGHTS, MOD, SWATCHES, clamp, downloadBlob, printHtml
 const loadLib = () => import("../../../lib/pdf/convert.js");
 
 const TOOLS = [
-  { id: "select", key: "V", label: "Select and move", icon: <svg viewBox="0 0 24 24"><path d="M5 3.5 18.5 12l-6.2 1.3L9 19.5z" /></svg> },
-  { id: "text", key: "T", label: "Add text", icon: <svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6" /></svg> },
-  { id: "rect", key: "R", label: "Draw a box", icon: <svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" /></svg> },
-  { id: "highlight", key: "H", label: "Highlight", icon: <svg viewBox="0 0 24 24"><path d="m14 4 6 6-8.5 8.5H5.5v-6zM4 21h16" /></svg> },
-  { id: "whiteout", key: "E", label: "Eraser (cover content)", icon: <svg viewBox="0 0 24 24"><path d="m15 4 5 5-9 9H6l-2-2 11-12zM9 9l6 6M6 21h14" /></svg> },
-  { id: "image", key: "I", label: "Add image", icon: <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2" /><path d="m4 17 5-5 4 4 3-3 4 4" /><circle cx="15.5" cy="9.5" r="1.5" /></svg> },
+  { id: "select", short: "Select", key: "V", label: "Select and move", icon: <svg viewBox="0 0 24 24"><path d="M5 3.5 18.5 12l-6.2 1.3L9 19.5z" /></svg> },
+  { id: "text", short: "Text", key: "T", label: "Add text", icon: <svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6" /></svg> },
+  { id: "rect", short: "Box", key: "R", label: "Draw a box", icon: <svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" /></svg> },
+  { id: "highlight", short: "Mark", key: "H", label: "Highlight", icon: <svg viewBox="0 0 24 24"><path d="m14 4 6 6-8.5 8.5H5.5v-6zM4 21h16" /></svg> },
+  { id: "whiteout", short: "Erase", key: "E", label: "Eraser (cover content)", icon: <svg viewBox="0 0 24 24"><path d="m15 4 5 5-9 9H6l-2-2 11-12zM9 9l6 6M6 21h14" /></svg> },
+  { id: "image", short: "Image", key: "I", label: "Add image", icon: <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2" /><path d="m4 17 5-5 4 4 3-3 4 4" /><circle cx="15.5" cy="9.5" r="1.5" /></svg> },
 ];
+
+const PAGES_ICON = <svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="11" height="14" rx="1.5" /><path d="M9 20.5h9.5a1.5 1.5 0 0 0 1.5-1.5V8" /></svg>;
+const PROPS_ICON = <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>;
 
 // One store per page load; created lazily so nothing touches IndexedDB until the editor mounts.
 let editorStore = null;
@@ -124,6 +127,9 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
   const [view, setView] = useState(0);
   const [palette, setPalette] = useState(false);
   const [toast, setToast] = useState(null);
+  // Below the desktop breakpoint the side panels become sheets: drawers on tablet, bottom sheets on phones.
+  const [sheet, setSheet] = useState(null);
+  const toggleSheet = (s) => setSheet((cur) => (cur === s ? null : s));
   const scrollRef = useRef(null);
   const imgInput = useRef(null);
   const imgTarget = useRef(null);
@@ -138,7 +144,8 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
     const el = scrollRef.current;
     if (!el) return;
     const maxW = Math.max(...doc.pages.map((p) => p.w));
-    setZoom(clamp(round((el.clientWidth - 96) / maxW * 100) / 100, 0.3, 1.5));
+    const pad = el.clientWidth < 600 ? 24 : 96;
+    setZoom(clamp(round((el.clientWidth - pad) / maxW * 100) / 100, 0.2, 1.5));
   }, [doc.fileName]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Edits are kept in this browser, so leaving is normally safe. Warn only if the browser copy
@@ -158,7 +165,7 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
 
   const fit = (mode) => {
     const el = scrollRef.current, p = doc.pages[view];
-    const z = mode === "page" ? (el.clientHeight - 72) / p.h : (el.clientWidth - 96) / p.w;
+    const z = mode === "page" ? (el.clientHeight - 72) / p.h : (el.clientWidth - (el.clientWidth < 600 ? 24 : 96)) / p.w;
     setZoom(clamp(Math.round(z * 100) / 100, 0.2, 4));
     requestAnimationFrame(() => goPage(view));
   };
@@ -286,7 +293,7 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
   const selItems = doc.pages[sel.page]?.items.filter((i) => sel.ids.includes(i.id)) || [];
 
   return (
-    <div className={`pe${drag ? " drag" : ""}`}>
+    <div className={`pe${drag ? " drag" : ""}${sheet ? ` sheet-${sheet}` : ""}`}>
       {picker}
       {/* Embedded PDF fonts. Needed after a restore, when the fonts registered during import are gone. */}
       {doc.fontCss && <style>{doc.fontCss}</style>}
@@ -317,6 +324,10 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
         </div>
 
         <div className="pe-right-top">
+          <div className="pe-panels" role="group" aria-label="Panels">
+            <button type="button" className={sheet === "pages" ? "on" : ""} aria-pressed={sheet === "pages"} onClick={() => toggleSheet("pages")} title="Pages and layers" aria-label="Pages and layers">{PAGES_ICON}</button>
+            <button type="button" className={sheet === "props" ? "on" : ""} aria-pressed={sheet === "props"} onClick={() => toggleSheet("props")} title="Properties" aria-label="Properties">{PROPS_ICON}</button>
+          </div>
           <div className="pe-hist">
             <button type="button" onClick={api.undo} disabled={!past.length} title={`Undo (${MOD} Z)`} aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" /></svg></button>
             <button type="button" onClick={api.redo} disabled={!future.length} title={`Redo (${MOD} ⇧ Z)`} aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" /></svg></button>
@@ -326,11 +337,11 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
             <button type="button" className="pct" onClick={() => fit("width")} title="Fit width">{Math.round(zoom * 100)}%</button>
             <button type="button" onClick={() => setZoom((z) => clamp(round(z * 1.2 * 100) / 100, 0.2, 4))} aria-label="Zoom in">+</button>
           </div>
-          <button type="button" className="btn primary pe-export" onClick={() => exportAs("pdf")}>Save as PDF</button>
+          <button type="button" className="btn primary pe-export" onClick={() => exportAs("pdf")}><span className="long">Save as PDF</span><span className="short">Save</span></button>
         </div>
       </header>
 
-      <LeftPanel doc={doc} sel={sel} view={view} api={api} goPage={goPage} />
+      <LeftPanel doc={doc} sel={sel} view={view} api={api} goPage={(i) => { goPage(i); if (sheet) setSheet(null); }} />
 
       <main className="pe-center">
         <Canvas doc={doc} sel={sel} editing={editing} zoom={zoom} tool={tool} api={api} setTool={setTool} onView={onView} scrollRef={scrollRef} setZoom={setZoom}
@@ -359,6 +370,25 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
 
       <Inspector doc={doc} sel={sel} view={view} api={api} onExport={exportAs} />
 
+      {sheet && <button type="button" className="pe-scrim" aria-label="Close panel" onClick={() => setSheet(null)} />}
+
+      {/* Phone dock: tools on the left, panels on the right, like a native editor. */}
+      <nav className="pe-dock" aria-label="Editor">
+        <div className="pe-dock-tools" role="toolbar" aria-label="Tools">
+          {TOOLS.map((t) => (
+            <button key={t.id} type="button" className={tool === t.id ? "on" : ""} aria-pressed={tool === t.id} aria-label={t.label}
+              onClick={() => { setSheet(null); if (t.id === "image") { imgTarget.current = null; imgInput.current?.click(); } else setTool(t.id); }}>
+              {t.icon}<span>{t.short}</span>
+            </button>
+          ))}
+        </div>
+        <div className="pe-dock-panels">
+          <button type="button" className={sheet === "pages" ? "on" : ""} onClick={() => toggleSheet("pages")} aria-label="Pages and layers">{PAGES_ICON}<span>Pages</span></button>
+          <button type="button" className={`${sheet === "props" ? "on" : ""}${sel.ids.length ? " has" : ""}`} onClick={() => toggleSheet("props")} aria-label="Properties">{PROPS_ICON}<span>{sel.ids.length ? "Edit" : "Doc"}</span></button>
+          <button type="button" onClick={() => { setSheet(null); setPalette(true); }} aria-label="More commands"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></svg><span>More</span></button>
+        </div>
+      </nav>
+
       {palette && <Palette commands={commands} onClose={() => setPalette(false)} />}
     </div>
   );
@@ -368,6 +398,7 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
 
 function FormatBar({ items, sel, api, scrollRef, zoom, doc, onMore }) {
   const [pos, setPos] = useState(null);
+  const barRef = useRef(null);
   const it = items[0];
   const allText = items.every((i) => i.type === "text");
   const set = (patch) => api.update(sel.page, sel.ids, patch);
@@ -381,16 +412,19 @@ function FormatBar({ items, sel, api, scrollRef, zoom, doc, onMore }) {
       const rs = els.map((e) => e.getBoundingClientRect());
       const top = Math.min(...rs.map((r) => r.top)), left = Math.min(...rs.map((r) => r.left)), right = Math.max(...rs.map((r) => r.right));
       const box = sc.getBoundingClientRect();
-      setPos({ x: clamp((left + right) / 2 - box.left, 140, box.width - 140), y: Math.max(8, top - box.top - 52) });
+      // Keep the whole bar on screen; on a phone it may be wider than the canvas and scrolls instead.
+      const half = Math.min((barRef.current?.offsetWidth || 280) / 2, box.width / 2 - 8);
+      setPos({ x: clamp((left + right) / 2 - box.left, half + 8, box.width - half - 8), y: Math.max(8, top - box.top - 52) });
     };
     place();
+    const raf = requestAnimationFrame(place); // again once the bar exists and its width is known
     sc.addEventListener("scroll", place, { passive: true });
-    return () => sc.removeEventListener("scroll", place);
+    return () => { cancelAnimationFrame(raf); sc.removeEventListener("scroll", place); };
   }, [sel, zoom, doc, scrollRef]);
 
   if (!pos) return null;
   return (
-    <div className="pe-fbar" style={{ left: pos.x, top: pos.y }} onPointerDown={(e) => e.stopPropagation()}>
+    <div ref={barRef} className="pe-fbar" style={{ left: pos.x, top: pos.y }} onPointerDown={(e) => e.stopPropagation()}>
       {allText ? (
         <>
           <button type="button" onClick={() => { const v = round(Math.max(4, it.size - 1)); set({ size: v, baseSize: v }); }} aria-label="Smaller text">A−</button>

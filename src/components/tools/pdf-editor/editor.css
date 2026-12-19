@@ -41,7 +41,7 @@ body:has(.pe) > .site-foot { display: none; }
 .pe-hist button, .pe-zoom button { height: 30px; min-width: 30px; border: 0; border-radius: 9px; background: transparent; display: grid; place-items: center; font-size: 15px; }
 .pe-hist button:hover:not(:disabled), .pe-zoom button:hover { background: var(--sage-soft); }
 .pe-zoom .pct { min-width: 52px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.pe-export { padding: 9px 18px; font-size: 14px; border: 0; }
+.pe-export { padding: 9px 18px; font-size: 14px; border: 0; white-space: nowrap; }
 
 /* ---------- Left ---------- */
 .pe-left, .pe-right { min-height: 0; overflow: auto; background: var(--paper); scrollbar-width: thin; }
@@ -208,21 +208,103 @@ body:has(.pe) > .site-foot { display: none; }
 .pe-sheet .pe-demo-cursor { position: absolute; right: 22%; top: 30%; width: 26px; height: 26px; color: var(--ink); filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
 .pe-sheet .pe-demo-cursor svg { width: 100%; height: 100%; fill: var(--lime); stroke: var(--on-lime); stroke-width: 1.5; stroke-linejoin: round; }
 
-/* ---------- Responsive ---------- */
-@media (max-width: 1180px) {
-  .pe { grid-template-columns: 200px minmax(0, 1fr) 264px; }
-  .pe-tools .pe-cmd { display: none; }
-  .pe-tools .pe-div { display: none; }
+/* ---------- Responsive ----------
+   >= 1200px: three columns. 768-1199px (tablet): canvas full width, pages slide in from the left,
+   properties from the right. < 768px (phone): app shell with a bottom dock and bottom sheets. */
+.pe-panels, .pe-dock, .pe-scrim, .pe-export .short { display: none; }
+.pe-panels { align-items: center; border: 1px solid var(--hairline); border-radius: 12px; padding: 2px; background: var(--surface); }
+.pe-panels button { height: 30px; width: 34px; border: 0; border-radius: 9px; background: transparent; display: grid; place-items: center; }
+.pe-panels button.on { background: var(--lime); color: var(--on-lime); }
+
+/* Touch: bigger handles, selected items own their gestures, the canvas keeps native scrolling. */
+.pe-canvas { touch-action: pan-x pan-y; }
+.pe-it.sel, .pe-it .h, .pe-colgrip,
+.tool-text .pe-page, .tool-rect .pe-page, .tool-highlight .pe-page, .tool-whiteout .pe-page { touch-action: none; }
+@media (pointer: coarse) {
+  .pe-it .h { width: calc(16px / var(--z)); height: calc(16px / var(--z)); border-radius: 50%; }
+  .pe-it .h.e, .pe-it .h.s { width: calc(16px / var(--z)); height: calc(22px / var(--z)); }
+  .pe-thumb-bar .acts { opacity: 1; }
+  .pe-layers .eye { opacity: 1; }
+  .pe-thumb-bar .acts button { width: 32px; height: 30px; }
 }
-@media (max-width: 900px) {
-  body:has(.pe) { height: auto; overflow: auto; }
-  .pe { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 70vh auto auto; height: auto; }
-  .pe-top { grid-template-columns: 1fr auto; }
-  .pe-tools { grid-column: 1 / -1; grid-row: 2; justify-self: center; overflow-x: auto; max-width: 100%; }
+
+@media (max-width: 1199px) {
+  .pe { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .pe-center { grid-column: 1; grid-row: 2; }
+  .pe-panels { display: flex; }
+  .pe-tools .pe-cmd, .pe-tools .pe-div { display: none; }
+  .pe-left, .pe-right {
+    position: fixed; z-index: 40; top: 0; bottom: 0; width: min(340px, 86vw); border: 0;
+    box-shadow: var(--shadow); transition: transform .26s cubic-bezier(.2, .8, .2, 1), visibility .26s;
+    visibility: hidden; overscroll-behavior: contain;
+  }
+  .pe-left { left: 0; transform: translateX(-104%); }
+  .pe-right { right: 0; transform: translateX(104%); }
+  .pe.sheet-pages .pe-left, .pe.sheet-props .pe-right { transform: none; visibility: visible; }
+  .pe-scrim { display: block; position: fixed; inset: 0; z-index: 39; border: 0; padding: 0; background: rgba(20, 22, 15, .32); animation: pe-fade .2s; cursor: default; }
+  .pe-thumb-img { max-width: 220px; margin: 0 auto; }
+}
+
+@media (max-width: 767px) {
+  /* App-like: the site nav steps aside, the editor fills the screen. */
+  body:has(.pe) > .nav, body:has(.pe) .nav { display: none; }
+  .pe { height: 100dvh; grid-template-rows: auto minmax(0, 1fr) auto; border-top: 0; }
+  .pe-top { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top)); }
+  .pe-tools, .pe-zoom, .pe-panels { display: none; }
+  .pe-right-top { gap: 6px; }
+  .pe-name input { font-size: 15px; }
+  .pe-save { max-width: 46vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pe-hist button { height: 34px; min-width: 36px; }
+  .pe-export { padding: 9px 14px; }
+  .pe-export .long { display: none; }
+  .pe-export .short { display: inline; }
+  .pe-stack { padding: 28px 12px 40px; gap: 28px; }
+  .pe-pager { left: 12px; bottom: 12px; }
+
+  .pe-dock {
+    display: flex; grid-row: 3; align-items: stretch; gap: 4px; padding: 6px 8px; padding-bottom: max(6px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--hairline); background: var(--bar); z-index: 45;
+  }
+  .pe-dock-tools { flex: 1; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .pe-dock-tools::-webkit-scrollbar { display: none; }
+  .pe-dock-panels { display: flex; gap: 2px; padding-left: 6px; border-left: 1px solid var(--hairline); }
+  .pe-dock button { flex: 1 0 52px; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 50px; padding: 4px 2px; border: 0; border-radius: 12px; background: transparent; color: var(--ink-2); font-size: 10.5px; font-weight: 600; -webkit-tap-highlight-color: transparent; }
+  .pe-dock button svg { width: 22px; height: 22px; }
+  .pe-dock button.on { background: var(--lime); color: var(--on-lime); }
+  .pe-dock button.has:not(.on) { color: var(--sel); }
+  .pe-dock button:active { transform: scale(.94); }
+
+  /* Panels become bottom sheets above the dock. */
+  .pe-left, .pe-right {
+    left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 72dvh; border-radius: 20px 20px 0 0;
+    transform: translateY(104%); padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+  .pe-left::before, .pe-right::before { content: ""; display: block; width: 40px; height: 5px; margin: 8px auto 0; border-radius: 9px; background: var(--hairline); position: sticky; top: 8px; z-index: 3; }
+  .pe.sheet-pages .pe-left, .pe.sheet-props .pe-right { transform: none; }
+  .pe-left { transform: translateY(104%); }
+  .pe-right { transform: translateY(104%); }
+  .pe-pages { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .pe-thumb-img { max-width: none; }
+  .pe-ihead, .pe-tabs { top: 0; }
+  /* 16px inputs stop iOS from zooming the page on focus. */
+  .pe input, .pe select, .pe textarea { font-size: 16px !important; }
+
+  .pe-fbar { max-width: calc(100% - 16px); overflow-x: auto; scrollbar-width: none; }
+  .pe-fbar button:not(.dot) { min-width: 36px; height: 36px; }
+  .pe-fbar .dot { width: 22px; height: 22px; flex: none; }
+  .pe-banner { flex-wrap: wrap; top: 8px; width: calc(100% - 16px); }
+  .pe-banner.info { bottom: 56px; }
+  .pe-banner p { flex-basis: calc(100% - 60px); font-size: 12.5px; }
+  .pe-toast { bottom: 64px; }
+  .pe-pal-scrim { padding-top: 8vh; }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .pe-top { display: flex; gap: 10px; }
+  .pe-doc { flex: 1; }
+}
+@media (min-width: 768px) and (max-width: 899px) {
   .pe-zoom { display: none; }
-  .pe-left { grid-row: 4; border-right: 0; border-top: 1px solid var(--hairline); max-height: 40vh; }
-  .pe-center { grid-row: 2; }
-  .pe-right { grid-row: 3; border-left: 0; border-top: 1px solid var(--hairline); max-height: 50vh; }
+  .pe-left, .pe-right { top: 64px; }
 }
 
 /* ---------- Smart table cells ---------- */
