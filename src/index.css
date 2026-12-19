@@ -36,11 +36,11 @@
 html { scroll-behavior: smooth; }
 body {
   margin: 0; background: var(--paper); color: var(--ink);
-  font-family: Inter, system-ui, -apple-system, sans-serif; font-feature-settings: "ss01", "cv11";
+  font-family: "Inter Variable", Inter, system-ui, -apple-system, sans-serif; font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased; transition: background .4s, color .4s; overflow-x: hidden;
 }
 a { color: inherit; }
-.mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+.mono { font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace; }
 .it { font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 500; letter-spacing: -.01em; }
 .muted { color: var(--ink-2); }
 .page { padding: 24px clamp(16px, 4vw, 48px) 48px; }

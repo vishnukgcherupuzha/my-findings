@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { AI_USE, AREAS, COPY, DAY_CATEGORIES, LADDER_2016, LADDER_2036, PICKERS, ROLES, SIDE_DOORS, SLUG, TITLE, YEARS, dayFor, rungName } from "./data";
 import { renderRungCard } from "./shareCard";
 import TopicOutro from "../../components/TopicOutro.jsx";
@@ -191,7 +190,7 @@ export default function YourRung() {
 
       <section className="link-banner">
         <p>{COPY.link.pre} <strong>{COPY.link.job}</strong> {COPY.link.mid} <span className="it">{COPY.link.it}</span> {COPY.link.post}</p>
-        <Link to={COPY.link.to} className="btn ghost">{COPY.link.btn}</Link>
+        <a href={COPY.link.to} className="btn ghost">{COPY.link.btn}</a>
       </section>
 
       <TopicOutro slug={SLUG} title={TITLE} />

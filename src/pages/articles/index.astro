@@ -1,0 +1,17 @@
+---
+import Base from "../../layouts/Base.astro";
+import { getArticles, fmtDate, tagSlug } from "../../lib/content.js";
+const articles = await getArticles();
+const tags = [...new Set(articles.flatMap((a) => a.data.tags))].sort();
+---
+<Base title="Articles" description="Educational explainers and research write-ups on AI, jobs, money and the future of work.">
+  <main class="prose-wrap">
+    <h1>Articles</h1>
+    {tags.length > 0 && <nav class="tag-list" aria-label="Tags">{tags.map((t) => <a href={`/tags/${tagSlug(t)}`}>{t}</a>)}</nav>}
+    <ul class="article-list">
+      {articles.map((a) => (
+        <li><a href={`/articles/${a.id}`}><span class="label">{fmtDate(a.data.date)}</span><h2>{a.data.title}</h2><p>{a.data.description}</p></a></li>
+      ))}
+    </ul>
+  </main>
+</Base>

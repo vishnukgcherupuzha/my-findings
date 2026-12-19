@@ -22,26 +22,26 @@ export async function renderResultCard({ count, countText, oneInText, verdict, p
 
   const P = 84;
   // label
-  ctx.fillStyle = C.ink3; ctx.font = "500 26px 'JetBrains Mono', monospace";
+  ctx.fillStyle = C.ink3; ctx.font = "500 26px 'JetBrains Mono Variable', monospace";
   ctx.fillText("HOW RARE ARE YOU?", P, 130);
 
   // headline
-  ctx.fillStyle = C.ink; ctx.font = "800 64px Inter, sans-serif";
+  ctx.fillStyle = C.ink; ctx.font = "800 64px 'Inter Variable', Inter, sans-serif";
   ctx.fillText(count < 1 ? "Statistically, I might be" : "I'm one of only", P, 240);
 
   // big number
-  ctx.fillStyle = C.lime; ctx.font = "700 170px 'JetBrains Mono', monospace";
+  ctx.fillStyle = C.lime; ctx.font = "700 170px 'JetBrains Mono Variable', monospace";
   let big = count < 1 ? "the only one" : countText;
   let size = 170;
-  while (ctx.measureText(big).width > W - P * 2 && size > 60) { size -= 8; ctx.font = `700 ${size}px 'JetBrains Mono', monospace`; }
+  while (ctx.measureText(big).width > W - P * 2 && size > 60) { size -= 8; ctx.font = `700 ${size}px 'JetBrains Mono Variable', monospace`; }
   ctx.fillText(big, P, 240 + 40 + size * 0.85);
   const afterBig = 310 + size;
 
-  ctx.fillStyle = C.ink2; ctx.font = "500 40px Inter, sans-serif";
+  ctx.fillStyle = C.ink2; ctx.font = "500 40px 'Inter Variable', Inter, sans-serif";
   if (count >= 1) ctx.fillText(`people ${place} like me`, P, afterBig + 40);
 
   // verdict chip
-  ctx.font = "700 34px Inter, sans-serif";
+  ctx.font = "700 34px 'Inter Variable', Inter, sans-serif";
   const chip = `${verdict} · 1 in ${oneInText}`;
   const cw = ctx.measureText(chip).width + 96;
   rr(ctx, P, afterBig + 90, cw, 76, 38); ctx.fillStyle = C.lime; ctx.fill();
@@ -50,10 +50,10 @@ export async function renderResultCard({ count, countText, oneInText, verdict, p
 
   // traits
   let y = afterBig + 250;
-  ctx.fillStyle = C.ink3; ctx.font = "500 24px 'JetBrains Mono', monospace";
+  ctx.fillStyle = C.ink3; ctx.font = "500 24px 'JetBrains Mono Variable', monospace";
   ctx.fillText("MY TRAITS", P, y);
   y += 30;
-  ctx.font = "500 28px Inter, sans-serif";
+  ctx.font = "500 28px 'Inter Variable', Inter, sans-serif";
   let x = P;
   for (const t of traits) {
     const w = ctx.measureText(t).width + 44;
@@ -66,11 +66,11 @@ export async function renderResultCard({ count, countText, oneInText, verdict, p
   }
 
   // footer: wordmark + url
-  ctx.font = "700 56px Inter, sans-serif";
+  ctx.font = "700 56px 'Inter Variable', Inter, sans-serif";
   const wm = "vshnooooo";
   ctx.fillStyle = C.ink; ctx.fillText(wm, P, H - 110);
   ctx.fillStyle = C.lime; ctx.fillText("o", P + ctx.measureText(wm).width, H - 110);
-  ctx.fillStyle = C.ink3; ctx.font = "500 26px 'JetBrains Mono', monospace";
+  ctx.fillStyle = C.ink3; ctx.font = "500 26px 'JetBrains Mono Variable', monospace";
   ctx.fillText(url.toUpperCase(), P, H - 62);
   ctx.textAlign = "right"; ctx.fillText("JUST FOR FUN", W - P, H - 62);
 

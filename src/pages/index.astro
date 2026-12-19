@@ -1,0 +1,23 @@
+---
+import Base from "../layouts/Base.astro";
+import Home from "../components/Home.jsx";
+import { getArticles, fmtDate } from "../lib/content.js";
+const articles = (await getArticles()).slice(0, 6);
+---
+<Base title="My Findings">
+  <Home client:idle />
+  {articles.length > 0 && (
+    <section class="section">
+      <header class="sec-head">
+        <span class="label">Reading list</span>
+        <h2>Latest <span class="it">articles</span></h2>
+      </header>
+      <ul class="article-list">
+        {articles.map((a) => (
+          <li><a href={`/articles/${a.id}`}><span class="label">{fmtDate(a.data.date)}</span><h3>{a.data.title}</h3><p>{a.data.description}</p></a></li>
+        ))}
+      </ul>
+      <p><a href="/articles" class="btn ghost">All articles</a></p>
+    </section>
+  )}
+</Base>

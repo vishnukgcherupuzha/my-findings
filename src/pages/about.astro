@@ -1,0 +1,14 @@
+---
+import Page from "../layouts/Page.astro";
+import { SITE } from "../site.js";
+import { PROFILE } from "../profile.js";
+---
+<Page title="About" description={`Who is behind ${SITE.name}, how the research is done and how to get in touch.`}>
+  <p>I'm <strong>{SITE.author}</strong>, a software developer and content creator. {SITE.name} is where I research questions about AI, work, money and the future, and turn the answers into explainers and interactive tools.</p>
+  <h2>How the research works</h2>
+  <p>Each article lists its sources at the end. Where I use estimates or my own models, I say so on the page. AI tools help with drafting and data wrangling, and I check and edit everything before it goes live.</p>
+  <h2>Corrections</h2>
+  <p>Spotted something wrong? Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a> and I will fix it and note the update date on the page.</p>
+  <h2>Elsewhere</h2>
+  <ul>{PROFILE.socials.map((s) => <li><a href={s.url} rel="me noreferrer" target="_blank">{s.name}</a> ({s.handle})</li>)}</ul>
+</Page>

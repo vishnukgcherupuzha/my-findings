@@ -1,0 +1,77 @@
+---
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource/fraunces/400-italic.css";
+import "@fontsource/fraunces/600-italic.css";
+import "../index.css";
+import "../shell.css";
+import Nav from "../components/Nav.astro";
+import Footer from "../components/Footer.astro";
+import { SITE } from "../site.js";
+import { PROFILE } from "../profile.js";
+
+interface Props {
+  title: string;
+  description?: string;
+  image?: string;
+  type?: "website" | "article";
+  published?: Date;
+  updated?: Date;
+  tags?: string[];
+  ads?: boolean;
+  noindex?: boolean;
+  jsonLd?: object[];
+  footer?: boolean;
+}
+const { title, description = SITE.description, image = "/og-default.png", type = "website", published, updated, tags = [], ads = false, noindex = false, jsonLd = [], footer = true } = Astro.props;
+const canonical = new URL(Astro.url.pathname.replace(/\/$/, "") || "/", SITE.url).href;
+const fullTitle = Astro.url.pathname === "/" ? `${SITE.name} · ${SITE.author}` : `${title} · ${SITE.name}`;
+const img = new URL(image, SITE.url).href;
+const person = { "@type": "Person", name: SITE.author, url: SITE.url, sameAs: PROFILE.socials.map((s) => s.url) };
+const schema = [
+  { "@context": "https://schema.org", "@type": "WebSite", name: SITE.name, url: SITE.url, author: person },
+  ...jsonLd,
+];
+const loadAds = ads && SITE.adsenseClient;
+---
+<!doctype html>
+<html lang={SITE.locale}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex,follow" />}
+    <meta name="author" content={SITE.author} />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={img} />
+    {published && <meta property="article:published_time" content={published.toISOString()} />}
+    {updated && <meta property="article:modified_time" content={updated.toISOString()} />}
+    {tags.map((t) => <meta property="article:tag" content={t} />)}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={img} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.name} href="/rss.xml" />
+    <meta name="theme-color" content="#14160F" />
+    <script is:inline>
+      // Old hash links (/#/ai-jobs) -> clean URLs (/ai-jobs).
+      if (location.hash.startsWith("#/")) location.replace("/" + location.hash.slice(2));
+      document.documentElement.dataset.theme = new URLSearchParams(location.search).get("theme") || localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    </script>
+    <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+    {loadAds && <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsenseClient}`} crossorigin="anonymous" />}
+  </head>
+  <body>
+    <Nav />
+    <slot />
+    {footer && <Footer />}
+  </body>
+</html>

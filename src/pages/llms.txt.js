@@ -1,0 +1,26 @@
+import { SITE } from "../site.js";
+import { getAllEntries } from "../lib/content.js";
+
+// https://llmstxt.org : a plain-text map of the site for AI assistants.
+export async function GET() {
+  const all = await getAllEntries();
+  const line = (e) => `- [${e.title}](${SITE.url}${e.url}): ${e.description}`;
+  const body = [
+    `# ${SITE.name}`,
+    "",
+    `> ${SITE.description} Written by ${SITE.author}.`,
+    "",
+    "Data and estimates are cited on each page. Full article text: " + `${SITE.url}/llms-full.txt`,
+    "",
+    "## Articles",
+    ...all.filter((e) => e.kind === "article").map(line),
+    "",
+    "## Interactive tools",
+    ...all.filter((e) => e.kind === "tool").map(line),
+    "",
+    "## Optional",
+    `- [About](${SITE.url}/about): who writes this site and how research is done`,
+    "",
+  ].join("\n");
+  return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+}

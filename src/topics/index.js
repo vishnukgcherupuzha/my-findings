@@ -1,7 +1,6 @@
-import { lazy } from "react";
-
 // Register every finding here. Newest first.
-// To add a topic: create src/topics/<slug>/ with an index.jsx default export, then add an entry below.
+// Metadata only (no components) so it can be read at build time for SEO, sitemap, RSS and llms.txt.
+// To add a topic: create src/topics/<slug>/index.jsx, add an entry here, and render it in src/pages/[topic].astro.
 export const TOPICS = [
   {
     slug: "your-rung-2036",
@@ -10,7 +9,6 @@ export const TOPICS = [
     date: "2026-12-18",
     tags: ["AI", "Jobs", "Career"],
     preview: ["#9AAA88","#9AAA88","#CBF53D","#CBF53D","#7FB7A4","#E8B04B","#9AAA88","#CBF53D","#CBF53D","#7FB7A4","#7FB7A4","#E8B04B","#CBF53D","#CBF53D","#CBF53D","#7FB7A4","#7FB7A4","#E8B04B","#CBF53D","#7FB7A4","#7FB7A4","#7FB7A4","#E8B04B","#E8B04B"],
-    component: lazy(() => import("./your-rung-2036/index.jsx")),
   },
   {
     slug: "ai-tools-cost",
@@ -19,7 +17,6 @@ export const TOPICS = [
     date: "2026-12-18",
     tags: ["AI", "Money", "Calculator"],
     preview: ["#CBF53D","#CBF53D","#CBF53D","#9AAA88","#E8B04B","#7FB7A4","#CBF53D","#CBF53D","#9AAA88","#9AAA88","#E8B04B","#DFE5D3","#CBF53D","#9AAA88","#E8B04B","#E8B04B","#7FB7A4","#DFE5D3","#CBF53D","#DFE5D3","#E8B04B","#7FB7A4","#DFE5D3","#DFE5D3"],
-    component: lazy(() => import("./ai-tools-cost/index.jsx")),
   },
   {
     slug: "how-rare-are-you",
@@ -28,7 +25,6 @@ export const TOPICS = [
     date: "2026-12-18",
     tags: ["Fun", "Probability", "Quiz"],
     preview: ["#CBF53D","#9AAA88","#9AAA88","#DFE5D3","#9AAA88","#DFE5D3","#DFE5D3","#9AAA88","#DFE5D3","#DFE5D3","#DFE5D3","#9AAA88","#DFE5D3","#DFE5D3","#9AAA88","#DFE5D3","#DFE5D3","#DFE5D3","#DFE5D3","#9AAA88","#DFE5D3","#DFE5D3","#DFE5D3","#DFE5D3"],
-    component: lazy(() => import("./how-rare-are-you/index.jsx")),
   },
   {
     slug: "ai-jobs",
@@ -37,6 +33,5 @@ export const TOPICS = [
     date: "2026-12-18",
     tags: ["AI", "Jobs", "Economy"],
     preview: ["#d73027","#fc8d59","#d73027","#fee08b","#fc8d59","#91cf60","#d73027","#fee08b","#1a9850","#fc8d59","#91cf60","#1a9850","#fc8d59","#d73027","#fee08b","#91cf60","#d73027","#1a9850","#fee08b","#fc8d59","#1a9850","#91cf60","#d73027","#fee08b"],
-    component: lazy(() => import("./ai-jobs/index.jsx")),
   },
 ];

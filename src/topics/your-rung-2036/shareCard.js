@@ -24,26 +24,26 @@ export async function renderRungCard({ from, rung, nextRung, url }) {
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
   const P = 84;
-  ctx.fillStyle = C.ink3; ctx.font = "500 26px 'JetBrains Mono', monospace";
+  ctx.fillStyle = C.ink3; ctx.font = "500 26px 'JetBrains Mono Variable', monospace";
   ctx.fillText("WHERE'S YOUR RUNG IN 2036?", P, 130);
-  ctx.fillStyle = C.ink; ctx.font = "800 64px Inter, sans-serif";
+  ctx.fillStyle = C.ink; ctx.font = "800 64px 'Inter Variable', Inter, sans-serif";
   ctx.fillText("In 2036 my rung is", P, 260);
   let size = 150;
-  ctx.font = `700 ${size}px 'JetBrains Mono', monospace`;
-  while (ctx.measureText(rung).width > W - P * 2 && size > 60) { size -= 8; ctx.font = `700 ${size}px 'JetBrains Mono', monospace`; }
+  ctx.font = `700 ${size}px 'JetBrains Mono Variable', monospace`;
+  while (ctx.measureText(rung).width > W - P * 2 && size > 60) { size -= 8; ctx.font = `700 ${size}px 'JetBrains Mono Variable', monospace`; }
   ctx.fillStyle = C.lime; ctx.fillText(rung, P, 300 + size * 0.85);
-  ctx.fillStyle = C.ink2; ctx.font = "500 40px Inter, sans-serif";
+  ctx.fillStyle = C.ink2; ctx.font = "500 40px 'Inter Variable', Inter, sans-serif";
   let y = wrap(ctx, `from ${from}`, P, 400 + size, W - P * 2, 52);
-  ctx.fillStyle = C.ink3; ctx.font = "500 24px 'JetBrains Mono', monospace";
+  ctx.fillStyle = C.ink3; ctx.font = "500 24px 'JetBrains Mono Variable', monospace";
   ctx.fillText("NEXT RUNG TO AIM FOR", P, y + 80);
-  ctx.fillStyle = C.ink; ctx.font = "800 56px Inter, sans-serif";
+  ctx.fillStyle = C.ink; ctx.font = "800 56px 'Inter Variable', Inter, sans-serif";
   ctx.fillText(nextRung, P, y + 150);
 
-  ctx.font = "700 56px Inter, sans-serif";
+  ctx.font = "700 56px 'Inter Variable', Inter, sans-serif";
   const wm = "vshnooooo";
   ctx.fillStyle = C.ink; ctx.fillText(wm, P, H - 110);
   ctx.fillStyle = C.lime; ctx.fillText("o", P + ctx.measureText(wm).width, H - 110);
-  ctx.fillStyle = C.ink3; ctx.font = "500 26px 'JetBrains Mono', monospace";
+  ctx.fillStyle = C.ink3; ctx.font = "500 26px 'JetBrains Mono Variable', monospace";
   ctx.fillText(url.toUpperCase(), P, H - 62);
   ctx.textAlign = "right"; ctx.fillText("FINDING #004", W - P, H - 62);
   return new Promise((res) => cv.toBlob(res, "image/png"));

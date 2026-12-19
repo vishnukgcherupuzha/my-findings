@@ -1,0 +1,15 @@
+---
+import Page from "../layouts/Page.astro";
+import { SITE } from "../site.js";
+---
+<Page title="Terms of Use" description={`Terms for using ${SITE.name}, its articles and interactive tools.`} updated="19 Dec 2026">
+  <p>{SITE.name} is published for education and entertainment. Nothing here is financial, career, legal or medical advice.</p>
+  <h2>Accuracy</h2>
+  <p>Figures combine published research with our own estimates. We cite sources and correct errors, but we cannot guarantee completeness or accuracy.</p>
+  <h2>Content</h2>
+  <p>Text, graphics and code on this site are © {SITE.author} unless stated otherwise. You may quote short excerpts with a link back.</p>
+  <h2>Sponsored content</h2>
+  <p>Paid promotions are labelled "Sponsored" and their links are marked as such.</p>
+  <h2>Third-party links</h2>
+  <p>We are not responsible for the content of external sites we link to.</p>
+</Page>

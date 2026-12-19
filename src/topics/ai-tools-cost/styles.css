@@ -33,9 +33,9 @@
 .legend { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
 .legend li { display: flex; align-items: center; gap: 8px; }
 .legend li i { width: 10px; height: 10px; border-radius: 3px; }
-.legend li span { margin-left: auto; font-family: "JetBrains Mono", monospace; color: var(--ink); }
+.legend li span { margin-left: auto; font-family: "JetBrains Mono Variable", "JetBrains Mono", monospace; color: var(--ink); }
 .equiv { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); display: grid; gap: 4px; font-size: 14px; color: var(--ink-2); }
-.equiv b { font-family: "JetBrains Mono", monospace; color: var(--ink); }
+.equiv b { font-family: "JetBrains Mono Variable", "JetBrains Mono", monospace; color: var(--ink); }
 .cost .reset { align-self: flex-start; margin-top: 8px; background: none; border: 0; padding: 0; color: var(--ink-3); font: 500 13px Inter, sans-serif; text-decoration: underline; cursor: pointer; }
 
 .cat { margin-bottom: 26px; }

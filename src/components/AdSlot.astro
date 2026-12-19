@@ -1,0 +1,16 @@
+---
+// The ONLY place Google ad units are rendered. Pages opt in with ads: true,
+// and the layout only loads adsbygoogle.js on those pages.
+// Reserved min-height prevents layout shift (CLS) while the ad loads.
+import { SITE } from "../site.js";
+interface Props { slot: string; format?: "auto" | "fluid"; label?: string; minHeight?: number }
+const { slot, format = "auto", label = "Advertisement", minHeight = 280 } = Astro.props;
+const enabled = Boolean(SITE.adsenseClient && slot);
+---
+{enabled && (
+  <aside class="ad-slot" aria-label={label} style={`min-height:${minHeight}px`}>
+    <span class="label">{label}</span>
+    <ins class="adsbygoogle" style="display:block" data-ad-client={SITE.adsenseClient} data-ad-slot={slot} data-ad-format={format} data-full-width-responsive="true"></ins>
+    <script is:inline>(window.adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </aside>
+)}

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { PROFILE } from "../profile";
+import { PROFILE } from "../profile.js";
+import { SITE } from "../site.js";
 import Icon from "./Icon.jsx";
 import { Wordmark } from "./Line.jsx";
 
@@ -7,7 +8,7 @@ import { Wordmark } from "./Line.jsx";
 // Not tied to the visitor's result.
 export default function TopicOutro({ slug, title }) {
   const [copied, setCopied] = useState(false);
-  const url = `${location.origin}${location.pathname}#/${slug}`;
+  const url = `${SITE.url}/${slug}`;
   const text = `${title} by @vshnoooooo`;
   const enc = encodeURIComponent;
   const follow = PROFILE.socials.filter((s) => ["Instagram", "YouTube", "Facebook"].includes(s.name));
