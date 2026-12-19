@@ -236,6 +236,7 @@ a { color: inherit; }
 
 /* TOPIC OUTRO (follow + share this page) */
 .outro { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 56px; }
+.outro > * { min-width: 0; }
 .outro-card { padding: 26px; border-radius: 28px; border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px; }
 .outro-card h3 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.03em; }
 .outro-card p { margin: 0; color: var(--ink-2); line-height: 1.55; font-size: 15px; }
@@ -255,7 +256,7 @@ a { color: inherit; }
 }
 .icon-link:hover { background: var(--lime); color: var(--on-lime); border-color: transparent; transform: translateY(-2px); }
 .copybox { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; border-radius: 999px; background: var(--paper); border: 1px solid var(--hairline); }
-.copybox .mono { flex: 1; font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.copybox .mono { flex: 1; min-width: 0; font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .copybox button { border: 0; cursor: pointer; padding: 10px 18px; border-radius: 999px; font: 600 14px Inter, sans-serif; background: var(--solid); color: var(--on-solid); transition: all .2s; }
 .copybox button:hover, .copybox button.ok { background: var(--lime); color: var(--on-lime); }
 @media (max-width: 760px) { .outro { grid-template-columns: 1fr; } }
