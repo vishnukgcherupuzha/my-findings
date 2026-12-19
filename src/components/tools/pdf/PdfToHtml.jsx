@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // Lazy-load the converter (and PDF.js) only when a file is chosen.
 const loadConverter = () => import("../../../lib/pdf/convert.js");
@@ -7,6 +7,19 @@ export default function PdfToHtml() {
   const [state, setState] = useState({ status: "idle" });
   const [drag, setDrag] = useState(false);
   const inputRef = useRef(null);
+  const handleRef = useRef(null);
+
+  // Drop a PDF anywhere on the page, not just on the stage.
+  useEffect(() => {
+    let depth = 0;
+    const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+    const enter = (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; setDrag(true); };
+    const over = (e) => { if (hasFiles(e)) e.preventDefault(); };
+    const leave = () => { depth = Math.max(0, depth - 1); if (!depth) setDrag(false); };
+    const drop = (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; setDrag(false); handleRef.current?.(e.dataTransfer.files[0]); };
+    addEventListener("dragenter", enter); addEventListener("dragover", over); addEventListener("dragleave", leave); addEventListener("drop", drop);
+    return () => { removeEventListener("dragenter", enter); removeEventListener("dragover", over); removeEventListener("dragleave", leave); removeEventListener("drop", drop); };
+  }, []);
 
   async function handle(file, password) {
     if (!file) return;
@@ -30,6 +43,8 @@ export default function PdfToHtml() {
       setState({ status: "error", msg: `Could not convert: ${e?.message || e}` });
     }
   }
+
+  handleRef.current = handle;
 
   function download() {
     const blob = new Blob([state.html], { type: "text/html" });
@@ -56,12 +71,7 @@ export default function PdfToHtml() {
   // After conversion the result takes over: compact toolbar + big preview. Uploading again is a small secondary action.
   if (done) {
     return (
-      <div
-        className="p2h done"
-        onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
-        onDragLeave={() => setDrag(false)}
-        onDrop={(e) => { e.preventDefault(); setDrag(false); handle(e.dataTransfer.files[0]); }}
-      >
+      <div className="p2h done">
         {picker}
         <div className="toolbar">
           <div className="file">
@@ -83,26 +93,40 @@ export default function PdfToHtml() {
     );
   }
 
-  return (
-    <div className="p2h">
-      <label
-        className={`drop${drag ? " on" : ""}${busy ? " busy" : ""}`}
-        onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
-        onDragLeave={() => setDrag(false)}
-        onDrop={(e) => { e.preventDefault(); setDrag(false); handle(e.dataTransfer.files[0]); }}
-      >
-        {picker}
-        <strong>Drop a PDF here</strong> or <u>choose a file</u>
-        <small>Converted in your browser. Your file is never uploaded.</small>
-      </label>
+  const pct = busy && state.total ? Math.round((state.done / state.total) * 100) : 0;
 
-      {busy && (
-        <div className="bar" role="status">
-          Converting {state.name}… {state.total ? `page ${state.done} / ${state.total}` : "opening"}
-          <progress max={state.total || 1} value={state.done} />
+  return (
+    <div className={`p2h stage${drag ? " drag" : ""}${busy ? " busy" : ""}`} aria-busy={busy}>
+      {picker}
+      <div className="sheet" aria-hidden="true">
+        <span className="corner" />
+        <i className="ln w90" /><i className="ln w70" /><i className="ln w80" /><i className="ln w40" />
+        <div className="seam"><span>PDF</span><span>HTML</span></div>
+        <code>&lt;section&gt;</code>
+        <code className="in">&lt;span style=…&gt;</code>
+        <code className="in">&lt;img class="bg"&gt;</code>
+        <code>&lt;/section&gt;</code>
+      </div>
+
+      {busy ? (
+        <div className="copy" role="status">
+          <p className="big">{state.total ? <>{state.done}<span>/{state.total}</span></> : "…"}</p>
+          <h2>{state.total ? "Converting pages" : "Opening your PDF"}</h2>
+          <p className="fname" title={state.name}>{state.name}</p>
+          <div className="meter"><i style={{ width: `${pct}%` }} /></div>
+        </div>
+      ) : (
+        <div className="copy">
+          <h2>{drag ? "Drop it. We'll take it from here." : "Drop a PDF anywhere on this page"}</h2>
+          <button type="button" className="btn primary pick" onClick={() => inputRef.current?.click()}>Choose a PDF</button>
+          {state.status === "error" && <p className="err" role="alert">{state.msg}</p>}
+          <ul className="facts">
+            <li><b>Stays on your device.</b> Nothing is uploaded.</li>
+            <li><b>Keeps the look.</b> Fonts, colours, images, links.</li>
+            <li><b>Up to 50 MB.</b> Any number of pages.</li>
+          </ul>
         </div>
       )}
-      {state.status === "error" && <p className="err" role="alert">{state.msg}</p>}
     </div>
   );
 }
