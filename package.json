@@ -28,6 +28,7 @@
     "@fontsource/fraunces": "^5.3.2",
     "@reduxjs/toolkit": "^2.16.0",
     "astro": "^7.5.2",
+    "lucide-react": "^1.94.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
     "radix-ui": "^1.9.1",

@@ -12,7 +12,7 @@ const s = SECTIONS.find((x) => x.id === id)!;
 <Base title={`${s.name}: ${s.eta}`} description={`${s.name} are coming soon. Meanwhile, play the interactive findings.`}>
   <main class="soon-page">
     <span class="soon-badge"><i class="dot" /> {s.eta}</span>
-    <h1>{s.emoji} {s.name} are coming soon</h1>
+    <h1>{s.name} are coming soon</h1>
     <p class="soon-lede">Not ready yet. In the meantime, try the {TOPICS.length} interactive findings that are live right now.</p>
     <a class="btn primary" href="/#findings">See all findings →</a>
   </main>

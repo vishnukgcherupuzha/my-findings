@@ -1,3 +1,4 @@
+import LucideIcon from "./LucideIcon.jsx";
 import { useEffect, useRef, useState } from "react";
 import { TOPICS } from "../topics/index.js";
 import { PROFILE } from "../profile.js";
@@ -100,7 +101,7 @@ export default function Home() {
           {SECTIONS.map((x, i) => (
             <a key={x.id} href={x.href} className={`pillar ${x.status}`}>
               <div className="p-top">
-                <span className="p-emoji">{x.emoji}</span>
+                <span className="p-emoji"><LucideIcon name={x.icon} size={26} /></span>
                 <span className={`p-status ${x.status}`}>{x.status === "live" ? `● Live · ${TOPICS.length}` : x.eta}</span>
               </div>
               <span className="label">Step {i + 1}</span>

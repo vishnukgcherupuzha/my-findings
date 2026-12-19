@@ -1,3 +1,4 @@
+import { Maximize, MessageSquare, Minimize, Share2 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFileDrop } from "../pdf/useFileDrop.js";
 import { Provider } from "react-redux";
@@ -344,8 +345,8 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
             <button type="button" className={sheet === "props" ? "on" : ""} aria-pressed={sheet === "props"} onClick={() => toggleSheet("props")} title="Properties" aria-label="Properties">{PROPS_ICON}</button>
           </div>
           <div className="pe-extra" role="group" aria-label="Share, feedback and full screen">
-            <button type="button" onClick={() => dispatchEvent(new CustomEvent("tool-engage:open", { detail: "share" }))} title="Share this tool" aria-label="Share this tool"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg></button>
-            <button type="button" onClick={() => dispatchEvent(new CustomEvent("tool-engage:open", { detail: "feedback" }))} title="Send feedback" aria-label="Send feedback"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg></button>
+            <button type="button" onClick={() => dispatchEvent(new CustomEvent("tool-engage:open", { detail: "share" }))} title="Share this tool" aria-label="Share this tool"><Share2 size={17} aria-hidden="true" /></button>
+            <button type="button" onClick={() => dispatchEvent(new CustomEvent("tool-engage:open", { detail: "feedback" }))} title="Send feedback" aria-label="Send feedback"><MessageSquare size={17} aria-hidden="true" /></button>
             <FullscreenButton />
           </div>
           <div className="pe-hist">
@@ -530,9 +531,7 @@ function FullscreenButton() {
   const toggle = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
   return (
     <button type="button" className={`pe-fs${on ? " on" : ""}`} aria-pressed={on} onClick={toggle} title={on ? "Exit full screen (Esc)" : "Full screen"} aria-label={on ? "Exit full screen" : "Full screen"}>
-      {on
-        ? <svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
-        : <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>}
+      {on ? <Minimize size={17} aria-hidden="true" /> : <Maximize size={17} aria-hidden="true" />}
     </button>
   );
 }

@@ -2,6 +2,8 @@
 // Share + feedback card shown on every tool page. Plain HTML with a small inline script, no framework.
 import { getTool } from "../tools.js";
 import { SITE } from "../site.js";
+import Icon from "./LucideIcon.jsx";
+import BrandIcon from "./Icon.jsx";
 interface Props { slug: string }
 const t = getTool(Astro.props.slug);
 const url = `${SITE.url}/tools/${t.slug}`;
@@ -18,22 +20,22 @@ const links = [
 const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 ---
 <div class="te-fab" role="group" aria-label="Share or send feedback">
-  <button type="button" class="js-open" data-focus="share">📤 Share</button>
-  <button type="button" class="js-open" data-focus="feedback">💬 Feedback</button>
-  <button type="button" class="te-min js-min" aria-label="Hide these buttons" title="Hide">✕</button>
+  <button type="button" class="js-open" data-focus="share"><Icon name="share" size={16} /> Share</button>
+  <button type="button" class="js-open" data-focus="feedback"><Icon name="message" size={16} /> Feedback</button>
+  <button type="button" class="te-min js-min" aria-label="Hide these buttons" title="Hide"><Icon name="x" size={16} /></button>
 </div>
-<button type="button" class="te-mini js-open" data-focus="share" aria-label="Share or send feedback" title="Share or send feedback" hidden>💬</button>
+<button type="button" class="te-mini js-open" data-focus="share" aria-label="Share or send feedback" title="Share or send feedback" hidden><Icon name="message" size={20} /></button>
 <dialog class="te-dialog" aria-label="Share or send feedback">
-  <button type="button" class="te-close js-close" aria-label="Close">✕</button>
+  <button type="button" class="te-close js-close" aria-label="Close"><Icon name="x" size={18} /></button>
 </dialog>
 <section id="share" class="tool-engage" data-slug={t.slug} data-url={url} data-title={t.name} data-text={text}>
   <div class="card share">
     <h2>Like it? Share it with a friend</h2>
     <p>It's free and your friend's files stay on their device too.</p>
     <div class="row">
-      <button type="button" class="btn-main js-native" hidden>📤 Share…</button>
-      <button type="button" class="btn-main js-copy">🔗 Copy link</button>
-      {links.map(([name, href]) => <a class="te-chip" href={href} target="_blank" rel="noopener noreferrer" aria-label={`Share on ${name}`}>{name}</a>)}
+      <button type="button" class="btn-main js-native" hidden><Icon name="share" size={16} /> Share…</button>
+      <button type="button" class="btn-main js-copy"><span class="js-copy-a"><Icon name="link" size={16} /> Copy link</span><span class="js-copy-b" hidden><Icon name="check" size={16} /> Link copied</span></button>
+      {links.map(([name, href]) => <a class="te-chip" href={href} target="_blank" rel="noopener noreferrer" aria-label={`Share on ${name}`}>{name === "Email" ? <Icon name="mail" size={15} /> : name === "Reddit" ? <Icon name="link" size={15} /> : <BrandIcon name={name} size={15} />}{name}</a>)}
     </div>
   </div>
 
@@ -42,8 +44,8 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     <p>Bug, idea, missing feature? It goes straight to my inbox, I read every one.</p>
     <div class="row votes" role="group" aria-label="Did this tool work for you?">
       <span>Did it work for you?</span>
-      <button type="button" class="te-chip js-vote" data-v="true" aria-pressed="false">👍 Yes</button>
-      <button type="button" class="te-chip js-vote" data-v="false" aria-pressed="false">👎 Not really</button>
+      <button type="button" class="te-chip js-vote" data-v="true" aria-pressed="false"><Icon name="thumbs-up" size={15} /> Yes</button>
+      <button type="button" class="te-chip js-vote" data-v="false" aria-pressed="false"><Icon name="thumbs-down" size={15} /> Not really</button>
     </div>
     <label class="sr" for={`fb-msg-${t.slug}`}>Your feedback</label>
     <textarea id={`fb-msg-${t.slug}`} name="message" rows="3" maxlength="4000" placeholder="What should I fix or add?" required></textarea>
@@ -52,7 +54,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
     {sitekey && <div class="cf-turnstile" data-sitekey={sitekey}></div>}
     <div class="row">
-      <button type="submit" class="btn-main">Send feedback</button>
+      <button type="submit" class="btn-main"><Icon name="send" size={16} /> Send feedback</button>
       <a class="alt" href={`mailto:${SITE.email}?subject=${e(`Feedback: ${t.name}`)}`}>or email me directly</a>
     </div>
     <p class="status" role="status" aria-live="polite"></p>
@@ -92,9 +94,10 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     const { slug, url, title, text } = root.dataset as Record<string, string>;
     const copy = root.querySelector<HTMLButtonElement>(".js-copy")!;
     copy.addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(url); copy.textContent = "✅ Link copied"; }
+      const [a, b] = [copy.querySelector<HTMLElement>(".js-copy-a")!, copy.querySelector<HTMLElement>(".js-copy-b")!];
+      try { await navigator.clipboard.writeText(url); a.hidden = true; b.hidden = false; }
       catch { prompt("Copy this link:", url); }
-      setTimeout(() => (copy.textContent = "🔗 Copy link"), 2000);
+      setTimeout(() => { a.hidden = false; b.hidden = true; }, 2000);
     });
     const native = root.querySelector<HTMLButtonElement>(".js-native")!;
     if (navigator.share) {
@@ -112,7 +115,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
       helpful = b.dataset.v!;
       form.querySelectorAll(".js-vote").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
       post({ helpful }).catch(() => {});
-      status.textContent = helpful === "true" ? "Glad it helped! Share it with someone above 🙌" : "Sorry about that. Tell me what went wrong below?";
+      status.textContent = helpful === "true" ? "Glad it helped! Share it with someone above." : "Sorry about that. Tell me what went wrong below?";
     }));
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
@@ -124,7 +127,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
       try {
         const res = await post({ message, email: fd.get("email"), website: fd.get("website"), helpful, "cf-turnstile-response": fd.get("cf-turnstile-response") });
         if (!res.ok) throw new Error(res.error || "failed");
-        form.reset(); status.textContent = "Thanks! Your feedback was sent. 💚";
+        form.reset(); status.textContent = "Thanks! Your feedback was sent.";
       } catch (err) {
         status.textContent = `Couldn't send (${(err as Error).message}). Use "email me directly" instead.`;
       } finally { btn.disabled = false; }
@@ -134,20 +137,22 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 
 <style>
   .te-fab { position: fixed; left: auto; width: max-content; right: 20px; bottom: 20px; z-index: 30; display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: var(--solid); box-shadow: var(--shadow); }
-  .te-fab button { font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; padding: 8px 14px; border: 0; border-radius: 99px; background: transparent; color: var(--on-solid); }
+  .te-fab button { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; padding: 8px 14px; border: 0; border-radius: 99px; background: transparent; color: var(--on-solid); }
   .te-fab button:hover { background: rgba(127,127,127,.25); }
   .te-fab button:first-child { background: var(--lime); color: var(--on-lime); }
-  .te-fab[hidden], .te-mini[hidden] { display: none; }
+  .te-fab[hidden], .te-mini[hidden], .btn-main[hidden] { display: none; }
+  .js-copy span { display: inline-flex; align-items: center; gap: 6px; }
+  .js-copy span[hidden] { display: none; }
   .te-fab .te-min { background: transparent !important; color: var(--on-solid) !important; opacity: .6; padding: 8px 10px; }
   .te-fab .te-min:hover { opacity: 1; }
-  .te-mini { position: fixed; right: 20px; bottom: 20px; z-index: 30; width: 44px; height: 44px; border: 0; border-radius: 99px; cursor: pointer; font-size: 20px; background: var(--solid); box-shadow: var(--shadow); }
+  .te-mini { position: fixed; right: 20px; bottom: 20px; z-index: 30; width: 44px; height: 44px; border: 0; border-radius: 99px; cursor: pointer; display: grid; place-items: center; color: var(--on-solid); background: var(--solid); box-shadow: var(--shadow); }
   /* The PDF editor has these actions in its own toolbar, so no floating button covers the page. */
   :global(body:has(.pe)) .te-fab, :global(body:has(.pe)) .te-mini { display: none; }
   @media (max-width: 767px) { .te-fab { right: 12px; bottom: 12px; } .te-fab button { padding: 7px 11px; font-size: 13px; } }
   .te-dialog { width: min(980px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 24px; background: var(--bg, var(--paper-2)); color: var(--ink); box-shadow: var(--shadow); }
   .te-dialog::backdrop { background: rgba(20, 22, 15, .45); backdrop-filter: blur(2px); }
   .te-dialog .tool-engage { margin: 0; padding: 48px 16px 16px; }
-  .te-close { position: absolute; top: 10px; right: 12px; font: inherit; font-size: 18px; cursor: pointer; width: 36px; height: 36px; border: 0; border-radius: 99px; background: transparent; color: var(--ink-2); }
+  .te-close { display: grid; place-items: center; position: absolute; top: 10px; right: 12px; font: inherit; font-size: 18px; cursor: pointer; width: 36px; height: 36px; border: 0; border-radius: 99px; background: transparent; color: var(--ink-2); }
   .te-close:hover { background: var(--paper); color: var(--ink); }
   .tool-engage { max-width: 1320px; margin: 32px auto 0; padding: 0 clamp(16px, 4vw, 48px); display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
   .card { padding: 24px; border-radius: 20px; border: 1px solid var(--hairline); background: var(--paper); display: flex; flex-direction: column; gap: 10px; }
@@ -155,9 +160,9 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .card p { margin: 0; color: var(--ink-2); line-height: 1.5; }
   .card .row { margin: 0; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .btn-main { font: inherit; font-weight: 700; cursor: pointer; padding: 9px 16px; border-radius: 99px; border: 0; background: var(--lime); color: var(--on-lime); }
+  .btn-main { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-weight: 700; cursor: pointer; padding: 9px 16px; border-radius: 99px; border: 0; background: var(--lime); color: var(--on-lime); }
   .btn-main:disabled { opacity: .6; cursor: wait; }
-  .te-chip { font: inherit; font-size: 14px; cursor: pointer; padding: 7px 14px; border-radius: 99px; border: 1px solid var(--hairline); background: transparent; color: var(--ink); text-decoration: none; }
+  .te-chip { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; cursor: pointer; padding: 7px 14px; border-radius: 99px; border: 1px solid var(--hairline); background: transparent; color: var(--ink); text-decoration: none; }
   .te-chip:hover, .te-chip[aria-pressed="true"] { border-color: var(--lime-deep); background: var(--sage-soft); }
   .votes span { color: var(--ink-2); font-size: 14px; margin-right: 4px; }
   textarea, input { font: inherit; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--hairline); background: var(--paper-2); color: var(--ink); }

@@ -3,22 +3,23 @@ import Base from "../layouts/Base.astro";
 import MoreTopics from "../components/MoreTopics.astro";
 
 import { TOOLS } from "../tools.js";
+import Icon from "../components/LucideIcon.jsx";
 import { SITE } from "../site.js";
 const jsonLd = [{ "@context": "https://schema.org", "@type": "ItemList", name: "Free PDF tools", itemListElement: TOOLS.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: `${SITE.url}/tools/${t.slug}` })) }];
 ---
 <Base title="Free PDF tools: edit, compress and convert PDFs online" shareTitle="Free PDF tools" description="Free browser-based PDF tools: PDF editor, image to PDF, compress PDF and PDF to HTML. No upload, no sign up, your files stay on your device." image="/og/tools.png" siteName="My Findings · Free Tools" jsonLd={jsonLd}>
   <main class="tools-page">
     <span class="label">Tools</span>
-    <h1>🛠️ Tools</h1>
+    <h1>Tools</h1>
     <p class="lede">Small, free tools that run in your browser. More are on the way, starting with a full PDF editor.</p>
     <div class="grid">
       {TOOLS.map((t) => (
         <a class="card" href={`/tools/${t.slug}`}>
           <span class="tag">{t.tag}</span>
-          <span class="emoji">{t.emoji}</span>
+          <span class="emoji"><Icon name={t.icon} size={26} /></span>
           <h2>{t.name}</h2>
           <p>{t.blurb}</p>
-          <span class="go">Open tool →</span>
+          <span class="go">Open tool <Icon name="arrow" size={16} /></span>
         </a>
       ))}
     </div>
@@ -34,9 +35,9 @@ const jsonLd = [{ "@context": "https://schema.org", "@type": "ItemList", name: "
   .card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 24px; border-radius: 20px; border: 1px solid rgba(127,127,127,.25); color: inherit; text-decoration: none; transition: transform .15s, border-color .15s; }
   a.card:hover { transform: translateY(-2px); border-color: var(--lime-deep); }
   .card.soon { opacity: .6; border-style: dashed; }
-  .emoji { font-size: 32px; }
+  .emoji { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 16px; background: var(--sage-soft); color: var(--ink); }
   .card h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
   .card p { margin: 0; color: var(--ink-2); line-height: 1.5; }
-  .go { margin-top: auto; padding-top: 8px; font-weight: 700; color: var(--lime-deep); }
+  .go { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 8px; font-weight: 700; color: var(--lime-deep); }
   .tag { position: absolute; top: 16px; right: 16px; font: 600 11px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .08em; padding: 4px 10px; border-radius: 99px; background: var(--lime); color: var(--on-lime); }
 </style>

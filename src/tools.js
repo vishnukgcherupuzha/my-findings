@@ -4,7 +4,7 @@ import { SITE } from "./site.js";
 export const TOOLS = [
   {
     slug: "pdf-editor",
-    emoji: "✏️",
+    icon: "file-pen",
     name: "PDF editor",
     title: "Free online PDF editor: edit text, add images and highlights",
     description: "Edit a PDF in your browser like a design file: change any line of text, add text, boxes, highlights and images, then save as PDF. No upload, no sign up.",
@@ -15,7 +15,7 @@ export const TOOLS = [
   },
   {
     slug: "image-to-pdf",
-    emoji: "🖼️",
+    icon: "file-image",
     name: "Image to PDF",
     title: "Image to PDF converter: JPG and PNG to PDF, free",
     description: "Turn JPG, PNG and other images into one PDF in your browser, one page per image. Download straight away, or crop and arrange pages first. No upload.",
@@ -26,7 +26,7 @@ export const TOOLS = [
   },
   {
     slug: "compress-pdf",
-    emoji: "🗜️",
+    icon: "file-archive",
     name: "Compress PDF",
     title: "Compress PDF: reduce PDF file size online, free",
     description: "Make a PDF smaller for email or upload without uploading it anywhere. Images are shrunk, text stays sharp and selectable. Runs in your browser.",
@@ -37,7 +37,7 @@ export const TOOLS = [
   },
   {
     slug: "pdf-to-html",
-    emoji: "📄",
+    icon: "file-code",
     name: "PDF to HTML",
     title: "PDF to HTML converter that keeps layout, fonts and colours",
     description: "Convert a PDF into a single HTML page that keeps its layout, fonts, colours, images and links. Runs in your browser, so your file is never uploaded.",

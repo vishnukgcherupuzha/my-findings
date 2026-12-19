@@ -276,7 +276,7 @@ a { color: inherit; }
 .pillar.live { border: 2px solid var(--lime); }
 .pillar:not(.live) { background: transparent; border: 1.5px dashed var(--hairline); box-shadow: none; }
 .p-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-.p-emoji { font-size: 30px; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 16px; background: var(--sage-soft); }
+.p-emoji { color: var(--ink); width: 54px; height: 54px; display: grid; place-items: center; border-radius: 16px; background: var(--sage-soft); }
 .p-status { font: 600 11px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .06em; padding: 5px 11px; border-radius: 99px; background: var(--sage-soft); color: var(--ink-2); }
 .p-status.live { background: var(--lime); color: var(--on-lime); }
 .pillar h3 { margin: 0; font-size: 30px; letter-spacing: -.03em; font-weight: 800; }
