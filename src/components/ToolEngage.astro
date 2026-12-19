@@ -17,7 +17,7 @@ const links = [
 ];
 const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 ---
-<section class="tool-engage" data-slug={t.slug} data-url={url} data-title={t.name} data-text={text}>
+<section id="share" class="tool-engage" data-slug={t.slug} data-url={url} data-title={t.name} data-text={text}>
   <div class="card share">
     <h2>Like it? Share it with a friend</h2>
     <p>It's free and your friend's files stay on their device too.</p>
@@ -97,10 +97,11 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 </script>
 
 <style>
-  .tool-engage { max-width: 1320px; margin: 32px auto 0; padding: 0 clamp(16px, 4vw, 48px); display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .tool-engage { max-width: 1320px; margin: 32px auto 0; padding: 0 clamp(16px, 4vw, 48px); display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
   .card { padding: 24px; border-radius: 20px; border: 1px solid var(--hairline); background: var(--paper); display: flex; flex-direction: column; gap: 10px; }
   .card h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; color: var(--ink); }
   .card p { margin: 0; color: var(--ink-2); line-height: 1.5; }
+  .card .row { margin: 0; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .btn-main { font: inherit; font-weight: 700; cursor: pointer; padding: 9px 16px; border-radius: 99px; border: 0; background: var(--lime); color: var(--on-lime); }
   .btn-main:disabled { opacity: .6; cursor: wait; }
