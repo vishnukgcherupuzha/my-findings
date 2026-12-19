@@ -3,14 +3,19 @@ import Icon from "./Icon.jsx";
 import { Line, Wordmark } from "./Line.jsx";
 import { PROFILE } from "../profile.js";
 import { SECTIONS } from "../sections.js";
+
+// Which part of the site we're in, so the brand label and nav reflect it.
+const path = Astro.url.pathname;
+const current = path.startsWith("/tools") ? "tools" : path.startsWith("/articles") || path.startsWith("/tags") ? "articles" : path === "/about" || path === "/contact" || path === "/privacy" || path === "/terms" ? null : "findings";
+const brandLabel = current === "tools" ? "my tools" : current === "articles" ? "my articles" : "my findings";
 ---
 <nav class="nav">
-  <a href="/" class="brand"><Wordmark /><span class="label">/ my findings</span></a>
+  <a href="/" class="brand"><Wordmark /><span class="label">/ {brandLabel}</span></a>
   <div class="nav-right">
     {SECTIONS.map((x) => (
-      <a href={x.href} class="nav-link">{x.name}</a>
+      <a href={x.href} class:list={["nav-link", { on: current === x.id && path !== "/" }]} aria-current={current === x.id && path !== "/" ? "page" : undefined}>{x.name}</a>
     ))}
-    <a href="/about" class="nav-link">About</a>
+    <a href="/about" class:list={["nav-link", { on: path === "/about" }]} aria-current={path === "/about" ? "page" : undefined}>About</a>
     {PROFILE.socials.filter((s) => s.name !== "GitHub").map((s) => (
       <a href={s.url} target="_blank" rel="noreferrer" class="nav-soc" title={`${s.name} ${s.handle}`} aria-label={s.name}>
         <Icon name={s.name} size={17} />

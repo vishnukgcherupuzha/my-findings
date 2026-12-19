@@ -38,7 +38,12 @@ body {
   margin: 0; background: var(--paper); color: var(--ink);
   font-family: "Inter Variable", Inter, system-ui, -apple-system, sans-serif; font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased; transition: background .4s, color .4s; overflow-x: hidden;
+  /* Sticky footer: on short pages the footer sits at the bottom of the viewport. */
+  min-height: 100dvh; display: flex; flex-direction: column;
 }
+/* Only the page regions stretch; portaled popovers (menus, tooltips) keep their own size. */
+body > :where(nav, main, header, section, footer, div:not([data-radix-popper-content-wrapper])) { flex-shrink: 0; width: 100%; }
+body > .site-foot { margin-top: auto; }
 a { color: inherit; }
 .mono { font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace; }
 .it { font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 500; letter-spacing: -.01em; }
@@ -271,7 +276,7 @@ a { color: inherit; }
 .pillar.live { border: 2px solid var(--lime); }
 .pillar:not(.live) { background: transparent; border: 1.5px dashed var(--hairline); box-shadow: none; }
 .p-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-.p-emoji { font-size: 30px; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 16px; background: var(--sage-soft); }
+.p-emoji { color: var(--ink); width: 54px; height: 54px; display: grid; place-items: center; border-radius: 16px; background: var(--sage-soft); }
 .p-status { font: 600 11px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .06em; padding: 5px 11px; border-radius: 99px; background: var(--sage-soft); color: var(--ink-2); }
 .p-status.live { background: var(--lime); color: var(--on-lime); }
 .pillar h3 { margin: 0; font-size: 30px; letter-spacing: -.03em; font-weight: 800; }

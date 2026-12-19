@@ -1,0 +1,65 @@
+---
+// Shared shell for every tool page: SEO head, tool sidebar, intro, the tool itself, share bar and About section.
+import Base from "./Base.astro";
+import ToolNav from "../components/ToolNav.astro";
+import ToolAbout from "../components/ToolAbout.astro";
+import ToolEngage from "../components/ToolEngage.astro";
+import { getTool, toolSeo } from "../tools.js";
+interface Props { slug: string; title?: string; sub: string; crumb?: string }
+const { slug, sub } = Astro.props;
+const t = getTool(slug);
+const title = Astro.props.title ?? t.name;
+const crumb = Astro.props.crumb ?? `Tools / ${t.category || "Tools"}`;
+---
+<Base {...toolSeo(slug)} siteName="My Findings · Free Tools">
+  <main class="tool">
+    <ToolNav current={slug} />
+    <div class="tool-main">
+      <header class="intro">
+        <div>
+          <a class="label crumb" href="/tools">{crumb}</a>
+          <h1>{title}</h1>
+        </div>
+        <p class="sub">{sub}</p>
+      </header>
+      <slot />
+    </div>
+  </main>
+  <div class="tool-after"><ToolAbout slug={slug} /></div>
+  <ToolEngage slug={slug} />
+</Base>
+
+<style is:global>
+  .tool { max-width: 1320px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 48px) 40px; width: 100%; box-sizing: border-box; }
+  .tool-main { min-width: 0; }
+  .tool .intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 40px; margin-bottom: 24px; }
+  .tool .crumb { text-decoration: none; }
+  .tool .crumb:hover { color: var(--ink); }
+  .tool h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.045em; margin: 8px 0 0; line-height: .95; font-weight: 800; }
+  .tool .sub { max-width: 440px; margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink-2); }
+
+  .tool-after { max-width: 1320px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+  body .tool-after .tool-about { margin-left: 0; margin-bottom: 0; }
+  @media (min-width: 900px) {
+    .tool-after { padding-left: 272px; }
+    .tool { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 0 40px; }
+    .tool .intro { margin-top: 0; }
+    /* The sidebar already says which group we're in, so the crumb would repeat it. */
+    .tool .intro .crumb { display: none; }
+    .tool .intro h1 { margin-top: 0; }
+    .tool .tool-nav { padding-top: 6px; }
+
+    /* Full-screen app views (open PDF editor, PDF to HTML workspace): sidebar becomes a 64px icon rail. */
+    .tool:has(.pe), .tool:has(.p2h.ws) { grid-template-columns: 64px minmax(0, 1fr); gap: 0; }
+    .tool:has(.pe) .tool-nav, .tool:has(.p2h.ws) .tool-nav {
+      position: static; align-self: stretch; padding: 12px 0; border-right: 1px solid var(--hairline); border-top: 1px solid var(--hairline); background: var(--paper); justify-items: center;
+    }
+    .tool:has(.pe) .tool-nav { border-top: 0; }
+    .tool:has(.pe) .tool-nav :is(.tn-label, .tn-name, .tn-tag),
+    .tool:has(.p2h.ws) .tool-nav :is(.tn-label, .tn-name, .tn-tag) { display: none; }
+    .tool:has(.pe) .tool-nav ul, .tool:has(.p2h.ws) .tool-nav ul { margin: 0; gap: 6px; }
+    .tool:has(.pe) .tool-nav a, .tool:has(.p2h.ws) .tool-nav a { padding: 6px; min-height: 0; }
+  }
+  /* Mobile app views keep the whole screen for the tool. */
+  @media (max-width: 899px) { .tool:has(.pe) .tool-nav, .tool:has(.p2h.ws) .tool-nav { display: none; } }
+</style>

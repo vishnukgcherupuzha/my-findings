@@ -16,7 +16,9 @@
     "subs:export": "wrangler d1 execute my-findings --remote --json --command \"SELECT email FROM subscribers WHERE unsubscribed_at IS NULL\" | node -e \"let s='';process.stdin.on('data',c=>s+=c).on('end',()=>{const r=JSON.parse(s)[0].results;require('fs').writeFileSync('subscribers.csv','email\\n'+r.map(x=>x.email).join('\\n')+'\\n');console.log('Saved '+r.length+' emails to subscribers.csv')})\"",
     "admin:create": "node scripts/create-admin.mjs",
     "dev:api": "wrangler d1 migrations apply my-findings --local && wrangler dev --port 8787",
-    "dev:all": "npm run dev:api & astro dev"
+    "dev:all": "npm run dev:api & astro dev",
+    "test:e2e": "playwright test",
+    "test:e2e:update": "playwright test --update-snapshots"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.2.0",
@@ -26,12 +28,20 @@
     "@fontsource-variable/inter": "^5.3.2",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource/fraunces": "^5.3.2",
+    "@reduxjs/toolkit": "^2.16.0",
     "astro": "^7.5.2",
+    "lucide-react": "^1.94.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "radix-ui": "^1.9.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-redux": "^9.3.1",
+    "redux-persist": "^6.0.0"
   },
   "devDependencies": {
     "@fontsource/inter": "^5.3.2",
+    "@playwright/test": "^1.66.1",
     "@resvg/resvg-js": "^2.6.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

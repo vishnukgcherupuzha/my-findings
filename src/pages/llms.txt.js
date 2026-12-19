@@ -1,5 +1,6 @@
 import { SITE } from "../site.js";
 import { getAllEntries } from "../lib/content.js";
+import { TOOLS } from "../tools.js";
 
 // https://llmstxt.org : a plain-text map of the site for AI assistants.
 export async function GET() {
@@ -17,6 +18,9 @@ export async function GET() {
     "",
     "## Interactive tools",
     ...all.filter((e) => e.kind === "tool").map(line),
+    "",
+    "## Free PDF tools (run in the browser, no upload)",
+    ...TOOLS.map((t) => `- [${t.name}](${SITE.url}/tools/${t.slug}): ${t.description}`),
     "",
     "## Optional",
     `- [About](${SITE.url}/about): who writes this site and how research is done`,

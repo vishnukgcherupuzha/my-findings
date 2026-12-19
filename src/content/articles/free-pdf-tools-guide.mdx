@@ -1,0 +1,132 @@
+---
+title: "Free PDF tools that never upload your files: a how-to guide"
+description: "How to edit, compress, convert images to PDF and turn PDFs into HTML in your browser, free, with no sign up and no uploads."
+date: 2026-12-19
+tags: ["Tools", "PDF", "Guide"]
+draft: false
+ads: true
+---
+import ToolPicker from "../../components/article/ToolPicker.astro";
+import ToolHead from "../../components/article/ToolHead.astro";
+import Steps from "../../components/article/Steps.astro";
+import Keyboard from "../../components/article/Keyboard.astro";
+import Levels from "../../components/article/Levels.astro";
+import Flow from "../../components/article/Flow.astro";
+
+My Findings has four free PDF tools: a [PDF editor](/tools/pdf-editor), [Image to PDF](/tools/image-to-pdf), [Compress PDF](/tools/compress-pdf) and [PDF to HTML](/tools/pdf-to-html). All of them run entirely inside your browser, so your files are never uploaded, stored or seen by anyone. There is no sign up, no watermark and no usage limit.
+
+## Which tool do I need?
+
+Pick the job you have in front of you to jump straight to its guide.
+
+<ToolPicker items={[
+  { slug: "pdf-editor", job: "Fix a typo, fill a form, add a signature or highlight" },
+  { slug: "image-to-pdf", job: "Turn photos, scans or screenshots into one PDF" },
+  { slug: "compress-pdf", job: "Get a PDF under an email or upload limit" },
+  { slug: "pdf-to-html", job: "Put a PDF on a website as a real page" },
+]} />
+
+## Why "no upload" matters
+
+Most online PDF sites send your file to their servers to process it. That is fine for a menu, less fine for a payslip, contract or medical letter. These tools do the work with JavaScript on your own device, and the file never crosses the network.
+
+<ToolHead slug="pdf-editor" />
+
+Every line of text, image and shape in your PDF becomes an object you can click, move and change.
+
+<Steps>
+1. Drop a PDF onto the editor, or click to choose one.
+2. **Change existing text:** double-click any line and type. Font, size, colour, bold, italic and alignment live in the Properties panel on the right.
+3. **Add things:** pick Text, Box, Highlight, Image, Table or Eraser from the toolbar. The Eraser hides content under a patch that matches the background.
+4. **Arrange:** drag to move, pull the handles to resize, and use Bring to front or Send to back for layering. The Pages panel adds, duplicates and deletes pages.
+5. **Save:** click **Save as PDF**. Your browser's print dialog opens. Choose "Save as PDF" as the destination. You can also download the page as HTML.
+</Steps>
+
+Your work is kept in your browser between visits, so closing the tab does not lose it. Use "Close and clear from this browser" when you are done with a sensitive file.
+
+### Shortcuts worth learning
+
+<Keyboard rows={[
+  { keys: ["V"], does: "Select and move" },
+  { keys: ["T"], does: "Add text" },
+  { keys: ["R"], does: "Draw a box" },
+  { keys: ["H"], does: "Highlight" },
+  { keys: ["E"], does: "Eraser" },
+  { keys: ["I"], does: "Add an image" },
+  { keys: ["/"], does: "Command palette, search any action" },
+  { keys: ["Mod", "Z"], does: "Undo (add Shift to redo)" },
+  { keys: ["Mod", "D"], does: "Duplicate selection" },
+  { keys: ["Mod", "]"], does: "Bring to front ([ sends back)" },
+  { keys: ["Mod", "0"], does: "Fit page width" },
+  { keys: ["Delete"], does: "Remove selection" },
+]} />
+
+<ToolHead slug="image-to-pdf" />
+
+<Steps>
+1. Drop in one or more images: JPG, PNG, WebP and more.
+2. Check the order and remove any you do not want.
+3. Download the PDF straight away, or choose **Edit in PDF editor** to crop, resize, rearrange or add text first.
+</Steps>
+
+Good for receipts for an expense claim, phone photos of a signed form, or a set of screenshots you need to send as one file.
+
+<ToolHead slug="compress-pdf" />
+
+Compress PDF shrinks and re-encodes the images inside your file. Text stays sharp and selectable, and an image is only swapped if the new version is actually smaller.
+
+<Levels />
+
+<Steps>
+1. Pick a level. Balanced is right for most files.
+2. Drop your PDF, up to 50 MB. Password-protected files work too, and you will be asked for the password.
+3. Compare the old and new size, then download.
+</Steps>
+
+If it says the file cannot get smaller, try a stronger level. PDFs that are mostly text are already small and will not shrink much.
+
+<ToolHead slug="pdf-to-html" />
+
+<Steps>
+1. Drop in a PDF.
+2. Preview the converted pages.
+3. Click **Download HTML**. You get a single file that opens in any browser or uploads to any website.
+</Steps>
+
+Good for publishing a brochure or report as a real web page that search engines can read, instead of a PDF download.
+
+## Combining the tools
+
+The tools are built to hand work to each other.
+
+<Flow title="Photos into a tidy document" steps={[
+  { slug: "image-to-pdf", label: "Image to PDF" },
+  { slug: "pdf-editor", label: "Crop and add a title" },
+  { label: "Save as PDF" },
+]} />
+
+<Flow title="Fill in a form and email it" steps={[
+  { slug: "pdf-editor", label: "Type and sign" },
+  { slug: "compress-pdf", label: "Compress" },
+  { label: "Attach and send" },
+]} />
+
+<Flow title="Turn a PDF into a web page" steps={[
+  { slug: "pdf-editor", label: "Fix what is out of date" },
+  { slug: "pdf-to-html", label: "PDF to HTML" },
+  { label: "Publish" },
+]} />
+
+## Common questions
+
+### Is it really free?
+Yes. No account, no watermark, no daily limit.
+
+### Does it work on my phone?
+Yes, in any modern browser on Android, iOS, Windows, Mac and Linux. The editor is most comfortable on a larger screen.
+
+### Can it edit scanned PDFs?
+A scanned page is a picture, not text, so you cannot retype its words directly. You can still use the Eraser to cover a part and add new text on top.
+
+### Found a bug or want a new tool?
+Use the Feedback button on any tool page. These tools are in beta, and feedback directly shapes what gets built next.

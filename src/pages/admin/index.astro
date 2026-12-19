@@ -82,12 +82,12 @@ import Base from "../../layouts/Base.astro";
     const t = d.totals;
     $("kpis").innerHTML = [
       [t.subscribers, "subscribers"], [`+${t.newThisWeek}`, "new this week"], [t.views, "page views"],
-      [`${t.helpfulUp} / ${t.helpfulDown}`, "👍 / 👎 feedback"],
+      [`${t.helpfulUp} / ${t.helpfulDown}`, "helpful / not helpful"],
     ].map(([v, l]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
     bars($("sources"), d.bySource.map((r: any) => ({ label: r.source, n: r.n })), "No signups yet.");
     bars($("views"), d.topViews.map((r: any) => ({ label: r.slug, n: r.views })), "No views counted yet.");
     $("feedback").innerHTML = d.recentFeedback.length ? d.recentFeedback.map((f: any) => `
-      <li><span class="fb-top">${f.helpful === 1 ? "👍" : f.helpful === 0 ? "👎" : "💬"} <b>${esc(f.slug)}</b> <small>${date(f.created_at)}</small></span>${f.message ? `<p>${esc(f.message)}</p>` : ""}</li>`).join("") : `<li class="empty">No feedback yet.</li>`;
+      <li><span class="fb-top">${f.helpful === 1 ? "Helpful" : f.helpful === 0 ? "Not helpful" : "Message"} · <b>${esc(f.slug)}</b> <small>${date(f.created_at)}</small>${f.email ? ` <a href="mailto:${esc(f.email)}">${esc(f.email)}</a>` : ""}</span>${f.message ? `<p>${esc(f.message)}</p>` : ""}</li>`).join("") : `<li class="empty">No feedback yet.</li>`;
   }
 
   (async () => {
@@ -104,7 +104,9 @@ import Base from "../../layouts/Base.astro";
   $("next").addEventListener("click", () => { page++; loadSubs(); });
   $("subs").addEventListener("click", async (e) => {
     const b = (e.target as HTMLElement).closest(".rm") as HTMLButtonElement | null;
-    if (!b || !confirm("Remove this subscriber? They won't get emails anymore.")) return;
+    if (!b) return;
+    const { confirmModal } = await import("../../components/ui/modal.js");
+    if (await confirmModal({ title: "Remove this subscriber?", description: "They won't get emails anymore.", tone: "destructive", actions: [{ id: "cancel", label: "Cancel" }, { id: "ok", label: "Remove" }] }) !== "ok") return;
     await api(`/api/admin/subscribers/${b.dataset.id}/remove`, { method: "POST" });
     loadSubs(); loadStats();
   });

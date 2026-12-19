@@ -1,0 +1,30 @@
+---
+// Section opener for one tool: illustrated icon, name, one-line promise and a link to open it.
+import ToolIcon from "../ToolIcon.astro";
+import Icon from "../LucideIcon.jsx";
+import { getTool } from "../../tools.js";
+interface Props { slug: string }
+const t = getTool(Astro.props.slug);
+---
+<header class="th not-prose" id={t.slug}>
+  <span class="ic"><ToolIcon slug={t.slug} fallback={t.icon} /></span>
+  <div class="txt">
+    <h2>{t.name}</h2>
+    <p>{t.blurb}</p>
+  </div>
+  <a class="open" href={`/tools/${t.slug}`}>Open {t.name} <Icon name="arrow" size={16} /></a>
+</header>
+<style>
+  .th { display: grid; grid-template-columns: 88px 1fr; gap: 4px 20px; align-items: center; margin: 64px 0 20px; padding-top: 28px; border-top: 1px solid var(--hairline); scroll-margin-top: 90px; }
+  .ic { grid-row: 1 / 3; width: 88px; height: 88px; }
+  .ic :global(.tool-icon) { width: 100%; height: 100%; display: block; overflow: visible; }
+  :global([data-theme="dark"]) .ic { border-radius: 50%; background: radial-gradient(closest-side, rgba(251,250,244,.28), rgba(251,250,244,0)); }
+  h2 { margin: 0; font-size: clamp(28px, 4vw, 36px); letter-spacing: -.03em; line-height: 1.05; font-weight: 800; }
+  p { margin: 6px 0 0; color: var(--ink-2); font-size: 16px; line-height: 1.5; }
+  .open { grid-column: 2; justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 9px 16px; border-radius: 99px;
+    background: var(--lime); color: var(--on-lime); font-weight: 700; font-size: 15px; text-decoration: none; box-shadow: 0 10px 30px -14px rgba(203,245,61,.9); transition: transform .15s; }
+  .open.open { color: var(--on-lime); }
+  .open:hover { transform: translateY(-1px); }
+  .open:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  @media (max-width: 600px) { .th { grid-template-columns: 64px 1fr; } .ic { width: 64px; height: 64px; grid-row: 1; } .txt { grid-column: 2; } .open { grid-column: 1 / 3; } }
+</style>

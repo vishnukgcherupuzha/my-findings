@@ -1,0 +1,194 @@
+---
+// Share + feedback card shown on every tool page. Plain HTML with a small inline script, no framework.
+import { getTool } from "../tools.js";
+import { SITE } from "../site.js";
+import Icon from "./LucideIcon.jsx";
+import BrandIcon from "./Icon.jsx";
+interface Props { slug: string }
+const t = getTool(Astro.props.slug);
+const url = `${SITE.url}/tools/${t.slug}`;
+const text = `${t.name}: free, runs in your browser, no upload. ${t.blurb.split(". ")[0]}.`;
+const e = encodeURIComponent;
+const links = [
+  ["WhatsApp", `https://wa.me/?text=${e(`${text} ${url}`)}`],
+  ["X", `https://x.com/intent/post?text=${e(text)}&url=${e(url)}`],
+  ["LinkedIn", `https://www.linkedin.com/sharing/share-offsite/?url=${e(url)}`],
+  ["Facebook", `https://www.facebook.com/sharer/sharer.php?u=${e(url)}`],
+  ["Reddit", `https://www.reddit.com/submit?url=${e(url)}&title=${e(t.title)}`],
+  ["Email", `mailto:?subject=${e(`Try this: ${t.name}`)}&body=${e(`${text}\n\n${url}`)}`],
+];
+const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
+---
+<div class="te-fab" role="group" aria-label="Share or send feedback">
+  <button type="button" class="js-open" data-focus="share"><Icon name="share" size={16} /> Share</button>
+  <button type="button" class="js-open" data-focus="feedback"><Icon name="message" size={16} /> Feedback</button>
+  <button type="button" class="te-min js-min" aria-label="Hide these buttons" title="Hide"><Icon name="x" size={16} /></button>
+</div>
+<button type="button" class="te-mini js-open" data-focus="share" aria-label="Share or send feedback" title="Share or send feedback" hidden><Icon name="message" size={20} /></button>
+<dialog class="te-dialog" aria-label="Share or send feedback">
+  <button type="button" class="te-close js-close" aria-label="Close"><Icon name="x" size={18} /></button>
+</dialog>
+<div class="te-band">
+<section id="share" class="tool-engage" data-slug={t.slug} data-url={url} data-title={t.name} data-text={text}>
+  <div class="card share">
+    <h2>Share this tool</h2>
+    <p>It's free and your friend's files stay on their device too.</p>
+    <div class="row">
+      <button type="button" class="te-chip js-native" hidden><Icon name="share" size={16} /> Share…</button>
+      <button type="button" class="te-chip js-copy"><span class="js-copy-a"><Icon name="link" size={16} /> Copy link</span><span class="js-copy-b" hidden><Icon name="check" size={16} /> Link copied</span></button>
+      {links.map(([name, href]) => <a class="te-chip" href={href} target="_blank" rel="noopener noreferrer" aria-label={`Share on ${name}`}>{name === "Email" ? <Icon name="mail" size={15} /> : name === "Reddit" ? <Icon name="link" size={15} /> : <BrandIcon name={name} size={15} />}{name}</a>)}
+    </div>
+  </div>
+
+  <form class="card feedback js-fb" novalidate>
+    <h2>Feedback</h2>
+    <p>Bug, idea, missing feature? It goes straight to my inbox, I read every one.</p>
+    <div class="row votes" role="group" aria-label="Did this tool work for you?">
+      <span>Did it work for you?</span>
+      <button type="button" class="te-chip js-vote" data-v="true" aria-pressed="false"><Icon name="thumbs-up" size={15} /> Yes</button>
+      <button type="button" class="te-chip js-vote" data-v="false" aria-pressed="false"><Icon name="thumbs-down" size={15} /> Not really</button>
+    </div>
+    <label class="sr" for={`fb-msg-${t.slug}`}>Your feedback</label>
+    <textarea id={`fb-msg-${t.slug}`} name="message" rows="3" maxlength="4000" placeholder="What should I fix or add?" required></textarea>
+    <label class="sr" for={`fb-mail-${t.slug}`}>Your email (optional)</label>
+    <input id={`fb-mail-${t.slug}`} name="email" type="email" autocomplete="email" placeholder="Your email, if you'd like a reply (optional)" />
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    {sitekey && <div class="cf-turnstile" data-sitekey={sitekey}></div>}
+    <div class="row">
+      <button type="submit" class="btn-main"><Icon name="send" size={16} /> Send feedback</button>
+      <a class="alt" href={`mailto:${SITE.email}?subject=${e(`Feedback: ${t.name}`)}`}>or email me directly</a>
+    </div>
+    <p class="status" role="status" aria-live="polite"></p>
+  </form>
+</section>
+</div>
+{sitekey && <script is:inline async defer src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>}
+
+<script>
+  // Floating Share / Feedback buttons. The PDF editor locks page scroll, so the inline section
+  // isn't reachable there; the buttons move the same section into a dialog and back on close.
+  {
+    const section = document.querySelector<HTMLElement>(".tool-engage")!;
+    const dialog = document.querySelector<HTMLDialogElement>(".te-dialog")!;
+    const home = document.createComment("tool-engage");
+    section.before(home);
+    const open = (focus: string) => {
+      if (dialog.open) return;
+      dialog.append(section);
+      dialog.showModal();
+      const target = focus === "feedback" ? section.querySelector<HTMLElement>("textarea") : section.querySelector<HTMLElement>(".js-native:not([hidden]), .js-copy");
+      target?.focus();
+    };
+    const band = document.querySelector(".te-band");
+    if (band && "IntersectionObserver" in window) {
+      new IntersectionObserver(([e]) => document.body.classList.toggle("te-band-visible", e.isIntersecting)).observe(band);
+    }
+    document.querySelectorAll<HTMLButtonElement>(".js-open").forEach((b) => b.addEventListener("click", () => open(b.dataset.focus!)));
+    // The PDF editor has its own Share / Feedback buttons in its toolbar.
+    addEventListener("tool-engage:open", (e) => open((e as CustomEvent).detail));
+    // ✕ shrinks the pill to a small round button; remembered on this device.
+    const fab = document.querySelector<HTMLElement>(".te-fab")!, mini = document.querySelector<HTMLElement>(".te-mini")!;
+    const setMin = (m: boolean) => { fab.hidden = m; mini.hidden = !m; try { m ? localStorage.setItem("te-min", "1") : localStorage.removeItem("te-min"); } catch {} };
+    if (localStorage.getItem("te-min")) setMin(true);
+    fab.querySelector(".js-min")!.addEventListener("click", () => setMin(true));
+    mini.addEventListener("click", () => setMin(false));
+    dialog.querySelector(".js-close")!.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+    dialog.addEventListener("close", () => home.after(section));
+  }
+  document.querySelectorAll<HTMLElement>(".tool-engage").forEach((root) => {
+    const { slug, url, title, text } = root.dataset as Record<string, string>;
+    const copy = root.querySelector<HTMLButtonElement>(".js-copy")!;
+    copy.addEventListener("click", async () => {
+      const [a, b] = [copy.querySelector<HTMLElement>(".js-copy-a")!, copy.querySelector<HTMLElement>(".js-copy-b")!];
+      try { await navigator.clipboard.writeText(url); a.hidden = true; b.hidden = false; }
+      catch { const { copyModal } = await import("./ui/modal.js"); copyModal({ title: "Copy this link", value: url }); }
+      setTimeout(() => { a.hidden = false; b.hidden = true; }, 2000);
+    });
+    const native = root.querySelector<HTMLButtonElement>(".js-native")!;
+    if (navigator.share) {
+      native.hidden = false;
+      native.addEventListener("click", () => navigator.share({ title, text, url }).catch(() => {}));
+    }
+
+    const form = root.querySelector<HTMLFormElement>(".js-fb")!;
+    const status = form.querySelector<HTMLElement>(".status")!;
+    let helpful: string | null = null;
+    const post = (data: Record<string, unknown>) =>
+      fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, page: location.href, ...data }) })
+        .then((r) => r.json().catch(() => ({ ok: r.ok })));
+    form.querySelectorAll<HTMLButtonElement>(".js-vote").forEach((b) => b.addEventListener("click", () => {
+      helpful = b.dataset.v!;
+      form.querySelectorAll(".js-vote").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      post({ helpful }).catch(() => {});
+      status.textContent = helpful === "true" ? "Glad it helped! Share it with someone above." : "Sorry about that. Tell me what went wrong below?";
+    }));
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(form);
+      const message = String(fd.get("message") || "").trim();
+      if (!message) { status.textContent = "Please write a message first."; return; }
+      const btn = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+      btn.disabled = true; status.textContent = "Sending…";
+      try {
+        const res = await post({ message, email: fd.get("email"), website: fd.get("website"), helpful, "cf-turnstile-response": fd.get("cf-turnstile-response") });
+        if (!res.ok) throw new Error(res.error || "failed");
+        form.reset(); status.textContent = "Thanks! Your feedback was sent.";
+      } catch (err) {
+        status.textContent = `Couldn't send (${(err as Error).message}). Use "email me directly" instead.`;
+      } finally { btn.disabled = false; }
+    });
+  });
+</script>
+
+<style>
+  .te-fab { position: fixed; left: auto; width: max-content; right: 20px; bottom: 20px; z-index: 30; display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: var(--solid); box-shadow: var(--shadow); }
+  .te-fab button { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; padding: 8px 14px; border: 0; border-radius: 99px; background: transparent; color: var(--on-solid); }
+  .te-fab button:hover { background: rgba(127,127,127,.25); }
+  .te-fab button:first-child { background: var(--lime); color: var(--on-lime); }
+  .te-fab[hidden], .te-mini[hidden], .btn-main[hidden], .te-chip[hidden] { display: none; }
+  .te-fab, .te-mini { transition: opacity .2s, transform .2s; }
+  :global(body.te-band-visible) .te-fab, :global(body.te-band-visible) .te-mini { opacity: 0; transform: translateY(12px); pointer-events: none; }
+
+  /* Band: full width, own background, starts after About/FAQ. Content aligns with the tool column. */
+  .te-band { margin-top: 56px; padding: 48px 0 56px; background: var(--paper-2); border-top: 1px solid var(--hairline); }
+  .te-band:not(:has(.tool-engage)) { display: none; }
+  .te-band .tool-engage { margin: 0 auto; gap: 24px 56px; }
+  .te-band .card { padding: 0; border: 0; border-radius: 0; background: transparent; }
+  .te-band .card h2 { font-size: 20px; }
+  .te-band textarea, .te-band input { background: var(--surface); }
+  @media (min-width: 900px) { .te-band .tool-engage { padding-left: calc(clamp(16px, 4vw, 48px) + 272px); } }
+  .js-copy span { display: inline-flex; align-items: center; gap: 6px; }
+  .js-copy span[hidden] { display: none; }
+  .te-fab .te-min { background: transparent !important; color: var(--on-solid) !important; opacity: .6; padding: 8px 10px; }
+  .te-fab .te-min:hover { opacity: 1; }
+  .te-mini { position: fixed; right: 20px; bottom: 20px; z-index: 30; width: 44px; height: 44px; border: 0; border-radius: 99px; cursor: pointer; display: grid; place-items: center; color: var(--on-solid); background: var(--solid); box-shadow: var(--shadow); }
+  /* The PDF editor has these actions in its own toolbar, so no floating button covers the page. */
+  :global(body:has(.pe)) .te-fab, :global(body:has(.pe)) .te-mini { display: none; }
+  /* Tool workspaces fill the screen: keep only the small round button so it covers less. */
+  :global(body:has(.p2h.ws)) .te-fab { display: none; }
+  :global(body:has(.p2h.ws)) .te-mini, :global(body:has(.p2h.ws)) .te-mini[hidden] { display: grid; }
+  @media (max-width: 767px) { .te-fab { right: 12px; bottom: 12px; } .te-fab button { padding: 7px 11px; font-size: 13px; } }
+  .te-dialog { width: min(980px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 24px; background: var(--bg, var(--paper-2)); color: var(--ink); box-shadow: var(--shadow); }
+  .te-dialog::backdrop { background: rgba(20, 22, 15, .45); backdrop-filter: blur(2px); }
+  .te-dialog .tool-engage { margin: 0; padding: 48px 16px 16px; }
+  .te-close { display: grid; place-items: center; position: absolute; top: 10px; right: 12px; font: inherit; font-size: 18px; cursor: pointer; width: 36px; height: 36px; border: 0; border-radius: 99px; background: transparent; color: var(--ink-2); }
+  .te-close:hover { background: var(--paper); color: var(--ink); }
+  .tool-engage { max-width: 1320px; margin: 32px auto 0; padding: 0 clamp(16px, 4vw, 48px); display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+  .card { padding: 24px; border-radius: 20px; border: 1px solid var(--hairline); background: var(--paper); display: flex; flex-direction: column; gap: 10px; }
+  .card h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; color: var(--ink); }
+  .card p { margin: 0; color: var(--ink-2); line-height: 1.5; }
+  .card .row { margin: 0; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .btn-main { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-weight: 700; cursor: pointer; padding: 9px 16px; border-radius: 99px; border: 0; background: var(--lime); color: var(--on-lime); }
+  .btn-main:disabled { opacity: .6; cursor: wait; }
+  .te-chip { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; cursor: pointer; padding: 7px 14px; border-radius: 99px; border: 1px solid var(--hairline); background: transparent; color: var(--ink); text-decoration: none; }
+  .te-chip:hover, .te-chip[aria-pressed="true"] { border-color: var(--lime-deep); background: var(--sage-soft); }
+  .votes span { color: var(--ink-2); font-size: 14px; margin-right: 4px; }
+  textarea, input { font: inherit; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--hairline); background: var(--paper-2); color: var(--ink); }
+  textarea { resize: vertical; }
+  .alt { color: var(--ink-2); font-size: 14px; }
+  .status { min-height: 1.2em; font-size: 14px; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>

@@ -28,3 +28,8 @@ dist-ssr
 .env
 .astro/
 subscribers.csv
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/

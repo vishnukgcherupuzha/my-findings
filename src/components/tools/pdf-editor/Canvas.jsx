@@ -1,0 +1,471 @@
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { DEFAULT_FONT, HIGHLIGHTS, clamp, cssObj, fitSize, round, styleObj } from "./util.js";
+import { cropImgCss, cropOf, hasCrop } from "../../../lib/pdf/convert.js";
+import { cellAt, cellAtSync, preloadCells, slotIn } from "./cells.js";
+import TableItem from "./TableItem.jsx";
+import { CanvasMenu } from "./Menus.jsx";
+import { makeTable, tableOps } from "./table.js";
+
+const DRAW_DEFAULTS = {
+  rect: { type: "rect", kind: "rect", fill: "rgba(203,245,61,.25)", stroke: "#1C1F16", strokeWidth: 1.5, radius: 6 },
+  highlight: { type: "rect", kind: "highlight", fill: HIGHLIGHTS[0], blend: "multiply", radius: 2 },
+  whiteout: { type: "rect", kind: "whiteout", fill: "#FFFFFF" },
+};
+
+/** Place the caret where the user double-clicked (falls back to selecting everything). */
+function focusEditable(el, point, selectAll) {
+  el.focus({ preventScroll: true });
+  const sel = getSelection();
+  let range = null;
+  if (!selectAll && point) {
+    if (document.caretPositionFromPoint) {
+      const p = document.caretPositionFromPoint(point.x, point.y);
+      if (p && el.contains(p.offsetNode)) { range = document.createRange(); range.setStart(p.offsetNode, p.offset); }
+    } else if (document.caretRangeFromPoint) {
+      const r = document.caretRangeFromPoint(point.x, point.y);
+      if (r && el.contains(r.startContainer)) range = r;
+    }
+  }
+  if (!range) { range = document.createRange(); range.selectNodeContents(el); }
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+
+const Item = memo(function Item({ it, pi, selected, editing, single, h: H, caretAt }) {
+  const onDown = (e, x) => H.down(e, x, pi), onDbl = (e, x) => H.dbl(e, x, pi), onCommit = (x, t, sz) => H.commit(pi, x, t, sz), onFit = (x, patch) => H.fit(pi, x, patch), onHandle = (e, x, k) => H.handle(e, x, pi, k);
+  const ref = useRef(null);
+  const liveSize = useRef(null);
+  const [over, setOver] = useState(false);
+  const fitting = it.type === "text" && it.w && it.boxH && it.autoFit !== false;
+  // Leaving crop mode: deselecting an image ends cropping.
+  useEffect(() => { if (!selected && it.cropping) onFit(it, { cropping: false }); }, [selected]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    if (editing && ref.current) focusEditable(ref.current, caretAt.current, it.fresh);
+  }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Auto-fit: whenever the text or its styling changes, pick the largest size that fits the cell.
+  useLayoutEffect(() => {
+    if (!fitting || editing || !ref.current) { setOver(false); return; }
+    const r = fitSize(ref.current, it.baseSize || it.size, it.boxH);
+    setOver(r.over);
+    if (Math.abs(r.size - it.size) > 0.1) onFit(it, { size: r.size });
+  }, [fitting, editing, it.text, it.font, it.bold, it.italic, it.baseSize, it.w, it.boxH, it.align]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // While typing: shrink live so the text never spills out of the cell.
+  const onInput = fitting ? (e) => {
+    const r = fitSize(e.currentTarget, it.baseSize || it.size, it.boxH);
+    e.currentTarget.style.fontSize = `${r.size}px`;
+    liveSize.current = r.size;
+    setOver(r.over);
+  } : undefined;
+
+  const cls = `${over ? "over " : ""}${fitting && (selected || editing) ? "boxed " : ""}pe-it k-${it.type === "rect" ? it.kind || "rect" : it.type}${selected ? " sel" : ""}${editing ? " editing" : ""}${it.hidden ? " hid" : ""}`;
+  const handles = selected && single && !editing && (
+    it.type === "text"
+      ? <>{it.w ? <i className="h e" onPointerDown={(e) => onHandle(e, it, "e")} /> : null}{it.boxH ? <i className="h s" onPointerDown={(e) => onHandle(e, it, "s")} /> : null}<i className="h se" onPointerDown={(e) => onHandle(e, it, "scale")} /></>
+      : ["nw", "ne", "sw", "se"].map((h) => <i key={h} className={`h ${h}`} onPointerDown={(e) => onHandle(e, it, h)} />)
+  );
+
+  if (it.type === "image") {
+    const cropping = !!it.cropping && selected && single;
+    const inner = hasCrop(it) || cropping ? cssObj(cropImgCss(it)) : undefined;
+    return (
+      <div className={`${cls}${cropping ? " cropping" : ""}`} style={styleObj(it)} data-id={it.id} onPointerDown={(e) => onDown(e, it)} onDoubleClick={(e) => onDbl(e, it)}>
+        {cropping && <img className="ghost" src={it.src} alt="" draggable={false} style={inner} />}
+        <div className="clip"><img src={it.src} alt="" draggable={false} style={inner} /></div>
+        {handles}
+      </div>
+    );
+  }
+  if (it.type === "rect") {
+    return <div className={cls} style={styleObj(it)} data-id={it.id} onPointerDown={(e) => onDown(e, it)}>{handles}</div>;
+  }
+  return (
+    <span
+      key={editing ? "e" : "v"}
+      ref={ref}
+      className={cls}
+      style={fitting && (selected || editing) ? { ...styleObj(it), "--boxh": `${it.boxH}px` } : styleObj(it)}
+      data-id={it.id}
+      data-over={over ? "Too long for this cell. Drag the bottom handle or make the box wider." : undefined}
+      onInput={onInput}
+      contentEditable={editing ? "plaintext-only" : undefined}
+      suppressContentEditableWarning
+      spellCheck={editing}
+      onPointerDown={(e) => onDown(e, it)}
+      onDoubleClick={(e) => onDbl(e, it)}
+      onBlur={editing ? (e) => { onCommit(it, e.currentTarget.innerText, liveSize.current); liveSize.current = null; } : undefined}
+      onKeyDown={editing ? (e) => {
+        e.stopPropagation();
+        if (e.key === "Escape" || (e.key === "Enter" && !e.shiftKey && !it.w)) { e.preventDefault(); e.currentTarget.blur(); }
+      } : undefined}
+    >
+      {it.text}
+      {handles}
+    </span>
+  );
+});
+
+export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, onView, scrollRef, setZoom, onImageTool, clip, onPaste }) {
+  const [marquee, setMarquee] = useState(null); // {page, x, y, w, h} in page units
+  const [hoverCell, setHoverCell] = useState(null); // detected table cell under the pointer
+  const [menu, setMenu] = useState(null); // context for the right-click menu: { pi, at, item?, table? }
+  const tableCell = useRef(null); // { pi, id, r, c } last focused table cell
+  const hoverRaf = useRef(0);
+  const caretAt = useRef(null);
+  const zoomRef = useRef(zoom);
+  useLayoutEffect(() => { zoomRef.current = zoom; }, [zoom]);
+
+  // Report which page is in view.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      const mid = el.getBoundingClientRect().top + el.clientHeight / 3;
+      let best = 0;
+      el.querySelectorAll(".pe-page").forEach((p, i) => { if (p.getBoundingClientRect().top <= mid) best = i; });
+      onView(best);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [scrollRef, onView, doc.pages.length]);
+
+  // Pinch / ctrl+wheel zoom around the pointer, like a design tool.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onWheel = (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const z0 = zoomRef.current;
+      const z1 = clamp(z0 * Math.exp(-e.deltaY * 0.01), 0.2, 4);
+      const r = el.getBoundingClientRect();
+      const ox = e.clientX - r.left + el.scrollLeft, oy = e.clientY - r.top + el.scrollTop;
+      setZoom(z1);
+      requestAnimationFrame(() => { el.scrollLeft = ox * (z1 / z0) - (e.clientX - r.left); el.scrollTop = oy * (z1 / z0) - (e.clientY - r.top); });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    // Two-finger pinch on touch screens, anchored between the fingers.
+    let pinch = null;
+    const mid = (t) => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2, d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) });
+    const onTs = (e) => {
+      if (e.touches.length !== 2) return;
+      const m = mid(e.touches), r = el.getBoundingClientRect();
+      pinch = { z0: zoomRef.current, d0: m.d, ox: m.x - r.left + el.scrollLeft, oy: m.y - r.top + el.scrollTop };
+    };
+    const onTm = (e) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      const m = mid(e.touches), r = el.getBoundingClientRect();
+      const z1 = clamp(round(pinch.z0 * (m.d / pinch.d0) * 100) / 100, 0.2, 4);
+      if (z1 === zoomRef.current) return;
+      const k = z1 / pinch.z0;
+      setZoom(z1);
+      requestAnimationFrame(() => { el.scrollLeft = pinch ? pinch.ox * k - (m.x - r.left) : el.scrollLeft; el.scrollTop = pinch ? pinch.oy * k - (m.y - r.top) : el.scrollTop; });
+    };
+    const onTe = (e) => { if (e.touches.length < 2) pinch = null; };
+    el.addEventListener("touchstart", onTs, { passive: true });
+    el.addEventListener("touchmove", onTm, { passive: false });
+    el.addEventListener("touchend", onTe);
+    el.addEventListener("touchcancel", onTe);
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("touchstart", onTs); el.removeEventListener("touchmove", onTm);
+      el.removeEventListener("touchend", onTe); el.removeEventListener("touchcancel", onTe);
+    };
+  }, [scrollRef, setZoom]);
+
+  const pagePoint = (e, pageEl) => {
+    const r = pageEl.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / zoomRef.current, y: (e.clientY - r.top) / zoomRef.current };
+  };
+
+  // Generic pointer drag: calls move(dx, dy, ev) in page units, end(moved) on release.
+  const track = (e, move, end) => {
+    const sx = e.clientX, sy = e.clientY;
+    let moved = false;
+    const mm = (ev) => {
+      const dx = (ev.clientX - sx) / zoomRef.current, dy = (ev.clientY - sy) / zoomRef.current;
+      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 3) return;
+      moved = true;
+      move(dx, dy, ev);
+    };
+    const up = (ev) => { removeEventListener("pointermove", mm); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); end?.(moved, ev); };
+    addEventListener("pointermove", mm);
+    addEventListener("pointerup", up);
+    addEventListener("pointercancel", up);
+  };
+
+  function onItemDown(e, it, pi) {
+    if (editing === it.id) return; // let the caret work
+    if (tool !== "select") return; // drawing tools pass through to the page
+    e.stopPropagation();
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const already = sel.page === pi && sel.ids.includes(it.id);
+    // Touch: the first tap only selects, so a swipe over the page still scrolls. Drag once selected.
+    if (e.pointerType === "touch" && !already) { api.select(pi, [it.id]); return; }
+    if (e.shiftKey) { api.select(pi, [it.id], true); return; }
+    const ids = already ? sel.ids : [it.id];
+    if (!already) api.select(pi, ids);
+    const start = Object.fromEntries(doc.pages[pi].items.filter((x) => ids.includes(x.id)).map((x) => [x.id, { x: x.x, y: x.y }]));
+    let first = true;
+    track(e, (dx, dy, ev) => {
+      if (first) { api.checkpoint(); first = false; }
+      // Shift locks to the dominant axis.
+      if (ev.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
+      api.update(pi, ids, (x) => ({ x: round(start[x.id].x + dx), y: round(start[x.id].y + dy) }), { history: false });
+    });
+  }
+
+  function onDbl(e, it, pi) {
+    if (it.type === "image" && tool === "select") {
+      e.stopPropagation();
+      api.select(pi, [it.id]);
+      api.update(pi, [it.id], { cropping: !it.cropping }, { history: false });
+      return;
+    }
+    if (it.type !== "text" || tool !== "select") return;
+    e.stopPropagation();
+    caretAt.current = { x: e.clientX, y: e.clientY };
+    api.select(pi, [it.id]);
+    api.edit(it.id);
+  }
+
+  function onCommit(pi, it, raw, size) {
+    const text = raw.replace(/\n$/, "");
+    api.edit(null);
+    if (!text.trim() && it.type === "text") { api.remove(pi, [it.id]); return; }
+    const patch = { text, fresh: undefined };
+    if (size && Math.abs(size - it.size) > 0.1) patch.size = size;
+    if (text !== it.text || it.fresh || patch.size) api.update(pi, [it.id], patch);
+  }
+
+  function onHandle(e, it, pi, h) {
+    e.stopPropagation();
+    e.preventDefault();
+    const el = e.currentTarget.parentElement;
+    const h0 = el.offsetHeight || it.size, w0 = it.w || el.offsetWidth;
+    const s = { x: it.x, y: it.y, w: it.w, h: it.h, size: it.size, boxH: it.boxH };
+    let first = true;
+    if (it.type === "image" && it.cropping) {
+      // Crop mode: handles move the crop edges; the full image stays where it is.
+      const c = cropOf(it), fw = s.w / (1 - c.l - c.r), fh = s.h / (1 - c.t - c.b);
+      const fx = s.x - c.l * fw, fy = s.y - c.t * fh, MIN = 8;
+      track(e, (dx, dy) => {
+        if (first) { api.checkpoint(); first = false; }
+        let L = s.x, T = s.y, R = s.x + s.w, B = s.y + s.h;
+        if (h.includes("w")) L = clamp(L + dx, fx, R - MIN);
+        if (h.includes("e")) R = clamp(R + dx, L + MIN, fx + fw);
+        if (h.includes("n")) T = clamp(T + dy, fy, B - MIN);
+        if (h.includes("s")) B = clamp(B + dy, T + MIN, fy + fh);
+        const f = (n) => Math.round(n * 1e4) / 1e4;
+        api.update(pi, [it.id], {
+          x: round(L), y: round(T), w: round(R - L), h: round(B - T),
+          crop: { l: f((L - fx) / fw), t: f((T - fy) / fh), r: f((fx + fw - R) / fw), b: f((fy + fh - B) / fh) },
+        }, { history: false });
+      });
+      return;
+    }
+    track(e, (dx, dy, ev) => {
+      if (first) { api.checkpoint(); first = false; }
+      let patch;
+      if (h === "scale") patch = { size: round(clamp(s.size * (h0 + dy) / h0, 4, 400)) };
+      else if (h === "e") patch = { w: round(Math.max(20, w0 + dx)) };
+      else if (h === "s") patch = { boxH: round(Math.max(10, s.boxH + dy)) };
+      else {
+        let { x, y, w, h: hh } = s;
+        if (h.includes("e")) w = s.w + dx;
+        if (h.includes("s")) hh = s.h + dy;
+        if (h.includes("w")) { w = s.w - dx; x = s.x + dx; }
+        if (h.includes("n")) { hh = s.h - dy; y = s.y + dy; }
+        if (ev.shiftKey && it.type === "image") hh = w * (s.h / s.w);
+        if (w < 4) { x = x + w - 4; w = 4; }
+        if (hh < 4) { y = y + hh - 4; hh = 4; }
+        patch = { x: round(x), y: round(y), w: round(w), h: round(hh) };
+      }
+      api.update(pi, [it.id], patch, { history: false });
+    });
+  }
+
+  // New text: inside a detected table cell it becomes a wrapping box that fits the cell.
+  function addTextAt(pi, p0, cell) {
+    const base = { type: "text", text: "", font: DEFAULT_FONT, color: "#1C1F16", sx: 1, fresh: true };
+    if (cell) {
+      const slot = slotIn(cell, doc.pages[pi].items, 13);
+      const room = cell.y + cell.h - slot.y - Math.min(6, cell.h * 0.1);
+      api.add(pi, { ...base, x: round(slot.x), y: round(slot.y), w: round(slot.w), size: round(slot.size), baseSize: round(slot.size), boxH: round(room), autoFit: true, cell: true }, { editNow: true });
+    } else {
+      api.add(pi, { ...base, x: round(p0.x), y: round(p0.y - 9), size: 16 }, { editNow: true });
+    }
+    setHoverCell(null);
+  }
+
+  async function onPageDbl(e, pi) {
+    if (tool !== "select" || e.target.closest(".pe-it")) return;
+    const p0 = pagePoint(e, e.currentTarget);
+    const cell = await cellAt(doc.pages[pi], p0.x, p0.y);
+    addTextAt(pi, p0, cell);
+  }
+
+  function onPageMove(e, pi) {
+    if ((tool !== "select" && tool !== "text") || e.buttons) return;
+    const pageEl = e.currentTarget, onItem = !!e.target.closest(".pe-it");
+    cancelAnimationFrame(hoverRaf.current);
+    hoverRaf.current = requestAnimationFrame(() => {
+      if (onItem) return setHoverCell(null);
+      const p0 = pagePoint(e, pageEl);
+      const c = cellAtSync(doc.pages[pi], p0.x, p0.y);
+      setHoverCell((h) => (c ? (h && h.page === pi && h.x === c.x && h.y === c.y ? h : { page: pi, ...c }) : null));
+    });
+  }
+
+  function onContext(e, pi) {
+    const p0 = pagePoint(e, e.currentTarget);
+    const el = e.target.closest(".pe-it");
+    const item = el && doc.pages[pi].items.find((i) => i.id === el.dataset.id);
+    if (item && !(sel.page === pi && sel.ids.includes(item.id))) api.select(pi, [item.id]);
+    let table = null;
+    const td = e.target.closest("td");
+    if (item?.type === "table" && td) {
+      const r = td.parentElement.rowIndex, c = td.cellIndex;
+      table = { id: item.id, r, c, rows: item.cells.length, cols: item.cols.length };
+      tableCell.current = { pi, id: item.id, r, c };
+    }
+    setMenu({ pi, at: p0, item, table });
+  }
+
+  function insertTable(pi, at, rows, cols) {
+    const p = doc.pages[pi];
+    const width = Math.min(p.w - 48, Math.max(240, cols * 110));
+    const x = round(Math.min(Math.max(24, at.x), p.w - width - 24)), y = round(Math.max(24, at.y));
+    api.add(pi, makeTable(rows, cols, { x, y, width, size: 12, font: DEFAULT_FONT, color: "#1C1F16" }));
+  }
+
+  const menuActions = {
+    insertTable: (r, c) => insertTable(menu.pi, menu.at, r, c),
+    insertText: () => addTextAt(menu.pi, menu.at, cellAtSync(doc.pages[menu.pi], menu.at.x, menu.at.y)),
+    insertBox: () => api.add(menu.pi, { type: "rect", kind: "rect", fill: "rgba(203,245,61,.25)", stroke: "#1C1F16", strokeWidth: 1.5, radius: 6, x: round(menu.at.x), y: round(menu.at.y), w: 160, h: 90 }),
+    insertImage: () => onImageTool(menu.pi, menu.at),
+    canPaste: !!clip?.current?.length,
+    paste: () => onPaste(menu.pi, menu.at),
+    duplicate: () => api.duplicate(sel.page, sel.ids),
+    front: () => api.reorder(sel.page, sel.ids, "front"),
+    back: () => api.reorder(sel.page, sel.ids, "back"),
+    removeSelected: () => api.remove(sel.page, sel.ids),
+    table: (op, at) => {
+      const t = doc.pages[menu.pi].items.find((i) => i.id === menu.table.id);
+      const patch = t && tableOps[op](t, at);
+      if (patch) api.update(menu.pi, [t.id], patch);
+    },
+    editCell: () => {
+      const { pi, id, r, c } = tableCell.current || {};
+      const td = scrollRef.current?.querySelector(`[data-id="${id}"] tr:nth-child(${r + 1}) td:nth-child(${c + 1})`);
+      td?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      void pi;
+    },
+  };
+
+  function onPageDown(e, pi) {
+    if (e.button !== 0) return;
+    const pageEl = e.currentTarget;
+    const p0 = pagePoint(e, pageEl);
+    if (editing) { document.activeElement?.blur?.(); }
+
+    if (tool === "text") {
+      e.preventDefault();
+      addTextAt(pi, p0, cellAtSync(doc.pages[pi], p0.x, p0.y));
+      setTool("select");
+      return;
+    }
+    if (tool === "image") { onImageTool(pi, p0); setTool("select"); return; }
+    if (DRAW_DEFAULTS[tool]) {
+      e.preventDefault();
+      const id = api.add(pi, { ...DRAW_DEFAULTS[tool], x: round(p0.x), y: round(p0.y), w: 1, h: 1 });
+      track(e, (dx, dy) => {
+        api.update(pi, [id], { x: round(Math.min(p0.x, p0.x + dx)), y: round(Math.min(p0.y, p0.y + dy)), w: round(Math.max(1, Math.abs(dx))), h: round(Math.max(1, Math.abs(dy))) }, { history: false });
+      }, (moved) => {
+        if (!moved) api.update(pi, [id], tool === "highlight" ? { w: 160, h: 22 } : { w: 160, h: 90 }, { history: false });
+        setTool("select");
+      });
+      return;
+    }
+
+    // Select tool on empty page: marquee selection. On touch a swipe scrolls, a tap deselects.
+    if (e.pointerType === "touch") { api.select(pi, []); return; }
+    e.preventDefault();
+    if (!e.shiftKey) api.select(pi, []);
+    const before = e.shiftKey && sel.page === pi ? sel.ids : [];
+    track(e, (dx, dy) => {
+      const m = { page: pi, x: Math.min(p0.x, p0.x + dx), y: Math.min(p0.y, p0.y + dy), w: Math.abs(dx), h: Math.abs(dy) };
+      setMarquee(m);
+      const pr = pageEl.getBoundingClientRect(), z = zoomRef.current;
+      const L = pr.left + m.x * z, T = pr.top + m.y * z, R = L + m.w * z, B = T + m.h * z;
+      const hit = [...pageEl.querySelectorAll(".pe-it")].filter((n) => {
+        const r = n.getBoundingClientRect();
+        return r.right > L && r.left < R && r.bottom > T && r.top < B;
+      }).map((n) => n.dataset.id);
+      api.select(pi, [...new Set([...before, ...hit])]);
+    }, () => setMarquee(null));
+  }
+
+  // Stable handler table so memoised items only re-render when their own data changes.
+  const live = useRef(null);
+  // Auto-fit size changes are a consequence of an edit, not an edit of their own: no extra undo step.
+  const onFit = (pi, it, patch) => api.update(pi, [it.id], patch, { history: false });
+  useLayoutEffect(() => { live.current = { onItemDown, onDbl, onCommit, onHandle, onFit }; });
+  const H = useMemo(() => ({
+    down: (e, it, pi) => live.current.onItemDown(e, it, pi),
+    dbl: (e, it, pi) => live.current.onDbl(e, it, pi),
+    commit: (pi, it, t, sz) => live.current.onCommit(pi, it, t, sz),
+    fit: (pi, it, patch) => live.current.onFit(pi, it, patch),
+    handle: (e, it, pi, k) => live.current.onHandle(e, it, pi, k),
+    patch: (pi, id, patch, opts) => api.update(pi, [id], patch, opts),
+    edit: (id) => api.edit(id),
+    select: (pi, id) => api.select(pi, [id]),
+    checkpoint: () => api.checkpoint(),
+    cellFocus: (pi, id, r, c) => { tableCell.current = { pi, id, r, c }; },
+  }), [api]);
+
+  return (
+    <div className={`pe-canvas tool-${tool}`} ref={scrollRef}>
+      <div className="pe-stack">
+        {doc.pages.map((p, pi) => (
+          <div className="pe-pagewrap" key={p.id}>
+            <span className="pe-pnum">Page {pi + 1}</span>
+            <CanvasMenu ctx={menu} actions={menuActions}>
+            <div className="pe-page" data-i={pi} onContextMenu={(e) => onContext(e, pi)} style={{ width: p.w * zoom, height: p.h * zoom }} onPointerDown={(e) => onPageDown(e, pi)} onMouseDown={(e) => { if (tool === "text") e.preventDefault(); }}
+              onDoubleClick={(e) => onPageDbl(e, pi)} onPointerMove={(e) => onPageMove(e, pi)} onPointerEnter={() => preloadCells(p)} onPointerLeave={() => setHoverCell(null)}>
+              <div className="pe-pi" style={{ width: p.w, height: p.h, transform: `scale(${zoom})`, "--z": zoom }}>
+                {p.bg && <img className="pe-bg" src={p.bg} alt="" draggable={false} />}
+                {p.items.map((it) => it.type === "table" ? (
+                  <TableItem key={it.id} it={it} pi={pi} h={H} zoomRef={zoomRef}
+                    selected={sel.page === pi && sel.ids.includes(it.id)} editing={editing === it.id} />
+                ) : (
+                  <Item
+                    key={it.id}
+                    it={it}
+                    pi={pi}
+                    h={H}
+                    selected={sel.page === pi && sel.ids.includes(it.id)}
+                    single={sel.ids.length === 1}
+                    editing={editing === it.id}
+                    caretAt={caretAt}
+                  />
+                ))}
+                {hoverCell?.page === pi && !marquee && !editing && (
+                  <div className="pe-cell" style={{ left: hoverCell.x, top: hoverCell.y, width: hoverCell.w, height: hoverCell.h }}>
+                    <span>{tool === "text" ? "Click to type in this cell" : "Double-click to type"}</span>
+                  </div>
+                )}
+                {marquee?.page === pi && <div className="pe-marquee" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />}
+              </div>
+            </div>
+            </CanvasMenu>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
