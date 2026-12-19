@@ -1,4 +1,4 @@
-.think { max-width: 1320px; margin: 0 auto; }
+.think { max-width: 1320px; margin: 0 auto; width: 100%; min-width: 0; box-sizing: border-box; }
 .think-head h1 { font-size: clamp(38px, 6vw, 76px); font-weight: 800; letter-spacing: -.04em; margin: 10px 0 12px; line-height: 1; }
 .think-head p { font-size: 18px; margin: 0 0 18px; line-height: 1.5; }
 .think-head p b { color: var(--ink); }

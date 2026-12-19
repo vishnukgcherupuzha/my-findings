@@ -3,6 +3,14 @@
 // To add a topic: create src/topics/<slug>/index.jsx, add an entry here, and render it in src/pages/[topic].astro.
 export const TOPICS = [
   {
+    slug: "how-ai-edits-video",
+    title: "How Does AI Actually Edit a Video?",
+    summary: "The AI never watched your video. Follow one raw clip through eight tiny games, then build your own video-editing plugin.",
+    date: "2026-12-19",
+    tags: ["AI", "Fun", "Learn"],
+    preview: ["#7FB7A4","#7FB7A4","#E8B04B","#DFE5D3","#7FB7A4","#CBF53D","#7FB7A4","#DFE5D3","#E8B04B","#7FB7A4","#CBF53D","#CBF53D","#9AAA88","#CBF53D","#7FB7A4","#E8B04B","#CBF53D","#9AAA88","#CBF53D","#CBF53D","#DFE5D3","#CBF53D","#9AAA88","#CBF53D"],
+  },
+  {
     slug: "how-ai-thinks",
     title: "How Does AI Actually Think?",
     summary: "Follow one sentence through an AI's brain in six tiny games, then see how much you think like an AI.",
