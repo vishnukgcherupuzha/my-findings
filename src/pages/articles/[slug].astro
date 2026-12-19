@@ -4,6 +4,7 @@ import Base from "../../layouts/Base.astro";
 import AdSlot from "../../components/AdSlot.astro";
 import Subscribe from "../../components/Subscribe.astro";
 import MoreTopics from "../../components/MoreTopics.astro";
+import Sidebar from "../../components/article/Sidebar.astro";
 import { getArticles, getArticlePages, fmtDate, tagSlug } from "../../lib/content.js";
 import { SITE } from "../../site.js";
 
@@ -30,6 +31,7 @@ const SLOT_TOP = import.meta.env.PUBLIC_AD_SLOT_ARTICLE_TOP ?? "";
 const SLOT_END = import.meta.env.PUBLIC_AD_SLOT_ARTICLE_END ?? "";
 ---
 <Base title={d.title} description={d.description} image={d.image ?? `/og/${entry.id}.png`} type="article" published={d.date} updated={d.updated} tags={d.tags} ads={ads} jsonLd={jsonLd}>
+  <div class="article-shell">
   <main class="prose-wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/articles">Articles</a></nav>
     {d.sponsored && <p class="label">Sponsored by {d.sponsored}</p>}
@@ -52,5 +54,18 @@ const SLOT_END = import.meta.env.PUBLIC_AD_SLOT_ARTICLE_END ?? "";
     <Subscribe source={`article:${entry.id}`} />
     {ads && <AdSlot slot={SLOT_END} />}
   </main>
+  <Sidebar currentUrl={`/articles/${entry.id}`} tags={d.tags} headings={headings} />
+  </div>
   <MoreTopics tags={d.tags} title="Try an interactive finding" />
 </Base>
+
+<style>
+  .article-shell { max-width: 1180px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 32px); display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; align-items: start; }
+  .article-shell > .prose-wrap { max-width: 760px; width: 100%; margin: 0; padding-left: 0; padding-right: 0; }
+  .article-shell > :global(.rail) { margin-top: 40px; }
+  @media (max-width: 1080px) {
+    .article-shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .article-shell > .prose-wrap { margin: 0 auto; }
+    .article-shell > :global(.rail) { margin: 8px auto 32px; max-width: 760px; width: 100%; }
+  }
+</style>

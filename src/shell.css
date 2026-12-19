@@ -25,7 +25,7 @@
 .prose-wrap h1 { font-size: clamp(32px, 5vw, 52px); letter-spacing: -.03em; line-height: 1.08; margin: 0 0 14px; }
 .prose-wrap .meta { color: var(--ink-3); font-size: 14px; display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }
 .prose { font-size: 18px; line-height: 1.72; color: var(--ink); }
-.prose h2 { font-size: 28px; letter-spacing: -.02em; margin: 44px 0 12px; }
+.prose h2 { font-size: 28px; letter-spacing: -.02em; margin: 44px 0 12px; scroll-margin-top: 90px; }
 .prose h3 { font-size: 21px; margin: 32px 0 10px; }
 .prose a { color: var(--lime-deep); }
 [data-theme="dark"] .prose a { color: var(--lime); }
