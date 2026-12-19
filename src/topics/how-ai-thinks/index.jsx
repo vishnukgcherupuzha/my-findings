@@ -444,15 +444,19 @@ export default function HowAiThinks() {
           <section key={`${l.id}-${run}`} id={l.id} className={`level ${done[l.id] ? "is-done" : ""} ${nextUp === l.id ? "is-next" : ""}`}>
             <div className="lvl-top">
               <span className="lvl-n">{done[l.id] ? "✓" : i + 1}</span>
-              <h2>{l.name}</h2>
+              <h2><span className="tech">{l.realName}</span><span className="fun">{l.name}</span></h2>
               {nextUp === l.id && count > 0 && <span className="up-next">Up next</span>}
             </div>
             <p className="analogy">{l.analogy}</p>
+            <details className="concept">
+              <summary>🧠 What's really happening?</summary>
+              <p>{l.concept}{l.realNote && <> <i>Fun fact: attention is {l.realNote}.</i></>}</p>
+            </details>
             <C record={record} onDone={() => complete(i)} />
             {done[l.id] && (
               <div className="takeaway">
                 <p><b>So what?</b> {l.soWhat}</p>
-                <span className="realname">Real name: <b>{l.realName}</b></span>
+                <span className="realname">You just learned: <b>{l.realName}</b></span>
               </div>
             )}
           </section>

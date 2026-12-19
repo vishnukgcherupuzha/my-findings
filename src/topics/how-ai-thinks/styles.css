@@ -174,3 +174,15 @@
   .think .journey, .think .score { padding: 20px 16px; }
   .think .attn { gap: 24px 4px; }
 }
+
+/* technical term in heading + concept box */
+.think .lvl-top h2 { display: flex; flex-direction: column; gap: 2px; }
+.think .lvl-top h2 .tech { font-size: 24px; }
+.think .lvl-top h2 .fun { font: 600 12px "JetBrains Mono", monospace; color: var(--ink-3); text-transform: uppercase; letter-spacing: .08em; }
+.think .concept { margin: -6px 0 16px; border-radius: 14px; background: var(--paper); border: 1px solid var(--hairline); }
+.think .concept summary { cursor: pointer; padding: 12px 14px; font-weight: 700; font-size: 14px; min-height: 22px; list-style: none; }
+.think .concept summary::-webkit-details-marker { display: none; }
+.think .concept summary::after { content: " +"; color: var(--ink-3); }
+.think .concept[open] summary::after { content: " −"; }
+.think .concept p { margin: 0; padding: 0 14px 14px; line-height: 1.55; font-size: 15px; color: var(--ink-2); }
+@media (max-width: 600px) { .think .lvl-top h2 .tech { font-size: 20px; } }
