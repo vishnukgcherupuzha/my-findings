@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { TOPICS } from "../topics/index.js";
 import { PROFILE } from "../profile.js";
+import { SECTIONS } from "../sections.js";
 import Icon from "../components/Icon.jsx";
 import { Line } from "../components/Line.jsx";
 
@@ -62,7 +63,7 @@ export default function Home() {
 
       <section className="hero">
         <div className="hero-left">
-          <div className="chip"><i className="dot" /> Fun experiments. Real data. New drops often.</div>
+          <div className="chip"><i className="dot" /> Findings live now · Articles & tools coming</div>
           <h1 className="hero-title">
             <span className="hi">Hey, I'm</span>
             <span className="name">{PROFILE.name}<b>.</b></span>
@@ -89,6 +90,27 @@ export default function Home() {
       <div className="marquee" aria-hidden="true">
         <div className="track">{[...MARQUEE, ...MARQUEE].map((m, i) => <span key={i}>{m} <i /></span>)}</div>
       </div>
+
+      <section className="section pillars-sec" aria-labelledby="pillars-h">
+        <header className="sec-head">
+          <span className="label">00 · What's here</span>
+          <h2 id="pillars-h">One site, <span className="it">three</span> ways to learn</h2>
+        </header>
+        <div className="pillars">
+          {SECTIONS.map((x, i) => (
+            <a key={x.id} href={x.href} className={`pillar ${x.status}`}>
+              <div className="p-top">
+                <span className="p-emoji">{x.emoji}</span>
+                <span className={`p-status ${x.status}`}>{x.status === "live" ? `● Live · ${TOPICS.length}` : x.eta}</span>
+              </div>
+              <span className="label">Step {i + 1}</span>
+              <h3>{x.name}</h3>
+              <p><b>{x.tagline}</b> {x.blurb}</p>
+              <span className="p-go">{x.status === "live" ? "Play now ↓" : "See what's coming →"}</span>
+            </a>
+          ))}
+        </div>
+      </section>
 
       <section id="findings" className="section">
         <header className="sec-head">
