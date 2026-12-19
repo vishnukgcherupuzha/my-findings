@@ -90,6 +90,11 @@ export function Inspector({ doc, sel, view, api, onExport }) {
   const items = page ? page.items.filter((it) => sel.ids.includes(it.id)) : [];
   const it = items.length === 1 ? items[0] : null;
   const set = (patch) => api.update(sel.page, sel.ids, patch);
+  // Colour edits: checkpoint when a picker opens, then live updates without new undo steps.
+  const color = (key, map = (c) => c) => ({
+    onOpen: () => api.checkpoint(),
+    onChange: (c, o) => api.update(sel.page, sel.ids, { [key]: map(c) }, o?.live ? { history: false } : undefined),
+  });
 
   if (!items.length) return <DocPanel doc={doc} view={view} api={api} onExport={onExport} />;
 
@@ -133,8 +138,8 @@ export function Inspector({ doc, sel, view, api, onExport }) {
                     { value: "underline", title: "Underline", icon: <u>U</u> },
                   ]} />
               </div>
-              <Field label="Colour"><ColorField label="Text colour" value={it.color} swatches={SWATCHES.slice(0, 7)} onChange={(c) => set({ color: c })} /></Field>
-              <Field label="Fill"><ColorField label="Background" value={it.bg || "transparent"} swatches={["#FFFFFF", ...HIGHLIGHTS.slice(0, 4)]} allowNone onChange={(c) => set({ bg: c === "transparent" ? undefined : c })} /></Field>
+              <Field label="Colour"><ColorField label="Text colour" value={it.color} swatches={SWATCHES} {...color("color")} /></Field>
+              <Field label="Fill"><ColorField label="Background" value={it.bg || "transparent"} swatches={["#FFFFFF", ...HIGHLIGHTS]} allowNone {...color("bg", (c) => (c === "transparent" ? undefined : c))} /></Field>
             </Section>
 
             <Section title="Text box">
@@ -163,10 +168,10 @@ export function Inspector({ doc, sel, view, api, onExport }) {
 
         {it?.type === "rect" && (
           <Section title={kind === "highlight" ? "Highlight" : kind === "whiteout" ? "Eraser" : "Box"}>
-            <Field label="Fill"><ColorField label="Fill" value={it.fill} allowNone swatches={kind === "highlight" ? HIGHLIGHTS : SWATCHES.slice(0, 7)} onChange={(c) => set({ fill: c })} /></Field>
+            <Field label="Fill"><ColorField label="Fill" value={it.fill} allowNone swatches={kind === "highlight" ? HIGHLIGHTS : SWATCHES} {...color("fill")} /></Field>
             {kind === "rect" && (
               <>
-                <Field label="Border"><ColorField label="Border colour" value={it.stroke} swatches={SWATCHES.slice(0, 6)} onChange={(c) => set({ stroke: c })} /></Field>
+                <Field label="Border"><ColorField label="Border colour" value={it.stroke} swatches={SWATCHES} {...color("stroke")} /></Field>
                 <div className="pe-pair even">
                   <NumberField label="Border" value={it.strokeWidth || 0} min={0} max={40} step={0.5} onChange={(v) => set({ strokeWidth: v })} />
                   <NumberField label="Radius" value={it.radius || 0} min={0} max={200} onChange={(v) => set({ radius: v })} />
@@ -196,8 +201,8 @@ export function Inspector({ doc, sel, view, api, onExport }) {
             </Section>
             <Section title="Style">
               <SwitchRow checked={!!it.header} onChange={(v) => set({ header: v })}>Header row</SwitchRow>
-              {it.header && <Field label="Header"><ColorField label="Header fill" value={it.headerFill} swatches={["#DFE5D3", "#9ECBDC", "#F6E94B", "#FFFFFF", "#1C1F16"]} onChange={(c) => set({ headerFill: c })} /></Field>}
-              <Field label="Border"><ColorField label="Border colour" value={it.stroke} swatches={SWATCHES.slice(0, 7)} onChange={(c) => set({ stroke: c })} /></Field>
+              {it.header && <Field label="Header"><ColorField label="Header fill" value={it.headerFill} swatches={["#DFE5D3", "#9ECBDC", "#F6E94B", "#CBF53D", "#FFFFFF", "#1C1F16"]} {...color("headerFill")} /></Field>}
+              <Field label="Border"><ColorField label="Border colour" value={it.stroke} swatches={SWATCHES} {...color("stroke")} /></Field>
               <div className="pe-pair even">
                 <NumberField label="Border" value={it.strokeWidth ?? 1} min={0} max={8} step={0.5} onChange={(v) => set({ strokeWidth: v })} />
                 <NumberField label="Padding" value={it.pad ?? 6} min={0} max={30} onChange={(v) => set({ pad: v })} />
@@ -206,7 +211,7 @@ export function Inspector({ doc, sel, view, api, onExport }) {
                 <NumberField label="Size" value={round(it.size)} min={6} max={48} step={0.5} onChange={(v) => set({ size: v })} />
                 <Select label="Font" value={FONTS.some((f) => f.value === it.font) ? it.font : FONTS[0].value} options={FONTS.map((f) => ({ value: f.value, label: f.label, style: { fontFamily: f.value } }))} onChange={(v) => set({ font: v })} />
               </div>
-              <Field label="Text"><ColorField label="Text colour" value={it.color} swatches={SWATCHES.slice(0, 7)} onChange={(c) => set({ color: c })} /></Field>
+              <Field label="Text"><ColorField label="Text colour" value={it.color} swatches={SWATCHES} {...color("color")} /></Field>
             </Section>
           </>
         )}

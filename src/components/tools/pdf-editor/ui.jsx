@@ -1,6 +1,9 @@
+import { useState } from "react";
 // shadcn/ui-style components for the editor, built on the same Radix primitives shadcn uses,
 // styled with the site's tokens (the site has no Tailwind, so we keep shadcn's structure and a11y
 // but swap utility classes for ui.css).
+import { ColorPicker } from "./ColorPicker.jsx";
+import { eyedrop, hasNativeEyedropper, pushRecent, toHex } from "./color.js";
 import { Popover as P, Select as S, Slider as Sl, Switch as Sw, ToggleGroup as TG, Tooltip as T } from "radix-ui";
 
 const Chevron = () => <svg className="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>;
@@ -87,37 +90,47 @@ export function Tip({ label, children, side = "top" }) {
 }
 export const TipProvider = T.Provider;
 
-/* Colour field: a row of swatches plus a popover with a full picker and hex input. */
-export function ColorField({ value, onChange, swatches, allowNone, label }) {
-  const isHex = /^#[0-9a-f]{6}$/i.test(value || "");
-  const custom = value && value !== "transparent" && !swatches.some((c) => c.toLowerCase() === value.toLowerCase());
+/* Colour field (Figma style): one aligned row with the current colour + hex, and an eyedropper.
+   Clicking the chip opens a popover beside the panel with presets and a full picker.
+   While the popover is open every change is one undo step (onOpen -> checkpoint, onChange(c, {live:true})). */
+export function ColorField({ value, onChange, onOpen, swatches, allowNone, label }) {
+  const [offset, setOffset] = useState(14);
+  const hex = toHex(value);
+  const none = !hex;
+  const commit = (c) => onChange(c, { live: true });
   return (
-    <div className="ui-colors" role="radiogroup" aria-label={label}>
-      {allowNone && (
-        <Tip label="None"><button type="button" role="radio" aria-checked={value === "transparent"} className="ui-sw ui-sw-none" onClick={() => onChange("transparent")} /></Tip>
-      )}
-      {swatches.map((c) => (
-        <Tip key={c} label={c.toUpperCase()}>
-          <button type="button" role="radio" aria-checked={value?.toLowerCase() === c.toLowerCase()} className="ui-sw" style={{ "--c": c }} onClick={() => onChange(c)} />
-        </Tip>
-      ))}
-      <P.Root>
-        <Tip label="Custom colour">
-          <P.Trigger asChild>
-            <button type="button" role="radio" aria-checked={!!custom} className={`ui-sw ui-sw-custom${custom ? " has" : ""}`} style={custom ? { "--c": value } : undefined} aria-label="Custom colour" />
-          </P.Trigger>
-        </Tip>
+    <div className="ui-color-row">
+      <P.Root onOpenChange={(o) => { if (o) onOpen?.(); }}>
+        <P.Trigger asChild>
+          <button type="button" className="ui-color-chip"
+            onPointerDown={(e) => {
+              // Open beside the whole side panel, not over it: offset = distance from the chip to the panel edge.
+              const panel = e.currentTarget.closest("aside");
+              if (panel) setOffset(e.currentTarget.getBoundingClientRect().left - panel.getBoundingClientRect().left + 10);
+            }} aria-label={`${label}: ${none ? "none" : hex}`}>
+            <span className={`ui-color-dot${none ? " none" : ""}`} style={none ? undefined : { background: hex }} />
+            <span className="ui-color-hex">{none ? "None" : hex.slice(1)}</span>
+          </button>
+        </P.Trigger>
         <P.Portal>
-          <P.Content className="ui-pop ui-color-pop" sideOffset={8} align="end">
-            <input type="color" className="ui-color-input" value={isHex ? value : "#000000"} onChange={(e) => onChange(e.target.value)} aria-label="Pick a colour" />
-            <label className="ui-hex">
-              <span>#</span>
-              <input defaultValue={isHex ? value.slice(1) : ""} maxLength={6} spellCheck={false} aria-label="Hex colour"
-                onChange={(e) => { const v = e.target.value.trim(); if (/^[0-9a-f]{6}$/i.test(v)) onChange(`#${v}`); }} />
-            </label>
+          <P.Content className="ui-pop ui-color-pop" side="left" align="center" sideOffset={offset} collisionPadding={12}
+            onOpenAutoFocus={(e) => e.preventDefault()}>
+            <div className="ui-color-presets" role="radiogroup" aria-label={`${label} presets`}>
+              {allowNone && <button type="button" role="radio" aria-checked={none} className="ui-sw ui-sw-none" title="None" onClick={() => commit("transparent")} />}
+              {swatches.map((c) => (
+                <button key={c} type="button" role="radio" aria-checked={hex === c.toUpperCase()} className="ui-sw" style={{ "--c": c }} title={c.toUpperCase()} onClick={() => commit(c)} />
+              ))}
+            </div>
+            <ColorPicker value={hex || "#FFFFFF"} onChange={commit} />
           </P.Content>
         </P.Portal>
       </P.Root>
+      <Tip label={hasNativeEyedropper ? "Pick from screen" : "Pick from page"}>
+        <button type="button" className="ui-icon-btn" aria-label={`Pick ${label.toLowerCase()} from the page`}
+          onClick={async () => { onOpen?.(); const c = await eyedrop(); if (c) { pushRecent(c); onChange(c, { live: true }); } }}>
+          <svg className="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6.5 3 3M4 20l1.5-4.5L15 6l3-3 3 3-3 3-9.5 9.5z" /></svg>
+        </button>
+      </Tip>
     </div>
   );
 }
