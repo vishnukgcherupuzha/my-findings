@@ -1,9 +1,12 @@
 ---
 import Base from "../../layouts/Base.astro";
+import ToolAbout from "../../components/ToolAbout.astro";
+import { toolSeo } from "../../tools.js";
+const seo = toolSeo("image-to-pdf");
 import ImageToPdf from "../../components/tools/pdf/ImageToPdf.jsx";
 import "../../components/tools/pdf/stage.css";
 ---
-<Base title="Image to PDF" description="Turn JPG, PNG and other images into one PDF in your browser. Download it straight away, or crop and arrange the pages in the PDF editor." noindex>
+<Base {...seo} siteName="My Findings · Free Tools">
   <main class="tool">
     <header class="intro">
       <div>
@@ -14,6 +17,7 @@ import "../../components/tools/pdf/stage.css";
     </header>
     <ImageToPdf client:only="react" />
   </main>
+  <ToolAbout slug="image-to-pdf" />
 </Base>
 
 <style is:global>

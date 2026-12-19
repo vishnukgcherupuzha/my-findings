@@ -2,45 +2,18 @@
 import Base from "../layouts/Base.astro";
 import MoreTopics from "../components/MoreTopics.astro";
 
-const TOOLS = [
-  {
-    href: "/tools/pdf-editor",
-    emoji: "✏️",
-    name: "PDF editor",
-    blurb: "Edit a PDF like a design file. Change any line of text, add text, boxes, highlights and images, then save it as a PDF.",
-    tag: "New · Beta",
-  },
-  {
-    href: "/tools/image-to-pdf",
-    emoji: "🖼️",
-    name: "Image to PDF",
-    blurb: "Turn one or more images into a PDF, one page each. Download it straight away, or crop, resize and rearrange in the PDF editor first.",
-    tag: "New · Beta",
-  },
-  {
-    href: "/tools/compress-pdf",
-    emoji: "🗜️",
-    name: "Compress PDF",
-    blurb: "Make a PDF smaller for email or upload. Images are shrunk, text stays sharp and selectable. Your file never leaves your browser.",
-    tag: "New · Beta",
-  },
-  {
-    href: "/tools/pdf-to-html",
-    emoji: "📄",
-    name: "PDF to HTML",
-    blurb: "Turn any PDF into an HTML page that keeps its layout, fonts, colours, images and links. Runs in your browser, so your file is never uploaded.",
-    tag: "New · Beta",
-  },
-];
+import { TOOLS } from "../tools.js";
+import { SITE } from "../site.js";
+const jsonLd = [{ "@context": "https://schema.org", "@type": "ItemList", name: "Free PDF tools", itemListElement: TOOLS.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: `${SITE.url}/tools/${t.slug}` })) }];
 ---
-<Base title="Tools" description="Free browser-based tools. Your files stay on your device.">
+<Base title="Free PDF tools: edit, compress and convert PDFs online" shareTitle="Free PDF tools" description="Free browser-based PDF tools: PDF editor, image to PDF, compress PDF and PDF to HTML. No upload, no sign up, your files stay on your device." image="/og/tools.png" siteName="My Findings · Free Tools" jsonLd={jsonLd}>
   <main class="tools-page">
     <span class="label">Tools</span>
     <h1>🛠️ Tools</h1>
     <p class="lede">Small, free tools that run in your browser. More are on the way, starting with a full PDF editor.</p>
     <div class="grid">
       {TOOLS.map((t) => (
-        <a class="card" href={t.href}>
+        <a class="card" href={`/tools/${t.slug}`}>
           <span class="tag">{t.tag}</span>
           <span class="emoji">{t.emoji}</span>
           <h2>{t.name}</h2>

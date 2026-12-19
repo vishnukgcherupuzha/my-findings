@@ -1,11 +1,14 @@
 ---
 import Base from "../../layouts/Base.astro";
+import ToolAbout from "../../components/ToolAbout.astro";
+import { toolSeo } from "../../tools.js";
+const seo = toolSeo("pdf-editor");
 import PdfEditor from "../../components/tools/pdf-editor/PdfEditor.jsx";
 import "../../components/tools/pdf/stage.css";
 import "../../components/tools/pdf-editor/editor.css";
 import "../../components/tools/pdf-editor/ui.css";
 ---
-<Base title="PDF editor" description="Edit a PDF in your browser like a design file: change any line of text, add text, boxes, highlights and images, then save as PDF." noindex>
+<Base {...seo} siteName="My Findings · Free Tools">
   <main class="tool">
     <header class="intro">
       <div>
@@ -16,6 +19,7 @@ import "../../components/tools/pdf-editor/ui.css";
     </header>
     <PdfEditor client:only="react" />
   </main>
+  <ToolAbout slug="pdf-editor" />
 </Base>
 
 <style is:global>

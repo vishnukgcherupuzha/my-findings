@@ -1,9 +1,12 @@
 ---
 import Base from "../../layouts/Base.astro";
+import ToolAbout from "../../components/ToolAbout.astro";
+import { toolSeo } from "../../tools.js";
+const seo = toolSeo("pdf-to-html");
 import PdfToHtml from "../../components/tools/pdf/PdfToHtml.jsx";
 import "../../components/tools/pdf/stage.css";
 ---
-<Base title="PDF to HTML converter" description="Convert a PDF into an HTML page that keeps its layout, fonts and colours. Runs in your browser." noindex>
+<Base {...seo} siteName="My Findings · Free Tools">
   <main class="tool">
     <header class="intro">
       <div>
@@ -14,6 +17,7 @@ import "../../components/tools/pdf/stage.css";
     </header>
     <PdfToHtml client:only="react" />
   </main>
+  <ToolAbout slug="pdf-to-html" />
 </Base>
 
 <style is:global>

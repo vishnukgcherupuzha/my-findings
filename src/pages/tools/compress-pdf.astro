@@ -1,9 +1,12 @@
 ---
 import Base from "../../layouts/Base.astro";
+import ToolAbout from "../../components/ToolAbout.astro";
+import { toolSeo } from "../../tools.js";
+const seo = toolSeo("compress-pdf");
 import CompressPdf from "../../components/tools/pdf/CompressPdf.jsx";
 import "../../components/tools/pdf/stage.css";
 ---
-<Base title="Compress PDF" description="Make a PDF smaller without uploading it. Images are shrunk, text stays sharp. Runs in your browser." noindex>
+<Base {...seo} siteName="My Findings · Free Tools">
   <main class="tool">
     <header class="intro">
       <div>
@@ -14,6 +17,7 @@ import "../../components/tools/pdf/stage.css";
     </header>
     <CompressPdf client:only="react" />
   </main>
+  <ToolAbout slug="compress-pdf" />
 </Base>
 
 <style is:global>

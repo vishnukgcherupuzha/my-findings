@@ -22,8 +22,12 @@ interface Props {
   noindex?: boolean;
   jsonLd?: object[];
   footer?: boolean;
+  imageAlt?: string;
+  keywords?: string[];
+  siteName?: string;
+  shareTitle?: string;
 }
-const { title, description = SITE.description, image = "/og/default.png", type = "website", published, updated, tags = [], ads = false, noindex = false, jsonLd = [], footer = true } = Astro.props;
+const { title, description = SITE.description, image = "/og/default.png", type = "website", published, updated, tags = [], ads = false, noindex = false, jsonLd = [], footer = true, imageAlt, keywords = [], siteName = SITE.name, shareTitle } = Astro.props;
 const path = Astro.url.pathname.replace(/(\/index)?\.html$/, "").replace(/\/$/, "") || "/";
 const canonical = new URL(path, SITE.url).href;
 const fullTitle = path === "/" ? `${SITE.name} · ${SITE.author}` : `${title} · ${SITE.name}`;
@@ -46,19 +50,26 @@ const loadAds = ads && SITE.adsenseClient;
     {noindex && <meta name="robots" content="noindex,follow" />}
     <meta name="author" content={SITE.author} />
     {SITE.adsenseClient && <meta name="google-adsense-account" content={SITE.adsenseClient} />}
-    <meta property="og:site_name" content={SITE.name} />
+    {keywords.length > 0 && <meta name="keywords" content={keywords.join(", ")} />}
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:locale" content="en_GB" />
     <meta property="og:type" content={type} />
-    <meta property="og:title" content={title} />
+    <meta property="og:title" content={shareTitle ?? title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={img} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imageAlt ?? (shareTitle ?? title)} />
     {published && <meta property="article:published_time" content={published.toISOString()} />}
     {updated && <meta property="article:modified_time" content={updated.toISOString()} />}
     {tags.map((t) => <meta property="article:tag" content={t} />)}
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
+    <meta name="twitter:title" content={shareTitle ?? title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={img} />
+    <meta name="twitter:image:alt" content={imageAlt ?? (shareTitle ?? title)} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="alternate" type="application/rss+xml" title={SITE.name} href="/rss.xml" />

@@ -5,6 +5,7 @@ import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
 import { SITE } from "../../site.js";
 import { getAllEntries } from "../../lib/content.js";
+import { TOOLS } from "../../tools.js";
 
 const require = createRequire(import.meta.url);
 const font = (w) => readFileSync(require.resolve(`@fontsource/inter/files/inter-latin-${w}-normal.woff`));
@@ -14,6 +15,8 @@ export async function getStaticPaths() {
   const all = await getAllEntries();
   return [
     { params: { slug: "default" }, props: { title: SITE.name, kicker: SITE.description, tag: "" } },
+    { params: { slug: "tools" }, props: { title: "Free PDF tools", kicker: "Edit, compress and convert PDFs in your browser. Your files never leave your device.", tag: "tools", brand: `${SITE.handle} / tools` } },
+    ...TOOLS.map((t) => ({ params: { slug: `tool-${t.slug}` }, props: { title: t.name, kicker: t.blurb, tag: "free tool", brand: `${SITE.handle} / tools` } })),
     ...all.map((e) => ({ params: { slug: e.url.split("/").pop() }, props: { title: e.title, kicker: e.description, tag: e.tags[0] ?? "" } })),
   ];
 }
@@ -21,9 +24,9 @@ export async function getStaticPaths() {
 const h = (type, style, children) => ({ type, props: { style, children } });
 
 export async function GET({ props }) {
-  const { title, kicker, tag } = props;
+  const { title, kicker, tag, brand = `${SITE.handle} / my findings` } = props;
   const tree = h("div", { width: 1200, height: 630, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 72, background: "#14160F", color: "#F1EDE1", fontFamily: "Inter" }, [
-    h("div", { display: "flex", width: 1056, justifyContent: "space-between", fontSize: 28, color: "#9AAA88" }, [h("span", {}, `${SITE.handle} / my findings`), h("span", { color: "#CBF53D" }, tag)]),
+    h("div", { display: "flex", width: 1056, justifyContent: "space-between", fontSize: 28, color: "#9AAA88" }, [h("span", {}, brand), h("span", { color: "#CBF53D" }, tag)]),
     h("div", { display: "flex", flexDirection: "column", gap: 24, width: 1056 }, [
       h("div", { display: "flex", fontSize: title.length > 40 ? 64 : 80, fontWeight: 800, letterSpacing: -2, lineHeight: 1.05 }, title),
       h("div", { display: "flex", fontSize: 30, color: "#C7CCB6", lineHeight: 1.35 }, kicker.length > 140 ? kicker.slice(0, 137) + "..." : kicker),
