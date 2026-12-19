@@ -1,0 +1,57 @@
+---
+// "Play next" cards shown at the end of every topic and article page, so visitors keep exploring.
+// Ranks other findings by shared tags, then newest first. Pure HTML, no JS.
+import { TOPICS } from "../topics/index.js";
+import { Line } from "./Line.jsx";
+
+interface Props { current?: string; tags?: string[]; limit?: number; title?: string }
+const { current, tags = [], limit = 3, title = "Play next" } = Astro.props;
+const lower = tags.map((t) => t.toLowerCase());
+const others = TOPICS.map((t, i) => ({ t, n: TOPICS.length - i }))
+  .filter(({ t }) => t.slug !== current)
+  .map((x) => ({ ...x, shared: x.t.tags.filter((g) => lower.includes(g.toLowerCase())) }))
+  .sort((a, b) => b.shared.length - a.shared.length || b.t.date.localeCompare(a.t.date) || b.n - a.n);
+const picks = others.slice(0, limit);
+---
+{picks.length > 0 && (
+  <section class="more-topics" aria-labelledby="more-topics-h">
+    <header class="mt-head">
+      <div>
+        <span class="label">Keep exploring</span>
+        <h2 id="more-topics-h">{title}</h2>
+      </div>
+      <a class="mt-all" href="/#findings">All {TOPICS.length} findings →</a>
+    </header>
+    <div class="mt-grid">
+      {picks.map(({ t, n, shared }) => (
+        <a href={`/${t.slug}`} class="finding mt-card" data-related={shared.length > 0 ? "" : undefined}>
+          <div class="f-top">
+            <span class="label">#{String(n).padStart(3, "0")}</span>
+            {shared.length > 0 ? <span class="mt-why">Also about {shared[0]}</span> : <span class="label">New</span>}
+          </div>
+          {t.preview && <div class="f-preview">{t.preview.map((c) => <i style={`background:${c}`} />)}</div>}
+          <h3>{t.title}</h3>
+          <p>{t.summary}</p>
+          <div class="f-foot">
+            <div class="tags">{t.tags.map((g) => <span>{g}</span>)}</div>
+            <span class="arrow"><Line name="arrow" size={18} /></span>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+)}
+
+<style>
+  .more-topics { max-width: 1320px; margin: 40px auto 0; padding: 0 clamp(16px, 4vw, 48px); }
+  .mt-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+  .mt-head h2 { font-size: clamp(30px, 4vw, 46px); margin: 6px 0 0; letter-spacing: -.035em; line-height: 1; font-weight: 800; }
+  .mt-all { font-weight: 600; color: var(--ink); text-decoration: none; padding: 10px 16px; border-radius: 99px; background: var(--sage-soft); }
+  .mt-all:hover { background: var(--lime); color: var(--on-lime); }
+  .mt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+  .mt-card { min-height: 0; transition: transform .2s, border-color .2s; }
+  .mt-card:hover { transform: translateY(-4px); border-color: var(--lime-deep); }
+  .mt-card h3 { font-size: 22px; }
+  .mt-why { font: 600 11px "JetBrains Mono", monospace; padding: 3px 10px; border-radius: 99px; background: var(--lime); color: var(--on-lime); }
+  @media (max-width: 600px) { .mt-grid { grid-template-columns: 1fr; gap: 12px; } .mt-card { padding: 18px; } .mt-card p, .mt-card .f-preview { display: none; } }
+</style>

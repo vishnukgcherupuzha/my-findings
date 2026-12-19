@@ -3,6 +3,7 @@ import { render } from "astro:content";
 import Base from "../../layouts/Base.astro";
 import AdSlot from "../../components/AdSlot.astro";
 import Subscribe from "../../components/Subscribe.astro";
+import MoreTopics from "../../components/MoreTopics.astro";
 import { getArticles, fmtDate, tagSlug } from "../../lib/content.js";
 import { SITE } from "../../site.js";
 
@@ -51,4 +52,5 @@ const SLOT_END = import.meta.env.PUBLIC_AD_SLOT_ARTICLE_END ?? "";
     <Subscribe source={`article:${entry.id}`} />
     {ads && <AdSlot slot={SLOT_END} />}
   </main>
+  <MoreTopics tags={d.tags} title="Try an interactive finding" />
 </Base>
