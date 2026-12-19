@@ -1,4 +1,53 @@
 ---
-import ComingSoon from "../components/ComingSoon.astro";
+import Base from "../layouts/Base.astro";
+import MoreTopics from "../components/MoreTopics.astro";
+
+const TOOLS = [
+  {
+    href: "/tools/pdf-to-html",
+    emoji: "📄",
+    name: "PDF to HTML",
+    blurb: "Turn any PDF into an HTML page that keeps its layout, fonts, colours, images and links. Runs in your browser, so your file is never uploaded.",
+    tag: "New · Beta",
+  },
+];
 ---
-<ComingSoon id="tools" />
+<Base title="Tools" description="Free browser-based tools. Your files stay on your device.">
+  <main class="tools-page">
+    <span class="label">Tools</span>
+    <h1>🛠️ Tools</h1>
+    <p class="lede">Small, free tools that run in your browser. More are on the way, starting with a full PDF editor.</p>
+    <div class="grid">
+      {TOOLS.map((t) => (
+        <a class="card" href={t.href}>
+          <span class="tag">{t.tag}</span>
+          <span class="emoji">{t.emoji}</span>
+          <h2>{t.name}</h2>
+          <p>{t.blurb}</p>
+          <span class="go">Open tool →</span>
+        </a>
+      ))}
+      <div class="card soon">
+        <span class="emoji">✏️</span>
+        <h2>PDF editor</h2>
+        <p>Edit text directly in your PDF. Coming next.</p>
+      </div>
+    </div>
+  </main>
+  <MoreTopics title="Or play one of these" limit={6} />
+</Base>
+
+<style>
+  .tools-page { max-width: 1320px; margin: 0 auto; padding: 64px clamp(16px, 4vw, 48px) 0; }
+  h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.04em; margin: 10px 0 12px; line-height: 1; font-weight: 800; }
+  .lede { font-size: 19px; color: var(--ink-2); max-width: 620px; line-height: 1.5; margin: 0 0 32px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 24px; border-radius: 20px; border: 1px solid rgba(127,127,127,.25); color: inherit; text-decoration: none; transition: transform .15s, border-color .15s; }
+  a.card:hover { transform: translateY(-2px); border-color: var(--lime-deep); }
+  .card.soon { opacity: .6; border-style: dashed; }
+  .emoji { font-size: 32px; }
+  .card h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+  .card p { margin: 0; color: var(--ink-2); line-height: 1.5; }
+  .go { margin-top: auto; padding-top: 8px; font-weight: 700; color: var(--lime-deep); }
+  .tag { position: absolute; top: 16px; right: 16px; font: 600 11px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .08em; padding: 4px 10px; border-radius: 99px; background: var(--lime); color: var(--on-lime); }
+</style>
