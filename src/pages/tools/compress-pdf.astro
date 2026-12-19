@@ -2,6 +2,7 @@
 import ToolLayout from "../../layouts/ToolLayout.astro";
 import CompressPdf from "../../components/tools/pdf/CompressPdf.jsx";
 import "../../components/tools/pdf/stage.css";
+import "../../components/tools/pdf/workspace.css";
 ---
 <ToolLayout slug="compress-pdf" crumb="Tools / PDF" sub="Shrink a PDF for email or upload. Images are resized and recompressed, text stays sharp and selectable.">
   <CompressPdf client:only="react" />

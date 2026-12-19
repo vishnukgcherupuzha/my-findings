@@ -109,6 +109,7 @@ function eff(){var p=P()[0];return p?p.clientWidth/parseFloat(p.style.getPropert
 function report(){var ps=P(),mid=innerHeight/3,best=0;ps.forEach(function(p,i){if(p.getBoundingClientRect().top<=mid)best=i});cur=best;parent.postMessage({p2h:1,page:best+1,zoom:eff()},'*')}
 addEventListener('scroll',function(){requestAnimationFrame(report)},{passive:true});addEventListener('resize',function(){setTimeout(report,0)});
 addEventListener('message',function(e){var d=e.data||{};if(d.p2h!==1)return;if(d.goto){var p=P()[d.goto-1];if(p){cur=d.goto-1;scrollTo({top:p.offsetTop-76,behavior:d.smooth?'smooth':'auto'})}}if(d.zoom!=null)setZoom(d.zoom)});
+addEventListener('wheel',function(e){if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();var e0=eff(),oy=e.clientY+scrollY;z=Math.min(4,Math.max(.25,e0*Math.exp(-e.deltaY*.01)));R.style.setProperty('--z',z);rescale();var k=eff()/e0;scrollTo({top:oy*k-e.clientY});report()},{passive:false});
 addEventListener('keydown',function(e){parent.postMessage({p2h:1,key:e.key,meta:e.metaKey||e.ctrlKey},'*')});
 setTimeout(report,50)})()</script>`;
 

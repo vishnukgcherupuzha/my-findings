@@ -20,7 +20,9 @@ const id = () => `img${Date.now().toString(36)}${(uid++).toString(36)}`;
 
 const isHeic = (f) => /heic|heif/i.test(f.type) || /\.(heic|heif)$/i.test(f.name);
 
-/** Decode one file into { id, name, w, h, thumb, bytes, kind } with EXIF orientation applied. */
+/** Decode one file into { id, name, w, h, thumb, src, bytes, kind } with EXIF orientation applied.
+    thumb: small JPEG data URL for thumbnails. src: object URL of the full-resolution, correctly rotated
+    image for the page preview (call revokeImage when the image is removed). */
 export async function readImage(file) {
   let bmp;
   try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
@@ -45,7 +47,8 @@ export async function readImage(file) {
   tc.getContext("2d").drawImage(bmp, 0, 0, tc.width, tc.height);
   bmp.close();
   const thumb = await toDataUrl(await tc.convertToBlob({ type: "image/jpeg", quality: 0.8 }));
-  return { id: id(), name: file.name, w, h, thumb, bytes, kind };
+  const src = URL.createObjectURL(new Blob([bytes], { type: kind === "jpg" ? "image/jpeg" : "image/png" }));
+  return { id: id(), name: file.name, w, h, thumb, src, bytes, kind };
 }
 
 const toDataUrl = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
@@ -147,3 +150,5 @@ export async function imagesToDoc(images, opts = {}, onProgress = () => {}) {
   const title = opts.title || "Images";
   return { title, fileName: `${title}.pdf`, fontCss: "", warnings: [], pages };
 }
+
+export const revokeImage = (im) => { if (im?.src) URL.revokeObjectURL(im.src); };

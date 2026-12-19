@@ -1,5 +1,7 @@
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { useRef, useState } from "react";
+import { PageViewer } from "./PageViewer.jsx";
+import { confirmModal } from "../../ui/modal.js";
 import { useFileDrop } from "./useFileDrop.js";
 import { HANDOFF_KEY, idbStorage } from "../pdf-editor/state/idbStorage.js";
 
@@ -12,7 +14,7 @@ const MARGINS = [["none", "None"], ["small", "Small"], ["large", "Large"]];
 
 function Seg({ label, value, options, onChange, disabled }) {
   return (
-    <div className="i2p-opt">
+    <div className="opt">
       <span className="label">{label}</span>
       <div className="seg" role="radiogroup" aria-label={label}>
         {options.map(([id, txt]) => (
@@ -29,6 +31,8 @@ export default function ImageToPdf() {
   const [busy, setBusy] = useState(null); // { label, done, total }
   const [errors, setErrors] = useState([]);
   const [dragIdx, setDragIdx] = useState(null);
+  const [page, setPage] = useState(1);
+  const viewer = useRef(null);
   const inputRef = useRef(null);
   const drag = useFileDrop((f, all) => add(all));
 
@@ -50,7 +54,8 @@ export default function ImageToPdf() {
     if (to < 0 || to >= cur.length || from === to) return cur;
     const next = [...cur]; const [m] = next.splice(from, 1); next.splice(to, 0, m); return next;
   });
-  const remove = (i) => setImages((cur) => cur.filter((_, k) => k !== i));
+  const remove = (i) => setImages((cur) => { if (cur[i]?.src) URL.revokeObjectURL(cur[i].src); return cur.filter((_, k) => k !== i); });
+  const clearAll = () => setImages((cur) => { cur.forEach((im) => im.src && URL.revokeObjectURL(im.src)); return []; });
   const title = () => (images[0]?.name || "images").replace(/\.[^.]+$/, "");
 
   async function download() {
@@ -114,59 +119,79 @@ export default function ImageToPdf() {
     );
   }
 
+  const startOver = async () => {
+    if (await confirmModal({ title: "Start over?", description: "All images are removed from this page.", tone: "destructive", actions: [{ id: "cancel", label: "Cancel" }, { id: "ok", label: "Start over" }] }) === "ok") { clearAll(); setErrors([]); setPage(1); }
+  };
+  const count = images.length;
+  const vpages = images.map((im) => {
+    const d = pageDims(im, opts);
+    return { key: im.id, w: d.w, h: d.h, content: <div className="i2p-sheet" style={{ padding: `${(d.m / d.w) * 100}%` }}><img src={im.src || im.thumb} alt={im.name} draggable={false} decoding="async" loading="lazy" /></div> };
+  });
+
   return (
-    <div className={`i2p ws${drag ? " drag" : ""}`}>
+    <div className={`p2h done ws i2p${drag ? " drag" : ""}`}>
       {picker}
-      <div className="i2p-bar">
-        <div className="i2p-opts">
+      <aside className="side">
+        <div className="side-head">
+          <a className="label crumb" href="/tools">Tools / Image to PDF</a>
+          <h1 title={title()}>{title()}</h1>
+          <p className="meta">{count} {count === 1 ? "image" : "images"}, {count === 1 ? "1 page" : `${count} pages`}</p>
+        </div>
+
+        <div className="get">
+          <button type="button" className="btn primary dl" disabled={!!busy} onClick={download}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <span>Download PDF<small>{title()}.pdf</small></span>
+          </button>
+          <button type="button" className="ghost" disabled={!!busy} onClick={edit}>Crop and arrange in PDF editor</button>
+        </div>
+
+        <div className="opts">
           <Seg label="Page size" value={opts.size} options={SIZES} disabled={!!busy} onChange={(size) => setOpts((o) => ({ ...o, size }))} />
           {opts.size !== "fit" && <Seg label="Orientation" value={opts.orient} options={ORIENTS} disabled={!!busy} onChange={(orient) => setOpts((o) => ({ ...o, orient }))} />}
           <Seg label="Margin" value={opts.margin} options={MARGINS} disabled={!!busy} onChange={(margin) => setOpts((o) => ({ ...o, margin }))} />
         </div>
-        <div className="i2p-go">
-          <button type="button" className="btn primary" disabled={!!busy} onClick={download}>Download PDF</button>
-          <button type="button" className="ghost" disabled={!!busy} onClick={edit}>Edit in PDF editor →</button>
-        </div>
-      </div>
 
-      {busy && (
-        <div className="i2p-busy" role="status"><span>{busy.label} {busy.done}/{busy.total}</span><div className="meter"><i style={{ width: `${pct}%` }} /></div></div>
-      )}
-      {errors.map((m) => <p key={m} className="err" role="alert">{m}</p>)}
+        {busy && <div className="busy" role="status"><span>{busy.label} {busy.done}/{busy.total}</span><div className="meter"><i style={{ width: `${pct}%` }} /></div></div>}
+        {errors.map((m) => <p key={m} className="err" role="alert">{m}</p>)}
 
-      <p className="i2p-count">{images.length} {images.length === 1 ? "image" : "images"}, {images.length === 1 ? "1 page" : `${images.length} pages`}. Drag to reorder.</p>
-      <ol className="i2p-grid">
-        {images.map((im, i) => (
-          <li key={im.id} draggable className={dragIdx === i ? "dragging" : ""}
-            onDragStart={(e) => { setDragIdx(i); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(i)); }}
-            onDragOver={(e) => { if (dragIdx === null) return; e.preventDefault(); e.stopPropagation(); if (dragIdx !== i) { move(dragIdx, i); setDragIdx(i); } }}
-            onDrop={(e) => { if (dragIdx !== null) { e.preventDefault(); e.stopPropagation(); } }}
-            onDragEnd={() => setDragIdx(null)}>
-            <div className={`i2p-page${opts.size === "fit" ? " fit" : ""}`} style={pageStyle(im, opts)}>
-              <img src={im.thumb} alt={im.name} draggable={false} />
-            </div>
-            <div className="i2p-meta">
-              <b>{i + 1}</b>
-              <span title={im.name}>{im.name}</span>
-              <div className="acts">
-                <button type="button" aria-label="Move earlier" disabled={i === 0} onClick={() => move(i, i - 1)}><ArrowLeft size={14} aria-hidden="true" /></button>
-                <button type="button" aria-label="Move later" disabled={i === images.length - 1} onClick={() => move(i, i + 1)}>→</button>
-                <button type="button" aria-label={`Remove ${im.name}`} onClick={() => remove(i)}><X size={14} aria-hidden="true" /></button>
-              </div>
-            </div>
-          </li>
-        ))}
-        <li className="i2p-add">
-          <button type="button" onClick={() => inputRef.current?.click()} disabled={!!busy}><span>+</span>Add images</button>
-        </li>
-      </ol>
-      <button type="button" className="i2p-clear" onClick={() => { setImages([]); setErrors([]); }} disabled={!!busy}>Start over</button>
+        <ol className="thumbs" aria-label="Pages, drag to reorder">
+          {images.map((im, i) => {
+            const d = pageDims(im, opts);
+            return (
+              <li key={im.id} draggable className={`${dragIdx === i ? "dragging" : ""}${page === i + 1 ? " on" : ""}`}
+                onDragStart={(e) => { setDragIdx(i); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(i)); }}
+                onDragOver={(e) => { if (dragIdx === null) return; e.preventDefault(); e.stopPropagation(); if (dragIdx !== i) { move(dragIdx, i); setDragIdx(i); } }}
+                onDrop={(e) => { if (dragIdx !== null) { e.preventDefault(); e.stopPropagation(); } }}
+                onDragEnd={() => setDragIdx(null)}>
+                <button type="button" aria-current={page === i + 1 ? "page" : undefined} onClick={() => viewer.current?.go(i + 1)} title={im.name}>
+                  <span className="tpage" style={{ aspectRatio: `${d.w} / ${d.h}`, padding: `${(d.m / d.w) * 100}%` }}><img src={im.thumb} alt="" draggable={false} /></span>
+                  <span>{i + 1}</span>
+                </button>
+                <div className="acts">
+                  <button type="button" aria-label={`Move ${im.name} earlier`} disabled={i === 0} onClick={() => move(i, i - 1)}><ArrowLeft size={13} aria-hidden="true" /></button>
+                  <button type="button" aria-label={`Move ${im.name} later`} disabled={i === count - 1} onClick={() => move(i, i + 1)}><ArrowRight size={13} aria-hidden="true" /></button>
+                  <button type="button" aria-label={`Remove ${im.name}`} onClick={() => remove(i)}><X size={13} aria-hidden="true" /></button>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+
+        <button type="button" className={`another${drag ? " hot" : ""}`} onClick={() => inputRef.current?.click()} disabled={!!busy}>
+          <strong>{drag ? "Drop to add images" : "Add images"}</strong>
+          <small>Click or drop images anywhere</small>
+        </button>
+        <button type="button" className="linkish" onClick={startOver} disabled={!!busy}>Start over</button>
+      </aside>
+
+      <PageViewer ref={viewer} pages={vpages} page={Math.min(page, count)} onPage={setPage} dropLabel="Drop to add images" label="PDF page preview" />
     </div>
   );
 }
 
-/** Thumbnail page frame matching the chosen page size/orientation/margin. */
-function pageStyle(im, { size, orient, margin }) {
+/** Page size in CSS px (w, h) and margin (m) for one image, matching the PDF that will be built. */
+function pageDims(im, { size, orient, margin }) {
   const m = { none: 0, small: 24, large: 48 }[margin];
   let w = im.w, h = im.h;
   if (size !== "fit") {
@@ -175,5 +200,5 @@ function pageStyle(im, { size, orient, margin }) {
   } else {
     const s = Math.min(1, 1123 / Math.max(im.w, im.h)); w = im.w * s + 2 * m; h = im.h * s + 2 * m;
   }
-  return { aspectRatio: `${w} / ${h}`, padding: `${(m / w) * 100}%` };
+  return { w, h, m };
 }
