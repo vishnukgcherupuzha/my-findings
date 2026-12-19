@@ -22,9 +22,12 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@resvg/resvg-js": "^2.6.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "oxlint": "^1.97.0",
+    "satori": "^0.67.1",
     "vite": "^8.4.3"
   }
 }

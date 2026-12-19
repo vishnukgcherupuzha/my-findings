@@ -23,7 +23,7 @@ interface Props {
   jsonLd?: object[];
   footer?: boolean;
 }
-const { title, description = SITE.description, image = "/og-default.png", type = "website", published, updated, tags = [], ads = false, noindex = false, jsonLd = [], footer = true } = Astro.props;
+const { title, description = SITE.description, image = "/og/default.png", type = "website", published, updated, tags = [], ads = false, noindex = false, jsonLd = [], footer = true } = Astro.props;
 const canonical = new URL(Astro.url.pathname.replace(/\/$/, "") || "/", SITE.url).href;
 const fullTitle = Astro.url.pathname === "/" ? `${SITE.name} · ${SITE.author}` : `${title} · ${SITE.name}`;
 const img = new URL(image, SITE.url).href;

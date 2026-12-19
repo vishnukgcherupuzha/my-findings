@@ -27,7 +27,7 @@ const ads = d.ads && !d.sponsored;
 const SLOT_TOP = import.meta.env.PUBLIC_AD_SLOT_ARTICLE_TOP ?? "";
 const SLOT_END = import.meta.env.PUBLIC_AD_SLOT_ARTICLE_END ?? "";
 ---
-<Base title={d.title} description={d.description} image={d.image} type="article" published={d.date} updated={d.updated} tags={d.tags} ads={ads} jsonLd={jsonLd}>
+<Base title={d.title} description={d.description} image={d.image ?? `/og/${entry.id}.png`} type="article" published={d.date} updated={d.updated} tags={d.tags} ads={ads} jsonLd={jsonLd}>
   <main class="prose-wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/articles">Articles</a></nav>
     {d.sponsored && <p class="label">Sponsored by {d.sponsored}</p>}

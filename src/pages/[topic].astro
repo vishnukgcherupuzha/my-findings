@@ -24,7 +24,7 @@ const jsonLd = [
   ] },
 ];
 ---
-<Base title={t.title} description={t.summary} published={new Date(t.date)} tags={t.tags} jsonLd={jsonLd}>
+<Base title={t.title} description={t.summary} image={`/og/${t.slug}.png`} published={new Date(t.date)} tags={t.tags} jsonLd={jsonLd}>
   {/* Astro needs each hydrated component used literally, so list them explicitly. */}
   {s === "ai-jobs" && <AiJobs client:load />}
   {s === "ai-tools-cost" && <AiToolsCost client:load />}
