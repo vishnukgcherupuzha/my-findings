@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { FONTS, HIGHLIGHTS, KINDS, MOD, SWATCHES, kindOf, labelOf, round } from "./util.js";
+import { NumGesture } from "./numGesture.js";
 import { ColorField, NumberField, Segmented, Select, Slider, SwitchRow, Tip, TipProvider } from "./ui.jsx";
 import { Icons } from "./icons.js";
 import { tableOps, tableWidth } from "./table.js";
@@ -89,7 +90,17 @@ export function Inspector({ doc, sel, view, api, onExport }) {
   const page = doc.pages[sel.page];
   const items = page ? page.items.filter((it) => sel.ids.includes(it.id)) : [];
   const it = items.length === 1 ? items[0] : null;
-  const set = (patch) => api.update(sel.page, sel.ids, patch);
+  // During a number gesture (scrub, hold, typing) the first change checkpoints and the rest are live.
+  const gesture = useRef({ on: false, dirty: false });
+  const numCtx = useMemo(() => ({
+    begin: () => { gesture.current = { on: true, dirty: false }; },
+    end: () => { gesture.current = { on: false, dirty: false }; },
+  }), []);
+  const set = (patch) => {
+    const gs = gesture.current;
+    if (gs.on && !gs.dirty) { api.checkpoint(); gs.dirty = true; }
+    api.update(sel.page, sel.ids, patch, gs.on ? { history: false } : undefined);
+  };
   // Colour edits: checkpoint when a picker opens, then live updates without new undo steps.
   const color = (key, map = (c) => c) => ({
     onOpen: () => api.checkpoint(),
@@ -109,7 +120,7 @@ export function Inspector({ doc, sel, view, api, onExport }) {
 
   return (
     <aside className="pe-right" aria-label="Properties">
-      <TipProvider>
+      <NumGesture.Provider value={numCtx}><TipProvider>
         <div className="pe-ihead">
           <span className={`ico k-${kind || "multi"}`}>{kind ? KINDS[kind].icon : items.length}</span>
           <div>
@@ -249,7 +260,7 @@ export function Inspector({ doc, sel, view, api, onExport }) {
             <Tip label="Delete or Backspace"><button type="button" className="pe-btn danger" onClick={() => api.remove(sel.page, sel.ids)}>{Icons.trash}Delete</button></Tip>
           </div>
         </Section>
-      </TipProvider>
+      </TipProvider></NumGesture.Provider>
     </aside>
   );
 }

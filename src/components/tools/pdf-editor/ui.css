@@ -61,7 +61,19 @@
 .ui-num { display: flex; align-items: center; gap: 8px; height: 34px; min-width: 0; padding: 0 10px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--surface); transition: border-color .15s, box-shadow .15s; }
 .ui-num:hover { border-color: var(--ink-3); }
 .ui-num:focus-within { border-color: var(--ui-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-accent) 18%, transparent); }
-.ui-num-label { flex: none; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.ui-num { position: relative; padding-right: 4px; }
+.ui-num-label { flex: none; font-size: 12px; font-weight: 600; color: var(--ink-3); cursor: ew-resize; user-select: none; padding: 9px 0; }
+.ui-num-label:hover { color: var(--ink); }
+body.ui-scrubbing, body.ui-scrubbing * { cursor: ew-resize !important; user-select: none !important; }
+.ui-num input:focus, .ui-num input:focus-visible { outline: none !important; box-shadow: none !important; }
+.ui-num-steps { flex: none; display: grid; grid-template-rows: 1fr 1fr; width: 16px; height: 26px; margin-left: 2px; opacity: 0; transition: opacity .12s; }
+.ui-num:hover .ui-num-steps, .ui-num:focus-within .ui-num-steps { opacity: 1; }
+.ui-num-steps button { all: unset; display: grid; place-items: center; border-radius: 4px; color: var(--ink-3); cursor: pointer; }
+.ui-num-steps button:hover:not(:disabled) { background: var(--sage-soft); color: var(--ink); }
+.ui-num-steps button:active:not(:disabled) { background: var(--hairline); }
+.ui-num-steps button:disabled { opacity: .3; cursor: default; }
+.ui-num-steps svg { width: 8px; height: 5px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: none) { .ui-num-steps { opacity: 1; } }
 .ui-num input { all: unset; box-sizing: border-box; flex: 1; min-width: 0; width: 100%; color: var(--ink); font: 500 13.5px/1 "Inter Variable", Inter, sans-serif; font-variant-numeric: tabular-nums; text-align: right; }
 .ui-num input::-webkit-inner-spin-button, .ui-num input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .ui-num-suffix { flex: none; font-size: 12px; color: var(--ink-3); margin-left: -4px; }
