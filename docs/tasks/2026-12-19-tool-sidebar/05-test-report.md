@@ -14,3 +14,14 @@ Node 24 required (`.nvmrc`). Run: `npm run test:e2e`.
 | Repeat x2 for flakiness | pass |
 | `grep confirm( alert( prompt(` in src | none, `no-alert` lint rule = error |
 Not automated: admin Remove subscriber (needs login + local API). Checked by build + code review.
+
+# Test report (phase 3: tool sidebar)
+| Check | Result |
+|---|---|
+| lint / build | pass, 0 errors |
+| Full Playwright suite | 106 passed |
+| Visual: 70 non-tool snapshots | unchanged |
+| Visual: 16 tool-page snapshots | intentionally updated (sidebar), reviewed desktop + mobile |
+| Sidebar: all tools listed once, current marked aria-current, link switches tool (4 pages) | pass |
+| toolGroups() covers every tool | pass |
+| Editor open + PDF to HTML workspace: sidebar becomes 64px icon rail, hidden on mobile | checked by screenshot |

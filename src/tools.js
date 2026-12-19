@@ -1,9 +1,13 @@
 // Single source of truth for the browser tools: listing cards, page <head> SEO, social images, JSON-LD and llms.txt.
 import { SITE } from "./site.js";
 
+// category: groups tools in the sidebar (ToolNav). Add a new name to TOOL_CATEGORIES to control its order.
+export const TOOL_CATEGORIES = ["PDF"];
+
 export const TOOLS = [
   {
     slug: "pdf-editor",
+    category: "PDF",
     icon: "file-pen",
     name: "PDF editor",
     title: "Free online PDF editor: edit text, add images and highlights",
@@ -15,6 +19,7 @@ export const TOOLS = [
   },
   {
     slug: "image-to-pdf",
+    category: "PDF",
     icon: "file-image",
     name: "Image to PDF",
     title: "Image to PDF converter: JPG and PNG to PDF, free",
@@ -26,6 +31,7 @@ export const TOOLS = [
   },
   {
     slug: "compress-pdf",
+    category: "PDF",
     icon: "file-archive",
     name: "Compress PDF",
     title: "Compress PDF: reduce PDF file size online, free",
@@ -37,6 +43,7 @@ export const TOOLS = [
   },
   {
     slug: "pdf-to-html",
+    category: "PDF",
     icon: "file-code",
     name: "PDF to HTML",
     title: "PDF to HTML converter that keeps layout, fonts and colours",
@@ -108,4 +115,10 @@ export function toolFaq(t) {
     ["Are my files uploaded?", "No. Everything runs inside your browser, so your files never leave your device and are never stored on a server."],
     ["Does it work on phone and Mac/Windows?", "Yes. It works in any modern browser on Windows, Mac, Linux, Android and iOS. Nothing to install."],
   ];
+}
+
+/** Tools grouped by category for the tool sidebar. Unknown categories are appended in first-seen order. */
+export function toolGroups() {
+  const order = [...TOOL_CATEGORIES, ...TOOLS.map((t) => t.category || "Other").filter((c) => !TOOL_CATEGORIES.includes(c))];
+  return [...new Set(order)].map((name) => ({ name, tools: TOOLS.filter((t) => (t.category || "Other") === name) })).filter((g) => g.tools.length);
 }

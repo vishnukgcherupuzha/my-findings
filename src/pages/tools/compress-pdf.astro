@@ -1,34 +1,13 @@
 ---
-import Base from "../../layouts/Base.astro";
-import ToolAbout from "../../components/ToolAbout.astro";
-import ToolEngage from "../../components/ToolEngage.astro";
-import { toolSeo } from "../../tools.js";
-const seo = toolSeo("compress-pdf");
+import ToolLayout from "../../layouts/ToolLayout.astro";
 import CompressPdf from "../../components/tools/pdf/CompressPdf.jsx";
 import "../../components/tools/pdf/stage.css";
 ---
-<Base {...seo} siteName="My Findings · Free Tools">
-  <main class="tool">
-    <header class="intro">
-      <div>
-        <a class="label crumb" href="/tools">Tools / PDF</a>
-        <h1>Compress PDF</h1>
-      </div>
-      <p class="sub">Shrink a PDF for email or upload. Images are resized and recompressed, text stays sharp and selectable.</p>
-    </header>
-    <CompressPdf client:only="react" />
-  </main>
-  <ToolEngage slug="compress-pdf" />
-  <ToolAbout slug="compress-pdf" />
-</Base>
+<ToolLayout slug="compress-pdf" crumb="Tools / PDF" sub="Shrink a PDF for email or upload. Images are resized and recompressed, text stays sharp and selectable.">
+  <CompressPdf client:only="react" />
+</ToolLayout>
 
 <style is:global>
-  .tool { max-width: 1320px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 48px) 40px; width: 100%; }
-  .tool .intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 40px; margin-bottom: 24px; }
-  .tool .crumb { text-decoration: none; }
-  .tool .crumb:hover { color: var(--ink); }
-  .tool h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.045em; margin: 8px 0 0; line-height: .95; font-weight: 800; }
-  .tool .sub { max-width: 440px; margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink-2); }
 
   .cpdf button { font: inherit; cursor: pointer; }
   .cpdf .levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 4px 0 14px; padding: 5px; border-radius: 20px; border: 1.5px solid var(--hairline); background: var(--paper); max-width: 520px; }

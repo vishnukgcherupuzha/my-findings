@@ -1,34 +1,14 @@
 ---
-import Base from "../../layouts/Base.astro";
-import ToolAbout from "../../components/ToolAbout.astro";
-import ToolEngage from "../../components/ToolEngage.astro";
-import { toolSeo } from "../../tools.js";
-const seo = toolSeo("image-to-pdf");
+import ToolLayout from "../../layouts/ToolLayout.astro";
 import ImageToPdf from "../../components/tools/pdf/ImageToPdf.jsx";
 import "../../components/tools/pdf/stage.css";
 ---
-<Base {...seo} siteName="My Findings · Free Tools">
-  <main class="tool">
-    <header class="intro">
-      <div>
-        <a class="label crumb" href="/tools">Tools / PDF</a>
-        <h1>Image to PDF</h1>
-      </div>
-      <p class="sub">Pick one or more images and get a PDF with one page per image. Want to crop or rearrange first? Open them in the PDF editor.</p>
-    </header>
-    <ImageToPdf client:only="react" />
-  </main>
-  <ToolEngage slug="image-to-pdf" />
-  <ToolAbout slug="image-to-pdf" />
-</Base>
+<ToolLayout slug="image-to-pdf" crumb="Tools / PDF" sub="Pick one or more images and get a PDF with one page per image. Want to crop or rearrange first? Open them in the PDF editor.">
+  <ImageToPdf client:only="react" />
+</ToolLayout>
 
 <style is:global>
-  .tool { max-width: 1320px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 48px) 40px; width: 100%; }
-  .tool .intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 40px; margin-bottom: 24px; }
-  .tool .crumb { text-decoration: none; }
-  .tool .crumb:hover { color: var(--ink); }
-  .tool h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.045em; margin: 8px 0 0; line-height: .95; font-weight: 800; }
-  .tool .sub { max-width: 460px; margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink-2); }
+  .tool .sub { max-width: 460px; }
 
   .i2p button { font: inherit; cursor: pointer; }
   .i2p button:disabled { cursor: default; opacity: .5; }

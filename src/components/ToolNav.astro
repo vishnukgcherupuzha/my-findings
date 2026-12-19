@@ -1,0 +1,61 @@
+---
+// Tool switcher shown on every tool page. Built from src/tools.js, so a new tool appears here automatically.
+// Desktop: sticky sidebar (collapses to an icon rail when a tool is in full-screen app mode).
+// Under 900px: a horizontal row of pills above the tool.
+import { toolGroups } from "../tools.js";
+import Icon from "./LucideIcon.jsx";
+interface Props { current: string }
+const { current } = Astro.props;
+const groups = toolGroups();
+---
+<nav class="tool-nav" aria-label="Tools">
+  {groups.map((g) => (
+    <div class="tn-group">
+      <a class="label tn-label" href="/tools">{g.name} tools</a>
+      <ul>
+        {g.tools.map((t) => (
+          <li>
+            <a href={`/tools/${t.slug}`} aria-current={t.slug === current ? "page" : undefined} title={t.name}>
+              <span class="tn-ico"><Icon name={t.icon} size={18} /></span>
+              <span class="tn-name">{t.name}</span>
+              {t.tag && <span class="tn-tag">{t.tag.split("·")[0].trim()}</span>}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ))}
+</nav>
+<script>
+  // Mobile pill row: keep the current tool in view.
+  document.querySelector<HTMLElement>('.tool-nav [aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+</script>
+
+<style is:global>
+  .tool-nav { position: sticky; top: 96px; align-self: start; display: grid; gap: 20px; font-family: "Inter Variable", Inter, system-ui, sans-serif; }
+  .tool-nav ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+  .tool-nav .tn-label { text-decoration: none; }
+  .tool-nav .tn-label:hover { color: var(--ink); }
+  .tool-nav a:not(.tn-label) {
+    display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; border-radius: 12px;
+    color: var(--ink-2); text-decoration: none; font-size: 14.5px; font-weight: 600; transition: background .15s, color .15s;
+  }
+  .tool-nav a:not(.tn-label):hover { background: var(--paper-2); color: var(--ink); }
+  .tool-nav a[aria-current="page"] { background: var(--sage-soft); color: var(--ink); }
+  .tool-nav a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .tn-ico { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: var(--surface); border: 1px solid var(--hairline); color: var(--ink); }
+  .tool-nav a[aria-current="page"] .tn-ico { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
+  .tn-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tn-tag { flex: none; font: 600 10px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .06em; padding: 3px 7px; border-radius: 99px; background: var(--paper-2); color: var(--ink-3); }
+
+  @media (max-width: 899px) {
+    .tool-nav { position: static; margin: 0 calc(-1 * clamp(16px, 4vw, 48px)) 20px; }
+    .tool-nav .tn-group { display: flex; align-items: center; gap: 12px; overflow-x: auto; padding: 2px clamp(16px, 4vw, 48px); scrollbar-width: none; }
+    .tool-nav .tn-group::-webkit-scrollbar { display: none; }
+    .tool-nav .tn-label { display: none; }
+    .tool-nav ul { display: flex; gap: 6px; margin: 0; }
+    .tool-nav a:not(.tn-label) { white-space: nowrap; min-height: 36px; padding: 3px 12px 3px 3px; border-radius: 99px; border: 1px solid var(--hairline); background: var(--surface); font-size: 13.5px; }
+    .tool-nav .tn-ico { width: 28px; height: 28px; border-radius: 99px; border: 0; background: var(--paper-2); }
+    .tool-nav .tn-tag { display: none; }
+  }
+</style>

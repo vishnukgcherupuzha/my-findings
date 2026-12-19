@@ -1,5 +1,5 @@
 # Tool sidebar (2-col layout)
-Stage: 7 Deliver phases 1+2 (awaiting commit permission). Phase 3 sidebar + 4 New PDF next. Run tests with Node 24.
+Stage: 7 Deliver phase 3 (awaiting commit permission). Phases 1+2 committed. Phase 4 New PDF next.
 Request: 2-column layout on every tool page. Left column lists the other PDF tools for switching, and new tools appear there automatically.
 Context: 4 tools (pdf-editor, image-to-pdf, compress-pdf, pdf-to-html). Registry in src/tools.js (no category field yet). Each page is src/pages/tools/*.astro.
 Next: user answers grill questions, then write 01-brief.md.

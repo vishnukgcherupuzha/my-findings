@@ -1,34 +1,11 @@
 ---
-import Base from "../../layouts/Base.astro";
-import ToolAbout from "../../components/ToolAbout.astro";
-import ToolEngage from "../../components/ToolEngage.astro";
-import { toolSeo } from "../../tools.js";
-const seo = toolSeo("pdf-editor");
+import ToolLayout from "../../layouts/ToolLayout.astro";
 import PdfEditor from "../../components/tools/pdf-editor/PdfEditor.jsx";
 import "../../components/tools/pdf/stage.css";
 import "../../components/tools/pdf-editor/editor.css";
 import "../../components/ui/ui.css";
 ---
-<Base {...seo} siteName="My Findings · Free Tools">
-  <main class="tool">
-    <header class="intro">
-      <div>
-        <a class="label crumb" href="/tools">Tools / PDF editor</a>
-        <h1>PDF editor</h1>
-      </div>
-      <p class="sub">Open a PDF and edit it in place. Change any line, move things around, add text, highlights and images, then save it as a PDF again.</p>
-    </header>
-    <PdfEditor client:only="react" />
-  </main>
-  <ToolEngage slug="pdf-editor" />
-  <ToolAbout slug="pdf-editor" />
-</Base>
+<ToolLayout slug="pdf-editor" crumb="Tools / PDF editor" sub="Open a PDF and edit it in place. Change any line, move things around, add text, highlights and images, then save it as a PDF again.">
+  <PdfEditor client:only="react" />
+</ToolLayout>
 
-<style is:global>
-  .tool { max-width: 1320px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 48px) 40px; width: 100%; }
-  .tool .intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 40px; margin-bottom: 24px; }
-  .tool .crumb { text-decoration: none; }
-  .tool .crumb:hover { color: var(--ink); }
-  .tool h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.045em; margin: 8px 0 0; line-height: .95; font-weight: 800; }
-  .tool .sub { max-width: 440px; margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink-2); }
-</style>
