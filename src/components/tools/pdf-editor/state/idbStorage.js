@@ -33,3 +33,6 @@ export const idbStorage = {
   setItem: (key, value) => run("readwrite", (s) => s.put(value, key)),
   removeItem: (key) => run("readwrite", (s) => s.delete(key)),
 };
+
+/** Key where another tool (Image to PDF) leaves a ready document for the editor to open. */
+export const HANDOFF_KEY = "pe:handoff";

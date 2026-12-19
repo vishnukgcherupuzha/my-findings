@@ -1,5 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { DEFAULT_FONT, HIGHLIGHTS, clamp, fitSize, round, styleObj } from "./util.js";
+import { DEFAULT_FONT, HIGHLIGHTS, clamp, cssObj, fitSize, round, styleObj } from "./util.js";
+import { cropImgCss, cropOf, hasCrop } from "../../../lib/pdf/convert.js";
 import { cellAt, cellAtSync, preloadCells, slotIn } from "./cells.js";
 import TableItem from "./TableItem.jsx";
 import { CanvasMenu } from "./Menus.jsx";
@@ -36,6 +37,8 @@ const Item = memo(function Item({ it, pi, selected, editing, single, h: H, caret
   const liveSize = useRef(null);
   const [over, setOver] = useState(false);
   const fitting = it.type === "text" && it.w && it.boxH && it.autoFit !== false;
+  // Leaving crop mode: deselecting an image ends cropping.
+  useEffect(() => { if (!selected && it.cropping) onFit(it, { cropping: false }); }, [selected]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     if (editing && ref.current) focusEditable(ref.current, caretAt.current, it.fresh);
   }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -64,9 +67,12 @@ const Item = memo(function Item({ it, pi, selected, editing, single, h: H, caret
   );
 
   if (it.type === "image") {
+    const cropping = !!it.cropping && selected && single;
+    const inner = hasCrop(it) || cropping ? cssObj(cropImgCss(it)) : undefined;
     return (
-      <div className={cls} style={styleObj(it)} data-id={it.id} onPointerDown={(e) => onDown(e, it)}>
-        <img src={it.src} alt="" draggable={false} />
+      <div className={`${cls}${cropping ? " cropping" : ""}`} style={styleObj(it)} data-id={it.id} onPointerDown={(e) => onDown(e, it)} onDoubleClick={(e) => onDbl(e, it)}>
+        {cropping && <img className="ghost" src={it.src} alt="" draggable={false} style={inner} />}
+        <div className="clip"><img src={it.src} alt="" draggable={false} style={inner} /></div>
         {handles}
       </div>
     );
@@ -214,6 +220,12 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
   }
 
   function onDbl(e, it, pi) {
+    if (it.type === "image" && tool === "select") {
+      e.stopPropagation();
+      api.select(pi, [it.id]);
+      api.update(pi, [it.id], { cropping: !it.cropping }, { history: false });
+      return;
+    }
     if (it.type !== "text" || tool !== "select") return;
     e.stopPropagation();
     caretAt.current = { x: e.clientX, y: e.clientY };
@@ -237,6 +249,25 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     const h0 = el.offsetHeight || it.size, w0 = it.w || el.offsetWidth;
     const s = { x: it.x, y: it.y, w: it.w, h: it.h, size: it.size, boxH: it.boxH };
     let first = true;
+    if (it.type === "image" && it.cropping) {
+      // Crop mode: handles move the crop edges; the full image stays where it is.
+      const c = cropOf(it), fw = s.w / (1 - c.l - c.r), fh = s.h / (1 - c.t - c.b);
+      const fx = s.x - c.l * fw, fy = s.y - c.t * fh, MIN = 8;
+      track(e, (dx, dy) => {
+        if (first) { api.checkpoint(); first = false; }
+        let L = s.x, T = s.y, R = s.x + s.w, B = s.y + s.h;
+        if (h.includes("w")) L = clamp(L + dx, fx, R - MIN);
+        if (h.includes("e")) R = clamp(R + dx, L + MIN, fx + fw);
+        if (h.includes("n")) T = clamp(T + dy, fy, B - MIN);
+        if (h.includes("s")) B = clamp(B + dy, T + MIN, fy + fh);
+        const f = (n) => Math.round(n * 1e4) / 1e4;
+        api.update(pi, [it.id], {
+          x: round(L), y: round(T), w: round(R - L), h: round(B - T),
+          crop: { l: f((L - fx) / fw), t: f((T - fy) / fh), r: f((fx + fw - R) / fw), b: f((fy + fh - B) / fh) },
+        }, { history: false });
+      });
+      return;
+    }
     track(e, (dx, dy, ev) => {
       if (first) { api.checkpoint(); first = false; }
       let patch;

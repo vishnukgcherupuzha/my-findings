@@ -4,6 +4,7 @@ import { Provider } from "react-redux";
 import { PersistGate } from "redux-persist/integration/react";
 import { useEditorStore } from "./store.js";
 import { createEditorStore } from "./state/store.js";
+import { HANDOFF_KEY, idbStorage } from "./state/idbStorage.js";
 import Canvas from "./Canvas.jsx";
 import { Inspector, LeftPanel } from "./Panels.jsx";
 import Palette from "./Palette.jsx";
@@ -45,6 +46,20 @@ function Editor() {
   const inputRef = useRef(null);
   const drag = useFileDrop((f) => onFile(f));
   const { doc } = state;
+
+  // Hand-off from Image to PDF: the document waits in IndexedDB under HANDOFF_KEY.
+  useEffect(() => {
+    const url = new URL(location.href);
+    if (url.searchParams.get("from") !== "images") return;
+    url.searchParams.delete("from");
+    history.replaceState(null, "", url);
+    idbStorage.getItem(HANDOFF_KEY).then((handed) => {
+      if (!handed?.pages?.length) return;
+      idbStorage.removeItem(HANDOFF_KEY);
+      if (live.current.doc && live.current.dirty && !confirm("Open your images? Unsaved edits to the current document will be lost.")) return;
+      api.load(handed);
+    }).catch(() => setLoad({ status: "error", msg: "Could not open your images. Go back and try again." }));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function onFile(file, password) {
     if (!file) return;

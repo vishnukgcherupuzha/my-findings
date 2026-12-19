@@ -173,3 +173,4 @@ body.ui-scrubbing, body.ui-scrubbing * { cursor: ew-resize !important; user-sele
 .pe-dropper-veil { position: fixed; inset: 0; z-index: 200; cursor: crosshair; }
 .pe-dropper-tip { position: fixed; left: 50%; top: 76px; transform: translateX(-50%); padding: 8px 14px; border-radius: 999px; background: var(--solid); color: var(--on-solid); font: 600 13px "Inter Variable", Inter, sans-serif; box-shadow: var(--shadow); pointer-events: none; }
 .pe-dropper-loupe { position: fixed; left: 0; top: 0; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.3), var(--shadow-sm); pointer-events: none; }
+.pe-btn.on { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }

@@ -4,6 +4,34 @@ import { NumGesture } from "./numGesture.js";
 import { ColorField, NumberField, Segmented, Select, Slider, SwitchRow, Tip, TipProvider } from "./ui.jsx";
 import { Icons } from "./icons.js";
 import { tableOps, tableWidth } from "./table.js";
+import { cropImgCss, cropOf, hasCrop } from "../../../lib/pdf/convert.js";
+import { cssObj } from "./util.js";
+
+/** Scale (keeping shape) and centre an image item inside its page. */
+function fitToPage(it, page) {
+  const s = Math.min(page.w / it.w, page.h / it.h), w = it.w * s, h = it.h * s;
+  return { x: round((page.w - w) / 2), y: round((page.h - h) / 2), w: round(w), h: round(h), angle: 0 };
+}
+
+/** Undo a crop: grow the box back to the full image, keeping the visible part where it is. */
+function uncrop(it) {
+  const c = cropOf(it), fw = it.w / (1 - c.l - c.r), fh = it.h / (1 - c.t - c.b);
+  return { x: round(it.x - c.l * fw), y: round(it.y - c.t * fh), w: round(fw), h: round(fh), crop: null, cropping: false };
+}
+
+/** Live thumbnail for pages built from images (no rendered background): shows crops and moves immediately. */
+function MiniPage({ p }) {
+  const pc = (n, d) => `${(n / d) * 100}%`;
+  return (
+    <span className="pe-mini">
+      {p.items.filter((it) => it.type === "image" && !it.hidden).map((it) => (
+        <span key={it.id} style={{ left: pc(it.x, p.w), top: pc(it.y, p.h), width: pc(it.w, p.w), height: pc(it.h, p.h), opacity: it.opacity ?? 1, transform: it.angle ? `rotate(${it.angle}deg)` : undefined }}>
+          <img src={it.src} alt="" style={hasCrop(it) ? cssObj(cropImgCss(it)) : undefined} />
+        </span>
+      ))}
+    </span>
+  );
+}
 
 /* ---------------- Left: pages + layers ---------------- */
 
@@ -26,7 +54,7 @@ export function LeftPanel({ doc, sel, view, api, goPage }) {
           {doc.pages.map((p, i) => (
             <div key={p.id} className={`pe-thumb${i === pi ? " on" : ""}`}>
               <button type="button" className="pe-thumb-img" onClick={() => goPage(i)} aria-label={`Go to page ${i + 1}`} style={{ aspectRatio: `${p.w} / ${p.h}` }}>
-                {p.thumb ? <img src={p.thumb} alt="" /> : <span className="blank">Blank</span>}
+                {!p.bg && p.items.some((it) => it.type === "image") ? <MiniPage p={p} /> : p.thumb ? <img src={p.thumb} alt="" /> : <span className="blank">Blank</span>}
                 {p.items.some((it) => !it.origin) && <em title="Has added elements">edited</em>}
               </button>
               <div className="pe-thumb-bar">
@@ -228,7 +256,17 @@ export function Inspector({ doc, sel, view, api, onExport }) {
         )}
 
         {it?.type === "image" && (
-          <Section title="Image"><img className="pe-imgprev" src={it.src} alt="" /></Section>
+          <Section title="Image">
+            <img className="pe-imgprev" src={it.src} alt="" />
+            <div className="pe-pair even">
+              <button type="button" className={`pe-btn${it.cropping ? " on" : ""}`} onClick={() => api.update(sel.page, [it.id], { cropping: !it.cropping }, { history: false })}>
+                {it.cropping ? "Done cropping" : "Crop"}
+              </button>
+              <button type="button" className="pe-btn" onClick={() => set(fitToPage(it, page))}>Fit to page</button>
+            </div>
+            {hasCrop(it) && <button type="button" className="pe-btn" onClick={() => set(uncrop(it))}>Reset crop</button>}
+            <p className="pe-hint">{it.cropping ? "Drag the corners to crop. Double-click or press Done when finished." : "Double-click the image to crop it. Hold Shift while resizing to keep its shape."}</p>
+          </Section>
         )}
 
         {it && (

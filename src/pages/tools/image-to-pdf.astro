@@ -1,0 +1,71 @@
+---
+import Base from "../../layouts/Base.astro";
+import ImageToPdf from "../../components/tools/pdf/ImageToPdf.jsx";
+import "../../components/tools/pdf/stage.css";
+---
+<Base title="Image to PDF" description="Turn JPG, PNG and other images into one PDF in your browser. Download it straight away, or crop and arrange the pages in the PDF editor." noindex>
+  <main class="tool">
+    <header class="intro">
+      <div>
+        <a class="label crumb" href="/tools">Tools / PDF</a>
+        <h1>Image to PDF</h1>
+      </div>
+      <p class="sub">Pick one or more images and get a PDF with one page per image. Want to crop or rearrange first? Open them in the PDF editor.</p>
+    </header>
+    <ImageToPdf client:only="react" />
+  </main>
+</Base>
+
+<style is:global>
+  .tool { max-width: 1320px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 48px) 40px; width: 100%; }
+  .tool .intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 40px; margin-bottom: 24px; }
+  .tool .crumb { text-decoration: none; }
+  .tool .crumb:hover { color: var(--ink); }
+  .tool h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.045em; margin: 8px 0 0; line-height: .95; font-weight: 800; }
+  .tool .sub { max-width: 460px; margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink-2); }
+
+  .i2p button { font: inherit; cursor: pointer; }
+  .i2p button:disabled { cursor: default; opacity: .5; }
+  .i2p .i2p-demo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 18px; }
+  .i2p .i2p-demo i { aspect-ratio: 3/4; border-radius: 6px; background: linear-gradient(160deg, var(--sage-soft), var(--lime)); }
+  .i2p .i2p-demo i:nth-child(2) { background: linear-gradient(200deg, var(--sage-soft), var(--sage)); }
+
+  .i2p.ws { position: relative; }
+  .i2p.ws.drag::after { content: "Drop to add images"; position: fixed; inset: 12px; z-index: 50; display: grid; place-items: center; border-radius: 24px; background: color-mix(in srgb, var(--lime) 85%, transparent); color: var(--on-lime); font-size: 32px; font-weight: 800; letter-spacing: -.03em; pointer-events: none; }
+  .i2p-bar { position: sticky; top: 72px; z-index: 5; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 24px; padding: 16px 18px; border-radius: 22px; background: var(--paper); border: 1.5px solid var(--hairline); box-shadow: var(--shadow); }
+  .i2p-opts { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+  .i2p-opt { display: grid; gap: 6px; }
+  .i2p .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--paper-2); }
+  .i2p .seg button { padding: 6px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); font-size: 13.5px; font-weight: 600; }
+  .i2p .seg button.on { background: var(--solid); color: var(--on-solid); }
+  .i2p-go { display: flex; flex-wrap: wrap; gap: 8px; }
+  .i2p .ghost { padding: 10px 16px; border-radius: 999px; background: transparent; color: var(--ink); border: 1.5px solid var(--hairline); font-weight: 600; }
+  .i2p .ghost:hover:not(:disabled) { border-color: var(--ink-3); }
+  .i2p-busy { display: grid; gap: 6px; margin-top: 14px; font-size: 14px; color: var(--ink-2); }
+  .i2p .err { margin: 12px 0 0; }
+  .i2p-count { margin: 18px 2px 12px; font-size: 14px; color: var(--ink-3); }
+
+  .i2p-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px 16px; align-items: end; }
+  .i2p-grid > li { display: grid; gap: 8px; cursor: grab; transition: opacity .15s, transform .15s; }
+  .i2p-grid > li.dragging { opacity: .4; transform: scale(.97); }
+  .i2p-page { box-sizing: border-box; display: grid; place-items: center; background: #fff; border-radius: 4px; outline: 1.5px solid var(--hairline); box-shadow: 0 2px 4px rgba(40,44,28,.06), 0 12px 28px -16px rgba(40,44,28,.35); overflow: hidden; max-height: 260px; }
+  .i2p-page img { max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+  .i2p-grid > li:hover .i2p-page { outline-color: var(--ink-3); }
+  .i2p-meta { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+  .i2p-meta b { min-width: 22px; height: 22px; display: grid; place-items: center; border-radius: 999px; background: var(--lime); color: var(--on-lime); font-size: 12px; }
+  .i2p-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .i2p-meta .acts { display: flex; gap: 2px; opacity: .55; transition: opacity .15s; }
+  .i2p-grid > li:hover .acts, .i2p-meta .acts:focus-within { opacity: 1; }
+  .i2p-meta .acts button { width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font-size: 13px; }
+  .i2p-meta .acts button:hover:not(:disabled) { background: var(--paper-2); }
+  .i2p-add { cursor: default !important; }
+  .i2p-add button { aspect-ratio: 3/4; max-height: 260px; display: grid; place-content: center; gap: 6px; border: 1.5px dashed var(--hairline); border-radius: 12px; background: transparent; color: var(--ink-2); font-weight: 600; }
+  .i2p-add button span { font-size: 34px; line-height: 1; font-weight: 400; }
+  .i2p-add button:hover:not(:disabled) { border-color: var(--ink-3); color: var(--ink); }
+  .i2p-clear { margin-top: 24px; padding: 4px 0; border: 0; background: none; color: var(--ink-3); text-decoration: underline; font-size: 14px; }
+  @media (max-width: 640px) {
+    .i2p-bar { top: 64px; position: static; }
+    .i2p-grid { grid-template-columns: repeat(2, 1fr); }
+    .i2p-go { width: 100%; } .i2p-go > * { flex: 1; }
+  }
+</style>

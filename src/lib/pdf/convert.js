@@ -222,6 +222,19 @@ export function itemCss(it) {
   return base.join(";");
 }
 
+/** Crop of an image item: fractions trimmed from each side of the source image. */
+export const cropOf = (it) => {
+  const c = it.crop || {};
+  return { l: c.l || 0, t: c.t || 0, r: c.r || 0, b: c.b || 0 };
+};
+export const hasCrop = (it) => { const c = cropOf(it); return c.l + c.t + c.r + c.b > 0; };
+
+/** CSS for the <img> inside a cropped image box: the full image, offset so only the crop shows. */
+export function cropImgCss(it) {
+  const c = cropOf(it), fw = 1 - c.l - c.r, fh = 1 - c.t - c.b, pct = (n) => `${Math.round(n * 1e4) / 100}%`;
+  return `position:absolute;max-width:none;left:${pct(-c.l / fw)};top:${pct(-c.t / fh)};width:${pct(1 / fw)};height:${pct(1 / fh)}`;
+}
+
 /** CSS for one table cell (row r). Shared by the editor and the export so both look identical. */
 export function tableCellCss(it, r) {
   const pad = it.pad ?? 6;
@@ -241,7 +254,9 @@ export function renderHtml(model, { print = false } = {}) {
     const els = p.items.filter((it) => !it.hidden).map((it) => {
       const style = esc(itemCss(it));
       if (it.type === "text") return `<span class="t" style="${style}">${esc(it.text)}</span>`;
-      if (it.type === "image") return `<img class="im" alt="" src="${it.src}" style="${style}">`;
+      if (it.type === "image") return hasCrop(it)
+        ? `<div class="im" style="${style};overflow:hidden"><img alt="" src="${it.src}" style="${cropImgCss(it)}"></div>`
+        : `<img class="im" alt="" src="${it.src}" style="${style}">`;
       if (it.type === "table") return tableHtml(it, style);
       return `<div class="r" style="${style}"></div>`;
     }).join("");
