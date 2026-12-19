@@ -343,6 +343,11 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
             <button type="button" className={sheet === "pages" ? "on" : ""} aria-pressed={sheet === "pages"} onClick={() => toggleSheet("pages")} title="Pages and layers" aria-label="Pages and layers">{PAGES_ICON}</button>
             <button type="button" className={sheet === "props" ? "on" : ""} aria-pressed={sheet === "props"} onClick={() => toggleSheet("props")} title="Properties" aria-label="Properties">{PROPS_ICON}</button>
           </div>
+          <div className="pe-extra" role="group" aria-label="Share, feedback and full screen">
+            <button type="button" onClick={() => dispatchEvent(new CustomEvent("tool-engage:open", { detail: "share" }))} title="Share this tool" aria-label="Share this tool"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg></button>
+            <button type="button" onClick={() => dispatchEvent(new CustomEvent("tool-engage:open", { detail: "feedback" }))} title="Send feedback" aria-label="Send feedback"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg></button>
+            <FullscreenButton />
+          </div>
           <div className="pe-hist">
             <button type="button" onClick={api.undo} disabled={!past.length} title={`Undo (${MOD} Z)`} aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" /></svg></button>
             <button type="button" onClick={api.redo} disabled={!future.length} title={`Redo (${MOD} ⇧ Z)`} aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" /></svg></button>
@@ -508,5 +513,26 @@ function LocalNotice() {
       <p><b>This editor runs entirely in your browser.</b> Nothing is uploaded. We keep your latest PDF on this device so a refresh won't lose work, until you download it or open another. Clearing browser data or switching device will lose it.</p>
       <button type="button" className="pe-banner-btn" onClick={close}>Got it</button>
     </div>
+  );
+}
+
+// Full screen hides the browser UI (tabs, address bar). The site nav is hidden too via html:fullscreen in editor.css.
+function FullscreenButton() {
+  const [on, setOn] = useState(false);
+  const [ok, setOk] = useState(false);
+  useEffect(() => {
+    setOk(Boolean(document.fullscreenEnabled));
+    const sync = () => setOn(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
+  if (!ok) return null;
+  const toggle = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+  return (
+    <button type="button" className={`pe-fs${on ? " on" : ""}`} aria-pressed={on} onClick={toggle} title={on ? "Exit full screen (Esc)" : "Full screen"} aria-label={on ? "Exit full screen" : "Full screen"}>
+      {on
+        ? <svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
+        : <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>}
+    </button>
   );
 }

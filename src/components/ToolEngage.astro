@@ -20,7 +20,9 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 <div class="te-fab" role="group" aria-label="Share or send feedback">
   <button type="button" class="js-open" data-focus="share">📤 Share</button>
   <button type="button" class="js-open" data-focus="feedback">💬 Feedback</button>
+  <button type="button" class="te-min js-min" aria-label="Hide these buttons" title="Hide">✕</button>
 </div>
+<button type="button" class="te-mini js-open" data-focus="share" aria-label="Share or send feedback" title="Share or send feedback" hidden>💬</button>
 <dialog class="te-dialog" aria-label="Share or send feedback">
   <button type="button" class="te-close js-close" aria-label="Close">✕</button>
 </dialog>
@@ -66,12 +68,22 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     const dialog = document.querySelector<HTMLDialogElement>(".te-dialog")!;
     const home = document.createComment("tool-engage");
     section.before(home);
-    document.querySelectorAll<HTMLButtonElement>(".te-fab .js-open").forEach((b) => b.addEventListener("click", () => {
+    const open = (focus: string) => {
+      if (dialog.open) return;
       dialog.append(section);
       dialog.showModal();
-      const target = b.dataset.focus === "feedback" ? section.querySelector<HTMLElement>("textarea") : section.querySelector<HTMLElement>(".js-native:not([hidden]), .js-copy");
+      const target = focus === "feedback" ? section.querySelector<HTMLElement>("textarea") : section.querySelector<HTMLElement>(".js-native:not([hidden]), .js-copy");
       target?.focus();
-    }));
+    };
+    document.querySelectorAll<HTMLButtonElement>(".js-open").forEach((b) => b.addEventListener("click", () => open(b.dataset.focus!)));
+    // The PDF editor has its own Share / Feedback buttons in its toolbar.
+    addEventListener("tool-engage:open", (e) => open((e as CustomEvent).detail));
+    // ✕ shrinks the pill to a small round button; remembered on this device.
+    const fab = document.querySelector<HTMLElement>(".te-fab")!, mini = document.querySelector<HTMLElement>(".te-mini")!;
+    const setMin = (m: boolean) => { fab.hidden = m; mini.hidden = !m; try { m ? localStorage.setItem("te-min", "1") : localStorage.removeItem("te-min"); } catch {} };
+    if (localStorage.getItem("te-min")) setMin(true);
+    fab.querySelector(".js-min")!.addEventListener("click", () => setMin(true));
+    mini.addEventListener("click", () => setMin(false));
     dialog.querySelector(".js-close")!.addEventListener("click", () => dialog.close());
     dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
     dialog.addEventListener("close", () => home.after(section));
@@ -125,10 +137,13 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .te-fab button { font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; padding: 8px 14px; border: 0; border-radius: 99px; background: transparent; color: var(--on-solid); }
   .te-fab button:hover { background: rgba(127,127,127,.25); }
   .te-fab button:first-child { background: var(--lime); color: var(--on-lime); }
-  /* In the editor, sit over the canvas (left of the 300px properties panel); on phones, above the bottom dock. */
-  :global(body:has(.pe)) .te-fab { right: 316px; bottom: 16px; }
-  @media (max-width: 1199px) { :global(body:has(.pe)) .te-fab { right: 16px; } }
-  @media (max-width: 767px) { :global(body:has(.pe)) .te-fab { right: 12px; bottom: 84px; } .te-fab button { padding: 7px 11px; font-size: 13px; } }
+  .te-fab[hidden], .te-mini[hidden] { display: none; }
+  .te-fab .te-min { background: transparent !important; color: var(--on-solid) !important; opacity: .6; padding: 8px 10px; }
+  .te-fab .te-min:hover { opacity: 1; }
+  .te-mini { position: fixed; right: 20px; bottom: 20px; z-index: 30; width: 44px; height: 44px; border: 0; border-radius: 99px; cursor: pointer; font-size: 20px; background: var(--solid); box-shadow: var(--shadow); }
+  /* The PDF editor has these actions in its own toolbar, so no floating button covers the page. */
+  :global(body:has(.pe)) .te-fab, :global(body:has(.pe)) .te-mini { display: none; }
+  @media (max-width: 767px) { .te-fab { right: 12px; bottom: 12px; } .te-fab button { padding: 7px 11px; font-size: 13px; } }
   .te-dialog { width: min(980px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 24px; background: var(--bg, var(--paper-2)); color: var(--ink); box-shadow: var(--shadow); }
   .te-dialog::backdrop { background: rgba(20, 22, 15, .45); backdrop-filter: blur(2px); }
   .te-dialog .tool-engage { margin: 0; padding: 48px 16px 16px; }
