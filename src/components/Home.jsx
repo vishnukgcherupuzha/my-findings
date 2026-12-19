@@ -75,7 +75,7 @@ export default function Home({ articles = [] }) {
             <span className="name">{PROFILE.name}<b>.</b></span>
           </h1>
           <p className="role"><span className="mono">&gt;</span> {role}<span className="caret" /></p>
-          <p className="lede">I dig into <span className="it">weird</span> questions, crunch the data, and turn the answers into things you can <span className="hl">play with</span>. <strong>My Findings</strong> is my playground: part research, part entertainment, all curiosity.</p>
+          <p className="lede">I dig into <span className="it">weird</span> questions, crunch the data, and turn the answers into things you can <span className="hl">play with</span>. Here you\x27ll find <strong>free tools</strong>, plain-English <strong>articles</strong> and interactive <strong>findings</strong>: part research, part entertainment, all curiosity.</p>
           <div className="cta">
             <a href="/tools" className="btn primary">Try the tools <Line name="arrow" size={18} /></a>
             <a href={yt.url} target="_blank" rel="noreferrer" className="btn ghost"><Icon name="YouTube" size={18} /> Watch on YouTube</a>

@@ -18,7 +18,7 @@ const jsonLd = [
   faqLd(c.faq),
 ];
 ---
-<Base title={c.title} shareTitle={c.name} description={c.description} image={`/og/tools-${c.id}.png`} siteName="My Findings · Free Tools" jsonLd={jsonLd}>
+<Base title={c.title} shareTitle={c.name} description={c.description} image={`/og/tools-${c.id}.png`} jsonLd={jsonLd}>
   <main class="cat-page">
     <Breadcrumbs items={crumbs} />
     <h1>{c.name}</h1>

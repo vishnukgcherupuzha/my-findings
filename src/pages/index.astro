@@ -7,6 +7,6 @@ const PINNED = ["how-to-edit-a-pdf"];
 const rank = (id) => { const i = PINNED.indexOf(id); return i < 0 ? PINNED.length : i; };
 const articles = (await getArticles()).sort((a, b) => rank(a.id) - rank(b.id)).map((a) => ({ id: a.id, title: a.data.title, description: a.data.description, date: fmtDate(a.data.date) }));
 ---
-<Base title="My Findings">
+<Base title="vshnoooooo">
   <Home client:idle articles={articles} />
 </Base>

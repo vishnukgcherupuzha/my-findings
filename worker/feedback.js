@@ -34,7 +34,7 @@ async function mailOwner(env, f) {
     f.message,
   ].filter((l) => l !== null).join("\n");
   const raw = [
-    `From: My Findings feedback <${from}>`,
+    `From: vshnoooooo feedback <${from}>`,
     `To: ${to}`,
     ...(f.email ? [`Reply-To: ${clean(f.email)}`] : []),
     `Subject: ${clean(`Feedback: ${f.slug}`)}`,

@@ -7,10 +7,10 @@ import { SECTIONS } from "../sections.js";
 // Which part of the site we're in, so the brand label and nav reflect it.
 const path = Astro.url.pathname;
 const current = path.startsWith("/tools") ? "tools" : path.startsWith("/articles") || path.startsWith("/tags") ? "articles" : path === "/about" || path === "/contact" || path === "/privacy" || path === "/terms" ? null : "findings";
-const brandLabel = current === "tools" ? "my tools" : current === "articles" ? "my articles" : "my findings";
+const brandLabel = current === "tools" ? "tools" : current === "articles" ? "articles" : current === "findings" && path !== "/" ? "findings" : null;
 ---
 <nav class="nav">
-  <a href="/" class="brand"><Wordmark /><span class="label">/ {brandLabel}</span></a>
+  <a href="/" class="brand"><Wordmark />{brandLabel && <span class="label">/ {brandLabel}</span>}</a>
   <div class="nav-right">
     {SECTIONS.map((x) => (
       <a href={x.href} class:list={["nav-link", { on: current === x.id && path !== "/" }]} aria-current={current === x.id && path !== "/" ? "page" : undefined}>{x.name}</a>

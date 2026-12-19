@@ -14,7 +14,7 @@ const t = getTool(slug);
 const title = Astro.props.title ?? t.name;
 const sub = Astro.props.sub ?? t.promise;
 ---
-<Base {...toolSeo(slug)} siteName="My Findings · Free Tools">
+<Base {...toolSeo(slug)} >
   <main class="tool">
     <ToolNav current={slug} />
     <div class="tool-main">

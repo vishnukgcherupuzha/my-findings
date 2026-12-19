@@ -40,13 +40,13 @@ export async function getStaticPaths() {
   const tags = [...new Set(all.flatMap((e) => e.tags))];
   const cat = (id) => CATEGORIES.find((c) => c.id === id);
   return [
-    { params: { slug: "default" }, props: { title: "Weird questions, real data.", kicker: SITE.description, label: "Research · Explainers · Tools", icon: "flask", chips: ["AI", "Jobs", "Money", "The future"] } },
+    { params: { slug: "default" }, props: { title: "Tools, articles and findings.", kicker: SITE.description, label: "By Vishnu", icon: "sparkles", chips: ["Free tools", "Articles", "Findings"] } },
     ...STATIC_PAGES.map((p) => ({ params: { slug: `page-${p.id}` }, props: p })),
-    ...tags.map((t) => ({ params: { slug: `tag-${tagSlug(t)}` }, props: { title: t, kicker: `Research articles, explainers and interactive tools about ${t}.`, label: "Topic", icon: "newspaper", chips: [`${all.filter((e) => e.tags.includes(t)).length} pieces`] } })),
-    { params: { slug: "tools" }, props: { title: "Free tools", kicker: "PDF, privacy and everyday tools that run in your browser. Nothing is uploaded.", label: "Free tools", icon: "wrench", chips: TOOL_PERKS, brand: "Free Tools" } },
-    ...CATEGORIES.map((c) => ({ params: { slug: `tools-${c.id}` }, props: { title: c.name, kicker: `${c.tagline} ${c.tools.length} free tools that run in your browser.`, label: "Free tools", icon: c.icon, chips: TOOL_PERKS, brand: "Free Tools" } })),
-    ...TOOLS.map((t) => ({ params: { slug: `tool-${t.slug}` }, props: { title: t.name, kicker: t.promise || t.blurb, label: `Free tool · ${cat(t.category)?.short ?? ""}`, icon: t.icon, toolSlug: t.slug, chips: TOOL_PERKS, brand: "Free Tools" } })),
-    ...all.map((e) => ({ params: { slug: e.url.split("/").pop() }, props: { title: e.title, kicker: e.description, label: e.kind === "article" ? "Article" : "Interactive finding", icon: e.kind === "article" ? "newspaper" : "flask", chips: [fmtDate(e.date), ...e.tags.slice(0, 2)] } })),
+    ...tags.map((t) => ({ params: { slug: `tag-${tagSlug(t)}` }, props: { title: t, kicker: `Research articles, explainers and interactive tools about ${t}.`, brand: "articles", label: "Topic", icon: "newspaper", chips: [`${all.filter((e) => e.tags.includes(t)).length} pieces`] } })),
+    { params: { slug: "tools" }, props: { title: "Free tools", kicker: "PDF, privacy and everyday tools that run in your browser. Nothing is uploaded.", label: "Free tools", icon: "wrench", chips: TOOL_PERKS, brand: "tools" } },
+    ...CATEGORIES.map((c) => ({ params: { slug: `tools-${c.id}` }, props: { title: c.name, kicker: `${c.tagline} ${c.tools.length} free tools that run in your browser.`, label: "Free tools", icon: c.icon, chips: TOOL_PERKS, brand: "tools" } })),
+    ...TOOLS.map((t) => ({ params: { slug: `tool-${t.slug}` }, props: { title: t.name, kicker: t.promise || t.blurb, label: `Free tool · ${cat(t.category)?.short ?? ""}`, icon: t.icon, toolSlug: t.slug, chips: TOOL_PERKS, brand: "tools" } })),
+    ...all.map((e) => ({ params: { slug: e.url.split("/").pop() }, props: { title: e.title, kicker: e.description, brand: e.kind === "article" ? "articles" : "findings", label: e.kind === "article" ? "Article" : "Interactive finding", icon: e.kind === "article" ? "newspaper" : "flask", chips: [fmtDate(e.date), ...e.tags.slice(0, 2)] } })),
   ];
 }
 
@@ -68,7 +68,7 @@ export async function GET({ props }) {
       // Top bar: brand + section label.
       h("div", { alignItems: "center", justifyContent: "space-between", width: 1056 }, [
         h("div", { alignItems: "center", gap: 14 }, [
-          h("div", { width: 44, height: 44, borderRadius: 12, background: C.lime, alignItems: "center", justifyContent: "center", color: C.onLime, fontSize: 26, fontWeight: 800, fontFamily: "Fraunces", fontStyle: "italic" }, "f"),
+          h("div", { width: 44, height: 44, borderRadius: 12, background: C.lime, alignItems: "center", justifyContent: "center", color: C.onLime, fontSize: 26, fontWeight: 800, fontFamily: "Fraunces", fontStyle: "italic" }, "v"),
           h("div", { fontSize: 28, fontWeight: 800, letterSpacing: -0.5 }, SITE.name),
           brand ? h("div", { fontSize: 28, fontWeight: 400, color: C.sage }, `/ ${brand}`) : h("div", {}, []),
         ]),
