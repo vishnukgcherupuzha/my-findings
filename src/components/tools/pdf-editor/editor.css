@@ -275,3 +275,23 @@ body:has(.pe) > .site-foot { display: none; }
 .pe-grid-pick button { width: 18px; height: 18px; padding: 0; border: 1px solid var(--hairline); border-radius: 3px; background: var(--paper); cursor: pointer; }
 .pe-grid-pick button.on { background: rgba(203, 245, 61, .55); border-color: var(--sel); }
 .pe-grid-pick .size { font: 600 13px "Inter Variable", Inter, sans-serif; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* ---------- Persistence: save status, banners ---------- */
+.pe-save { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); padding-left: 1px; cursor: help; }
+.pe-save i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
+.pe-save.ok i { background: #4F8A10; box-shadow: 0 0 0 3px rgba(79, 138, 16, .18); }
+.pe-save.busy i { background: #E8891A; animation: pe-blink 1s infinite; }
+.pe-save.warn { color: #C23A2B; font-weight: 600; }
+.pe-save.warn i { background: #D93A2B; }
+@keyframes pe-blink { 50% { opacity: .3; } }
+.pe-banner { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 12px; width: min(640px, calc(100% - 32px));
+  padding: 10px 10px 10px 16px; border-radius: 14px; background: var(--solid); color: var(--on-solid); box-shadow: var(--shadow); animation: pe-drop .2s ease-out; }
+.pe-banner.info { top: auto; bottom: 16px; }
+@keyframes pe-drop { from { opacity: 0; transform: translate(-50%, -6px); } }
+.pe-banner .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 4px rgba(203, 245, 61, .25); }
+.pe-banner p { margin: 0; flex: 1; font-size: 13px; line-height: 1.45; }
+.pe-banner p b { font-weight: 700; }
+.pe-banner-btn { flex: none; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--lime); color: var(--on-lime); font: 700 13px "Inter Variable", Inter, sans-serif; cursor: pointer; }
+.pe-banner-x { flex: none; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: inherit; opacity: .7; cursor: pointer; }
+.pe-banner-x:hover { opacity: 1; background: rgba(255,255,255,.1); }
+.pe-restoring { display: grid; place-items: center; min-height: 50vh; color: var(--ink-3); font-size: 14px; }

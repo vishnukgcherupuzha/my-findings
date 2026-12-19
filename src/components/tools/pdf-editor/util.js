@@ -66,7 +66,8 @@ export function downloadBlob(blob, name) {
 }
 
 /** Print an HTML document through a hidden iframe (the browser's "Save as PDF" keeps fonts and vectors). */
-export function printHtml(html) {
+/** `onDone` runs after the print dialog closes (print() blocks until then). */
+export function printHtml(html, onDone) {
   const f = document.createElement("iframe");
   f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
   document.body.appendChild(f);
@@ -77,6 +78,7 @@ export function printHtml(html) {
     await d.fonts?.ready;
     f.contentWindow.focus();
     f.contentWindow.print();
+    onDone?.();
     setTimeout(() => f.remove(), 60000);
   };
 }

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFileDrop } from "../pdf/useFileDrop.js";
+import { Provider } from "react-redux";
+import { PersistGate } from "redux-persist/integration/react";
 import { useEditorStore } from "./store.js";
+import { createEditorStore } from "./state/store.js";
 import Canvas from "./Canvas.jsx";
 import { Inspector, LeftPanel } from "./Panels.jsx";
 import Palette from "./Palette.jsx";
@@ -18,7 +21,22 @@ const TOOLS = [
   { id: "image", key: "I", label: "Add image", icon: <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2" /><path d="m4 17 5-5 4 4 3-3 4 4" /><circle cx="15.5" cy="9.5" r="1.5" /></svg> },
 ];
 
+// One store per page load; created lazily so nothing touches IndexedDB until the editor mounts.
+let editorStore = null;
+const getStore = () => (editorStore ??= createEditorStore());
+
 export default function PdfEditor() {
+  const { store, persistor } = getStore();
+  return (
+    <Provider store={store}>
+      <PersistGate persistor={persistor} loading={<div className="pe-restoring" role="status">Checking for your last session…</div>}>
+        <Editor />
+      </PersistGate>
+    </Provider>
+  );
+}
+
+function Editor() {
   const [state, api, live] = useEditorStore();
   const [load, setLoad] = useState({ status: "idle" });
   const inputRef = useRef(null);
@@ -89,7 +107,7 @@ function Stage({ load, drag, picker, pick }) {
           <ul className="facts">
             <li><b>Click any line to change it.</b> Fonts and layout stay put.</li>
             <li><b>Add text, boxes, highlights and images.</b> Drag them anywhere.</li>
-            <li><b>Private.</b> Your PDF never leaves this device.</li>
+            <li><b>Runs in your browser.</b> Nothing is uploaded. Your latest PDF is kept on this device until you download it or open another.</li>
           </ul>
         </div>
       )}
@@ -123,13 +141,15 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
     setZoom(clamp(round((el.clientWidth - 96) / maxW * 100) / 100, 0.3, 1.5));
   }, [doc.fileName]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Warn before leaving with edits.
+  // Edits are kept in this browser, so leaving is normally safe. Warn only if the browser copy
+  // failed (private mode, storage full) or the latest change has not been written yet.
+  const unsafe = state.dirty && (!!state.saveError || state.persistedAt < state.savedAt);
   useEffect(() => {
-    if (!past.length) return;
+    if (!unsafe) return;
     const h = (e) => { e.preventDefault(); e.returnValue = ""; };
     addEventListener("beforeunload", h);
     return () => removeEventListener("beforeunload", h);
-  }, [past.length]);
+  }, [unsafe]);
 
   const goPage = useCallback((i) => {
     const el = scrollRef.current?.querySelectorAll(".pe-pagewrap")[i];
@@ -163,8 +183,8 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
 
   function exportAs(kind) {
     loadLib().then(({ renderHtml }) => {
-      if (kind === "pdf") { printHtml(renderHtml(doc, { print: true })); say("Opening print dialog… choose Save as PDF"); }
-      else { downloadBlob(new Blob([renderHtml(doc)], { type: "text/html" }), `${doc.title || "document"}.html`); say("HTML downloaded"); }
+      if (kind === "pdf") { printHtml(renderHtml(doc, { print: true }), () => api.exported()); say("Opening print dialog… choose Save as PDF"); }
+      else { downloadBlob(new Blob([renderHtml(doc)], { type: "text/html" }), `${doc.title || "document"}.html`); api.exported(); say("HTML downloaded"); }
     });
   }
 
@@ -198,6 +218,7 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
     { group: "Document", icon: "↶", label: "Undo", keys: `${MOD} Z`, disabled: !past.length, run: api.undo },
     { group: "Document", icon: "↷", label: "Redo", keys: `${MOD} ⇧ Z`, disabled: !future.length, run: api.redo },
     { group: "Document", icon: "⇪", label: "Open another PDF", keywords: "new upload", run: pick },
+    { group: "Document", icon: "✕", label: "Close and clear from this browser", keywords: "discard reset start over delete", run: () => { if (!state.dirty || confirm("Close this PDF? Edits you haven't downloaded will be removed from this browser.")) api.reset(); } },
   ], [doc, sel, view, past.length, future.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keyboard: tools, edits, clipboard, zoom.
@@ -267,6 +288,8 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
   return (
     <div className={`pe${drag ? " drag" : ""}`}>
       {picker}
+      {/* Embedded PDF fonts. Needed after a restore, when the fonts registered during import are gone. */}
+      {doc.fontCss && <style>{doc.fontCss}</style>}
       <input ref={imgInput} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files[0]; if (f) insertImage(f, imgTarget.current?.pi ?? view, imgTarget.current?.at); e.target.value = ""; }} />
 
       <header className="pe-top">
@@ -276,7 +299,7 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
           </a>
           <div className="pe-name">
             <input value={doc.title} onChange={(e) => api.setTitle(e.target.value)} aria-label="Document title" spellCheck={false} />
-            <small>{past.length ? `${past.length} edit${past.length === 1 ? "" : "s"} · not saved yet` : "No changes yet"}</small>
+            <SaveStatus state={state} />
           </div>
         </div>
 
@@ -323,6 +346,15 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
         {drag && <div className="pe-drop">Drop a PDF to open it, or an image to add it</div>}
         {busy && <div className="pe-drop">Opening {busy.name}… {busy.total ? `${busy.done}/${busy.total}` : ""}</div>}
         {toast && <div className="pe-toast" role="status">{toast}</div>}
+        {state.restoredAt > 0 && (
+          <div className="pe-banner" role="status">
+            <span className="dot" />
+            <p><b>Welcome back.</b> We restored your edits from {ago(state.restoredAt)}.</p>
+            <button type="button" className="pe-banner-btn" onClick={() => { if (confirm("Start over? This removes the restored edits from this browser.")) api.reset(); }}>Start over</button>
+            <button type="button" className="pe-banner-x" aria-label="Dismiss" onClick={api.dismissRestored}>✕</button>
+          </div>
+        )}
+        {!state.restoredAt && <LocalNotice />}
       </main>
 
       <Inspector doc={doc} sel={sel} view={view} api={api} onExport={exportAs} />
@@ -381,6 +413,51 @@ function FormatBar({ items, sel, api, scrollRef, zoom, doc, onMore }) {
       <button type="button" onClick={() => api.duplicate(sel.page, sel.ids)} title={`Duplicate (${MOD} D)`} aria-label="Duplicate">⧉</button>
       <button type="button" className="del" onClick={() => api.remove(sel.page, sel.ids)} title="Delete (⌫)" aria-label="Delete">✕</button>
       <button type="button" onClick={onMore} title="More commands (/)" aria-label="More">⋯</button>
+    </div>
+  );
+}
+
+/* ---------------- Persistence UI ---------------- */
+
+function ago(t) {
+  const s = Math.max(0, (Date.now() - t) / 1000);
+  if (s < 60) return "a moment ago";
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+/** Where are my edits? One short line under the title, with the details on hover. */
+function SaveStatus({ state }) {
+  const { dirty, saveError, persistedAt, savedAt, exportedAt } = state;
+  let kind, text, tip;
+  if (saveError) {
+    kind = "warn"; text = "Not saved: keep this tab open";
+    tip = `${saveError}. Your edits only live in this tab, so download before closing it.`;
+  } else if (dirty && persistedAt < savedAt) {
+    kind = "busy"; text = "Saving to this browser…"; tip = "Writing your latest change to this device.";
+  } else if (dirty) {
+    kind = "ok"; text = "Saved in this browser";
+    tip = "A refresh or closing the tab is safe. The copy stays on this device only: it is not uploaded, and clearing site data removes it. Download to keep a file.";
+  } else if (exportedAt) {
+    kind = "idle"; text = "Downloaded"; tip = "The browser copy was cleared after download. New edits are saved again automatically.";
+  } else {
+    kind = "idle"; text = "No changes yet"; tip = "Edits are saved in this browser as you work.";
+  }
+  return <small className={`pe-save ${kind}`} title={tip}><i aria-hidden="true" />{text}</small>;
+}
+
+const NOTICE_KEY = "pe-local-notice-v1";
+/** One-time explainer: this is a browser-only tool. */
+function LocalNotice() {
+  const [show, setShow] = useState(() => { try { return !localStorage.getItem(NOTICE_KEY); } catch { return false; } });
+  if (!show) return null;
+  const close = () => { try { localStorage.setItem(NOTICE_KEY, "1"); } catch { /* storage disabled */ } setShow(false); };
+  return (
+    <div className="pe-banner info" role="note">
+      <span className="dot" />
+      <p><b>This editor runs entirely in your browser.</b> Nothing is uploaded. We keep your latest PDF on this device so a refresh won't lose work, until you download it or open another. Clearing browser data or switching device will lose it.</p>
+      <button type="button" className="pe-banner-btn" onClick={close}>Got it</button>
     </div>
   );
 }
