@@ -9,7 +9,7 @@ export async function getStaticPaths() {
 }
 const { tag, items } = Astro.props;
 ---
-<Base title={`${tag}: articles and tools`} description={`Everything on My Findings about ${tag}: research articles, explainers and interactive tools.`}>
+<Base title={`${tag}: articles and tools`} shareTitle={tag} image={`/og/tag-${tagSlug(tag)}.png`} description={`Everything on My Findings about ${tag}: research articles, explainers and interactive tools.`}>
   <main class="prose-wrap">
     <nav class="crumbs"><a href="/">Home</a> / <a href="/articles">Articles</a></nav>
     <h1>{tag}</h1>

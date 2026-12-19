@@ -9,6 +9,7 @@ import Nav from "../components/Nav.astro";
 import Footer from "../components/Footer.astro";
 import { SITE } from "../site.js";
 import { PROFILE } from "../profile.js";
+import { pageImage } from "../lib/og.js";
 
 interface Props {
   title: string;
@@ -27,8 +28,9 @@ interface Props {
   siteName?: string;
   shareTitle?: string;
 }
-const { title, description = SITE.description, image = "/og/default.png", type = "website", published, updated, tags = [], ads = false, noindex = false, jsonLd = [], footer = true, imageAlt, keywords = [], siteName = SITE.name, shareTitle } = Astro.props;
+const { title, description = SITE.description, image: imageProp, type = "website", published, updated, tags = [], ads = false, noindex = false, jsonLd = [], footer = true, imageAlt, keywords = [], siteName = SITE.name, shareTitle } = Astro.props;
 const path = Astro.url.pathname.replace(/(\/index)?\.html$/, "").replace(/\/$/, "") || "/";
+const image = imageProp ?? pageImage(path) ?? "/og/default.png";
 const canonical = new URL(path, SITE.url).href;
 const fullTitle = path === "/" ? `${SITE.name} · ${SITE.author}` : `${title} · ${SITE.name}`;
 const img = new URL(image, SITE.url).href;
@@ -58,6 +60,7 @@ const loadAds = ads && SITE.adsenseClient;
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={img} />
+    <meta property="og:image:secure_url" content={img} />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -66,6 +69,8 @@ const loadAds = ads && SITE.adsenseClient;
     {updated && <meta property="article:modified_time" content={updated.toISOString()} />}
     {tags.map((t) => <meta property="article:tag" content={t} />)}
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content={`@${SITE.handle}`} />
+    <meta name="twitter:creator" content={`@${SITE.handle}`} />
     <meta name="twitter:title" content={shareTitle ?? title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={img} />
