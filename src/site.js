@@ -1,6 +1,6 @@
 // One place for site-wide settings. Change the URL when you attach a custom domain.
 export const SITE = {
-  url: process.env.SITE_URL || "https://vshnoooooo.uk",
+  url: (globalThis.process?.env?.SITE_URL) || "https://vshnoooooo.uk",
   name: "My Findings",
   author: "Vishnu",
   handle: "vshnoooooo",
@@ -8,5 +8,5 @@ export const SITE = {
   locale: "en",
   email: "vishnukgcherupuzha@gmail.com",
   // Google AdSense publisher id, e.g. "ca-pub-1234567890123456". Empty = no ad code anywhere.
-  adsenseClient: process.env.PUBLIC_ADSENSE_CLIENT || "",
+  adsenseClient: (globalThis.process?.env?.PUBLIC_ADSENSE_CLIENT) || "",
 };
