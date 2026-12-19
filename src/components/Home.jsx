@@ -2,7 +2,8 @@ import LucideIcon from "./LucideIcon.jsx";
 import { useEffect, useRef, useState } from "react";
 import { TOPICS } from "../topics/index.js";
 import { PROFILE } from "../profile.js";
-import { SECTIONS } from "../sections.js";
+import { TOOLS } from "../tools.js";
+import { FindingCard } from "./FindingCards.jsx";
 import Icon from "../components/Icon.jsx";
 import { Line } from "../components/Line.jsx";
 
@@ -35,25 +36,28 @@ function Spotlight() {
   return <div ref={ref} className="spotlight" aria-hidden="true" />;
 }
 
-function TiltCard({ children, to }) {
-  const ref = useRef(null);
-  const onMove = (e) => {
-    const r = ref.current.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-    ref.current.style.transform = `perspective(900px) rotateY(${x * 8}deg) rotateX(${-y * 8}deg) translateY(-4px)`;
-    ref.current.style.setProperty("--gx", `${(x + 0.5) * 100}%`);
-    ref.current.style.setProperty("--gy", `${(y + 0.5) * 100}%`);
-  };
+const ROW = 4;
+
+/** A home row: heading, up to ROW cards, and a "More" link only when there are more than ROW items. Hidden when empty. */
+function Row({ id, label, title, total, more, moreLabel, children }) {
+  if (!total) return null;
   return (
-    <a ref={ref} href={to} className="finding" onMouseMove={onMove} onMouseLeave={() => (ref.current.style.transform = "")}>
-      {children}
-    </a>
+    <section id={id} className="section row-sec">
+      <header className="sec-head row-head">
+        <div>
+          <span className="label">{label}</span>
+          <h2>{title}</h2>
+        </div>
+        {total > ROW && <a href={more} className="btn ghost more">{moreLabel} <Line name="arrow" size={16} /></a>}
+      </header>
+      <div className="row-grid">{children}</div>
+    </section>
   );
 }
 
 const MARQUEE = ["AI", "Data", "Jobs", "Future", "Tech", "Culture", "Science", "Money", "Weird Questions", "Heatmaps", "Experiments"];
 
-export default function Home() {
+export default function Home({ articles = [] }) {
   const role = useTypewriter(PROFILE.roles);
   const yt = PROFILE.socials.find((s) => s.name === "YouTube");
   return (
@@ -64,7 +68,7 @@ export default function Home() {
 
       <section className="hero">
         <div className="hero-left">
-          <div className="chip"><i className="dot" /> Findings live now · Articles & tools coming</div>
+          <div className="chip"><i className="dot" /> Free tools, articles & findings</div>
           <h1 className="hero-title">
             <span className="hi">Hey, I'm</span>
             <span className="name">{PROFILE.name}<b>.</b></span>
@@ -72,7 +76,7 @@ export default function Home() {
           <p className="role"><span className="mono">&gt;</span> {role}<span className="caret" /></p>
           <p className="lede">I dig into <span className="it">weird</span> questions, crunch the data, and turn the answers into things you can <span className="hl">play with</span>. <strong>My Findings</strong> is my playground: part research, part entertainment, all curiosity.</p>
           <div className="cta">
-            <a href="#findings" className="btn primary" onClick={(e) => { e.preventDefault(); document.getElementById("findings").scrollIntoView({ behavior: "smooth" }); }}>Explore findings <Line name="down" size={18} /></a>
+            <a href="/tools" className="btn primary">Try the tools <Line name="arrow" size={18} /></a>
             <a href={yt.url} target="_blank" rel="noreferrer" className="btn ghost"><Icon name="YouTube" size={18} /> Watch on YouTube</a>
           </div>
         </div>
@@ -92,59 +96,35 @@ export default function Home() {
         <div className="track">{[...MARQUEE, ...MARQUEE].map((m, i) => <span key={i}>{m} <i /></span>)}</div>
       </div>
 
-      <section className="section pillars-sec" aria-labelledby="pillars-h">
-        <header className="sec-head">
-          <span className="label">00 · What's here</span>
-          <h2 id="pillars-h">One site, <span className="it">three</span> ways to learn</h2>
-        </header>
-        <div className="pillars">
-          {SECTIONS.map((x, i) => (
-            <a key={x.id} href={x.href} className={`pillar ${x.status}`}>
-              <div className="p-top">
-                <span className="p-emoji"><LucideIcon name={x.icon} size={26} /></span>
-                <span className={`p-status ${x.status}`}>{x.status === "live" ? `● Live · ${TOPICS.length}` : x.eta}</span>
-              </div>
-              <span className="label">Step {i + 1}</span>
-              <h3>{x.name}</h3>
-              <p><b>{x.tagline}</b> {x.blurb}</p>
-              <span className="p-go">{x.status === "live" ? "Play now ↓" : "See what's coming →"}</span>
-            </a>
-          ))}
-        </div>
-      </section>
+      <Row id="tools" label="01 · Tools" title={<>Free <span className="it">tools</span></>} total={TOOLS.length} more="/tools" moreLabel="More tools">
+        {TOOLS.slice(0, ROW).map((t) => (
+          <a key={t.slug} href={`/tools/${t.slug}`} className="tcard">
+            <span className="t-ic"><LucideIcon name={t.icon} size={24} /></span>
+            <h3>{t.name}</h3>
+            <p>{t.blurb}</p>
+            <span className="t-go">Open tool <Line name="arrow" size={16} /></span>
+          </a>
+        ))}
+      </Row>
 
-      <section id="findings" className="section">
-        <header className="sec-head">
-          <span className="label">01 · The lab</span>
-          <h2>Latest <span className="it">findings</span></h2>
-        </header>
-        <div className="findings">
-          {TOPICS.map((t, i) => (
-            <TiltCard key={t.slug} to={`/${t.slug}`}>
-              <div className="f-top">
-                <span className="label">#{String(TOPICS.length - i).padStart(3, "0")}</span>
-                <span className="label">{t.date}</span>
-              </div>
-              {t.preview && <div className="f-preview">{t.preview.map((c, k) => <i key={k} style={{ background: c }} />)}</div>}
-              <h3>{t.title}</h3>
-              <p>{t.summary}</p>
-              <div className="f-foot">
-                <div className="tags">{t.tags.map((g) => <span key={g}>{g}</span>)}</div>
-                <span className="arrow"><Line name="arrow" size={18} /></span>
-              </div>
-            </TiltCard>
-          ))}
-          <div className="finding soon">
-            <span className="label">#{String(TOPICS.length + 1).padStart(3, "0")}</span>
-            <h3>Next topic loading<span className="dots"><i>.</i><i>.</i><i>.</i></span></h3>
-            <p>Something new is cooking. Follow along so you don't miss it.</p>
-          </div>
-        </div>
-      </section>
+      <Row id="articles" label="02 · Reading" title={<>Latest <span className="it">articles</span></>} total={articles.length} more="/articles" moreLabel="More articles">
+        {articles.slice(0, ROW).map((a) => (
+          <a key={a.id} href={`/articles/${a.id}`} className="acard">
+            <div className="a-pv" aria-hidden="true"><b>{a.title.split(/[:?]/)[0]}</b></div>
+            <span className="label">{a.date}</span>
+            <h3>{a.title}</h3>
+            <p>{a.description}</p>
+          </a>
+        ))}
+      </Row>
+
+      <Row id="findings" label="03 · The lab" title={<>Latest <span className="it">findings</span></>} total={TOPICS.length} more="/findings" moreLabel="More findings">
+        {TOPICS.slice(0, ROW).map((t, i) => <FindingCard key={t.slug} t={t} i={i} />)}
+      </Row>
 
       <section className="section about">
         <header className="sec-head">
-          <span className="label">02 · Who's behind this</span>
+          <span className="label">04 · Who's behind this</span>
           <h2>About <span className="it">me</span></h2>
         </header>
         <div className="about-grid">
@@ -160,7 +140,7 @@ export default function Home() {
 
       <section className="section">
         <header className="sec-head">
-          <span className="label">03 · Say hi</span>
+          <span className="label">05 · Say hi</span>
           <h2>Follow the <span className="it">journey</span></h2>
         </header>
         <div className="socials">
