@@ -6,11 +6,7 @@ const articles = await getArticles();
 const tags = [...new Set(articles.flatMap((a) => a.data.tags))].sort();
 ---
 {articles.length === 0 ? (
-  <ComingSoon id="articles" ideas={[
-    "The story and sources behind each finding",
-    "Plain-English explainers on AI, jobs and money",
-    "Five-minute reads, no jargon, no paywall",
-  ]} />
+  <ComingSoon id="articles" />
 ) : (
 <Base title="Articles" description="Educational explainers and research write-ups on AI, jobs, money and the future of work.">
   <main class="prose-wrap">

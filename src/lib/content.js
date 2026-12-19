@@ -1,8 +1,15 @@
 import { getCollection } from "astro:content";
 import { TOPICS } from "../topics/index.js";
 
-export async function getArticles() {
+// Every article page to build. In dev this includes drafts so you can preview them at /articles/<id>.
+export async function getArticlePages() {
   const all = await getCollection("articles", ({ data }) => import.meta.env.DEV || !data.draft);
+  return all;
+}
+
+export async function getArticles() {
+  // Drafts and the _template file never show, in dev or prod. Preview a draft by visiting its URL directly in dev.
+  const all = await getCollection("articles", ({ id, data }) => !data.draft && !id.startsWith("_"));
   return all.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 

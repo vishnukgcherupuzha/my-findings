@@ -4,11 +4,11 @@ import Base from "../../layouts/Base.astro";
 import AdSlot from "../../components/AdSlot.astro";
 import Subscribe from "../../components/Subscribe.astro";
 import MoreTopics from "../../components/MoreTopics.astro";
-import { getArticles, fmtDate, tagSlug } from "../../lib/content.js";
+import { getArticles, getArticlePages, fmtDate, tagSlug } from "../../lib/content.js";
 import { SITE } from "../../site.js";
 
 export async function getStaticPaths() {
-  return (await getArticles()).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+  return (await getArticlePages()).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 }
 const { entry } = Astro.props;
 const d = entry.data;
