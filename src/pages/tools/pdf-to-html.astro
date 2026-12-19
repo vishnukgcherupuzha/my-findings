@@ -87,26 +87,80 @@ import PdfToHtml from "../../components/tools/pdf/PdfToHtml.jsx";
     .p2h .pick { width: 100%; justify-content: center; }
   }
 
-  /* ---------- Result mode ---------- */
-  .p2h button { padding: 10px 18px; border-radius: 999px; border: 0; background: var(--lime); color: var(--on-lime); font: inherit; font-weight: 700; cursor: pointer; }
-  .p2h .warn { color: var(--ink-2); font-size: 14px; }
-  .tool:has(.p2h.done) { padding-top: 20px; padding-bottom: 24px; }
-  .tool:has(.p2h.done) .intro { margin-bottom: 14px; }
-  .tool:has(.p2h.done) h1 { font-size: 28px; }
-  .tool:has(.p2h.done) .sub { display: none; }
-  .p2h .toolbar { position: sticky; top: 64px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; margin-bottom: 12px; border-radius: 18px; background: var(--surface); border: 1.5px solid var(--card-border); box-shadow: var(--shadow-sm); }
-  .p2h .file { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .p2h .file .ico { font-size: 24px; }
-  .p2h .file strong { display: block; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .p2h .file small { color: var(--ink-2); font-size: 13px; }
-  .p2h .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .p2h button.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--hairline); font-weight: 600; }
-  .p2h button.ghost:hover { border-color: var(--lime-deep); }
-  .p2h .out { width: 100%; border: 1.5px solid var(--card-border); border-radius: 18px; background: #e9e9ec; }
-  .p2h.done .out { height: calc(100dvh - 190px); min-height: 480px; display: block; }
-  @media (max-width: 640px) {
-    .p2h .actions { width: 100%; }
-    .p2h .actions button { flex: 1; padding: 9px 6px; font-size: 12.5px; white-space: nowrap; }
-    .p2h .file strong { max-width: 70vw; }
+  /* ---------- Workspace (after conversion): sidebar + full-height viewer ---------- */
+  .p2h button { font: inherit; cursor: pointer; }
+  /* The workspace is an app view: it owns the viewport, so the page itself never scrolls. */
+  body:has(.p2h.ws) { height: 100dvh; overflow: hidden; }
+  body:has(.p2h.ws) > .site-foot { display: none; }
+  .tool:has(.p2h.ws) { max-width: none; padding: 0; }
+  .tool:has(.p2h.ws) .intro { display: none; }
+  .p2h.ws {
+    display: grid; grid-template-columns: 340px minmax(0, 1fr);
+    height: calc(100dvh - 64px); min-height: 560px; border-top: 1px solid var(--hairline);
+  }
+
+  .p2h .side { display: flex; flex-direction: column; gap: 20px; min-height: 0; padding: 24px 22px 20px; border-right: 1px solid var(--hairline); background: var(--paper); }
+  .p2h .side-head h1 { margin: 8px 0 6px; font-size: 28px; line-height: 1.08; letter-spacing: -.035em; font-weight: 800; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .p2h .side-head .meta { margin: 0; color: var(--ink-2); font-size: 14px; }
+  .p2h .crumb { text-decoration: none; }
+  .p2h .crumb:hover { color: var(--ink); }
+
+  .p2h .get { display: grid; gap: 8px; }
+  .p2h .dl { width: 100%; justify-content: flex-start; padding: 14px 20px; border: 0; border-radius: 20px; }
+  .p2h .dl span { display: grid; text-align: left; line-height: 1.2; font-weight: 700; font-size: 16px; }
+  .p2h .dl small { font-weight: 500; font-size: 12.5px; opacity: .7; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p2h .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .p2h button.ghost { padding: 10px 12px; border-radius: 999px; background: transparent; color: var(--ink); border: 1.5px solid var(--hairline); font-weight: 600; font-size: 14px; transition: border-color .15s; }
+  .p2h button.ghost:hover { border-color: var(--ink-3); }
+  .p2h .warn { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--sage-soft); color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
+
+  .p2h .thumbs { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); align-content: start; gap: 14px 10px; padding: 4px 4px 8px; margin: 0 -4px; scrollbar-width: thin; }
+  .p2h .thumbs button { display: grid; gap: 5px; padding: 0; border: 0; background: none; color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .p2h .thumbs img { width: 100%; display: block; border-radius: 4px; background: #fff; outline: 1.5px solid var(--hairline); transition: outline-color .15s, transform .15s; }
+  .p2h .thumbs button:hover img { outline-color: var(--ink-3); }
+  .p2h .thumbs button.on { color: var(--ink); font-weight: 700; }
+  .p2h .thumbs button.on img { outline: 3px solid var(--lime); outline-offset: 1px; }
+  .p2h .thumbs button:focus-visible { outline: none; }
+  .p2h .thumbs button:focus-visible img { outline: 3px solid var(--ink); }
+
+  .p2h .another { display: grid; gap: 2px; padding: 14px 16px; border-radius: 18px; border: 1.5px dashed var(--hairline); background: transparent; color: var(--ink); text-align: left; transition: background .2s, border-color .2s; }
+  .p2h .another small { color: var(--ink-3); font-size: 12.5px; }
+  .p2h .another:hover { border-color: var(--ink-3); }
+  .p2h .another.hot { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
+  .p2h .another.hot small { color: var(--on-lime); }
+
+  .p2h .viewer { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--paper-2); isolation: isolate; }
+  .p2h .viewer::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: radial-gradient(circle, var(--dot) 1.4px, transparent 1.6px); background-size: 28px 28px; }
+  .p2h.drag .viewer::after { content: "Drop to convert"; position: absolute; inset: 12px; display: grid; place-items: center; border-radius: 24px; background: color-mix(in srgb, var(--lime) 85%, transparent); color: var(--on-lime); font-size: 32px; font-weight: 800; letter-spacing: -.03em; pointer-events: none; }
+  .p2h .vbar {
+    position: absolute; z-index: 2; left: 50%; top: 16px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px; padding: 6px 8px; border-radius: 999px;
+    background: var(--solid); color: var(--on-solid); box-shadow: var(--shadow); white-space: nowrap;
+  }
+  .p2h .vbar > div { display: flex; align-items: center; gap: 4px; }
+  .p2h .vbar .icon { width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 20px; line-height: 1; display: grid; place-items: center; }
+  .p2h .vbar .icon:hover:not(:disabled) { background: rgba(255,255,255,.12); }
+  .p2h .vbar .icon:disabled { opacity: .3; cursor: default; }
+  .p2h .vbar input { width: 44px; padding: 5px 0; border: 0; border-radius: 10px; background: rgba(255,255,255,.12); color: inherit; font: inherit; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+  .p2h .vbar input::-webkit-inner-spin-button { appearance: none; }
+  .p2h .vbar .of, .p2h .vbar .pct { font-size: 14px; opacity: .75; font-variant-numeric: tabular-nums; }
+  .p2h .vbar .pct { min-width: 44px; text-align: center; }
+  .p2h .vbar .sep { width: 1px; height: 20px; margin: 0 6px; background: rgba(255,255,255,.2); }
+  .p2h .vbar .fit { padding: 7px 12px; border: 0; border-radius: 999px; background: transparent; color: inherit; font-size: 13px; font-weight: 600; }
+  .p2h .vbar .fit:hover { background: rgba(255,255,255,.12); }
+  .p2h .vbar button:focus-visible, .p2h .vbar input:focus-visible { outline: 2px solid var(--lime); outline-offset: 1px; }
+  .p2h .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .p2h .out { flex: 1; width: 100%; min-height: 0; border: 0; background: transparent; display: block; }
+
+  @media (max-width: 900px) {
+    body:has(.p2h.ws) { height: auto; overflow: visible; }
+    .p2h.ws { grid-template-columns: minmax(0, 1fr); height: auto; }
+    .p2h .side { border-right: 0; border-bottom: 1px solid var(--hairline); padding: 18px 16px; gap: 14px; }
+    .p2h .thumbs { display: flex; overflow-x: auto; overflow-y: hidden; padding: 4px; }
+    .p2h .thumbs button { flex: 0 0 64px; }
+    .p2h .another { display: none; }
+    .p2h .viewer { height: calc(100dvh - 64px); }
+    .p2h .vbar { top: 10px; gap: 6px; }
+    .p2h .vbar .zoom { display: none; }
   }
 </style>

@@ -70,6 +70,7 @@ export async function convertPdf(data, { onProgress, password, signal } = {}) {
   const fonts = new Map(); // loadedName -> {family, css}
   const pagesHtml = [];
   const warnings = [];
+  const thumbs = []; // small JPEG previews of each page, for the sidebar navigator
   const mctx = measureCtx();
   let title = "";
   try {
@@ -144,6 +145,10 @@ export async function convertPdf(data, { onProgress, password, signal } = {}) {
       if (!spans.length) warnings.push(`Page ${n} has no text layer (scanned image?)`);
       const W = r2(view.width), H = r2(view.height);
       const bgUrl = bg.canvas.toDataURL("image/png");
+      const tc = document.createElement("canvas");
+      tc.width = 160; tc.height = Math.round((160 * full.canvas.height) / full.canvas.width);
+      tc.getContext("2d").drawImage(full.canvas, 0, 0, tc.width, tc.height);
+      thumbs.push(tc.toDataURL("image/jpeg", 0.7));
       pagesHtml.push(
         `<section class="pg" style="--w:${W};--h:${H}" data-page="${n}"><div class="pi" style="width:${W}px;height:${H}px"><img class="bg" alt="" src="${bgUrl}"><div class="tx">${spans.join("")}</div><div class="ln">${links.join("")}</div></div></section>`,
       );
@@ -169,7 +174,7 @@ body{padding:16px 0}
 ${pagesHtml.join("\n")}
 <script>(function(){function f(){document.querySelectorAll('.pg').forEach(function(p){p.style.setProperty('--s',p.clientWidth/parseFloat(p.style.getPropertyValue('--w')))})}addEventListener('resize',f);f()})()</script>
 </body></html>`;
-  return { html, pages: pagesHtml.length, title, warnings };
+  return { html, pages: pagesHtml.length, title, warnings, thumbs };
 }
 
 export const PasswordException = pdfjs.PasswordException;

@@ -33,7 +33,7 @@ export default function PdfToHtml() {
         password,
         onProgress: (done, total) => setState((s) => ({ ...s, done, total })),
       });
-      setState({ status: "done", ...res, name: file.name, ms: Math.round(performance.now() - t0) });
+      setState({ status: "done", ...res, name: file.name, size: file.size, ms: Math.round(performance.now() - t0) });
     } catch (e) {
       if (e instanceof PasswordException || e?.name === "PasswordException") {
         const pw = window.prompt(password ? "Wrong password. Try again:" : "This PDF is password protected. Password:");
@@ -44,7 +44,7 @@ export default function PdfToHtml() {
     }
   }
 
-  handleRef.current = handle;
+  useEffect(() => { handleRef.current = handle; });
 
   function download() {
     const blob = new Blob([state.html], { type: "text/html" });
@@ -69,29 +69,7 @@ export default function PdfToHtml() {
   );
 
   // After conversion the result takes over: compact toolbar + big preview. Uploading again is a small secondary action.
-  if (done) {
-    return (
-      <div className="p2h done">
-        {picker}
-        <div className="toolbar">
-          <div className="file">
-            <span className="ico">📄</span>
-            <div>
-              <strong title={state.name}>{state.name}</strong>
-              <small>{state.pages} page{state.pages === 1 ? "" : "s"} · converted in {(state.ms / 1000).toFixed(1)}s</small>
-            </div>
-          </div>
-          <div className="actions">
-            <button type="button" className="ghost" onClick={() => inputRef.current?.click()}>↺ Convert another</button>
-            <button type="button" className="ghost" onClick={openInTab}>↗ Open in new tab</button>
-            <button type="button" className="primary" onClick={download}>⬇ Download HTML</button>
-          </div>
-        </div>
-        {state.warnings.length > 0 && <p className="warn">{state.warnings.slice(0, 3).join(" · ")}{state.warnings.length > 3 ? ` (+${state.warnings.length - 3} more)` : ""}</p>}
-        <iframe className={`out${drag ? " on" : ""}`} title="Converted HTML" srcDoc={state.html} sandbox="allow-scripts allow-popups" />
-      </div>
-    );
-  }
+  if (done) return <Workspace state={state} drag={drag} picker={picker} onAnother={() => inputRef.current?.click()} onDownload={download} onOpen={openInTab} />;
 
   const pct = busy && state.total ? Math.round((state.done / state.total) * 100) : 0;
 
@@ -127,6 +105,134 @@ export default function PdfToHtml() {
           </ul>
         </div>
       )}
+    </div>
+  );
+}
+
+// Injected only into the on-page preview (never into the downloaded file): lets the sidebar
+// jump to pages / zoom, and reports which page is in view.
+const BRIDGE = `<style>html,body{background:transparent!important}body{padding:76px 0 32px!important}.pg{width:min(calc(100% - 48px),calc(var(--w)*var(--z,1)*1px))!important;margin-bottom:24px!important;border-radius:4px;box-shadow:0 2px 4px rgba(40,44,28,.08),0 18px 40px -16px rgba(40,44,28,.35)!important}</style>
+<script>(function(){var R=document.documentElement,P=function(){return [].slice.call(document.querySelectorAll('.pg'))},cur=0,z=1;
+function rescale(){dispatchEvent(new Event('resize'))}
+function setZoom(m){var ps=P();if(!ps.length)return;var w=parseFloat(ps[0].style.getPropertyValue('--w')),h=parseFloat(ps[0].style.getPropertyValue('--h'));
+ if(m==='page')z=Math.max(.1,(innerHeight-108)/h*(1));else if(m==='width')z=99;else z=Math.min(4,Math.max(.25,m));
+ R.style.setProperty('--z',z);rescale();var p=ps[cur];p&&scrollTo({top:p.offsetTop-76});report()}
+function eff(){var p=P()[0];return p?p.clientWidth/parseFloat(p.style.getPropertyValue('--w')):1}
+function report(){var ps=P(),mid=innerHeight/3,best=0;ps.forEach(function(p,i){if(p.getBoundingClientRect().top<=mid)best=i});cur=best;parent.postMessage({p2h:1,page:best+1,zoom:eff()},'*')}
+addEventListener('scroll',function(){requestAnimationFrame(report)},{passive:true});addEventListener('resize',function(){setTimeout(report,0)});
+addEventListener('message',function(e){var d=e.data||{};if(d.p2h!==1)return;if(d.goto){var p=P()[d.goto-1];if(p){cur=d.goto-1;scrollTo({top:p.offsetTop-76,behavior:d.smooth?'smooth':'auto'})}}if(d.zoom!=null)setZoom(d.zoom)});
+addEventListener('keydown',function(e){parent.postMessage({p2h:1,key:e.key,meta:e.metaKey||e.ctrlKey},'*')});
+setTimeout(report,50)})()</script>`;
+
+const fmtSize = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+
+function Workspace({ state, drag, picker, onAnother, onDownload, onOpen }) {
+  const frame = useRef(null);
+  const thumbsRef = useRef(null);
+  const [page, setPage] = useState(1);
+  const [zoom, setZoom] = useState(1);
+  const [copied, setCopied] = useState(false);
+  const srcDoc = useState(() => state.html.replace("</body>", BRIDGE + "</body>"))[0];
+  const send = (msg) => frame.current?.contentWindow?.postMessage({ p2h: 1, ...msg }, "*");
+  const go = (n, smooth = true) => { const t = Math.min(state.pages, Math.max(1, n)); setPage(t); send({ goto: t, smooth }); };
+  const zoomBy = (f) => send({ zoom: Math.round(zoom * f * 100) / 100 });
+
+  useEffect(() => {
+    const onMsg = (e) => {
+      if (e.source !== frame.current?.contentWindow || e.data?.p2h !== 1) return;
+      if (e.data.page) { setPage(e.data.page); setZoom(e.data.zoom); }
+      if (e.data.key) onKey({ key: e.data.key, metaKey: e.data.meta, preventDefault() {} });
+    };
+    const onKey = (e) => {
+      if (e.target?.closest?.("input,textarea,button")) return;
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); onDownload(); }
+      else if (mod && (e.key === "=" || e.key === "+")) { e.preventDefault(); zoomBy(1.2); }
+      else if (mod && e.key === "-") { e.preventDefault(); zoomBy(1 / 1.2); }
+      else if (!mod && (e.key === "ArrowRight" || e.key === "j")) go(page + 1);
+      else if (!mod && (e.key === "ArrowLeft" || e.key === "k")) go(page - 1);
+    };
+    addEventListener("message", onMsg); addEventListener("keydown", onKey);
+    return () => { removeEventListener("message", onMsg); removeEventListener("keydown", onKey); };
+  });
+
+  // Keep the active thumbnail in view.
+  // Scroll only the thumbnail rail (scrollIntoView would also scroll the outer page).
+  useEffect(() => {
+    const rail = thumbsRef.current, el = rail?.querySelector(`[data-n="${page}"]`);
+    if (!el) return;
+    const r = rail.getBoundingClientRect(), e = el.getBoundingClientRect();
+    if (e.top < r.top) rail.scrollTop += e.top - r.top - 8; else if (e.bottom > r.bottom) rail.scrollTop += e.bottom - r.bottom + 8;
+    if (e.left < r.left) rail.scrollLeft += e.left - r.left - 8; else if (e.right > r.right) rail.scrollLeft += e.right - r.right + 8;
+  }, [page]);
+
+  async function copyHtml() {
+    try { await navigator.clipboard.writeText(state.html); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* clipboard blocked */ }
+  }
+
+  const base = state.name.replace(/\.pdf$/i, "");
+  return (
+    <div className={`p2h done ws${drag ? " drag" : ""}`}>
+      {picker}
+      <aside className="side">
+        <div className="side-head">
+          <a className="label crumb" href="/tools">Tools / PDF to HTML</a>
+          <h1 title={state.name}>{state.title || base}</h1>
+          <p className="meta">{state.pages} {state.pages === 1 ? "page" : "pages"}, {fmtSize(state.size)}, ready in {(state.ms / 1000).toFixed(1)}s</p>
+        </div>
+
+        <div className="get">
+          <button type="button" className="btn primary dl" onClick={onDownload}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <span>Download HTML<small>{base}.html</small></span>
+          </button>
+          <div className="row">
+            <button type="button" className="ghost" onClick={onOpen}>Open in new tab</button>
+            <button type="button" className="ghost" onClick={copyHtml} aria-live="polite">{copied ? "Copied" : "Copy HTML"}</button>
+          </div>
+        </div>
+
+        {state.warnings.length > 0 && (
+          <p className="warn">{state.warnings.length === 1 ? state.warnings[0] : `${state.warnings.length} pages have no selectable text (likely scanned images).`}</p>
+        )}
+
+        <nav className="thumbs" ref={thumbsRef} aria-label="Pages">
+          {state.thumbs.map((src, i) => (
+            <button type="button" key={i} data-n={i + 1} className={page === i + 1 ? "on" : ""} aria-current={page === i + 1 ? "page" : undefined} onClick={() => go(i + 1)}>
+              <img src={src} alt="" loading="lazy" />
+              <span>{i + 1}</span>
+            </button>
+          ))}
+        </nav>
+
+        <button type="button" className={`another${drag ? " hot" : ""}`} onClick={onAnother}>
+          <strong>{drag ? "Drop to convert this PDF" : "Convert another PDF"}</strong>
+          <small>Click or drop a file anywhere</small>
+        </button>
+      </aside>
+
+      <section className="viewer" aria-label="Converted page preview">
+        <div className="vbar">
+          <div className="pager">
+            <button type="button" className="icon" onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page">‹</button>
+            <label>
+              <span className="sr">Page</span>
+              <input type="number" min="1" max={state.pages} value={page} onChange={(e) => e.target.value && go(+e.target.value, false)} />
+            </label>
+            <span className="of">of {state.pages}</span>
+            <button type="button" className="icon" onClick={() => go(page + 1)} disabled={page >= state.pages} aria-label="Next page">›</button>
+          </div>
+          <div className="zoom">
+            <button type="button" className="icon" onClick={() => zoomBy(1 / 1.2)} aria-label="Zoom out">−</button>
+            <span className="pct">{Math.round(zoom * 100)}%</span>
+            <button type="button" className="icon" onClick={() => zoomBy(1.2)} aria-label="Zoom in">+</button>
+            <span className="sep" />
+            <button type="button" className="fit" onClick={() => send({ zoom: "page" })}>Fit page</button>
+            <button type="button" className="fit" onClick={() => send({ zoom: "width" })}>Fit width</button>
+          </div>
+        </div>
+        <iframe ref={frame} className="out" title="Converted HTML" srcDoc={srcDoc} sandbox="allow-scripts allow-popups" />
+      </section>
     </div>
   );
 }
