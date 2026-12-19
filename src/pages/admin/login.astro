@@ -33,9 +33,9 @@ import Base from "../../layouts/Base.astro";
     err.textContent = ""; btn.disabled = true; btn.textContent = "Signing in…";
     try {
       const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: f.email.value, password: f.password.value }) });
-      const d = await r.json().catch(() => ({}));
-      if (d.ok) { location.replace(dest); return; }
-      err.textContent = d.error || "Sign in failed.";
+      const d = await r.json().catch(() => null);
+      if (d?.ok) { location.replace(dest); return; }
+      err.textContent = d?.error || "The login server isn't running. In dev, start it with: npm run dev:api";
     } catch { err.textContent = "Can't reach the server. (The admin only works on the deployed site or `npm run preview`.)"; }
     btn.disabled = false; btn.textContent = "Sign in";
   });

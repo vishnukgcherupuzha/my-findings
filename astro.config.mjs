@@ -11,5 +11,7 @@ export default defineConfig({
   trailingSlash: "never",
   build: { format: "file" },
   integrations: [react(), mdx(), sitemap({ filter: (page) => !page.includes("/admin") })],
+  // In `astro dev`, send /api/* to the local Worker (`npm run dev:api`, port 8787) so login, admin and subscribe work.
+  vite: { server: { proxy: { "/api": "http://localhost:8787" } } },
   prefetch: { prefetchAll: false, defaultStrategy: "hover" },
 });

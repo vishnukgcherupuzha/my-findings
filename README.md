@@ -45,5 +45,7 @@ Then sign in at `/admin/login`. The dashboard at `/admin` shows subscribers (sea
 where people subscribe, most-viewed pages and recent feedback. Sessions last 30 days, are stored as SHA-256
 hashes, and 5 failed logins from one IP lock it out for 15 minutes. `/admin` is excluded from the sitemap and robots.
 
+Local dev: run `npm run dev:api` (local Worker + DB on :8787) next to `npm run dev`. Astro proxies `/api` to it.
+
 Adding normal user logins later: create accounts with `--user`, and wrap new API routes in `requireRole("user", ...)`
 (see `worker/auth.js`).

@@ -14,7 +14,9 @@
     "subs": "wrangler d1 execute my-findings --remote --command \"SELECT email, source, created_at FROM subscribers WHERE unsubscribed_at IS NULL ORDER BY created_at DESC\"",
     "subs:count": "wrangler d1 execute my-findings --remote --command \"SELECT COUNT(*) AS subscribers FROM subscribers WHERE unsubscribed_at IS NULL\"",
     "subs:export": "wrangler d1 execute my-findings --remote --json --command \"SELECT email FROM subscribers WHERE unsubscribed_at IS NULL\" | node -e \"let s='';process.stdin.on('data',c=>s+=c).on('end',()=>{const r=JSON.parse(s)[0].results;require('fs').writeFileSync('subscribers.csv','email\\n'+r.map(x=>x.email).join('\\n')+'\\n');console.log('Saved '+r.length+' emails to subscribers.csv')})\"",
-    "admin:create": "node scripts/create-admin.mjs"
+    "admin:create": "node scripts/create-admin.mjs",
+    "dev:api": "wrangler d1 migrations apply my-findings --local && wrangler dev --port 8787",
+    "dev:all": "npm run dev:api & astro dev"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.2.0",
