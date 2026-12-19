@@ -33,7 +33,9 @@ const path = Astro.url.pathname.replace(/(\/index)?\.html$/, "").replace(/\/$/, 
 const image = imageProp ?? pageImage(path) ?? "/og/default.png";
 const canonical = new URL(path, SITE.url).href;
 const fullTitle = path === "/" ? `${SITE.name} · ${SITE.author}` : `${title} · ${SITE.name}`;
-const img = new URL(image, SITE.url).href;
+// Versioned per build so Facebook, LinkedIn, X and WhatsApp re-fetch the card after each deploy instead of showing a cached one.
+const OG_VERSION = (globalThis as { __ogV?: string }).__ogV ??= Date.now().toString(36);
+const img = new URL(image, SITE.url).href + (image.startsWith("/og/") ? `?v=${OG_VERSION}` : "");
 const person = { "@type": "Person", name: SITE.author, url: SITE.url, sameAs: PROFILE.socials.map((s) => s.url) };
 const schema = [
   { "@context": "https://schema.org", "@type": "WebSite", name: SITE.name, url: SITE.url, author: person },
