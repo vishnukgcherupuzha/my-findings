@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { JOBS, SKILLS } from "./data";
+import TopicOutro from "../../components/TopicOutro.jsx";
 import "./styles.css";
 
 const STOPS = [[0, [26, 152, 80]], [25, [145, 207, 96]], [50, [254, 224, 139]], [75, [252, 141, 89]], [100, [215, 48, 39]]];
@@ -118,6 +119,8 @@ export default function AiJobs() {
           Replacement probability: <b>{tip.job.score}%</b><br />{label(tip.job.score)}
         </div>
       )}
+
+      <TopicOutro slug="ai-jobs" title="Which Human Jobs Can AI Replace?" />
 
       <footer className="foot">
         <b>Method:</b> each job scored on task mix: routine digital/text work (high), pattern-based analysis and code (high), creative generation (medium-high), physical dexterity in unstructured settings (low), human trust, empathy, accountability, live presence and licensing (low). Most scores are estimates informed by the research, not direct figures.<br />

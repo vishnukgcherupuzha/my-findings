@@ -1,0 +1,22 @@
+---
+import Base from "../../layouts/Base.astro";
+import { getAllEntries, fmtDate, tagSlug } from "../../lib/content.js";
+
+export async function getStaticPaths() {
+  const all = await getAllEntries();
+  const tags = [...new Set(all.flatMap((e) => e.tags))];
+  return tags.map((tag) => ({ params: { tag: tagSlug(tag) }, props: { tag, items: all.filter((e) => e.tags.includes(tag)) } }));
+}
+const { tag, items } = Astro.props;
+---
+<Base title={`${tag}: articles and tools`} description={`Everything on My Findings about ${tag}: research articles, explainers and interactive tools.`}>
+  <main class="prose-wrap">
+    <nav class="crumbs"><a href="/">Home</a> / <a href="/articles">Articles</a></nav>
+    <h1>{tag}</h1>
+    <ul class="article-list">
+      {items.map((e) => (
+        <li><a href={e.url}><span class="label">{e.kind === "tool" ? "Interactive" : "Article"} · {fmtDate(e.date)}</span><h2>{e.title}</h2><p>{e.description}</p></a></li>
+      ))}
+    </ul>
+  </main>
+</Base>

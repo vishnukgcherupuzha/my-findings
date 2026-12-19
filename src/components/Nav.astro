@@ -1,0 +1,27 @@
+---
+import Icon from "./Icon.jsx";
+import { Line, Wordmark } from "./Line.jsx";
+import { PROFILE } from "../profile.js";
+---
+<nav class="nav">
+  <a href="/" class="brand"><Wordmark /><span class="label">/ my findings</span></a>
+  <div class="nav-right">
+    <a href="/articles" class="nav-link">Articles</a>
+    <a href="/about" class="nav-link">About</a>
+    {PROFILE.socials.filter((s) => s.name !== "GitHub").map((s) => (
+      <a href={s.url} target="_blank" rel="noreferrer" class="nav-soc" title={`${s.name} ${s.handle}`} aria-label={s.name}>
+        <Icon name={s.name} size={17} />
+      </a>
+    ))}
+    <button class="theme-btn" id="theme-btn" aria-label="Toggle light and dark mode" title="Toggle theme">
+      <span class="knob"><span class="i-moon"><Line name="moon" size={14} stroke={2.4} /></span><span class="i-sun"><Line name="sun" size={14} stroke={2.4} /></span></span>
+    </button>
+  </div>
+</nav>
+<script>
+  document.getElementById("theme-btn")?.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem("theme", next);
+  });
+</script>

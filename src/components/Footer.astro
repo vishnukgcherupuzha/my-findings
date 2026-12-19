@@ -1,0 +1,17 @@
+---
+import { Wordmark } from "./Line.jsx";
+import { SITE } from "../site.js";
+const YEAR = new Date().getFullYear();
+---
+<footer class="site-foot">
+  <Wordmark />
+  <span>© {YEAR} {SITE.author} · {SITE.name}</span>
+  <nav class="foot-links" aria-label="Site">
+    <a href="/articles">Articles</a>
+    <a href="/about">About</a>
+    <a href="/contact">Contact</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/terms">Terms</a>
+    <a href="/rss.xml">RSS</a>
+  </nav>
+</footer>

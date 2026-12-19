@@ -1,0 +1,16 @@
+# Cloudflare Pages project config. Static site from ./dist, API from ./functions.
+# Create the DB once:  npx wrangler d1 create my-findings   then paste the id below.
+# Apply schema:        npx wrangler d1 migrations apply my-findings --remote
+name = "my-findings"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "my-findings"
+database_id = "REPLACE_WITH_D1_ID"
+migrations_dir = "migrations"
+
+[vars]
+# Optional. Set the secret with: npx wrangler pages secret put TURNSTILE_SECRET
+# TURNSTILE_SECRET = ""

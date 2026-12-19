@@ -1,0 +1,54 @@
+.rare { max-width: 1280px; margin: 0 auto; }
+.rare-head h1 { font-size: clamp(40px, 6vw, 80px); font-weight: 800; letter-spacing: -.04em; margin: 10px 0 12px; line-height: 1; }
+.rare-head p { max-width: 620px; font-size: 17px; line-height: 1.6; margin: 0 0 32px; }
+.privacy {
+  display: flex; gap: 14px; align-items: flex-start; max-width: 720px; padding: 14px 18px; margin: 0 0 18px; border-radius: 18px;
+  background: var(--sage-soft); border: 1px solid var(--hairline);
+}
+.privacy p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.privacy strong { color: var(--ink); }
+.shield { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: var(--on-lime); }
+.rare-layout { display: grid; grid-template-columns: 420px 1fr; gap: 28px; align-items: start; }
+
+.result {
+  position: sticky; top: 84px; padding: 28px; border-radius: 28px; background: var(--surface); color: var(--ink); border: 1px solid var(--card-border);
+  box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px;
+}
+.result .label { color: var(--ink-3); }
+.count { font: 700 clamp(48px, 6vw, 76px) "JetBrains Mono", monospace; letter-spacing: -.04em; color: var(--lime-deep); line-height: 1.05; margin-top: 8px; }
+.count-sub { font-size: 15px; color: var(--ink-2); }
+.verdict { display: inline-flex; align-items: center; gap: 10px; margin: 14px 0 10px; font-weight: 700; }
+.crowd { display: grid; grid-template-columns: repeat(40, 1fr); gap: 3px; margin: 8px 0 18px; }
+.crowd i { aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, var(--ink) 12%, transparent); transition: background .4s, transform .4s; }
+.crowd i.on { background: var(--lime); box-shadow: 0 0 0 1px color-mix(in srgb, var(--lime-deep) 35%, transparent); transform: scale(1.1); }
+.result-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.result .btn { border: 0; cursor: pointer; font: 600 15px Inter, sans-serif; }
+.result .btn.ghost { background: var(--paper); color: var(--ink); }
+.result .btn:disabled { opacity: .45; cursor: default; transform: none; }
+
+.questions { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.q { padding: 20px; border-radius: 22px; background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); transition: border-color .3s; }
+.q.done { border-color: color-mix(in srgb, var(--lime) 70%, transparent); }
+.q h3 { margin: 0 0 12px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opts button {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--hairline); font: 500 14px Inter, sans-serif; transition: all .2s;
+}
+.opts button small { font: 500 11px "JetBrains Mono", monospace; color: var(--ink-3); }
+.opts button:hover { border-color: var(--sage); transform: translateY(-1px); }
+.opts button.on { background: var(--lime); color: var(--on-lime); border-color: transparent; }
+.opts button.on small { color: var(--on-lime); opacity: .7; }
+
+.rare .foot { margin-top: 48px; padding-top: 20px; color: var(--ink-3); font-size: 12px; border-top: 1px solid var(--hairline); line-height: 1.7; }
+
+@media (max-width: 900px) {
+  .rare-layout { grid-template-columns: 1fr; }
+  .result { position: sticky; top: 64px; z-index: 10; padding: 18px; }
+  .crowd { display: none; }
+  .count { font-size: 44px; }
+}
+
+.result-actions .btn { flex: 1; justify-content: center; padding: 14px 16px; }
+.reset { align-self: flex-start; margin-top: 8px; background: none; border: 0; padding: 0; color: var(--ink-3); font: 500 13px Inter, sans-serif; text-decoration: underline; cursor: pointer; }
+.result .btn.primary:disabled { background: var(--paper); color: var(--ink-3); border: 1px dashed var(--hairline); box-shadow: none; opacity: 1; }

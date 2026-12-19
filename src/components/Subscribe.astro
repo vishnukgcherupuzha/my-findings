@@ -1,0 +1,35 @@
+---
+// Newsletter signup. Plain HTML form + tiny script, no React needed.
+interface Props { source?: string }
+const { source = Astro.url.pathname } = Astro.props;
+---
+<form class="subscribe" method="post" action="/api/subscribe" data-subscribe>
+  <label for="sub-email"><strong>Get new findings by email.</strong> One short email when something new drops. No spam.</label>
+  <div class="row">
+    <input id="sub-email" type="email" name="email" required placeholder="you@example.com" autocomplete="email" />
+    <input type="hidden" name="source" value={source} />
+    <button class="btn primary" type="submit">Subscribe</button>
+  </div>
+  <p class="msg" role="status" aria-live="polite"></p>
+</form>
+<script>
+  for (const f of document.querySelectorAll<HTMLFormElement>("form[data-subscribe]")) {
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = f.querySelector(".msg")!;
+      msg.textContent = "Sending...";
+      try {
+        const r = await fetch(f.action, { method: "POST", body: new FormData(f) });
+        const d = await r.json();
+        msg.textContent = d.ok ? "You're in. Thanks!" : d.error || "Something went wrong.";
+        if (d.ok) f.reset();
+      } catch { msg.textContent = "Could not reach the server. Try again later."; }
+    });
+  }
+</script>
+<style>
+  .subscribe { margin: 48px 0 0; padding: 22px 24px; border-radius: 20px; background: var(--surface); border: 1px solid var(--card-border); display: grid; gap: 12px; font-size: 15px; color: var(--ink-2); }
+  .subscribe .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .subscribe input[type=email] { flex: 1 1 220px; padding: 12px 14px; border-radius: 999px; border: 1px solid var(--hairline); background: var(--paper); color: var(--ink); font: inherit; }
+  .subscribe .msg { margin: 0; min-height: 1.2em; font-size: 14px; }
+</style>

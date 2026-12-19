@@ -1,0 +1,35 @@
+---
+// Interactive tools (the original "findings"). Each component is its own JS chunk,
+// pre-rendered to HTML at build time and hydrated in the browser.
+import Base from "../layouts/Base.astro";
+import Subscribe from "../components/Subscribe.astro";
+import { TOPICS } from "../topics/index.js";
+import { SITE } from "../site.js";
+import AiJobs from "../topics/ai-jobs/index.jsx";
+import AiToolsCost from "../topics/ai-tools-cost/index.jsx";
+import HowRare from "../topics/how-rare-are-you/index.jsx";
+import YourRung from "../topics/your-rung-2036/index.jsx";
+
+
+export function getStaticPaths() {
+  return TOPICS.map((t) => ({ params: { topic: t.slug }, props: { t } }));
+}
+const { t } = Astro.props;
+const s = t.slug;
+const url = `${SITE.url}/${t.slug}`;
+const jsonLd = [
+  { "@context": "https://schema.org", "@type": "WebApplication", name: t.title, description: t.summary, url, applicationCategory: "EducationalApplication", operatingSystem: "Any", offers: { "@type": "Offer", price: "0" }, datePublished: t.date, author: { "@type": "Person", name: SITE.author } },
+  { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+    { "@type": "ListItem", position: 1, name: SITE.name, item: SITE.url },
+    { "@type": "ListItem", position: 2, name: t.title, item: url },
+  ] },
+];
+---
+<Base title={t.title} description={t.summary} image={`/og/${t.slug}.png`} published={new Date(t.date)} tags={t.tags} jsonLd={jsonLd}>
+  {/* Astro needs each hydrated component used literally, so list them explicitly. */}
+  {s === "ai-jobs" && <AiJobs client:load />}
+  {s === "ai-tools-cost" && <AiToolsCost client:load />}
+  {s === "how-rare-are-you" && <HowRare client:load />}
+  {s === "your-rung-2036" && <YourRung client:load />}
+  <div class="prose-wrap" style="padding-top:0"><Subscribe source={`tool:${s}`} /></div>
+</Base>

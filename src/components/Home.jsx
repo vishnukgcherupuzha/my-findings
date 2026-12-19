@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { TOPICS } from "../topics";
-import { PROFILE } from "../profile";
+import { TOPICS } from "../topics/index.js";
+import { PROFILE } from "../profile.js";
 import Icon from "../components/Icon.jsx";
-import { Line, Wordmark } from "../components/Line.jsx";
+import { Line } from "../components/Line.jsx";
 
 function useTypewriter(words, speed = 70, hold = 1600) {
   const [i, setI] = useState(0);
@@ -44,9 +43,9 @@ function TiltCard({ children, to }) {
     ref.current.style.setProperty("--gy", `${(y + 0.5) * 100}%`);
   };
   return (
-    <Link ref={ref} to={to} className="finding" onMouseMove={onMove} onMouseLeave={() => (ref.current.style.transform = "")}>
+    <a ref={ref} href={to} className="finding" onMouseMove={onMove} onMouseLeave={() => (ref.current.style.transform = "")}>
       {children}
-    </Link>
+    </a>
   );
 }
 
@@ -152,11 +151,6 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="site-foot">
-        <Wordmark />
-        <span>© {new Date().getFullYear()} {PROFILE.name} · My Findings</span>
-        <span className="label">built for fun, not advice</span>
-      </footer>
     </main>
   );
 }
