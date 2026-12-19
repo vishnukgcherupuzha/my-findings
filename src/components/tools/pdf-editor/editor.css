@@ -224,3 +224,10 @@ body:has(.pe) > .site-foot { display: none; }
   .pe-center { grid-row: 2; }
   .pe-right { grid-row: 3; border-left: 0; border-top: 1px solid var(--hairline); max-height: 50vh; }
 }
+
+/* ---------- Smart table cells ---------- */
+.pe-cell { position: absolute; pointer-events: none; border: calc(1.5px / var(--z)) dashed var(--sel); background: rgba(203, 245, 61, .14); border-radius: calc(2px / var(--z)); animation: pe-fade .12s; }
+.pe-cell span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(calc(1 / var(--z))); white-space: nowrap; padding: 6px 10px; border-radius: 999px; background: var(--solid); color: var(--on-solid); font: 600 12.5px/1 "Inter Variable", Inter, sans-serif; box-shadow: var(--shadow-sm); }
+.tool-select .pe-page:has(.pe-cell) { cursor: text; }
+.pe-it.k-text.editing:empty { min-width: 1.5em; min-height: 1em; }
+.pe-it.k-text.editing:empty::before { content: "Type here"; color: #A6AA98; }

@@ -1,5 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_FONT, HIGHLIGHTS, clamp, round, styleObj } from "./util.js";
+import { cellAt, cellAtSync, preloadCells, slotIn } from "./cells.js";
 
 const DRAW_DEFAULTS = {
   rect: { type: "rect", kind: "rect", fill: "rgba(203,245,61,.25)", stroke: "#1C1F16", strokeWidth: 1.5, radius: 6 },
@@ -77,6 +78,8 @@ const Item = memo(function Item({ it, pi, selected, editing, single, h: H, caret
 
 export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, onView, scrollRef, setZoom, onImageTool }) {
   const [marquee, setMarquee] = useState(null); // {page, x, y, w, h} in page units
+  const [hoverCell, setHoverCell] = useState(null); // detected table cell under the pointer
+  const hoverRaf = useRef(0);
   const caretAt = useRef(null);
   const zoomRef = useRef(zoom);
   useLayoutEffect(() => { zoomRef.current = zoom; }, [zoom]);
@@ -196,6 +199,37 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     });
   }
 
+  // New text: inside a detected table cell it becomes a wrapping box that fits the cell.
+  function addTextAt(pi, p0, cell) {
+    const base = { type: "text", text: "", font: DEFAULT_FONT, color: "#1C1F16", sx: 1, fresh: true };
+    if (cell) {
+      const slot = slotIn(cell, doc.pages[pi].items, 13);
+      api.add(pi, { ...base, x: round(slot.x), y: round(slot.y), w: round(slot.w), size: round(slot.size), cell: true }, { editNow: true });
+    } else {
+      api.add(pi, { ...base, x: round(p0.x), y: round(p0.y - 9), size: 16 }, { editNow: true });
+    }
+    setHoverCell(null);
+  }
+
+  async function onPageDbl(e, pi) {
+    if (tool !== "select" || e.target.closest(".pe-it")) return;
+    const p0 = pagePoint(e, e.currentTarget);
+    const cell = await cellAt(doc.pages[pi], p0.x, p0.y);
+    addTextAt(pi, p0, cell);
+  }
+
+  function onPageMove(e, pi) {
+    if ((tool !== "select" && tool !== "text") || e.buttons) return;
+    const pageEl = e.currentTarget, onItem = !!e.target.closest(".pe-it");
+    cancelAnimationFrame(hoverRaf.current);
+    hoverRaf.current = requestAnimationFrame(() => {
+      if (onItem) return setHoverCell(null);
+      const p0 = pagePoint(e, pageEl);
+      const c = cellAtSync(doc.pages[pi], p0.x, p0.y);
+      setHoverCell((h) => (c ? (h && h.page === pi && h.x === c.x && h.y === c.y ? h : { page: pi, ...c }) : null));
+    });
+  }
+
   function onPageDown(e, pi) {
     if (e.button !== 0) return;
     const pageEl = e.currentTarget;
@@ -204,7 +238,7 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
 
     if (tool === "text") {
       e.preventDefault();
-      api.add(pi, { type: "text", text: "Type something", x: round(p0.x), y: round(p0.y - 9), size: 18, font: DEFAULT_FONT, color: "#1C1F16", sx: 1, fresh: true }, { editNow: true });
+      addTextAt(pi, p0, cellAtSync(doc.pages[pi], p0.x, p0.y));
       setTool("select");
       return;
     }
@@ -254,7 +288,8 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
         {doc.pages.map((p, pi) => (
           <div className="pe-pagewrap" key={p.id}>
             <span className="pe-pnum">Page {pi + 1}</span>
-            <div className="pe-page" data-i={pi} style={{ width: p.w * zoom, height: p.h * zoom }} onPointerDown={(e) => onPageDown(e, pi)} onMouseDown={(e) => { if (tool === "text") e.preventDefault(); }}>
+            <div className="pe-page" data-i={pi} style={{ width: p.w * zoom, height: p.h * zoom }} onPointerDown={(e) => onPageDown(e, pi)} onMouseDown={(e) => { if (tool === "text") e.preventDefault(); }}
+              onDoubleClick={(e) => onPageDbl(e, pi)} onPointerMove={(e) => onPageMove(e, pi)} onPointerEnter={() => preloadCells(p)} onPointerLeave={() => setHoverCell(null)}>
               <div className="pe-pi" style={{ width: p.w, height: p.h, transform: `scale(${zoom})`, "--z": zoom }}>
                 {p.bg && <img className="pe-bg" src={p.bg} alt="" draggable={false} />}
                 {p.items.map((it) => (
@@ -269,6 +304,11 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
                     caretAt={caretAt}
                   />
                 ))}
+                {hoverCell?.page === pi && !marquee && !editing && (
+                  <div className="pe-cell" style={{ left: hoverCell.x, top: hoverCell.y, width: hoverCell.w, height: hoverCell.h }}>
+                    <span>{tool === "text" ? "Click to type in this cell" : "Double-click to type"}</span>
+                  </div>
+                )}
                 {marquee?.page === pi && <div className="pe-marquee" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />}
               </div>
             </div>

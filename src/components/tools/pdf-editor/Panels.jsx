@@ -253,6 +253,7 @@ function DocPanel({ doc, view, api, onExport }) {
           <li><kbd>V</kbd> Select <kbd>T</kbd> Text <kbd>R</kbd> Box</li>
           <li><kbd>H</kbd> Highlight <kbd>E</kbd> Eraser <kbd>I</kbd> Image</li>
           <li><kbd>Double-click</kbd> edit text in place</li>
+          <li><kbd>Double-click</kbd> a table cell or blank space to type there</li>
           <li><kbd>/</kbd> or <kbd>{MOD} K</kbd> commands</li>
           <li><kbd>{MOD} Z</kbd> undo, <kbd>{MOD} ⇧ Z</kbd> redo</li>
           <li><kbd>{MOD} scroll</kbd> zoom, <kbd>⇧ drag</kbd> straight line</li>
