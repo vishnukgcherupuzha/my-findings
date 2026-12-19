@@ -42,7 +42,8 @@ function open(kind, opts) {
 
 export const confirmModal = (opts) => open("alert", opts);
 export const promptModal = (opts) => open("prompt", opts);
-export const copyModal = ({ title = "Copy this link", description, value }) =>
+/** @param {{ title?: string, description?: string, value: string }} o */
+export const copyModal = ({ title = "Copy this link", description = undefined, value }) =>
   open("prompt", { title, description, defaultValue: value, readOnly: true, copy: true });
 
 /** Ask for a PDF password. retry = the previous attempt was wrong. Resolves the password or null. */

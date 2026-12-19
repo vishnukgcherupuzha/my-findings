@@ -1,13 +1,13 @@
 // Pixel baselines of every page. Any styling refactor must keep these green.
 import { test, expect } from "@playwright/test";
 import { openStable } from "./helpers.js";
-import { TOOLS } from "../src/tools.js";
+import { TOOLS, CATEGORIES } from "../src/tools.js";
 import { TOPICS } from "../src/topics/index.js";
 
 const ROUTES = [
   "/", "/articles", "/about", "/contact", "/privacy", "/terms", "/tools", "/404",
   "/articles/free-pdf-tools-guide",
-  ...TOOLS.map((t) => `/tools/${t.slug}`),
+  ...CATEGORIES.map((c) => c.url), ...TOOLS.map((t) => t.url),
   ...TOPICS.map((t) => `/${t.slug}`),
 ];
 

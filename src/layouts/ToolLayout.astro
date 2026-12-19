@@ -1,15 +1,18 @@
 ---
-// Shared shell for every tool page: SEO head, tool sidebar, intro, the tool itself, share bar and About section.
+// Shared template for every tool page: SEO head from src/tools.js, tool sidebar, breadcrumb, H1, one-line promise,
+// "Stays on your device" badge, the tool itself (slot), then How to use, FAQ, related tools, share bar.
 import Base from "./Base.astro";
 import ToolNav from "../components/ToolNav.astro";
 import ToolAbout from "../components/ToolAbout.astro";
 import ToolEngage from "../components/ToolEngage.astro";
-import { getTool, toolSeo } from "../tools.js";
-interface Props { slug: string; title?: string; sub: string; crumb?: string }
-const { slug, sub } = Astro.props;
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import DeviceBadge from "../components/DeviceBadge.astro";
+import { getTool, toolSeo, toolCrumbs } from "../tools.js";
+interface Props { slug: string; title?: string; sub?: string }
+const { slug } = Astro.props;
 const t = getTool(slug);
 const title = Astro.props.title ?? t.name;
-const crumb = Astro.props.crumb ?? `Tools / ${t.category || "Tools"}`;
+const sub = Astro.props.sub ?? t.promise;
 ---
 <Base {...toolSeo(slug)} siteName="My Findings · Free Tools">
   <main class="tool">
@@ -17,10 +20,13 @@ const crumb = Astro.props.crumb ?? `Tools / ${t.category || "Tools"}`;
     <div class="tool-main">
       <header class="intro">
         <div>
-          <a class="label crumb" href="/tools">{crumb}</a>
+          <Breadcrumbs items={toolCrumbs(slug)} />
           <h1>{title}</h1>
         </div>
-        <p class="sub">{sub}</p>
+        <div class="intro-side">
+          <p class="sub">{sub}</p>
+          <DeviceBadge />
+        </div>
       </header>
       <slot />
     </div>
@@ -33,10 +39,9 @@ const crumb = Astro.props.crumb ?? `Tools / ${t.category || "Tools"}`;
   .tool { max-width: 1320px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 48px) 40px; width: 100%; box-sizing: border-box; }
   .tool-main { min-width: 0; }
   .tool .intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 40px; margin-bottom: 24px; }
-  .tool .crumb { text-decoration: none; }
-  .tool .crumb:hover { color: var(--ink); }
   .tool h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.045em; margin: 8px 0 0; line-height: .95; font-weight: 800; }
-  .tool .sub { max-width: 440px; margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink-2); }
+  .tool .intro-side { display: grid; gap: 10px; justify-items: start; max-width: 440px; }
+  .tool .sub { margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink-2); }
 
   .tool-after { max-width: 1320px; margin: 0 auto; width: 100%; box-sizing: border-box; }
   body .tool-after .tool-about { margin-left: 0; margin-bottom: 0; }
@@ -44,12 +49,9 @@ const crumb = Astro.props.crumb ?? `Tools / ${t.category || "Tools"}`;
     .tool-after { padding-left: 272px; }
     .tool { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 0 40px; }
     .tool .intro { margin-top: 0; }
-    /* The sidebar already says which group we're in, so the crumb would repeat it. */
-    .tool .intro .crumb { display: none; }
-    .tool .intro h1 { margin-top: 0; }
     .tool .tool-nav { padding-top: 6px; }
 
-    /* Full-screen app views (open PDF editor, PDF to HTML workspace): sidebar becomes a 64px icon rail. */
+    /* Full-screen app views (open PDF editor, PDF workspaces): sidebar becomes a 64px icon rail. */
     .tool:has(.pe), .tool:has(.p2h.ws) { grid-template-columns: 64px minmax(0, 1fr); gap: 0; }
     .tool:has(.pe) .tool-nav, .tool:has(.p2h.ws) .tool-nav {
       position: static; align-self: stretch; padding: 12px 0; border-right: 1px solid var(--hairline); border-top: 1px solid var(--hairline); background: var(--paper); justify-items: center;

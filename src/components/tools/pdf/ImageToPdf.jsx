@@ -78,7 +78,7 @@ export default function ImageToPdf() {
     try {
       const doc = await lib.imagesToDoc(images, { ...opts, title: title() }, (done, total) => setBusy((b) => ({ ...b, done, total })));
       await idbStorage.setItem(HANDOFF_KEY, doc);
-      location.href = "/tools/pdf-editor?from=images";
+      location.href = "/tools/pdf/pdf-editor?from=images";
     } catch (e) {
       setErrors([`Could not open the editor: ${e?.message || e}`]);
       setBusy(null);
@@ -133,7 +133,7 @@ export default function ImageToPdf() {
       {picker}
       <aside className="side">
         <div className="side-head">
-          <a className="label crumb" href="/tools">Tools / Image to PDF</a>
+          <a className="label crumb" href="/tools/pdf">PDF tools / Image to PDF</a>
           <h1 title={title()}>{title()}</h1>
           <p className="meta">{count} {count === 1 ? "image" : "images"}, {count === 1 ? "1 page" : `${count} pages`}</p>
         </div>

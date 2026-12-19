@@ -21,7 +21,7 @@ for (const [slug, ready] of [
   ["pdf-editor", (p) => p.locator(".pe-page").first()],
 ]) {
   test(`${slug}: wrong then right password`, async ({ page }) => {
-    await page.goto(`/tools/${slug}`);
+    await page.goto(`/tools/pdf/${slug}`);
     await upload(page, fixture("locked.pdf"));
     await answerPassword(page, ["nope", "secret"]);
     await expect(ready(page)).toBeVisible({ timeout: 30_000 });

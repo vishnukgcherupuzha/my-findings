@@ -57,6 +57,7 @@ function Row({ id, label, title, total, more, moreLabel, children }) {
 
 const MARQUEE = ["AI", "Data", "Jobs", "Future", "Tech", "Culture", "Science", "Money", "Weird Questions", "Heatmaps", "Experiments"];
 
+/** @param {{ articles?: { id: string, title: string, description: string, date: any }[] }} props */
 export default function Home({ articles = [] }) {
   const role = useTypewriter(PROFILE.roles);
   const yt = PROFILE.socials.find((s) => s.name === "YouTube");
@@ -98,7 +99,7 @@ export default function Home({ articles = [] }) {
 
       <Row id="tools" label="01 · Tools" title={<>Free <span className="it">tools</span></>} total={TOOLS.length} more="/tools" moreLabel="More tools">
         {TOOLS.slice(0, ROW).map((t) => (
-          <a key={t.slug} href={`/tools/${t.slug}`} className="tcard">
+          <a key={t.slug} href={t.url} className="tcard">
             <span className="t-ic"><LucideIcon name={t.icon} size={24} /></span>
             <h3>{t.name}</h3>
             <p>{t.blurb}</p>

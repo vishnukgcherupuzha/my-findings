@@ -1,29 +1,46 @@
 ---
+// /tools hub: category cards, then every live tool under its category heading. All generated from src/tools.js.
 import Base from "../layouts/Base.astro";
 import MoreTopics from "../components/MoreTopics.astro";
-
-import { TOOLS } from "../tools.js";
+import ToolCard from "../components/ToolCard.astro";
+import DeviceBadge from "../components/DeviceBadge.astro";
 import Icon from "../components/LucideIcon.jsx";
-import ToolIcon from "../components/ToolIcon.astro";
+import { CATEGORIES, TOOLS, breadcrumbLd } from "../tools.js";
 import { SITE } from "../site.js";
-const jsonLd = [{ "@context": "https://schema.org", "@type": "ItemList", name: "Free PDF tools", itemListElement: TOOLS.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: `${SITE.url}/tools/${t.slug}` })) }];
+const jsonLd = [
+  { "@context": "https://schema.org", "@type": "ItemList", name: "Free browser tools", itemListElement: TOOLS.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: `${SITE.url}${t.url}` })) },
+  breadcrumbLd([["Home", ""], ["Tools", "/tools"]]),
+];
+const count = (n: number) => `${n} tool${n === 1 ? "" : "s"}`;
 ---
-<Base title="Free PDF tools: edit, compress and convert PDFs online" shareTitle="Free PDF tools" description="Free browser-based PDF tools: PDF editor, image to PDF, compress PDF and PDF to HTML. No upload, no sign up, your files stay on your device." image="/og/tools.png" siteName="My Findings · Free Tools" jsonLd={jsonLd}>
+<Base title="Free online tools: PDF, privacy and everyday tools, no upload" shareTitle="Free tools" description="Free tools that run in your browser: PDF editor and converters, photo metadata remover, text scrubber for AI and a QR code generator. No upload, no sign up." image="/og/tools.png" siteName="My Findings · Free Tools" jsonLd={jsonLd}>
   <main class="tools-page">
     <span class="label">Tools</span>
     <h1>Tools</h1>
-    <p class="lede">Small, free tools that run in your browser. More are on the way, starting with a full PDF editor.</p>
-    <div class="grid">
-      {TOOLS.map((t) => (
-        <a class="card" href={`/tools/${t.slug}`}>
-          <span class="tag">{t.tag}</span>
-          <span class="icon-wrap"><ToolIcon slug={t.slug} fallback={t.icon} /></span>
-          <h2>{t.name}</h2>
-          <p>{t.blurb}</p>
-          <span class="go">Open tool <Icon name="arrow" size={16} /></span>
-        </a>
+    <p class="lede">Small, free tools that run in your browser. No sign up, and your files and text never leave your device.</p>
+    <DeviceBadge />
+
+    <ul class="cats" aria-label="Tool categories">
+      {CATEGORIES.map((c) => (
+        <li>
+          <a class="cat" href={c.url}>
+            <span class="c-ic"><Icon name={c.icon} size={26} /></span>
+            <span class="c-txt"><b>{c.name}</b><span>{c.tagline}</span></span>
+            <span class="c-n">{count(c.tools.length)}</span>
+          </a>
+        </li>
       ))}
-    </div>
+    </ul>
+
+    {CATEGORIES.map((c) => (
+      <section class="group" aria-labelledby={`g-${c.id}`}>
+        <div class="g-head">
+          <h2 id={`g-${c.id}`}><a href={c.url}>{c.name}</a></h2>
+          <a class="g-all" href={c.url}>{c.name} page <Icon name="arrow" size={16} /></a>
+        </div>
+        <div class="grid">{c.tools.map((t) => <ToolCard tool={t} level={3} />)}</div>
+      </section>
+    ))}
   </main>
   <MoreTopics title="Or play one of these" limit={6} />
 </Base>
@@ -31,33 +48,21 @@ const jsonLd = [{ "@context": "https://schema.org", "@type": "ItemList", name: "
 <style>
   .tools-page { max-width: 1320px; margin: 0 auto; padding: 64px clamp(16px, 4vw, 48px) 0; }
   h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.04em; margin: 10px 0 12px; line-height: 1; font-weight: 800; }
-  .lede { font-size: 19px; color: var(--ink-2); max-width: 620px; line-height: 1.5; margin: 0 0 32px; }
+  .lede { font-size: 19px; color: var(--ink-2); max-width: 620px; line-height: 1.5; margin: 0 0 16px; }
+  .cats { list-style: none; padding: 0; margin: 28px 0 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .cat { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 20px; background: var(--surface); border: 1px solid var(--hairline); color: inherit; text-decoration: none; height: 100%; box-sizing: border-box; transition: border-color .15s; }
+  .cat:hover { border-color: var(--lime-deep); }
+  .cat:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .c-ic { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 16px; background: var(--lime); color: var(--on-lime); }
+  .c-txt { flex: 1; display: grid; gap: 2px; min-width: 0; }
+  .c-txt b { font-size: 18px; letter-spacing: -.01em; }
+  .c-txt span { color: var(--ink-2); font-size: 14.5px; }
+  .c-n { flex: none; font: 600 11px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
+  .group { margin-top: 48px; }
+  .g-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 16px; }
+  .g-head h2 { margin: 0; font-size: clamp(26px, 3vw, 36px); letter-spacing: -.03em; }
+  .g-head h2 a { color: inherit; text-decoration: none; }
+  .g-all { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--lime-deep); text-decoration: none; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-  .card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 24px; border-radius: 20px; border: 1px solid rgba(127,127,127,.25); color: inherit; text-decoration: none; transition: transform .15s, border-color .15s; }
-  a.card:hover { transform: translateY(-2px); border-color: var(--lime-deep); }
-  .card.soon { opacity: .6; border-style: dashed; }
-  /* Illustrated icon: floats where the tile used to be. Fixed box size, so nothing shifts on load or hover. */
-  .icon-wrap { position: relative; width: 80px; height: 80px; margin: -4px 0 4px -6px; }
-  .icon-wrap :global(.tool-icon) { display: block; width: 100%; height: 100%; overflow: visible; transition: transform .2s ease-out; }
-  .icon-wrap :global(.ti-shadow) { transform-box: fill-box; transform-origin: center; transition: transform .2s ease-out, opacity .2s ease-out; }
-  .icon-wrap :global(.tool-icon-fallback) { display: grid; place-items: center; color: var(--ink); }
-  a.card:hover .icon-wrap :global(.tool-icon), a.card:focus-visible .icon-wrap :global(.tool-icon) { transform: translateY(-4px); }
-  a.card:hover .icon-wrap :global(.ti-shadow), a.card:focus-visible .icon-wrap :global(.ti-shadow) { transform: scale(.82); opacity: .6; }
-  /* Dark mode: icon colours are fixed by design, and their ink outline + ground shadow vanish on the dark card.
-     A soft cream glow behind the icon restores the edge without recolouring the SVG. */
-  :global([data-theme="dark"]) .icon-wrap::before {
-    content: ""; position: absolute; inset: -6%; border-radius: 50%; pointer-events: none;
-    background: radial-gradient(closest-side, rgba(251, 250, 244, .34), rgba(251, 250, 244, .12) 62%, rgba(251, 250, 244, 0));
-  }
-  :global([data-theme="dark"]) .icon-wrap :global(.tool-icon) { position: relative; }
-  @media (max-width: 640px) { .icon-wrap { width: 64px; height: 64px; margin: -2px 0 2px -5px; } }
-  @media (prefers-reduced-motion: reduce) {
-    .icon-wrap :global(.tool-icon), .icon-wrap :global(.ti-shadow) { transition: none; }
-    a.card:hover .icon-wrap :global(.tool-icon), a.card:focus-visible .icon-wrap :global(.tool-icon) { transform: none; }
-    a.card:hover .icon-wrap :global(.ti-shadow), a.card:focus-visible .icon-wrap :global(.ti-shadow) { transform: none; opacity: 1; }
-  }
-  .card h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
-  .card p { margin: 0; color: var(--ink-2); line-height: 1.5; }
-  .go { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 8px; font-weight: 700; color: var(--lime-deep); }
-  .tag { position: absolute; top: 16px; right: 16px; font: 600 11px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .08em; padding: 4px 10px; border-radius: 99px; background: var(--lime); color: var(--on-lime); }
+  @media (prefers-reduced-motion: reduce) { .cat { transition: none; } }
 </style>

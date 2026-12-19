@@ -12,7 +12,7 @@ const t = getTool(Astro.props.slug);
     <h2>{t.name}</h2>
     <p>{t.blurb}</p>
   </div>
-  <a class="open" href={`/tools/${t.slug}`}>Open {t.name} <Icon name="arrow" size={16} /></a>
+  <a class="open" href={t.url}>Open {t.name} <Icon name="arrow" size={16} /></a>
 </header>
 <style>
   .th { display: grid; grid-template-columns: 88px 1fr; gap: 4px 20px; align-items: center; margin: 64px 0 20px; padding-top: 28px; border-top: 1px solid var(--hairline); scroll-margin-top: 90px; }

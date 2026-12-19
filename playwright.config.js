@@ -5,6 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = 4410;
 export default defineConfig({
   testDir: "tests",
+  testIgnore: ["unit/**"], // Vitest unit tests (npm test)
   snapshotPathTemplate: "tests/__screenshots__/{testFilePath}/{projectName}/{arg}{ext}",
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,

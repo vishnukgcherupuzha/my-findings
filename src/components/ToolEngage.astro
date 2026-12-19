@@ -6,7 +6,7 @@ import Icon from "./LucideIcon.jsx";
 import BrandIcon from "./Icon.jsx";
 interface Props { slug: string }
 const t = getTool(Astro.props.slug);
-const url = `${SITE.url}/tools/${t.slug}`;
+const url = `${SITE.url}${t.url}`;
 const text = `${t.name}: free, runs in your browser, no upload. ${t.blurb.split(". ")[0]}.`;
 const e = encodeURIComponent;
 const links = [

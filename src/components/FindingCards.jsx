@@ -38,7 +38,8 @@ export function FindingCard({ t, i }) {
 }
 
 /** All findings plus the "next topic" placeholder (for /findings). */
-export default function FindingCards({ limit, next = true }) {
+/** @param {{ limit?: number, next?: boolean }} props */
+export default function FindingCards({ limit = undefined, next = true }) {
   const list = limit ? TOPICS.slice(0, limit) : TOPICS;
   return (
     <div className="findings">
