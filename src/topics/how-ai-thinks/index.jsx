@@ -165,34 +165,54 @@ function Tokens({ record, onDone }) {
 }
 
 /* ---------- Level 3: meaning city ---------- */
+// Why embeddings matter: the AI can handle sentences it has never seen by borrowing from neighbours.
+const DISTRICT_OF = (word) => DISTRICTS.find((d) => {
+  const [x, y] = WORDS[word]; return x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h;
+});
 function MeaningMap({ record, onDone }) {
   const [picked, pick] = useQuiz(MAP_GUESS.key, MAP_GUESS.answer, record);
-  const lit = new Set(["cat", "mat", "floor", "sofa", ...(picked ? ["king", "man", "woman", "queen"] : [])]);
+  const [subject, setSubject] = useState("kitten");
+  const [tries, setTries] = useState(new Set(["kitten"]));
+  const [bonus, setBonus] = useState(false);
+  const d = DISTRICT_OF(subject);
+  const guess = d.guess;
+  const neighbours = Object.keys(WORDS).filter((w) => w !== subject && DISTRICT_OF(w) === d);
+  const lit = new Set(picked ? [subject, ...neighbours] : ["cat", "kitten"]);
   const [m, w, k, q] = [WORDS.man, WORDS.woman, WORDS.king, WORDS.queen];
+  const tap = (word) => { if (!picked) return; setSubject(word); setTries((t) => new Set(t).add(word)); };
   return (
     <>
-      <p className="ask">Our sentence's <b>cat</b> lives in Animal Town. The blank will probably land on <b>Home Street</b>, next to mat, floor and sofa.</p>
-      <svg className="map" viewBox="0 0 100 100" role="img" aria-label="A city map of word meanings">
+      <Quiz q={MAP_GUESS.q} options={MAP_GUESS.options} answer={MAP_GUESS.answer} picked={picked} onPick={pick} />
+      {picked && <p className="callout">How? On the AI's map, <b>kitten</b> lives right next to <b>cat</b>. So it borrows everything it knows about cats. That's the whole point of the map: <b>it lets the AI handle sentences it has never seen.</b></p>}
+      <svg className={`map ${picked ? "live" : ""}`} viewBox="0 0 100 100" role="img" aria-label="A city map of word meanings">
         <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" className="arr" /></marker></defs>
-        {DISTRICTS.map((d) => (
-          <g key={d.name} className="district"><rect x={d.x} y={d.y} width={d.w} height={d.h} rx="4" /><text x={d.x + 2} y={d.y + 4.5}>{d.name}</text></g>
+        {DISTRICTS.map((x) => (
+          <g key={x.name} className={`district ${picked && x === d ? "here" : ""}`}><rect x={x.x} y={x.y} width={x.w} height={x.h} rx="4" /><text x={x.x + 2} y={x.y + 4.5}>{x.name}</text></g>
         ))}
         <path className="road" d="M50 0V100M0 50H100" />
         {Object.entries(WORDS).map(([word, [x, y]]) => (
-          <g key={word} className={`pin ${lit.has(word) ? "lit" : ""} ${word === "cat" || word === "mat" ? "hero" : ""}`}>
-            <circle cx={x} cy={y} r={lit.has(word) ? 1.8 : 1.2} />
+          <g key={word} className={`pin ${lit.has(word) ? "lit" : ""} ${picked && word === subject ? "hero" : ""}`} onClick={() => tap(word)} role={picked ? "button" : undefined}>
+            <circle cx={x} cy={y} r="4.5" className="hit" />
+            <circle cx={x} cy={y} r={picked && word === subject ? 2.2 : lit.has(word) ? 1.8 : 1.2} />
             <text x={x} y={word === "woman" || word === "queen" ? y + 5 : y - 2.6} textAnchor="middle">{word}</text>
           </g>
         ))}
-        {picked && <>
+        {bonus && <>
           <line className="vec" x1={m[0]} y1={m[1] + 2} x2={w[0]} y2={w[1] - 2.5} markerEnd="url(#arr)" />
           <line className="vec two" x1={k[0]} y1={k[1] + 2} x2={q[0]} y2={q[1] - 2.5} markerEnd="url(#arr)" />
         </>}
       </svg>
-      <Quiz q={`Do maths with meanings: ${MAP_GUESS.q}`} options={MAP_GUESS.options} answer={MAP_GUESS.answer} picked={picked} onPick={pick} />
       {picked && <>
-        <p className="callout">The walk from <b>man</b> to <b>woman</b> is the same walk as from <b>king</b> to <b>queen</b>. Directions on the map carry meaning.</p>
-        <button className="btn primary go" onClick={onDone}>Finish level →</button>
+        <p className="ask">👆 <b>Tap any word on the map</b> to put it in the sentence:</p>
+        <div className="sentence live-sentence">The <span className="sub">{subject}</span> sat on the <span className="blank">{guess}</span></div>
+        <p className="muted small">{subject} lives in <b>{d.name}</b> with {neighbours.join(", ")}, so the AI guesses like it would for them.</p>
+        {!bonus ? (
+          <button className="link" onClick={() => setBonus(true)}>🎁 Bonus: directions on the map mean something too</button>
+        ) : (
+          <p className="callout">See the two arrows? Walking from <b>man</b> to <b>woman</b> is the same step as <b>king</b> to <b>queen</b>. So the AI can even do “king − man + woman = queen”.</p>
+        )}
+        {tries.size >= 2 && <button className="btn primary go" onClick={onDone}>Finish level →</button>}
+        {tries.size < 2 && <p className="muted small">Try at least one more word to continue.</p>}
       </>}
     </>
   );
@@ -304,7 +324,7 @@ function Liar({ record, onDone }) {
 /* ---------- Recap: the whole journey ---------- */
 const JOURNEY = [
   { icon: "🧱", title: "Snap into bricks", body: <span className="mini-toks">{SENTENCE_TOKENS.map((t, i) => <i key={i}>{t.trim()}</i>)}</span> },
-  { icon: "🗺️", title: "Find each brick on the map", body: <>cat → Animal Town. The blank is probably on Home Street.</> },
+  { icon: "🗺️", title: "Find each brick on the map", body: <>cat lives in Animal Town, next to kitten and dog, so it can borrow what it knows about them.</> },
   { icon: "🔦", title: "Shine the torch back", body: <>sat 38% · on 27% · cat 22%</> },
   { icon: "📱", title: "Score every possible next word", body: <>mat 52% · floor 17% · sofa 12% · …</> },
   { icon: "🎲", title: "Roll the creativity dice", body: <>Landed on <b>mat</b></> },

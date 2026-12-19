@@ -212,3 +212,10 @@
   .think .lvl-play { order: 1; }
   .think .takeaway { order: 2; }
 }
+
+/* meaning map interactivity */
+.think .pin .hit { fill: transparent !important; }
+.think .map.live .pin { cursor: pointer; }
+.think .map.live .pin:hover text { fill: var(--ink); }
+.think .district.here rect { fill: color-mix(in srgb, var(--lime) 35%, transparent); stroke: var(--lime-deep); }
+.think .live-sentence .sub { background: var(--ink); color: var(--surface); padding: 0 8px; border-radius: 8px; }

@@ -16,7 +16,7 @@ export const LEVELS = [
     concept: "Before anything else, text is split into tokens: common words or chunks of words. Each token becomes a number the model can work with.",
   },
   {
-    id: "meaning-map", name: "The meaning city", analogy: "🗺️ Every brick gets an address on a giant city map. Similar meanings live on the same street.",
+    id: "meaning-map", name: "The meaning city", analogy: "🗺️ Every brick gets an address on a giant map. Words that mean similar things live in the same neighbourhood, so the AI can borrow what it knows.",
     soWhat: "This is why AI gets what you mean even when you use different words.", realName: "Embeddings",
     concept: "Each token is turned into a long list of numbers, a point in a space with thousands of directions. Tokens with similar meanings end up close together.",
   },
@@ -55,18 +55,18 @@ export const TOKEN_GUESS = { key: "tok", options: ["3", "5", "18"], answer: "5" 
 
 // Level 3. A city with neighbourhoods. king - man + woman = queen works out on these coordinates.
 export const DISTRICTS = [
-  { name: "Animal Town", x: 6, y: 6, w: 38, h: 34 },
-  { name: "Home Street", x: 56, y: 6, w: 38, h: 34 },
-  { name: "Royal Hill", x: 6, y: 56, w: 46, h: 38 },
-  { name: "Space Port", x: 62, y: 56, w: 32, h: 38 },
+  { name: "Animal Town", x: 6, y: 6, w: 38, h: 34, guess: "mat" },
+  { name: "Home Street", x: 56, y: 6, w: 38, h: 34, guess: "floor" },
+  { name: "Royal Hill", x: 6, y: 56, w: 46, h: 38, guess: "throne" },
+  { name: "Space Port", x: 62, y: 56, w: 32, h: 38, guess: "horizon" },
 ];
 export const WORDS = {
   cat: [16, 20], kitten: [12, 30], dog: [30, 18], puppy: [28, 30],
-  mat: [66, 20], rug: [74, 30], floor: [84, 18], sofa: [80, 32],
+  mat: [66, 20], rug: [68, 32], floor: [84, 18], sofa: [80, 32],
   man: [14, 68], woman: [14, 86], king: [38, 68], queen: [38, 86],
   moon: [72, 70], star: [86, 66], planet: [78, 86],
 };
-export const MAP_GUESS = { key: "map", q: "king − man + woman = ?", options: ["prince", "queen", "woman"], answer: "queen" };
+export const MAP_GUESS = { key: "map", q: "The AI has read “The cat sat on the mat” a million times, but never “The kitten sat on the ___”. What will it guess?", options: ["mat", "no idea", "spaghetti"], answer: "mat" };
 
 // Level 4. Torch from the blank back to earlier words, per subject.
 export const SUBJECTS = {
