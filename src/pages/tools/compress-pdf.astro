@@ -1,0 +1,37 @@
+---
+import Base from "../../layouts/Base.astro";
+import CompressPdf from "../../components/tools/pdf/CompressPdf.jsx";
+import "../../components/tools/pdf/stage.css";
+---
+<Base title="Compress PDF" description="Make a PDF smaller without uploading it. Images are shrunk, text stays sharp. Runs in your browser." noindex>
+  <main class="tool">
+    <header class="intro">
+      <div>
+        <a class="label crumb" href="/tools">Tools / PDF</a>
+        <h1>Compress PDF</h1>
+      </div>
+      <p class="sub">Shrink a PDF for email or upload. Images are resized and recompressed, text stays sharp and selectable.</p>
+    </header>
+    <CompressPdf client:only="react" />
+  </main>
+</Base>
+
+<style is:global>
+  .tool { max-width: 1320px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 48px) 40px; width: 100%; }
+  .tool .intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 40px; margin-bottom: 24px; }
+  .tool .crumb { text-decoration: none; }
+  .tool .crumb:hover { color: var(--ink); }
+  .tool h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.045em; margin: 8px 0 0; line-height: .95; font-weight: 800; }
+  .tool .sub { max-width: 440px; margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink-2); }
+
+  .cpdf button { font: inherit; cursor: pointer; }
+  .cpdf .levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 4px 0 14px; padding: 5px; border-radius: 20px; border: 1.5px solid var(--hairline); background: var(--paper); max-width: 520px; }
+  .cpdf .levels button { display: grid; gap: 1px; padding: 8px 6px; border: 0; border-radius: 15px; background: transparent; color: var(--ink); text-align: center; transition: background .15s; }
+  .cpdf .levels button:hover:not(.on) { background: var(--paper-2); }
+  .cpdf .levels button.on { background: var(--lime); color: var(--on-lime); }
+  .cpdf .levels small { font-size: 11.5px; opacity: .7; line-height: 1.2; }
+  .cpdf .note { margin: 0 0 12px; padding: 8px 12px; border-radius: 12px; background: var(--sage-soft); color: var(--ink-2); font-size: 13.5px; }
+  .cpdf .linkish { margin-top: 2px; padding: 4px 0; border: 0; background: none; color: var(--ink-2); text-decoration: underline; font-size: 14px; }
+  .cpdf .linkish:hover { color: var(--ink); }
+  @media (max-width: 560px) { .cpdf .levels { grid-template-columns: repeat(2, 1fr); } }
+</style>
