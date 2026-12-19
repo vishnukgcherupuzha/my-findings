@@ -1,0 +1,27 @@
+---
+import Base from "../../layouts/Base.astro";
+import PdfEditor from "../../components/tools/pdf-editor/PdfEditor.jsx";
+import "../../components/tools/pdf/stage.css";
+import "../../components/tools/pdf-editor/editor.css";
+---
+<Base title="PDF editor" description="Edit a PDF in your browser like a design file: change any line of text, add text, boxes, highlights and images, then save as PDF." noindex>
+  <main class="tool">
+    <header class="intro">
+      <div>
+        <a class="label crumb" href="/tools">Tools / PDF editor</a>
+        <h1>PDF editor</h1>
+      </div>
+      <p class="sub">Open a PDF and edit it in place. Change any line, move things around, add text, highlights and images, then save it as a PDF again.</p>
+    </header>
+    <PdfEditor client:only="react" />
+  </main>
+</Base>
+
+<style is:global>
+  .tool { max-width: 1320px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 48px) 40px; width: 100%; }
+  .tool .intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 40px; margin-bottom: 24px; }
+  .tool .crumb { text-decoration: none; }
+  .tool .crumb:hover { color: var(--ink); }
+  .tool h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.045em; margin: 8px 0 0; line-height: .95; font-weight: 800; }
+  .tool .sub { max-width: 440px; margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink-2); }
+</style>

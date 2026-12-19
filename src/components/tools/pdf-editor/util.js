@@ -1,0 +1,80 @@
+import { itemCss } from "../../../lib/pdf/convert.js";
+
+/** React style object for a model element (same CSS as the exported HTML). */
+export function styleObj(it) {
+  const o = {};
+  for (const decl of itemCss(it).split(";")) {
+    const i = decl.indexOf(":");
+    if (i < 0) continue;
+    const k = decl.slice(0, i).trim().replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+    o[k] = decl.slice(i + 1).trim();
+  }
+  return o;
+}
+
+export const FONTS = [
+  { label: "Inter", value: '"Inter Variable", Inter, system-ui, sans-serif' },
+  { label: "Fraunces", value: "Fraunces, Georgia, serif" },
+  { label: "Helvetica / Arial", value: "Helvetica, Arial, sans-serif" },
+  { label: "Georgia", value: "Georgia, serif" },
+  { label: "Times", value: '"Times New Roman", Times, serif' },
+  { label: "Courier", value: '"Courier New", Courier, monospace' },
+  { label: "JetBrains Mono", value: '"JetBrains Mono Variable", "JetBrains Mono", monospace' },
+];
+export const DEFAULT_FONT = FONTS[0].value;
+
+export const SWATCHES = ["#1C1F16", "#FFFFFF", "#D93A2B", "#E8891A", "#2F7D32", "#1F5FBF", "#7A3FB8", "#8A8F7C"];
+export const HIGHLIGHTS = ["#F6E94B", "#CBF53D", "#8DE0FF", "#FFB3C7", "#FFD08A"];
+
+export const KINDS = {
+  text: { icon: "T", name: "Text" },
+  rect: { icon: "▭", name: "Box" },
+  highlight: { icon: "▤", name: "Highlight" },
+  whiteout: { icon: "◻", name: "Eraser" },
+  image: { icon: "▨", name: "Image" },
+};
+export const kindOf = (it) => (it.type === "rect" ? it.kind || "rect" : it.type);
+export const labelOf = (it) => (it.type === "text" ? it.text.trim().slice(0, 60) || "Empty text" : KINDS[kindOf(it)]?.name || "Element");
+
+export function readImage(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onerror = () => reject(r.error);
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => resolve({ src: r.result, w: img.naturalWidth, h: img.naturalHeight });
+      img.onerror = () => reject(new Error("Unsupported image"));
+      img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+export function downloadBlob(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/** Print an HTML document through a hidden iframe (the browser's "Save as PDF" keeps fonts and vectors). */
+export function printHtml(html) {
+  const f = document.createElement("iframe");
+  f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+  document.body.appendChild(f);
+  f.srcdoc = html;
+  f.onload = async () => {
+    const d = f.contentDocument;
+    await Promise.all([...d.images].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))));
+    await d.fonts?.ready;
+    f.contentWindow.focus();
+    f.contentWindow.print();
+    setTimeout(() => f.remove(), 60000);
+  };
+}
+
+export const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+export const MOD = isMac ? "⌘" : "Ctrl";
+export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export const round = (n) => Math.round(n * 10) / 10;

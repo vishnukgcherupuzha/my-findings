@@ -1,0 +1,280 @@
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { DEFAULT_FONT, HIGHLIGHTS, clamp, round, styleObj } from "./util.js";
+
+const DRAW_DEFAULTS = {
+  rect: { type: "rect", kind: "rect", fill: "rgba(203,245,61,.25)", stroke: "#1C1F16", strokeWidth: 1.5, radius: 6 },
+  highlight: { type: "rect", kind: "highlight", fill: HIGHLIGHTS[0], blend: "multiply", radius: 2 },
+  whiteout: { type: "rect", kind: "whiteout", fill: "#FFFFFF" },
+};
+
+/** Place the caret where the user double-clicked (falls back to selecting everything). */
+function focusEditable(el, point, selectAll) {
+  el.focus({ preventScroll: true });
+  const sel = getSelection();
+  let range = null;
+  if (!selectAll && point) {
+    if (document.caretPositionFromPoint) {
+      const p = document.caretPositionFromPoint(point.x, point.y);
+      if (p && el.contains(p.offsetNode)) { range = document.createRange(); range.setStart(p.offsetNode, p.offset); }
+    } else if (document.caretRangeFromPoint) {
+      const r = document.caretRangeFromPoint(point.x, point.y);
+      if (r && el.contains(r.startContainer)) range = r;
+    }
+  }
+  if (!range) { range = document.createRange(); range.selectNodeContents(el); }
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+
+const Item = memo(function Item({ it, pi, selected, editing, single, h: H, caretAt }) {
+  const onDown = (e, x) => H.down(e, x, pi), onDbl = (e, x) => H.dbl(e, x, pi), onCommit = (x, t) => H.commit(pi, x, t), onHandle = (e, x, k) => H.handle(e, x, pi, k);
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    if (editing && ref.current) focusEditable(ref.current, caretAt.current, it.fresh);
+  }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const cls = `pe-it k-${it.type === "rect" ? it.kind || "rect" : it.type}${selected ? " sel" : ""}${editing ? " editing" : ""}${it.hidden ? " hid" : ""}`;
+  const handles = selected && single && !editing && (
+    it.type === "text"
+      ? <>{it.w ? <i className="h e" onPointerDown={(e) => onHandle(e, it, "e")} /> : null}<i className="h se" onPointerDown={(e) => onHandle(e, it, "scale")} /></>
+      : ["nw", "ne", "sw", "se"].map((h) => <i key={h} className={`h ${h}`} onPointerDown={(e) => onHandle(e, it, h)} />)
+  );
+
+  if (it.type === "image") {
+    return (
+      <div className={cls} style={styleObj(it)} data-id={it.id} onPointerDown={(e) => onDown(e, it)}>
+        <img src={it.src} alt="" draggable={false} />
+        {handles}
+      </div>
+    );
+  }
+  if (it.type === "rect") {
+    return <div className={cls} style={styleObj(it)} data-id={it.id} onPointerDown={(e) => onDown(e, it)}>{handles}</div>;
+  }
+  return (
+    <span
+      key={editing ? "e" : "v"}
+      ref={ref}
+      className={cls}
+      style={styleObj(it)}
+      data-id={it.id}
+      contentEditable={editing ? "plaintext-only" : undefined}
+      suppressContentEditableWarning
+      spellCheck={editing}
+      onPointerDown={(e) => onDown(e, it)}
+      onDoubleClick={(e) => onDbl(e, it)}
+      onBlur={editing ? (e) => onCommit(it, e.currentTarget.innerText) : undefined}
+      onKeyDown={editing ? (e) => {
+        e.stopPropagation();
+        if (e.key === "Escape" || (e.key === "Enter" && !e.shiftKey && !it.w)) { e.preventDefault(); e.currentTarget.blur(); }
+      } : undefined}
+    >
+      {it.text}
+      {handles}
+    </span>
+  );
+});
+
+export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, onView, scrollRef, setZoom, onImageTool }) {
+  const [marquee, setMarquee] = useState(null); // {page, x, y, w, h} in page units
+  const caretAt = useRef(null);
+  const zoomRef = useRef(zoom);
+  useLayoutEffect(() => { zoomRef.current = zoom; }, [zoom]);
+
+  // Report which page is in view.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      const mid = el.getBoundingClientRect().top + el.clientHeight / 3;
+      let best = 0;
+      el.querySelectorAll(".pe-page").forEach((p, i) => { if (p.getBoundingClientRect().top <= mid) best = i; });
+      onView(best);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [scrollRef, onView, doc.pages.length]);
+
+  // Pinch / ctrl+wheel zoom around the pointer, like a design tool.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onWheel = (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const z0 = zoomRef.current;
+      const z1 = clamp(z0 * Math.exp(-e.deltaY * 0.01), 0.2, 4);
+      const r = el.getBoundingClientRect();
+      const ox = e.clientX - r.left + el.scrollLeft, oy = e.clientY - r.top + el.scrollTop;
+      setZoom(z1);
+      requestAnimationFrame(() => { el.scrollLeft = ox * (z1 / z0) - (e.clientX - r.left); el.scrollTop = oy * (z1 / z0) - (e.clientY - r.top); });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [scrollRef, setZoom]);
+
+  const pagePoint = (e, pageEl) => {
+    const r = pageEl.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / zoomRef.current, y: (e.clientY - r.top) / zoomRef.current };
+  };
+
+  // Generic pointer drag: calls move(dx, dy, ev) in page units, end(moved) on release.
+  const track = (e, move, end) => {
+    const sx = e.clientX, sy = e.clientY;
+    let moved = false;
+    const mm = (ev) => {
+      const dx = (ev.clientX - sx) / zoomRef.current, dy = (ev.clientY - sy) / zoomRef.current;
+      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 3) return;
+      moved = true;
+      move(dx, dy, ev);
+    };
+    const up = (ev) => { removeEventListener("pointermove", mm); removeEventListener("pointerup", up); end?.(moved, ev); };
+    addEventListener("pointermove", mm);
+    addEventListener("pointerup", up);
+  };
+
+  function onItemDown(e, it, pi) {
+    if (editing === it.id) return; // let the caret work
+    if (tool !== "select") return; // drawing tools pass through to the page
+    e.stopPropagation();
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const already = sel.page === pi && sel.ids.includes(it.id);
+    if (e.shiftKey) { api.select(pi, [it.id], true); return; }
+    const ids = already ? sel.ids : [it.id];
+    if (!already) api.select(pi, ids);
+    const start = Object.fromEntries(doc.pages[pi].items.filter((x) => ids.includes(x.id)).map((x) => [x.id, { x: x.x, y: x.y }]));
+    let first = true;
+    track(e, (dx, dy, ev) => {
+      if (first) { api.checkpoint(); first = false; }
+      // Shift locks to the dominant axis.
+      if (ev.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
+      api.update(pi, ids, (x) => ({ x: round(start[x.id].x + dx), y: round(start[x.id].y + dy) }), { history: false });
+    });
+  }
+
+  function onDbl(e, it, pi) {
+    if (it.type !== "text" || tool !== "select") return;
+    e.stopPropagation();
+    caretAt.current = { x: e.clientX, y: e.clientY };
+    api.select(pi, [it.id]);
+    api.edit(it.id);
+  }
+
+  function onCommit(pi, it, raw) {
+    const text = raw.replace(/\n$/, "");
+    api.edit(null);
+    if (!text.trim() && it.type === "text") { api.remove(pi, [it.id]); return; }
+    if (text !== it.text || it.fresh) api.update(pi, [it.id], { text, fresh: undefined });
+  }
+
+  function onHandle(e, it, pi, h) {
+    e.stopPropagation();
+    e.preventDefault();
+    const el = e.currentTarget.parentElement;
+    const h0 = el.offsetHeight || it.size, w0 = it.w || el.offsetWidth;
+    const s = { x: it.x, y: it.y, w: it.w, h: it.h, size: it.size };
+    let first = true;
+    track(e, (dx, dy, ev) => {
+      if (first) { api.checkpoint(); first = false; }
+      let patch;
+      if (h === "scale") patch = { size: round(clamp(s.size * (h0 + dy) / h0, 4, 400)) };
+      else if (h === "e") patch = { w: round(Math.max(20, w0 + dx)) };
+      else {
+        let { x, y, w, h: hh } = s;
+        if (h.includes("e")) w = s.w + dx;
+        if (h.includes("s")) hh = s.h + dy;
+        if (h.includes("w")) { w = s.w - dx; x = s.x + dx; }
+        if (h.includes("n")) { hh = s.h - dy; y = s.y + dy; }
+        if (ev.shiftKey && it.type === "image") hh = w * (s.h / s.w);
+        if (w < 4) { x = x + w - 4; w = 4; }
+        if (hh < 4) { y = y + hh - 4; hh = 4; }
+        patch = { x: round(x), y: round(y), w: round(w), h: round(hh) };
+      }
+      api.update(pi, [it.id], patch, { history: false });
+    });
+  }
+
+  function onPageDown(e, pi) {
+    if (e.button !== 0) return;
+    const pageEl = e.currentTarget;
+    const p0 = pagePoint(e, pageEl);
+    if (editing) { document.activeElement?.blur?.(); }
+
+    if (tool === "text") {
+      e.preventDefault();
+      api.add(pi, { type: "text", text: "Type something", x: round(p0.x), y: round(p0.y - 9), size: 18, font: DEFAULT_FONT, color: "#1C1F16", sx: 1, fresh: true }, { editNow: true });
+      setTool("select");
+      return;
+    }
+    if (tool === "image") { onImageTool(pi, p0); setTool("select"); return; }
+    if (DRAW_DEFAULTS[tool]) {
+      e.preventDefault();
+      const id = api.add(pi, { ...DRAW_DEFAULTS[tool], x: round(p0.x), y: round(p0.y), w: 1, h: 1 });
+      track(e, (dx, dy) => {
+        api.update(pi, [id], { x: round(Math.min(p0.x, p0.x + dx)), y: round(Math.min(p0.y, p0.y + dy)), w: round(Math.max(1, Math.abs(dx))), h: round(Math.max(1, Math.abs(dy))) }, { history: false });
+      }, (moved) => {
+        if (!moved) api.update(pi, [id], tool === "highlight" ? { w: 160, h: 22 } : { w: 160, h: 90 }, { history: false });
+        setTool("select");
+      });
+      return;
+    }
+
+    // Select tool on empty page: marquee selection.
+    e.preventDefault();
+    if (!e.shiftKey) api.select(pi, []);
+    const before = e.shiftKey && sel.page === pi ? sel.ids : [];
+    track(e, (dx, dy) => {
+      const m = { page: pi, x: Math.min(p0.x, p0.x + dx), y: Math.min(p0.y, p0.y + dy), w: Math.abs(dx), h: Math.abs(dy) };
+      setMarquee(m);
+      const pr = pageEl.getBoundingClientRect(), z = zoomRef.current;
+      const L = pr.left + m.x * z, T = pr.top + m.y * z, R = L + m.w * z, B = T + m.h * z;
+      const hit = [...pageEl.querySelectorAll(".pe-it")].filter((n) => {
+        const r = n.getBoundingClientRect();
+        return r.right > L && r.left < R && r.bottom > T && r.top < B;
+      }).map((n) => n.dataset.id);
+      api.select(pi, [...new Set([...before, ...hit])]);
+    }, () => setMarquee(null));
+  }
+
+  // Stable handler table so memoised items only re-render when their own data changes.
+  const live = useRef(null);
+  useLayoutEffect(() => { live.current = { onItemDown, onDbl, onCommit, onHandle }; });
+  const H = useMemo(() => ({
+    down: (e, it, pi) => live.current.onItemDown(e, it, pi),
+    dbl: (e, it, pi) => live.current.onDbl(e, it, pi),
+    commit: (pi, it, t) => live.current.onCommit(pi, it, t),
+    handle: (e, it, pi, k) => live.current.onHandle(e, it, pi, k),
+  }), []);
+
+  return (
+    <div className={`pe-canvas tool-${tool}`} ref={scrollRef}>
+      <div className="pe-stack">
+        {doc.pages.map((p, pi) => (
+          <div className="pe-pagewrap" key={p.id}>
+            <span className="pe-pnum">Page {pi + 1}</span>
+            <div className="pe-page" data-i={pi} style={{ width: p.w * zoom, height: p.h * zoom }} onPointerDown={(e) => onPageDown(e, pi)} onMouseDown={(e) => { if (tool === "text") e.preventDefault(); }}>
+              <div className="pe-pi" style={{ width: p.w, height: p.h, transform: `scale(${zoom})`, "--z": zoom }}>
+                {p.bg && <img className="pe-bg" src={p.bg} alt="" draggable={false} />}
+                {p.items.map((it) => (
+                  <Item
+                    key={it.id}
+                    it={it}
+                    pi={pi}
+                    h={H}
+                    selected={sel.page === pi && sel.ids.includes(it.id)}
+                    single={sel.ids.length === 1}
+                    editing={editing === it.id}
+                    caretAt={caretAt}
+                  />
+                ))}
+                {marquee?.page === pi && <div className="pe-marquee" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

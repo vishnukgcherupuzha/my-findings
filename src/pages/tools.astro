@@ -4,6 +4,13 @@ import MoreTopics from "../components/MoreTopics.astro";
 
 const TOOLS = [
   {
+    href: "/tools/pdf-editor",
+    emoji: "✏️",
+    name: "PDF editor",
+    blurb: "Edit a PDF like a design file. Change any line of text, add text, boxes, highlights and images, then save it as a PDF.",
+    tag: "New · Beta",
+  },
+  {
     href: "/tools/pdf-to-html",
     emoji: "📄",
     name: "PDF to HTML",
@@ -27,11 +34,6 @@ const TOOLS = [
           <span class="go">Open tool →</span>
         </a>
       ))}
-      <div class="card soon">
-        <span class="emoji">✏️</span>
-        <h2>PDF editor</h2>
-        <p>Edit text directly in your PDF. Coming next.</p>
-      </div>
     </div>
   </main>
   <MoreTopics title="Or play one of these" limit={6} />
