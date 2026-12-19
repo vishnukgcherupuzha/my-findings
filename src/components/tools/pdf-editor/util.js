@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { Eraser, Highlighter, Image, Square, Table, Type } from "lucide-react";
+import { Eraser, Highlighter, Image as ImageIcon, Square, Table, Type } from "lucide-react";
 import { itemCss } from "../../../lib/pdf/convert.js";
 
 /** React style object for a model element (same CSS as the exported HTML). */
@@ -36,7 +36,7 @@ export const KINDS = {
   rect: { icon: createElement(Square, { size: 14, "aria-hidden": true }), name: "Box" },
   highlight: { icon: createElement(Highlighter, { size: 14, "aria-hidden": true }), name: "Highlight" },
   whiteout: { icon: createElement(Eraser, { size: 14, "aria-hidden": true }), name: "Eraser" },
-  image: { icon: createElement(Image, { size: 14, "aria-hidden": true }), name: "Image" },
+  image: { icon: createElement(ImageIcon, { size: 14, "aria-hidden": true }), name: "Image" },
   table: { icon: createElement(Table, { size: 14, "aria-hidden": true }), name: "Table" },
 };
 export const kindOf = (it) => (it.type === "rect" ? it.kind || "rect" : it.type);

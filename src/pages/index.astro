@@ -2,7 +2,10 @@
 import Base from "../layouts/Base.astro";
 import Home from "../components/Home.jsx";
 import { getArticles, fmtDate } from "../lib/content.js";
-const articles = (await getArticles()).map((a) => ({ id: a.id, title: a.data.title, description: a.data.description, date: fmtDate(a.data.date) }));
+// Pinned articles show first on the home page, in this order.
+const PINNED = ["how-to-edit-a-pdf"];
+const rank = (id) => { const i = PINNED.indexOf(id); return i < 0 ? PINNED.length : i; };
+const articles = (await getArticles()).sort((a, b) => rank(a.id) - rank(b.id)).map((a) => ({ id: a.id, title: a.data.title, description: a.data.description, date: fmtDate(a.data.date) }));
 ---
 <Base title="My Findings">
   <Home client:idle articles={articles} />

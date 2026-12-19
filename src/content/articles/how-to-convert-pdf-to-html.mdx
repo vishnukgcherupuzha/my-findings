@@ -1,0 +1,99 @@
+---
+title: "How to convert a PDF to HTML that keeps its layout"
+description: "Turn a PDF into one HTML page that keeps fonts, colours, images and links, step by step with screenshots. Preview, open in a new tab, copy or download."
+date: 2026-12-19
+tags: ["Tools", "PDF", "Guide"]
+draft: false
+ads: true
+---
+import ToolHead from "../../components/article/ToolHead.astro";
+import Steps from "../../components/article/Steps.astro";
+
+[PDF to HTML](/tools/pdf-to-html) turns a PDF into a single HTML web page that looks like the original: same layout, fonts, colours, images and working links. The text stays real text, so it can be selected, searched and read by search engines. Conversion happens in your browser, so the PDF is never uploaded. This guide shows every option, using a three page brochure.
+
+<ToolHead slug="pdf-to-html" />
+
+## Quick version
+
+<Steps>
+1. Open [PDF to HTML](/tools/pdf-to-html) and drop in a PDF.
+2. Check the preview.
+3. Click **Download HTML**, or **Copy HTML** to paste the code somewhere.
+</Steps>
+
+## 1. Open your PDF
+
+Drop a PDF anywhere on the page, or click **Choose a PDF**. Files up to 50 MB with any number of pages work. Password-protected PDFs ask for the password first.
+
+![The PDF to HTML start screen](/articles/how-to-convert-pdf-to-html/01-start.jpg)
+
+A progress counter shows each page being converted.
+
+## 2. Check the result
+
+When it is done you see the converted HTML itself, not a picture of it, in the preview on the right.
+
+![The converted brochure shown as HTML, with Download HTML, Open in new tab and Copy HTML on the left](/articles/how-to-convert-pdf-to-html/02-result.jpg)
+
+The left panel shows the document title, the number of pages, the size of the HTML file and how long the conversion took. Below it are the actions and a thumbnail for each page.
+
+![Close up of the left panel: title, page count, size, actions and thumbnails](/articles/how-to-convert-pdf-to-html/03-sidebar.jpg)
+
+### What is kept
+
+- **Layout:** every line of text sits exactly where it was in the PDF.
+- **Fonts:** the fonts embedded in the PDF are carried over into the page, so headings and body text look the same.
+- **Colours and images:** backgrounds, photos and graphics are included.
+- **Links:** web links in the PDF stay clickable.
+- **Real text:** visitors can select, copy and search the text, and search engines can read it.
+
+## 3. Move around the preview
+
+The bar above the preview lets you:
+
+- Go to the previous or next page with **‹ ›**, or type a page number.
+- Zoom with **−** and **+** (or Ctrl − and Ctrl +).
+- **Fit page** to see a whole page, or **Fit width** to fill the space.
+
+![The preview set to Fit width](/articles/how-to-convert-pdf-to-html/04-fit-width.jpg)
+
+Keyboard shortcuts: **→** or **J** for the next page, **←** or **K** for the previous page, and **Ctrl S** (Cmd S on Mac) to download. Clicking a thumbnail also jumps to that page.
+
+## 4. Download, open or copy
+
+- **Download HTML** saves one `.html` file named after your PDF, for example `brochure.html`. Fonts and images are inside the file, so it works on its own with no extra folders.
+- **Open in new tab** shows the page full size in a new browser tab, so you can check it like a real web page.
+- **Copy HTML** copies the full code to your clipboard, ready to paste into a website builder, CMS or code editor. The button changes to "Copied" to confirm.
+
+To convert another file, click **Convert another PDF** or drop it anywhere on the page.
+
+## Publishing the page
+
+The downloaded file is a normal web page. You can:
+
+- Upload it to your website or hosting, like any `.html` file.
+- Paste the copied code into an HTML block in WordPress, Webflow, Squarespace or similar.
+- Attach it to an email, so it opens in any browser.
+
+Because the text is real HTML, search engines can index the content, which a PDF download often does not get.
+
+## Fix the PDF first
+
+If something in the PDF is out of date, change it in the [PDF editor](/articles/how-to-edit-a-pdf) before converting. The editor can also export straight to HTML with **Download HTML**.
+
+## Common questions
+
+### Is my PDF uploaded?
+No. It is converted by your browser. Nothing leaves your device.
+
+### Will the page work on phones?
+Yes. The page scales to fit narrow screens, keeping the layout of the original.
+
+### Can I edit the HTML?
+Yes, it is ordinary HTML and CSS. Each line of text is its own element, so small text changes are easy in any code editor.
+
+### Why is the file bigger than my PDF?
+Fonts and images are stored inside the HTML so it works as a single file. Run the PDF through [Compress PDF](/articles/how-to-compress-a-pdf) first to get a smaller result.
+
+### Does it work with scanned PDFs?
+A scanned page is a picture, so it converts to an image of the page with no selectable text.
