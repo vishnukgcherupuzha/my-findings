@@ -8,7 +8,7 @@ import { SECTIONS } from "../sections.js";
   <a href="/" class="brand"><Wordmark /><span class="label">/ my findings</span></a>
   <div class="nav-right">
     {SECTIONS.map((x) => (
-      <a href={x.href} class="nav-link">{x.name}{x.status !== "live" && <sup class="nav-soon">{x.status === "next" ? "next" : "soon"}</sup>}</a>
+      <a href={x.href} class="nav-link">{x.name}</a>
     ))}
     <a href="/about" class="nav-link">About</a>
     {PROFILE.socials.filter((s) => s.name !== "GitHub").map((s) => (
