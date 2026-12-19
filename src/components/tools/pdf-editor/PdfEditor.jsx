@@ -49,6 +49,23 @@ function Editor() {
   const drag = useFileDrop((f) => onFile(f));
   const { doc } = state;
 
+  /* Before replacing the open document: if it has edits not in a downloaded file, ask
+     Download & close / Discard / Cancel. Resolves true when it's OK to continue. */
+  async function confirmLeave(nextName) {
+    if (!live.current.dirty) return true;
+    const choice = await confirmModal({
+      title: "Save your edits first?",
+      description: `"${live.current.doc?.title || "This PDF"}" has edits you haven't downloaded. Opening ${nextName ? `"${nextName}"` : "a new PDF"} replaces it.`,
+      actions: [{ id: "cancel", label: "Cancel" }, { id: "discard", label: "Discard", variant: "destructive" }, { id: "save", label: "Download & close", variant: "primary" }],
+    });
+    if (choice === "discard") return true;
+    if (choice !== "save") return false;
+    const { renderHtml } = await loadLib();
+    await new Promise((r) => printHtml(renderHtml(live.current.doc, { print: true }), r));
+    api.exported();
+    return true;
+  }
+
   // Hand-off from Image to PDF: the document waits in IndexedDB under HANDOFF_KEY.
   useEffect(() => {
     const url = new URL(location.href);
@@ -70,7 +87,7 @@ function Editor() {
     const lib = await loadLib();
     if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) return setLoad({ status: "error", msg: "That file isn't a PDF. Choose a file ending in .pdf." });
     if (file.size > lib.MAX_BYTES) return setLoad({ status: "error", msg: "This PDF is larger than 50 MB. Try a smaller file." });
-    if (!password && doc && live.current.past.length && await confirmModal({ title: "Open a new PDF?", description: "Your edits to this one will be lost.", tone: "destructive", actions: [{ id: "cancel", label: "Keep editing" }, { id: "ok", label: "Open new PDF" }] }) !== "ok") return;
+    if (!password && doc && !(await confirmLeave(file.name))) return;
     setLoad({ status: "working", done: 0, total: 0, name: file.name });
     try {
       const model = await lib.extractPdf(await file.arrayBuffer(), { password, onProgress: (done, total) => setLoad((s) => ({ ...s, done, total })) });
@@ -241,7 +258,7 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
     { group: "Document", icon: <FileCode size={16} aria-hidden="true" />, label: "Download HTML", keys: `${MOD} S`, keywords: "export", run: () => exportAs("html") },
     { group: "Document", icon: <Undo2 size={16} aria-hidden="true" />, label: "Undo", keys: `${MOD} Z`, disabled: !past.length, run: api.undo },
     { group: "Document", icon: <Redo2 size={16} aria-hidden="true" />, label: "Redo", keys: `${MOD} ⇧ Z`, disabled: !future.length, run: api.redo },
-    { group: "Document", icon: <FolderOpen size={16} aria-hidden="true" />, label: "Open another PDF", keywords: "new upload", run: pick },
+    { group: "Document", icon: <FolderOpen size={16} aria-hidden="true" />, label: "New PDF", keys: `${MOD} O`, keywords: "open another upload new file replace", run: pick },
     { group: "Document", icon: <X size={16} aria-hidden="true" />, label: "Close and clear from this browser", keywords: "discard reset start over delete", run: async () => { if (!state.dirty || await confirmModal({ title: "Close this PDF?", description: "Edits you haven't downloaded will be removed from this browser.", tone: "destructive", actions: [{ id: "cancel", label: "Cancel" }, { id: "ok", label: "Close and clear" }] }) === "ok") api.reset(); } },
   ], [doc, sel, view, past.length, future.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -258,6 +275,7 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
       if (mod && k === "y") { e.preventDefault(); api.redo(); return; }
       if (mod && k === "k") { e.preventDefault(); setPalette(true); return; }
       if (mod && k === "s") { e.preventDefault(); exportAs("html"); return; }
+      if (mod && k === "o") { e.preventDefault(); pick(); return; }
       if (mod && k === "p") { e.preventDefault(); exportAs("pdf"); return; }
       if (mod && k === "d") { e.preventDefault(); if (ids.length) api.duplicate(s.page, ids); return; }
       if (mod && k === "a") { e.preventDefault(); api.select(view, d.pages[view].items.filter((i) => !i.hidden).map((i) => i.id)); return; }
@@ -345,7 +363,8 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
             <button type="button" className={sheet === "pages" ? "on" : ""} aria-pressed={sheet === "pages"} onClick={() => toggleSheet("pages")} title="Pages and layers" aria-label="Pages and layers">{PAGES_ICON}</button>
             <button type="button" className={sheet === "props" ? "on" : ""} aria-pressed={sheet === "props"} onClick={() => toggleSheet("props")} title="Properties" aria-label="Properties">{PROPS_ICON}</button>
           </div>
-          <div className="pe-extra" role="group" aria-label="Share, feedback and full screen">
+          <div className="pe-extra" role="group" aria-label="New PDF, share, feedback and full screen">
+            <button type="button" className="pe-new" onClick={pick} title={`New PDF (${MOD} O)`} aria-label="New PDF"><FilePlus size={17} aria-hidden="true" /></button>
             <button type="button" onClick={() => dispatchEvent(new CustomEvent("tool-engage:open", { detail: "share" }))} title="Share this tool" aria-label="Share this tool"><Share2 size={17} aria-hidden="true" /></button>
             <button type="button" onClick={() => dispatchEvent(new CustomEvent("tool-engage:open", { detail: "feedback" }))} title="Send feedback" aria-label="Send feedback"><MessageSquare size={17} aria-hidden="true" /></button>
             <FullscreenButton />
