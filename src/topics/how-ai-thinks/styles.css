@@ -1,4 +1,4 @@
-.think { max-width: 860px; margin: 0 auto; }
+.think { max-width: 1320px; margin: 0 auto; }
 .think-head h1 { font-size: clamp(38px, 6vw, 76px); font-weight: 800; letter-spacing: -.04em; margin: 10px 0 12px; line-height: 1; }
 .think-head p { font-size: 18px; margin: 0 0 18px; line-height: 1.5; }
 .think-head p b { color: var(--ink); }
@@ -186,3 +186,29 @@
 .think .concept[open] summary::after { content: " −"; }
 .think .concept p { margin: 0; padding: 0 14px 14px; line-height: 1.55; font-size: 15px; color: var(--ink-2); }
 @media (max-width: 600px) { .think .lvl-top h2 .tech { font-size: 20px; } }
+
+/* ---------- wide screens: explain left, play right ---------- */
+.think-head { max-width: 900px; }
+.think .lvl-play { min-width: 0; }
+@media (min-width: 1000px) {
+  .think .level { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 40px; padding: 32px 36px; align-items: start; }
+  .think .lvl-side { position: sticky; top: 140px; }
+  .think .lvl-play { padding-left: 40px; border-left: 1px solid var(--hairline); min-height: 100%; }
+  .think .lvl-play > :first-child { margin-top: 0; }
+  .think .level .takeaway { margin-top: 0; }
+  .think .lvl-side .concept { margin: 0 0 16px; }
+  .think .bar { grid-template-columns: 140px 1fr 56px; }
+  .think .journey ol { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .think .journey li { flex-direction: column; background: var(--paper); padding: 16px; }
+  .think .journey li.on:last-child { background: var(--lime); color: var(--on-lime); }
+  .think .journey li.on:last-child .j-body { color: var(--on-lime); }
+  .think .score { padding: 40px; }
+}
+/* phones/tablets: game first, then the so-what */
+@media (max-width: 999px) {
+  .think .level { display: flex; flex-direction: column; }
+  .think .lvl-side { display: contents; }
+  .think .lvl-top, .think .analogy, .think .concept { order: 0; }
+  .think .lvl-play { order: 1; }
+  .think .takeaway { order: 2; }
+}

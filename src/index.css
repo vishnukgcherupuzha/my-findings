@@ -260,3 +260,4 @@ a { color: inherit; }
 .nav-soc { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2); transition: all .2s; }
 .nav-soc:hover { color: var(--on-lime); background: var(--lime); }
 .nav-right .theme-btn { margin-left: 8px; }
+@media (max-width: 480px) { .brand .label { display: none; } .nav-right { gap: 2px; } .nav-right .theme-btn { margin-left: 4px; } }

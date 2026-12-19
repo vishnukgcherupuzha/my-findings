@@ -442,6 +442,7 @@ export default function HowAiThinks() {
         const C = COMPONENTS[i];
         return (
           <section key={`${l.id}-${run}`} id={l.id} className={`level ${done[l.id] ? "is-done" : ""} ${nextUp === l.id ? "is-next" : ""}`}>
+            <div className="lvl-side">
             <div className="lvl-top">
               <span className="lvl-n">{done[l.id] ? "✓" : i + 1}</span>
               <h2><span className="tech">{l.realName}</span><span className="fun">{l.name}</span></h2>
@@ -452,13 +453,14 @@ export default function HowAiThinks() {
               <summary>🧠 What's really happening?</summary>
               <p>{l.concept}{l.realNote && <> <i>Fun fact: attention is {l.realNote}.</i></>}</p>
             </details>
-            <C record={record} onDone={() => complete(i)} />
             {done[l.id] && (
               <div className="takeaway">
                 <p><b>So what?</b> {l.soWhat}</p>
                 <span className="realname">You just learned: <b>{l.realName}</b></span>
               </div>
             )}
+            </div>
+            <div className="lvl-play"><C record={record} onDone={() => complete(i)} /></div>
           </section>
         );
       })}
