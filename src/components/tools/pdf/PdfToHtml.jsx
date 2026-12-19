@@ -40,36 +40,69 @@ export default function PdfToHtml() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  return (
-    <div className="p2h">
-      <label
-        className={`drop${drag ? " on" : ""}`}
+  const done = state.status === "done";
+  const busy = state.status === "working";
+
+  function openInTab() {
+    const url = URL.createObjectURL(new Blob([state.html], { type: "text/html" }));
+    window.open(url, "_blank", "noopener");
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  const picker = (
+    <input ref={inputRef} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => { handle(e.target.files[0]); e.target.value = ""; }} />
+  );
+
+  // After conversion the result takes over: compact toolbar + big preview. Uploading again is a small secondary action.
+  if (done) {
+    return (
+      <div
+        className="p2h done"
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); handle(e.dataTransfer.files[0]); }}
       >
-        <input ref={inputRef} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => { handle(e.target.files[0]); e.target.value = ""; }} />
+        {picker}
+        <div className="toolbar">
+          <div className="file">
+            <span className="ico">📄</span>
+            <div>
+              <strong title={state.name}>{state.name}</strong>
+              <small>{state.pages} page{state.pages === 1 ? "" : "s"} · converted in {(state.ms / 1000).toFixed(1)}s</small>
+            </div>
+          </div>
+          <div className="actions">
+            <button type="button" className="ghost" onClick={() => inputRef.current?.click()}>↺ Convert another</button>
+            <button type="button" className="ghost" onClick={openInTab}>↗ Open in new tab</button>
+            <button type="button" className="primary" onClick={download}>⬇ Download HTML</button>
+          </div>
+        </div>
+        {state.warnings.length > 0 && <p className="warn">{state.warnings.slice(0, 3).join(" · ")}{state.warnings.length > 3 ? ` (+${state.warnings.length - 3} more)` : ""}</p>}
+        <iframe className={`out${drag ? " on" : ""}`} title="Converted HTML" srcDoc={state.html} sandbox="allow-scripts allow-popups" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="p2h">
+      <label
+        className={`drop${drag ? " on" : ""}${busy ? " busy" : ""}`}
+        onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => { e.preventDefault(); setDrag(false); handle(e.dataTransfer.files[0]); }}
+      >
+        {picker}
         <strong>Drop a PDF here</strong> or <u>choose a file</u>
         <small>Converted in your browser. Your file is never uploaded.</small>
       </label>
 
-      {state.status === "working" && (
+      {busy && (
         <div className="bar" role="status">
           Converting {state.name}… {state.total ? `page ${state.done} / ${state.total}` : "opening"}
           <progress max={state.total || 1} value={state.done} />
         </div>
       )}
       {state.status === "error" && <p className="err" role="alert">{state.msg}</p>}
-      {state.status === "done" && (
-        <>
-          <div className="bar">
-            <span>{state.name}: {state.pages} page{state.pages === 1 ? "" : "s"} in {(state.ms / 1000).toFixed(1)}s</span>
-            <button type="button" onClick={download}>Download HTML</button>
-          </div>
-          {state.warnings.length > 0 && <p className="warn">{state.warnings.slice(0, 3).join(" · ")}{state.warnings.length > 3 ? ` (+${state.warnings.length - 3} more)` : ""}</p>}
-          <iframe className="out" title="Converted HTML" srcDoc={state.html} sandbox="allow-scripts allow-popups" />
-        </>
-      )}
     </div>
   );
 }
