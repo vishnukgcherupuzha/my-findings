@@ -1,6 +1,7 @@
 /* Shell styles added with the Astro move: nav links, theme knob, footer links, article prose, ad slots. */
 .nav-link { color: var(--ink-2); text-decoration: none; font-size: 14px; font-weight: 600; padding: 6px 10px; border-radius: 999px; }
 .nav-link:hover { color: var(--ink); background: var(--sage-soft); }
+.nav-link.on { color: var(--ink); background: var(--sage-soft); }
 .knob .i-sun { display: none; }
 [data-theme="light"] .knob { transform: translateX(30px); background: var(--lime); color: var(--on-lime); }
 [data-theme="light"] .knob .i-sun { display: inline-flex; }
