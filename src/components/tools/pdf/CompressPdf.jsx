@@ -10,8 +10,8 @@ const loadRender = () => import("../../../lib/pdf/render.js");
 const LEVELS = [
   ["light", "Light", "Best quality"],
   ["balanced", "Balanced", "Recommended"],
-  ["strong", "Strong", "Smaller, text intact"],
-  ["flatten", "Max", "Pages become images"],
+  ["strong", "Strong", "Smaller"],
+  ["flatten", "Max", "As images"],
 ];
 
 const fmtSize = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);

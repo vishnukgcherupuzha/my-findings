@@ -42,6 +42,18 @@ export const TOOLS = [
     features: ["Several compression levels", "Images resized and recompressed", "Text stays sharp and selectable", "File never leaves your device"],
   },
   {
+    slug: "pdf-to-images",
+    category: "PDF",
+    icon: "images",
+    name: "PDF to images",
+    title: "PDF to images: convert PDF pages to PNG, JPG or WebP, free",
+    description: "Turn PDF pages into PNG, JPG or WebP images in your browser. Pick pages and resolution, download one image or a ZIP. No upload, no sign up.",
+    blurb: "Turn PDF pages into PNG, JPG or WebP images. Pick the pages and resolution, then download one image or a ZIP. Your file never leaves your browser.",
+    tag: "New · Beta",
+    keywords: ["pdf to image", "pdf to jpg", "pdf to png", "convert pdf to images", "pdf to webp"],
+    features: ["PNG, JPG and WebP", "72, 150 or 300 DPI", "Pick pages or a range", "One image or a ZIP of all pages"],
+  },
+  {
     slug: "pdf-to-html",
     category: "PDF",
     icon: "file-code",

@@ -1,12 +1,12 @@
 // Lucide icons by name, so data files (tools.js, sections.js) can reference icons as plain strings.
 // Works server-side in .astro files (renders static SVG) and inside React islands.
 import {
-  FilePen, FileImage, FileArchive, FileCode, FlaskConical, Newspaper, Wrench,
+  FilePen, FileImage, Images, FileArchive, FileCode, FlaskConical, Newspaper, Wrench,
   Share2, Link, Check, ThumbsUp, ThumbsDown, MessageSquare, X, Send, Mail, ArrowRight,
 } from "lucide-react";
 
 const ICONS = {
-  "file-pen": FilePen, "file-image": FileImage, "file-archive": FileArchive, "file-code": FileCode,
+  "file-pen": FilePen, "file-image": FileImage, images: Images, "file-archive": FileArchive, "file-code": FileCode,
   flask: FlaskConical, newspaper: Newspaper, wrench: Wrench,
   share: Share2, link: Link, check: Check, "thumbs-up": ThumbsUp, "thumbs-down": ThumbsDown,
   message: MessageSquare, x: X, send: Send, mail: Mail, arrow: ArrowRight,
