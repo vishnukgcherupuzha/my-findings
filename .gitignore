@@ -27,3 +27,4 @@ dist-ssr
 .astro
 .env
 .astro/
+subscribers.csv
