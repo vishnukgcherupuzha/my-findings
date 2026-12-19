@@ -7,6 +7,8 @@ import Icon from "./LucideIcon.jsx";
 interface Props { current: string }
 const { current } = Astro.props;
 const groups = toolGroups();
+// A tag only helps when it sets a tool apart, so hide it when every tool shares the same one.
+const uniform = new Set(groups.flatMap((g) => g.tools.map((t) => t.tag || ""))).size === 1;
 ---
 <nav class="tool-nav" aria-label="Tools">
   {groups.map((g) => (
@@ -18,7 +20,7 @@ const groups = toolGroups();
             <a href={`/tools/${t.slug}`} aria-current={t.slug === current ? "page" : undefined} title={t.name}>
               <span class="tn-ico"><Icon name={t.icon} size={18} /></span>
               <span class="tn-name">{t.name}</span>
-              {t.tag && <span class="tn-tag">{t.tag.split("·")[0].trim()}</span>}
+              {t.tag && !uniform && <span class="tn-tag">{t.tag.split("·")[0].trim()}</span>}
             </a>
           </li>
         ))}

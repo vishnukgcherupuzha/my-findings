@@ -12,3 +12,13 @@ No BLOCKING findings.
 - OK: 4 tool pages lost ~60 lines of duplicated shell markup/CSS into ToolLayout. Per-page crumbs and subtitles kept as before.
 - OK: Sidebar is static HTML (crawlable links), no JS except scrolling the active mobile pill into view.
 - NIT: tag chip shows "New" from tag "New · Beta". Fine while every tool shares the tag.
+
+# Review (phase 4)
+No BLOCKING findings.
+- OK: confirm uses `dirty` (edits not in a downloaded file) instead of undo history, so a just-downloaded doc no longer asks.
+- OK: one path for picker, shortcut, palette and drag and drop (all go through onFile -> confirmLeave).
+- NIT: Ctrl/Cmd+O overrides the browser's "Open file", intentional and only while the editor is open.
+
+# Review follow-up (user, 17:53)
+Done: removed "More free tools" from ToolAbout (sidebar has the same crawlable links), hid the "New" chip when every tool shares the same tag, hid the duplicate "Tools / PDF" crumb on desktop (sidebar label says it). Mobile keeps the crumb.
+Suggested, not done: align About/FAQ and share/feedback cards with the tool column; landscape image thumbnails sit lower than the 3:4 "Add images" tile; floating Share/Feedback pill overlaps content at the bottom right.

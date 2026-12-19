@@ -28,19 +28,20 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 <dialog class="te-dialog" aria-label="Share or send feedback">
   <button type="button" class="te-close js-close" aria-label="Close"><Icon name="x" size={18} /></button>
 </dialog>
+<div class="te-band">
 <section id="share" class="tool-engage" data-slug={t.slug} data-url={url} data-title={t.name} data-text={text}>
   <div class="card share">
-    <h2>Like it? Share it with a friend</h2>
+    <h2>Share this tool</h2>
     <p>It's free and your friend's files stay on their device too.</p>
     <div class="row">
-      <button type="button" class="btn-main js-native" hidden><Icon name="share" size={16} /> Share…</button>
-      <button type="button" class="btn-main js-copy"><span class="js-copy-a"><Icon name="link" size={16} /> Copy link</span><span class="js-copy-b" hidden><Icon name="check" size={16} /> Link copied</span></button>
+      <button type="button" class="te-chip js-native" hidden><Icon name="share" size={16} /> Share…</button>
+      <button type="button" class="te-chip js-copy"><span class="js-copy-a"><Icon name="link" size={16} /> Copy link</span><span class="js-copy-b" hidden><Icon name="check" size={16} /> Link copied</span></button>
       {links.map(([name, href]) => <a class="te-chip" href={href} target="_blank" rel="noopener noreferrer" aria-label={`Share on ${name}`}>{name === "Email" ? <Icon name="mail" size={15} /> : name === "Reddit" ? <Icon name="link" size={15} /> : <BrandIcon name={name} size={15} />}{name}</a>)}
     </div>
   </div>
 
   <form class="card feedback js-fb" novalidate>
-    <h2>Got feedback?</h2>
+    <h2>Feedback</h2>
     <p>Bug, idea, missing feature? It goes straight to my inbox, I read every one.</p>
     <div class="row votes" role="group" aria-label="Did this tool work for you?">
       <span>Did it work for you?</span>
@@ -60,6 +61,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     <p class="status" role="status" aria-live="polite"></p>
   </form>
 </section>
+</div>
 {sitekey && <script is:inline async defer src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>}
 
 <script>
@@ -77,6 +79,10 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
       const target = focus === "feedback" ? section.querySelector<HTMLElement>("textarea") : section.querySelector<HTMLElement>(".js-native:not([hidden]), .js-copy");
       target?.focus();
     };
+    const band = document.querySelector(".te-band");
+    if (band && "IntersectionObserver" in window) {
+      new IntersectionObserver(([e]) => document.body.classList.toggle("te-band-visible", e.isIntersecting)).observe(band);
+    }
     document.querySelectorAll<HTMLButtonElement>(".js-open").forEach((b) => b.addEventListener("click", () => open(b.dataset.focus!)));
     // The PDF editor has its own Share / Feedback buttons in its toolbar.
     addEventListener("tool-engage:open", (e) => open((e as CustomEvent).detail));
@@ -140,7 +146,18 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .te-fab button { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; padding: 8px 14px; border: 0; border-radius: 99px; background: transparent; color: var(--on-solid); }
   .te-fab button:hover { background: rgba(127,127,127,.25); }
   .te-fab button:first-child { background: var(--lime); color: var(--on-lime); }
-  .te-fab[hidden], .te-mini[hidden], .btn-main[hidden] { display: none; }
+  .te-fab[hidden], .te-mini[hidden], .btn-main[hidden], .te-chip[hidden] { display: none; }
+  .te-fab, .te-mini { transition: opacity .2s, transform .2s; }
+  :global(body.te-band-visible) .te-fab, :global(body.te-band-visible) .te-mini { opacity: 0; transform: translateY(12px); pointer-events: none; }
+
+  /* Band: full width, own background, starts after About/FAQ. Content aligns with the tool column. */
+  .te-band { margin-top: 56px; padding: 48px 0 56px; background: var(--paper-2); border-top: 1px solid var(--hairline); }
+  .te-band:not(:has(.tool-engage)) { display: none; }
+  .te-band .tool-engage { margin: 0 auto; gap: 24px 56px; }
+  .te-band .card { padding: 0; border: 0; border-radius: 0; background: transparent; }
+  .te-band .card h2 { font-size: 20px; }
+  .te-band textarea, .te-band input { background: var(--surface); }
+  @media (min-width: 900px) { .te-band .tool-engage { padding-left: calc(clamp(16px, 4vw, 48px) + 272px); } }
   .js-copy span { display: inline-flex; align-items: center; gap: 6px; }
   .js-copy span[hidden] { display: none; }
   .te-fab .te-min { background: transparent !important; color: var(--on-solid) !important; opacity: .6; padding: 8px 10px; }

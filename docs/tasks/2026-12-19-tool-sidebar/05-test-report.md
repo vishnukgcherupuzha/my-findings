@@ -25,3 +25,15 @@ Not automated: admin Remove subscriber (needs login + local API). Checked by bui
 | Sidebar: all tools listed once, current marked aria-current, link switches tool (4 pages) | pass |
 | toolGroups() covers every tool | pass |
 | Editor open + PDF to HTML workspace: sidebar becomes 64px icon rail, hidden on mobile | checked by screenshot |
+
+# Test report (phase 4: editor New PDF)
+| Check | Result |
+|---|---|
+| lint / build | pass |
+| Full suite | 114 passed, editor spec stable x2 |
+| Toolbar "New PDF" and Ctrl/Cmd+O open the file picker | pass |
+| Dirty doc + new file: modal Cancel / Discard / Download & close, Cancel keeps doc | pass |
+| Discard opens the new PDF (incl. password flow) | pass |
+| Clean doc: no confirm, opens directly | pass |
+| Visual baselines (no visible change on upload stage) | unchanged |
+Not automated: "Download & close" (opens the browser print dialog). Code path reuses existing printHtml + api.exported.

@@ -25,8 +25,8 @@ const crumb = Astro.props.crumb ?? `Tools / ${t.category || "Tools"}`;
       <slot />
     </div>
   </main>
+  <div class="tool-after"><ToolAbout slug={slug} /></div>
   <ToolEngage slug={slug} />
-  <ToolAbout slug={slug} />
 </Base>
 
 <style is:global>
@@ -38,9 +38,15 @@ const crumb = Astro.props.crumb ?? `Tools / ${t.category || "Tools"}`;
   .tool h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.045em; margin: 8px 0 0; line-height: .95; font-weight: 800; }
   .tool .sub { max-width: 440px; margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink-2); }
 
+  .tool-after { max-width: 1320px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+  body .tool-after .tool-about { margin-left: 0; margin-bottom: 0; }
   @media (min-width: 900px) {
+    .tool-after { padding-left: 272px; }
     .tool { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 0 40px; }
     .tool .intro { margin-top: 0; }
+    /* The sidebar already says which group we're in, so the crumb would repeat it. */
+    .tool .intro .crumb { display: none; }
+    .tool .intro h1 { margin-top: 0; }
     .tool .tool-nav { padding-top: 6px; }
 
     /* Full-screen app views (open PDF editor, PDF to HTML workspace): sidebar becomes a 64px icon rail. */

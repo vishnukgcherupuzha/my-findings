@@ -1,12 +1,10 @@
 ---
-// Crawlable, visible copy under each tool: what it does, privacy, FAQ and links to the other tools.
+// Crawlable, visible copy under each tool: what it does, privacy and FAQ. Links to the other tools live in ToolNav.
 // The tools themselves render client-side only, so this is the text search engines and link previews can read.
-import { getTool, toolFaq, TOOLS } from "../tools.js";
-import Icon from "./LucideIcon.jsx";
+import { getTool, toolFaq } from "../tools.js";
 interface Props { slug: string }
 const t = getTool(Astro.props.slug);
 const faq = toolFaq(t);
-const others = TOOLS.filter((x) => x.slug !== t.slug);
 ---
 <section class="tool-about" aria-labelledby="tool-about-h">
   <h2 id="tool-about-h">About {t.name}</h2>
@@ -14,8 +12,6 @@ const others = TOOLS.filter((x) => x.slug !== t.slug);
   <ul class="feat">{t.features.map((f) => <li>{f}</li>)}</ul>
   <h2>Frequently asked questions</h2>
   <dl>{faq.map(([q, a]) => <><dt>{q}</dt><dd>{a}</dd></>)}</dl>
-  <h2>More free tools</h2>
-  <ul class="others">{others.map((o) => <li><a href={`/tools/${o.slug}`}><Icon name={o.icon} size={16} /> {o.name}</a></li>)}</ul>
 </section>
 
 <style>
@@ -23,7 +19,4 @@ const others = TOOLS.filter((x) => x.slug !== t.slug);
   .tool-about h2 { color: var(--ink); font-size: 22px; letter-spacing: -.02em; margin: 32px 0 8px; }
   .tool-about dt { color: var(--ink); font-weight: 700; margin-top: 12px; }
   .tool-about dd { margin: 2px 0 0; }
-  .tool-about .others { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  .tool-about .others a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--hairline); color: var(--ink); text-decoration: none; }
-  .tool-about .others a:hover { border-color: var(--lime-deep); }
 </style>
