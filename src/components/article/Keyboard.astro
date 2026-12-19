@@ -1,0 +1,52 @@
+---
+// Shortcut board: real keycaps. Press the key on your keyboard and its cap goes down (client script below).
+interface Props { rows: { keys: string[]; does: string }[] }
+const { rows } = Astro.props;
+// Data value used for matching real key presses. "Mod" = Cmd on Mac, Ctrl elsewhere.
+const code = (k: string) => k.toLowerCase();
+---
+<div class="kb not-prose" data-kb>
+  <p class="hint">Try pressing them here. The keys light up as you type.</p>
+  <ul>
+    {rows.map((r) => (
+      <li>
+        <span class="caps">{r.keys.map((k, i) => <>{i > 0 && <span class="plus">+</span>}<kbd data-k={code(k)} class:list={[k.length > 2 && "wide"]}>{k === "Mod" ? <span data-mod>Ctrl</span> : k}</kbd></>)}</span>
+        <span class="does">{r.does}</span>
+      </li>
+    ))}
+  </ul>
+</div>
+<script>
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  document.querySelectorAll("[data-kb]").forEach((root) => {
+    if (mac) root.querySelectorAll("[data-mod]").forEach((el) => (el.textContent = "⌘"));
+    const name = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      return k === "meta" || k === "control" ? "mod" : k === " " ? "space" : k === "backspace" ? "delete" : k;
+    };
+    const set = (e: KeyboardEvent, on: boolean) => {
+      if ((e.target as HTMLElement)?.closest?.("input, textarea, [contenteditable]")) return;
+      root.querySelectorAll(`kbd[data-k="${CSS.escape(name(e))}"]`).forEach((el) => el.classList.toggle("down", on));
+    };
+    addEventListener("keydown", (e) => set(e, true));
+    addEventListener("keyup", (e) => set(e, false));
+    addEventListener("blur", () => root.querySelectorAll("kbd.down").forEach((el) => el.classList.remove("down")));
+  });
+</script>
+<style>
+  .kb { margin: 24px 0; padding: 20px 22px 14px; border-radius: 22px; background: var(--paper-2); border: 1px solid var(--card-border); }
+  .hint { margin: 0 0 12px; font-size: 14px; color: var(--ink-3); }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 28px; }
+  li { display: flex; align-items: center; gap: 14px; padding: 8px 0; border-bottom: 1px dashed var(--hairline); }
+  .caps { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; min-width: 92px; }
+  .plus { color: var(--ink-3); font-size: 12px; }
+  kbd { display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 0 9px; border-radius: 9px;
+    font: 600 14px "Inter Variable", Inter, system-ui, sans-serif; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--hairline); box-shadow: 0 3px 0 var(--hairline), 0 4px 10px -4px rgba(0,0,0,.25);
+    transform: translateY(0); transition: transform .06s, box-shadow .06s, background .06s; }
+  kbd.wide { font-size: 12.5px; }
+  kbd.down { transform: translateY(3px); box-shadow: 0 0 0 var(--hairline), 0 0 0 4px var(--glow); background: var(--lime); color: var(--on-lime); border-color: var(--lime); }
+  .does { font-size: 15px; color: var(--ink-2); line-height: 1.35; }
+  @media (max-width: 640px) { ul { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { kbd { transition: none; } kbd.down { transform: none; } }
+</style>

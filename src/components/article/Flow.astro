@@ -1,0 +1,35 @@
+---
+// A recipe that chains tools together: a title, then each stop on a connected track.
+import ToolIcon from "../ToolIcon.astro";
+import { getTool } from "../../tools.js";
+interface Props { title: string; steps: { slug?: string; label: string }[] }
+const { title, steps } = Astro.props;
+---
+<figure class="flow not-prose">
+  <figcaption>{title}</figcaption>
+  <ol>
+    {steps.map((s) => (
+      <li>
+        {s.slug ? <a href={`/tools/${s.slug}`} class="stop"><span class="ic"><ToolIcon slug={s.slug} fallback={getTool(s.slug).icon} /></span>{s.label}</a>
+                : <span class="stop end">{s.label}</span>}
+      </li>
+    ))}
+  </ol>
+</figure>
+<style>
+  .flow { margin: 16px 0; padding: 18px 20px; border-radius: 20px; border: 1px solid var(--card-border); background: var(--surface); }
+  figcaption { font-weight: 700; font-size: 17px; letter-spacing: -.01em; margin-bottom: 12px; }
+  ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 0; }
+  li { display: flex; align-items: center; }
+  li + li::before { content: ""; width: 26px; height: 2px; margin: 0 4px; background: repeating-linear-gradient(90deg, var(--lime-deep) 0 5px, transparent 5px 9px); }
+  :global([data-theme="dark"]) li + li::before { background: repeating-linear-gradient(90deg, var(--lime) 0 5px, transparent 5px 9px); }
+  .stop { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 99px; border: 1px solid var(--hairline); background: var(--paper);
+    font-size: 14.5px; font-weight: 600; color: var(--ink); text-decoration: none; }
+  .stop.stop { color: var(--ink); }
+  .stop.end.end { color: var(--on-solid); }
+  @media (max-width: 600px) { ol { flex-direction: column; align-items: flex-start; gap: 0; } li + li::before { width: 2px; height: 14px; margin: 0 0 0 19px; background: repeating-linear-gradient(180deg, var(--lime-deep) 0 4px, transparent 4px 7px); } :global([data-theme="dark"]) li + li::before { background: repeating-linear-gradient(180deg, var(--lime) 0 4px, transparent 4px 7px); } li { flex-direction: column; align-items: flex-start; } }
+  a.stop:hover { border-color: var(--lime-deep); }
+  .stop.end { padding-left: 14px; background: var(--solid); color: var(--on-solid); border-color: var(--solid); }
+  .ic { width: 28px; height: 28px; }
+  .ic :global(.tool-icon) { width: 100%; height: 100%; display: block; }
+</style>

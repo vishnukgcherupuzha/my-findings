@@ -1,0 +1,36 @@
+---
+// Compression levels as a scale: how much smaller vs how much quality you keep. Values mirror src/lib/pdf/compress.js.
+const levels = [
+  { name: "Light", note: "Best quality, modest saving", size: 1, keep: 4, dpi: 200 },
+  { name: "Balanced", note: "The default, right for most files", size: 2, keep: 3, dpi: 150, pick: true },
+  { name: "Strong", note: "Smallest with text still selectable", size: 3, keep: 2, dpi: 96 },
+  { name: "Max", note: "Pages become images, text no longer selectable", size: 4, keep: 1, dpi: 110 },
+];
+const bar = (n: number) => Array.from({ length: 4 }, (_, i) => i < n);
+---
+<div class="lv not-prose" role="table" aria-label="Compression levels">
+  <div class="row head" role="row"><span role="columnheader">Level</span><span role="columnheader">Smaller file</span><span role="columnheader">Quality kept</span></div>
+  {levels.map((l) => (
+    <div class:list={["row", l.pick && "pick"]} role="row">
+      <span role="cell" class="nm"><b>{l.name}</b><small>{l.note}</small></span>
+      <span role="cell" class="bar s" aria-label={`${l.size} of 4`}>{bar(l.size).map((on) => <i class:list={[on && "on"]} />)}</span>
+      <span role="cell" class="bar q" aria-label={`${l.keep} of 4`}>{bar(l.keep).map((on) => <i class:list={[on && "on"]} />)}</span>
+    </div>
+  ))}
+</div>
+<style>
+  .lv { margin: 20px 0; border-radius: 20px; border: 1px solid var(--card-border); background: var(--surface); box-shadow: var(--shadow-sm); overflow: hidden; }
+  .row { display: grid; grid-template-columns: 1fr 110px 110px; gap: 16px; align-items: center; padding: 14px 20px; border-top: 1px solid var(--hairline); }
+  .head { border-top: 0; padding-block: 10px; font-size: 13px; color: var(--ink-3); background: var(--paper-2); }
+  .nm { display: flex; flex-direction: column; gap: 2px; }
+  .nm b { font-size: 16px; }
+  .nm small { font-size: 13.5px; color: var(--ink-3); line-height: 1.35; }
+  .pick { background: linear-gradient(90deg, var(--glow), transparent 70%); }
+  .pick .nm b::after { content: "Recommended"; margin-left: 8px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--lime); color: var(--on-lime); vertical-align: 2px; }
+  .bar { display: flex; gap: 4px; }
+  .bar i { flex: 1; height: 8px; border-radius: 4px; background: var(--hairline); }
+  .s i.on { background: var(--lime-deep); }
+  :global([data-theme="dark"]) .s i.on { background: var(--lime); }
+  .q i.on { background: var(--sage); }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr 64px 64px; gap: 10px; padding: 12px 14px; } }
+</style>

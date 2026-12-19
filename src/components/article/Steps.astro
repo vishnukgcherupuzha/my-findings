@@ -1,0 +1,12 @@
+---
+// Numbered how-to. Wrap a normal Markdown ordered list; the numbers become lime markers on a guide rail.
+---
+<div class="steps"><slot /></div>
+<style>
+  .steps :global(ol) { list-style: none; counter-reset: s; padding: 0; margin: 20px 0; position: relative; }
+  .steps :global(ol)::before { content: ""; position: absolute; left: 15px; top: 16px; bottom: 16px; width: 2px; background: linear-gradient(var(--lime-deep), var(--hairline)); border-radius: 2px; }
+  .steps :global(ol > li) { counter-increment: s; position: relative; padding: 2px 0 14px 50px; }
+  .steps :global(ol > li)::before { content: counter(s); position: absolute; left: 0; top: 2px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+    font: 700 14px "JetBrains Mono Variable", "JetBrains Mono", monospace; background: var(--lime); color: var(--on-lime); box-shadow: 0 0 0 5px var(--paper); }
+  .steps :global(ol > li > ul) { margin: 8px 0 0; }
+</style>
