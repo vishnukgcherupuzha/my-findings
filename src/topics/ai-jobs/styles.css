@@ -1,29 +1,99 @@
-.ai-jobs h1 { margin: 0 0 6px; font-size: clamp(30px, 4vw, 48px); font-weight: 800; letter-spacing: -.035em; }
-.ai-jobs h2 { margin: 32px 0 12px; font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
-.ai-jobs .sub { max-width: 900px; font-size: 14px; margin: 0 0 20px; }
-.ai-jobs .controls { display: flex; gap: 12px; flex-wrap: wrap; margin: 20px 0; align-items: center; }
-.ai-jobs input, .ai-jobs select { background: var(--input); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 14px; }
-.ai-jobs input { min-width: 240px; }
-.ai-jobs .legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
-.ai-jobs .legend .bar { width: 220px; height: 12px; border-radius: 6px; background: linear-gradient(90deg, #1a9850, #91cf60, #fee08b, #fc8d59, #d73027); }
-.ai-jobs .stats { display: flex; gap: 12px; flex-wrap: wrap; }
-.ai-jobs .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 14px 18px; box-shadow: var(--shadow-sm); min-width: 150px; }
-.ai-jobs .stat b { display: block; font: 700 24px "JetBrains Mono", monospace; }
-.ai-jobs .stat span { font-size: 12px; color: var(--muted); }
-.ai-jobs .matrix { border-collapse: separate; border-spacing: 3px; font-size: 13px; }
-.ai-jobs .matrix th { font-weight: 600; color: var(--muted); padding: 6px 8px; text-align: left; white-space: nowrap; }
-.ai-jobs .matrix td { width: 110px; height: 42px; text-align: center; border-radius: 6px; color: #111; font-weight: 700; cursor: pointer; }
-.ai-jobs .matrix td small { font-weight: 400; }
-.ai-jobs .matrix td.empty { background: var(--surface); color: var(--faint); cursor: default; }
-.ai-jobs .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
-.ai-jobs .tile { border-radius: 8px; padding: 10px; color: #111; cursor: pointer; transition: transform .1s; min-height: 74px; display: flex; flex-direction: column; justify-content: space-between; }
-.ai-jobs .tile:hover { transform: scale(1.04); outline: 2px solid var(--text); }
-.ai-jobs .tile .t { font-size: 13px; font-weight: 600; line-height: 1.2; }
-.ai-jobs .tile .s { font-size: 11px; opacity: .75; display: flex; justify-content: space-between; margin-top: 6px; }
-.ai-jobs .tile .s b { font-size: 15px; opacity: 1; }
-.ai-jobs .cat-block h3 { font-size: 14px; color: var(--muted); margin: 14px 0 8px; font-weight: 600; }
-.ai-jobs .tip { position: fixed; pointer-events: none; background: #000d; color: #fff; border: 1px solid #444; padding: 10px 12px; border-radius: 8px; font-size: 12px; max-width: 280px; z-index: 9; }
-.ai-jobs .tabs { display: flex; gap: 4px; }
-.ai-jobs .tabs button { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; border-radius: 6px; cursor: pointer; }
-.ai-jobs .tabs button.on { background: var(--lime); color: var(--on-lime); border-color: transparent; }
-.ai-jobs .foot { margin-top: 40px; padding-top: 20px; color: var(--faint); font-size: 12px; border-top: 1px solid var(--border); line-height: 1.6; }
+.ai-jobs { max-width: 1320px; margin: 0 auto; }
+.jobs-head h1 { font-size: clamp(38px, 5.6vw, 76px); font-weight: 800; letter-spacing: -.04em; margin: 10px 0 12px; line-height: 1.02; }
+.jobs-head p { max-width: 640px; font-size: 17px; line-height: 1.6; margin: 0 0 28px; }
+.ai-jobs .small { font-size: 13px; line-height: 1.5; }
+.ai-jobs .link { background: none; border: 0; padding: 6px 0; color: var(--ink-3); font: 500 13px Inter, sans-serif; text-decoration: underline; cursor: pointer; }
+.ai-jobs h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+
+.jobs-layout { display: grid; grid-template-columns: 380px 1fr; gap: 28px; align-items: start; }
+.jobs-main { min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+
+/* left: check your job */
+.your-job {
+  position: sticky; top: 84px; padding: 24px; border-radius: 28px; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--card-border); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px;
+  max-height: calc(100vh - 104px); overflow: auto; scroll-margin-top: 80px;
+}
+.your-job .label { color: var(--ink-3); }
+.search { position: relative; }
+.search input { width: 100%; box-sizing: border-box; min-height: 50px; padding: 12px 16px; border-radius: 16px; border: 1px solid var(--hairline); background: var(--paper); color: var(--ink); font: 500 16px Inter, sans-serif; }
+.search input:focus { outline: 2px solid var(--lime-deep); outline-offset: 1px; }
+.sugg { list-style: none; margin: 6px 0 0; padding: 6px; border-radius: 16px; background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow); }
+.sugg button, .safer button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-radius: 12px; background: none; color: var(--ink); font: 600 14px Inter, sans-serif; text-align: left; cursor: pointer; }
+.sugg button:hover, .safer button:hover { background: var(--sage-soft); }
+.sugg b, .safer b { font: 700 12px "JetBrains Mono", monospace; padding: 3px 8px; border-radius: 99px; color: #111; flex-shrink: 0; }
+.verdict-card { padding: 18px; border-radius: 20px; background: var(--paper); animation: jobs-pop .35s; }
+.verdict-card h2 { font-size: 22px; line-height: 1.15; }
+.verdict-card .muted { margin: 4px 0 0; }
+.big-score { font: 700 clamp(56px, 6vw, 76px) "JetBrains Mono", monospace; letter-spacing: -.05em; line-height: 1; margin: 12px 0 4px; filter: saturate(1.2) brightness(.85); }
+.big-score span { font-size: .45em; }
+.v-line { font-weight: 700; font-size: 17px; margin: 0 0 12px; }
+.gauge { position: relative; height: 10px; border-radius: 99px; background: linear-gradient(90deg, #1a9850, #91cf60, #fee08b, #fc8d59, #d73027); }
+.gauge i { position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 3px solid var(--ink); transform: translate(-50%, -50%); transition: left .5s cubic-bezier(.2,.8,.2,1); }
+.gauge-lbl { display: flex; justify-content: space-between; font: 500 11px "JetBrains Mono", monospace; color: var(--ink-3); margin: 6px 0 12px; }
+.safer { display: grid; gap: 2px; margin: 10px 0 4px; }
+.hint { margin: 0; padding: 14px; border-radius: 16px; border: 1.5px dashed var(--hairline); }
+.ai-jobs .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ai-jobs .stat { padding: 12px 14px; border-radius: 16px; background: var(--paper); display: flex; flex-direction: column; }
+.ai-jobs .stat b { font: 700 22px "JetBrains Mono", monospace; letter-spacing: -.02em; }
+.ai-jobs .stat span { font-size: 12px; color: var(--ink-3); }
+.ai-jobs .legend { display: flex; align-items: center; gap: 8px; font: 500 11px "JetBrains Mono", monospace; color: var(--ink-3); }
+.ai-jobs .legend .bar { flex: 1; height: 10px; border-radius: 99px; background: linear-gradient(90deg, #1a9850, #91cf60, #fee08b, #fc8d59, #d73027); }
+
+/* filters */
+.filters { display: flex; flex-direction: column; gap: 10px; }
+.ai-jobs .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ai-jobs .chips button { padding: 8px 14px; border-radius: 999px; cursor: pointer; background: var(--surface); color: var(--ink); border: 1px solid var(--card-border); font: 500 14px Inter, sans-serif; transition: all .2s; }
+.ai-jobs .chips button:hover { border-color: var(--sage); transform: translateY(-1px); }
+.ai-jobs .chips button.on { background: var(--lime); color: var(--on-lime); border-color: transparent; }
+.seg-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ai-jobs .seg { display: inline-flex; flex-wrap: wrap; padding: 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--card-border); }
+.ai-jobs .seg button { border: 0; background: none; padding: 7px 12px; border-radius: 999px; cursor: pointer; font: 600 13px Inter, sans-serif; color: var(--ink-2); }
+.ai-jobs .seg button.on { background: var(--lime); color: var(--on-lime); }
+
+/* matrix card */
+.ai-jobs .card { padding: 22px; border-radius: 28px; background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); }
+.ai-jobs .card > .muted { margin: 4px 0 14px; }
+.matrix-wrap { overflow-x: auto; margin: 0 -6px; padding: 0 6px; }
+.ai-jobs .matrix { border-collapse: separate; border-spacing: 4px; font-size: 13px; width: 100%; }
+.ai-jobs .matrix th { font-weight: 600; color: var(--ink-3); padding: 6px 8px; text-align: left; white-space: nowrap; font-size: 12px; }
+.ai-jobs .matrix td { min-width: 76px; height: 46px; text-align: center; border-radius: 10px; color: #111; font: 700 14px "JetBrains Mono", monospace; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.ai-jobs .matrix td:hover { transform: scale(1.06); }
+.ai-jobs .matrix td.on { box-shadow: 0 0 0 3px var(--ink); }
+.ai-jobs .matrix td small { display: block; font: 400 10px Inter, sans-serif; opacity: .75; }
+.ai-jobs .matrix td.empty { background: var(--paper); color: var(--ink-3); cursor: default; }
+.ai-jobs .matrix td.empty:hover { transform: none; }
+
+/* heatmap */
+.heat-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; scroll-margin-top: 84px; margin-top: 8px; }
+.cat-block h3 { font-size: 15px; font-weight: 700; margin: 6px 0 10px; }
+.cat-block h3 span { font: 500 12px "JetBrains Mono", monospace; color: var(--ink-3); margin-left: 6px; }
+.ai-jobs .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+.ai-jobs .tile { border: 0; border-radius: 14px; padding: 12px; color: #111; cursor: pointer; text-align: left; font-family: Inter, sans-serif; min-height: 78px; display: flex; flex-direction: column; justify-content: space-between; transition: transform .15s, box-shadow .15s; }
+.ai-jobs .tile:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 8px 20px -10px rgba(0,0,0,.4); }
+.ai-jobs .tile.on { box-shadow: 0 0 0 3px var(--ink); }
+.ai-jobs .tile .t { font-size: 13px; font-weight: 700; line-height: 1.25; }
+.ai-jobs .tile .s { font-size: 11px; display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; opacity: .8; }
+.ai-jobs .tile .s b { font: 700 15px "JetBrains Mono", monospace; opacity: 1; }
+
+.ai-jobs .foot { margin-top: 48px; padding-top: 20px; color: var(--ink-3); font-size: 12px; border-top: 1px solid var(--hairline); line-height: 1.7; }
+@keyframes jobs-pop { from { opacity: 0; transform: scale(.96); } }
+
+@media (max-width: 999px) {
+  .jobs-layout { grid-template-columns: 1fr; }
+  .your-job { position: static; max-height: none; }
+}
+@media (max-width: 600px) {
+  .your-job { padding: 18px; border-radius: 22px; }
+  .ai-jobs .card { padding: 16px; border-radius: 22px; }
+  .ai-jobs .chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; }
+  .ai-jobs .chips button { white-space: nowrap; }
+  .ai-jobs .seg { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  .ai-jobs .seg button { white-space: nowrap; }
+  .ai-jobs .grid { grid-template-columns: repeat(2, 1fr); }
+  .ai-jobs .matrix td { min-width: 60px; font-size: 13px; }
+}
+.ai-jobs .seg button { white-space: nowrap; }
+@media (max-width: 600px) {
+  .ai-jobs .matrix tbody th { position: sticky; left: 0; z-index: 1; background: var(--surface); white-space: normal; min-width: 92px; font-size: 11px; }
+}
