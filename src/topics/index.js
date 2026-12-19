@@ -5,7 +5,7 @@ export const TOPICS = [
   {
     slug: "how-ai-thinks",
     title: "How Does AI Actually Think?",
-    summary: "No essays. Six tiny games that show how AI guesses words, reads tokens, maps meaning, pays attention and makes things up.",
+    summary: "Follow one sentence through an AI's brain in six tiny games, then see how much you think like an AI.",
     date: "2026-12-19",
     tags: ["AI", "Fun", "Learn"],
     preview: ["#CBF53D","#9AAA88","#7FB7A4","#CBF53D","#E8B04B","#DFE5D3","#9AAA88","#CBF53D","#CBF53D","#7FB7A4","#DFE5D3","#E8B04B","#7FB7A4","#CBF53D","#9AAA88","#CBF53D","#E8B04B","#DFE5D3","#CBF53D","#7FB7A4","#CBF53D","#9AAA88","#DFE5D3","#CBF53D"],

@@ -1,49 +1,113 @@
-import { useMemo, useState } from "react";
-import { ATTN, ATTN_SENTENCE, CHAIN, COMMON, EQUATIONS, HALLUC, LEVELS, NEXT_ROUNDS, TEMP_LOGITS, TEMP_PROMPT, WORDS } from "./data";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ATTN_GUESS, COMMON, DISTRICTS, LEVELS, LIAR, MAP_GUESS, NEXT_ROUNDS, SCORE_KEYS, SENTENCE, SENTENCE_TOKENS,
+  SUBJECTS, TEMP_GUESS, TEMP_LOGITS, TOKEN_GUESS, WORDS,
+} from "./data";
+import { renderScoreCard } from "./shareCard";
 import TopicOutro from "../../components/TopicOutro.jsx";
 import "./styles.css";
 
 const SLUG = "how-ai-thinks";
 const TITLE = "How Does AI Actually Think?";
+const STORE = "how-ai-thinks:v2";
 const pct = (p) => (p < 0.01 ? "<1%" : `${Math.round(p * 100)}%`);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function Bars({ options, highlight }) {
+/* ---------- rewards ---------- */
+function confetti() {
+  if (typeof window === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = document.createElement("div");
+  box.className = "think-confetti";
+  const colors = ["#CBF53D", "#7FB7A4", "#E8B04B", "#C9B6F2", "#F4A3A3", "#9FD0F0"];
+  for (let i = 0; i < 44; i++) {
+    const s = document.createElement("i");
+    s.style.left = `${Math.random() * 100}%`;
+    s.style.background = colors[i % colors.length];
+    s.style.setProperty("--dx", `${(Math.random() - 0.5) * 200}px`);
+    s.style.setProperty("--r", `${Math.random() * 720 - 360}deg`);
+    s.style.animationDelay = `${Math.random() * 0.25}s`;
+    box.appendChild(s);
+  }
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 2200);
+}
+function chime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [660, 880, 1320].forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      const t = ctx.currentTime + i * 0.09;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.4);
+    });
+    setTimeout(() => ctx.close(), 900);
+  } catch { /* no audio */ }
+}
+
+/* ---------- shared bits ---------- */
+function Bars({ options, highlight, note = true }) {
   const max = Math.max(...options.map((o) => o[1]));
   return (
-    <div className="bars">
-      {options.map(([w, p]) => (
-        <div key={w} className={`bar ${highlight === w ? "me" : ""}`}>
-          <span className="bar-w">{w}</span>
-          <span className="bar-track"><i style={{ width: `${Math.max(1.5, (p / max) * 100)}%` }} /></span>
-          <span className="bar-p">{pct(p)}</span>
-        </div>
-      ))}
+    <div className="bars-wrap">
+      <div className="bars">
+        {options.map(([w, p], i) => (
+          <div key={w} className={`bar ${highlight === w ? "me" : ""} ${i === 0 ? "top" : ""}`} style={{ "--d": `${i * 70}ms` }}>
+            <span className="bar-w">{w}</span>
+            <span className="bar-track"><i style={{ width: `${Math.max(1.5, (p / max) * 100)}%` }} /></span>
+            <span className="bar-p">{pct(p)}</span>
+          </div>
+        ))}
+      </div>
+      {note && <p className="illus">Illustrative numbers, not from a real model.</p>}
     </div>
   );
 }
 
+function Quiz({ q, options, answer, picked, onPick }) {
+  return (
+    <div className="quiz">
+      <p className="quiz-q">🤔 {q}</p>
+      <div className="chips">
+        {options.map((o) => (
+          <button key={o} disabled={!!picked}
+            className={picked ? (o === answer ? "right" : o === picked ? "wrong" : "dim") : ""}
+            onClick={() => onPick(o)}>{o}</button>
+        ))}
+      </div>
+      {picked && <p className="quiz-res">{picked === answer ? "✅ Spot on. +1" : `❌ Nope, it's “${answer}”.`}</p>}
+    </div>
+  );
+}
+
+// Local quiz state + record the first answer into the global score.
+function useQuiz(key, answer, record) {
+  const [picked, setPicked] = useState(null);
+  const pick = (o) => { if (picked) return; setPicked(o); record(key, o === answer); };
+  return [picked, pick];
+}
+
 /* ---------- Level 1: next word ---------- */
-function NextWord({ onDone }) {
+function NextWord({ record, onDone }) {
   const [round, setRound] = useState(0);
   const [pick, setPick] = useState(null);
-  const [hits, setHits] = useState(0);
   const r = NEXT_ROUNDS[round];
   const top = r.options[0][0];
-  const choose = (w) => { if (pick) return; setPick(w); if (w === top) setHits((h) => h + 1); };
-  const next = () => {
-    if (round + 1 < NEXT_ROUNDS.length) { setRound(round + 1); setPick(null); } else onDone();
-  };
+  const choose = (w) => { if (pick) return; setPick(w); record(r.key, w === top); };
+  const next = () => { if (round + 1 < NEXT_ROUNDS.length) { setRound(round + 1); setPick(null); } else onDone(); };
   return (
     <>
-      <p className="ask">You are the AI. Finish the sentence.</p>
+      <div className="round-dots">{NEXT_ROUNDS.map((x, i) => <i key={x.key} className={i < round || (i === round && pick) ? "on" : ""} />)}<span>Round {round + 1}/3</span></div>
+      <p className="ask">You're the AI. Pick the word you think it would pick.</p>
       <div className="sentence">{r.prompt} <span className="blank">{pick || "____"}</span></div>
       {!pick ? (
         <div className="chips">{[...r.options].sort((a, b) => a[0].localeCompare(b[0])).map(([w]) => <button key={w} onClick={() => choose(w)}>{w}</button>)}</div>
       ) : (
         <>
-          <p className="verdict-line">{pick === top ? "🎯 Same pick as the AI!" : `The AI would say "${top}".`} Here's what it "sees":</p>
+          <p className="verdict-line">{pick === top ? "🎯 Same as the AI! +1" : `The AI's top pick: “${top}”.`}</p>
           <Bars options={r.options} highlight={pick} />
-          <button className="btn primary go" onClick={next}>{round + 1 < NEXT_ROUNDS.length ? "Next sentence →" : `Done (${hits}/${NEXT_ROUNDS.length} matched)`}</button>
+          <p className="callout">{r.note}</p>
+          <button className="btn primary go" onClick={next}>{round + 1 < NEXT_ROUNDS.length ? "Next round →" : "Finish level →"}</button>
         </>
       )}
     </>
@@ -66,237 +130,338 @@ function tokenize(text) {
   return out;
 }
 const tokId = (t) => { let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) % 50000; return h; };
-function Tokens({ onDone }) {
-  const [text, setText] = useState("Hello, my name is Vishnu");
+const Bricks = ({ toks, ids }) => (
+  <div className="toks">{toks.map((t, i) => <span key={`${i}${t}`} className={`tok c${tokId(t) % 6}`} style={{ "--d": `${i * 60}ms` }}>{ids ? tokId(t) : t.replace(/ /g, "·")}</span>)}</div>
+);
+function Tokens({ record, onDone }) {
+  const [picked, pick] = useQuiz(TOKEN_GUESS.key, TOKEN_GUESS.answer, record);
+  const [name, setName] = useState("");
   const [ids, setIds] = useState(false);
-  const [tried, setTried] = useState(false);
-  const toks = useMemo(() => tokenize(text), [text]);
-  const straw = text.trim().toLowerCase() === "strawberry";
+  const toks = useMemo(() => tokenize(name), [name]);
+  const straw = name.trim().toLowerCase() === "strawberry";
   return (
     <>
-      <p className="ask">Type anything. Watch the AI chop it up.</p>
-      <input className="tok-in" value={text} maxLength={80} onChange={(e) => { setText(e.target.value); setTried(true); }} />
-      <div className="toks">
-        {toks.map((t, i) => <span key={i} className={`tok c${tokId(t) % 6}`}>{ids ? tokId(t) : t.replace(/ /g, "·")}</span>)}
-      </div>
-      <div className="row">
-        <span className="muted">{text.length} letters → <b>{toks.length} tokens</b></span>
-        <button className="link" onClick={() => setIds(!ids)}>{ids ? "Show text" : "Show what AI actually sees"}</button>
-        <button className="link" onClick={() => { setText("strawberry"); setTried(true); }}>Try "strawberry" 🍓</button>
-      </div>
-      {straw && <p className="callout">The AI sees <b>{tokenize("strawberry").map((t) => `[${t}]`).join(" ")}</b>, not 10 letters. Ask it "how many r's?" and it has to guess. That's why AIs famously got this wrong.</p>}
-      {tried && <button className="btn primary go" onClick={onDone}>Got it →</button>}
-    </>
-  );
-}
-
-/* ---------- Level 3: meaning map ---------- */
-function MeaningMap({ onDone }) {
-  const [eq, setEq] = useState(0);
-  const [step, setStep] = useState(0);
-  const [solved, setSolved] = useState(0);
-  const e = EQUATIONS[eq];
-  const A = WORDS[e.a], M = WORDS[e.minus], P = WORDS[e.plus];
-  const mid = [A[0] - M[0] + 18, A[1] - M[1] + 50]; // shown as "somewhere abstract"
-  const end = [A[0] - M[0] + P[0], A[1] - M[1] + P[1]];
-  const pts = [A, mid, end];
-  const cur = pts[Math.min(step, 2)];
-  const lit = new Set([e.a, step >= 1 && e.minus, step >= 2 && e.plus, step >= 3 && e.answer].filter(Boolean));
-  const advance = () => {
-    if (step < 3) { const s = step + 1; setStep(s); if (s === 3) setSolved((n) => n + 1); }
-    else { setEq((eq + 1) % EQUATIONS.length); setStep(0); }
-  };
-  const label = ["Start at", `Subtract "${e.minus}"`, `Add "${e.plus}"`, "Land on"][step];
-  return (
-    <>
-      <p className="ask">Do maths with meanings. Press the button and watch.</p>
-      <div className="eq">
-        <b>{e.a}</b> − <b className={step >= 1 ? "on" : ""}>{e.minus}</b> + <b className={step >= 2 ? "on" : ""}>{e.plus}</b> = <b className={`ans ${step >= 3 ? "on" : ""}`}>{step >= 3 ? e.answer : "?"}</b>
-      </div>
-      <svg className="map" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
-        {Object.entries(WORDS).map(([w, [x, y]]) => (
-          <g key={w} className={lit.has(w) ? "lit" : ""}>
-            <circle cx={x} cy={y} r={lit.has(w) ? 2.2 : 1.4} />
-            <text x={x} y={y - 3.2} textAnchor="middle">{w}</text>
-          </g>
-        ))}
-        {step >= 1 && <line className="path" x1={A[0]} y1={A[1]} x2={mid[0]} y2={mid[1]} />}
-        {step >= 2 && <line className="path" x1={mid[0]} y1={mid[1]} x2={end[0]} y2={end[1]} />}
-        <circle className="cursor" cx={cur[0]} cy={cur[1]} r="3.2" />
-      </svg>
-      <div className="row">
-        <button className="btn primary" onClick={advance}>{step < 3 ? `${label} →` : "Try another equation ↻"}</button>
-        {solved >= 1 && <button className="btn ghost" onClick={onDone}>I see it →</button>}
-      </div>
-    </>
-  );
-}
-
-/* ---------- Level 4: attention ---------- */
-function Attention({ onDone }) {
-  const [end, setEnd] = useState("big");
-  const [on, setOn] = useState(false);
-  const [flipped, setFlipped] = useState(false);
-  const w = ATTN[end];
-  const who = end === "big" ? "trophy" : "suitcase";
-  return (
-    <>
-      <p className="ask">What does <b>"it"</b> mean? Tap it, then flip the last word.</p>
-      <div className="attn">
-        {ATTN_SENTENCE.map((t, i) => {
-          const a = on ? w[t] || 0 : 0;
-          return t === "it" ? (
-            <button key={i} className={`word it ${on ? "on" : ""}`} onClick={() => setOn(true)}>it</button>
-          ) : (
-            <span key={i} className="word" style={{ "--a": a }}>{t}{on && a > 0.05 && <sup>{pct(a)}</sup>}</span>
-          );
-        })}
-        <span className="flip">
-          {["big", "small"].map((x) => <button key={x} className={end === x ? "on" : ""} onClick={() => { setEnd(x); if (on && x !== end) setFlipped(true); }}>{x}</button>)}
-        </span>.
-      </div>
-      {on && <p className="verdict-line">"it" is paying <b>{pct(w[who])}</b> of its attention to <b>{who}</b>.{!flipped && " Now flip big ↔ small."}</p>}
-      {flipped && <><p className="callout">One word changed and the spotlight jumped. Every token does this with every other token, in dozens of layers.</p><button className="btn primary go" onClick={onDone}>Mind blown →</button></>}
-    </>
-  );
-}
-
-/* ---------- Level 5: temperature ---------- */
-function Temperature({ onDone }) {
-  const [t, setT] = useState(0.7);
-  const [samples, setSamples] = useState([]);
-  const probs = useMemo(() => {
-    const T = Math.max(t, 0.05);
-    const ex = TEMP_LOGITS.map(([w, l]) => [w, Math.exp(l / T)]);
-    const s = ex.reduce((a, b) => a + b[1], 0);
-    return ex.map(([w, e]) => [w, e / s]);
-  }, [t]);
-  const sample = () => {
-    const out = [];
-    for (let k = 0; k < 5; k++) {
-      let r = Math.random(), w = probs[0][0];
-      for (const [x, p] of probs) { r -= p; if (r <= 0) { w = x; break; } }
-      out.push(t < 0.08 ? probs[0][0] : w);
-    }
-    setSamples(out);
-  };
-  const mood = t < 0.3 ? "🤖 Robotic" : t < 1 ? "🙂 Natural" : t < 1.5 ? "🎨 Creative" : "🤪 Chaos";
-  return (
-    <>
-      <p className="ask">Drag the knob, then hit generate.</p>
-      <div className="temp-row">
-        <span>🧊</span>
-        <input type="range" min="0" max="2" step="0.05" value={t} onChange={(e) => setT(+e.target.value)} />
-        <span>🔥</span>
-        <b className="mood">{mood} · {t.toFixed(2)}</b>
-      </div>
-      <Bars options={probs} />
-      <button className="btn primary" onClick={sample}>Generate 5 stories ✨</button>
-      {samples.length > 0 && (
-        <ul className="samples">{samples.map((w, i) => <li key={i}>{TEMP_PROMPT} <b>{w}</b>…</li>)}</ul>
-      )}
-      {samples.length > 0 && <button className="btn ghost go" onClick={onDone}>Next →</button>}
-    </>
-  );
-}
-
-/* ---------- Level 6: hallucination ---------- */
-function Halluc({ onDone }) {
-  const [i, setI] = useState(0);
-  const [guess, setGuess] = useState(null);
-  const [score, setScore] = useState(0);
-  const h = HALLUC[i];
-  const answer = (fake) => { if (guess !== null) return; setGuess(fake); if (fake === h.fake) setScore((s) => s + 1); };
-  const next = () => { if (i + 1 < HALLUC.length) { setI(i + 1); setGuess(null); } else onDone(); };
-  return (
-    <>
-      <p className="ask">Real fact or made up? The AI sounds equally sure either way.</p>
-      <div className="chat">
-        <div className="msg user">{h.q}</div>
-        <div className="msg bot">{h.a}<span className="conf">confidence: very high ✅</span></div>
-      </div>
-      {guess === null ? (
-        <div className="row"><button className="btn ghost" onClick={() => answer(false)}>✅ Real</button><button className="btn ghost" onClick={() => answer(true)}>🎭 Made up</button></div>
-      ) : (
+      <div className="sentence">{SENTENCE} ____</div>
+      <Quiz q={`How many bricks is “${SENTENCE}”?`} options={TOKEN_GUESS.options} answer={TOKEN_GUESS.answer} picked={picked} onPick={pick} />
+      {picked && (
         <>
-          <p className="callout">{guess === h.fake ? "Correct! " : "Fooled you! "}{h.why}</p>
-          <button className="btn primary go" onClick={next}>{i + 1 < HALLUC.length ? "Next question →" : `Finish (${score}/${HALLUC.length})`}</button>
+          <Bricks toks={SENTENCE_TOKENS} ids={ids} />
+          <p className="muted small">18 letters, but just 5 bricks. Common words are one brick each. The · is a space.</p>
+          <div className="try">
+            <label htmlFor="tok-name">✍️ Now type your name. How many bricks are you?</label>
+            <input id="tok-name" className="tok-in" value={name} maxLength={60} placeholder="Your name…" autoComplete="off" onChange={(e) => setName(e.target.value)} />
+            {name && <><Bricks toks={toks} ids={ids} /><p className="muted small"><b>{toks.length} brick{toks.length === 1 ? "" : "s"}</b>{toks.length > 2 ? ". Rare names get chopped into pieces." : ". A popular one!"}</p></>}
+            <div className="row">
+              <button className="link" onClick={() => setIds(!ids)}>{ids ? "Show text" : "🔢 Show what the AI actually sees"}</button>
+              <button className="link" onClick={() => setName("strawberry")}>🍓 Try “strawberry”</button>
+            </div>
+            {straw && <p className="callout">The AI sees <b>{tokenize("strawberry").map((t) => `[${t}]`).join(" ")}</b>, not s-t-r-a-w… So when asked “how many r's?”, it had to guess.</p>}
+          </div>
+          <button className="btn primary go" onClick={onDone}>Finish level →</button>
         </>
       )}
     </>
   );
 }
 
-/* ---------- Finale ---------- */
-function Finale() {
-  const [words, setWords] = useState([]);
-  const last = words[words.length - 1];
-  const done = last && /\.$/.test(last);
-  const opts = done ? [] : CHAIN[last || "START"] || [];
+/* ---------- Level 3: meaning city ---------- */
+function MeaningMap({ record, onDone }) {
+  const [picked, pick] = useQuiz(MAP_GUESS.key, MAP_GUESS.answer, record);
+  const lit = new Set(["cat", "mat", "floor", "sofa", ...(picked ? ["king", "man", "woman", "queen"] : [])]);
+  const [m, w, k, q] = [WORDS.man, WORDS.woman, WORDS.king, WORDS.queen];
   return (
-    <section className="finale">
-      <span className="label">Final boss</span>
-      <h2>Now think like an AI.</h2>
-      <p className="ask">Build a sentence one token at a time. Pick the safe bet or go rogue.</p>
-      <div className="sentence big">{words.join(" ") || "…"}{!done && <span className="caret" />}</div>
-      {!done ? <Bars options={opts} /> : null}
-      <div className="chips">
-        {opts.map(([w]) => <button key={w} onClick={() => setWords([...words, w])}>{w}</button>)}
-      </div>
-      {done && (
-        <div className="win">
-          <div className="win-big">🧠 You just thought like GPT.</div>
-          <p>Tokens in, a map of meaning, attention, probabilities, a dash of randomness, one word at a time. That's it. Billions of times a day.</p>
-          <button className="link" onClick={() => setWords([])}>Write another ↻</button>
+    <>
+      <p className="ask">Our sentence's <b>cat</b> lives in Animal Town. The blank will probably land on <b>Home Street</b>, next to mat, floor and sofa.</p>
+      <svg className="map" viewBox="0 0 100 100" role="img" aria-label="A city map of word meanings">
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" className="arr" /></marker></defs>
+        {DISTRICTS.map((d) => (
+          <g key={d.name} className="district"><rect x={d.x} y={d.y} width={d.w} height={d.h} rx="4" /><text x={d.x + 2} y={d.y + 4.5}>{d.name}</text></g>
+        ))}
+        <path className="road" d="M50 0V100M0 50H100" />
+        {Object.entries(WORDS).map(([word, [x, y]]) => (
+          <g key={word} className={`pin ${lit.has(word) ? "lit" : ""} ${word === "cat" || word === "mat" ? "hero" : ""}`}>
+            <circle cx={x} cy={y} r={lit.has(word) ? 1.8 : 1.2} />
+            <text x={x} y={word === "woman" || word === "queen" ? y + 5 : y - 2.6} textAnchor="middle">{word}</text>
+          </g>
+        ))}
+        {picked && <>
+          <line className="vec" x1={m[0]} y1={m[1] + 2} x2={w[0]} y2={w[1] - 2.5} markerEnd="url(#arr)" />
+          <line className="vec two" x1={k[0]} y1={k[1] + 2} x2={q[0]} y2={q[1] - 2.5} markerEnd="url(#arr)" />
+        </>}
+      </svg>
+      <Quiz q={`Do maths with meanings: ${MAP_GUESS.q}`} options={MAP_GUESS.options} answer={MAP_GUESS.answer} picked={picked} onPick={pick} />
+      {picked && <>
+        <p className="callout">The walk from <b>man</b> to <b>woman</b> is the same walk as from <b>king</b> to <b>queen</b>. Directions on the map carry meaning.</p>
+        <button className="btn primary go" onClick={onDone}>Finish level →</button>
+      </>}
+    </>
+  );
+}
+
+/* ---------- Level 4: torch ---------- */
+function Attention({ record, onDone }) {
+  const [picked, pick] = useQuiz(ATTN_GUESS.key, ATTN_GUESS.answer, record);
+  const [subject, setSubject] = useState("cat");
+  const [swapped, setSwapped] = useState(false);
+  const s = SUBJECTS[subject];
+  const words = ["The", subject, "sat", "on", "the"];
+  return (
+    <>
+      <Quiz q="To guess the blank, which word matters most?" options={ATTN_GUESS.options} answer={ATTN_GUESS.answer} picked={picked} onPick={pick} />
+      {picked && <>
+        <div className="attn">
+          {words.map((t, i) => {
+            const a = s.weights[t] || 0;
+            return <span key={i} className="word" style={{ "--a": a }}>{t}<sup>{pct(a)}</sup></span>;
+          })}
+          <span className="word torch">🔦 {s.next}</span>
         </div>
-      )}
+        <p className="illus">Illustrative numbers, not from a real model.</p>
+        <p className="ask">Now swap the animal and watch the torch move:</p>
+        <div className="chips">
+          {Object.keys(SUBJECTS).map((x) => (
+            <button key={x} className={subject === x ? "sel" : ""} onClick={() => { setSubject(x); if (x !== subject) setSwapped(true); }}>
+              {{ cat: "🐱 cat", king: "👑 king", bird: "🐦 bird" }[x]}
+            </button>
+          ))}
+        </div>
+        {swapped && <>
+          <p className="callout">One word changed, the torch swung, and the guess jumped to “{s.next}”. Same trick as “river bank” → fish in level 1.</p>
+          <button className="btn primary go" onClick={onDone}>Finish level →</button>
+        </>}
+      </>}
+    </>
+  );
+}
+
+/* ---------- Level 5: creativity knob ---------- */
+function sample(probs) {
+  let r = Math.random();
+  for (const p of probs) { r -= p[1]; if (r <= 0) return p; }
+  return probs[0];
+}
+function Creativity({ record, onDone }) {
+  const [picked, pick] = useQuiz(TEMP_GUESS.key, TEMP_GUESS.answer, record);
+  const [t, setT] = useState(1);
+  const [rolls, setRolls] = useState([]);
+  const probs = useMemo(() => {
+    if (t < 0.05) return TEMP_LOGITS.map((x, i) => [x[0], i === 0 ? 1 : 0, x[2]]);
+    const ex = TEMP_LOGITS.map(([w, l, tail]) => [w, Math.exp(l / t), tail]);
+    const sum = ex.reduce((a, b) => a + b[1], 0);
+    return ex.map(([w, e, tail]) => [w, e / sum, tail]);
+  }, [t]);
+  const roll = () => setRolls(Array.from({ length: 3 }, () => sample(probs)));
+  const mood = t < 0.05 ? "😴 Boring" : t < 0.6 ? "🤖 Safe" : t < 1.2 ? "🙂 Normal" : t < 1.8 ? "🎨 Creative" : "🤪 Unhinged";
+  return (
+    <>
+      <Quiz q="With the knob turned all the way down, what does it pick?" options={TEMP_GUESS.options} answer={TEMP_GUESS.answer} picked={picked} onPick={pick} />
+      {picked && <>
+        <div className="knob">
+          <span>😴 boring</span>
+          <input type="range" min="0" max="2.5" step="0.05" value={t} aria-label="Creativity" onChange={(e) => setT(+e.target.value)} />
+          <span>unhinged 🤪</span>
+        </div>
+        <p className="mood">{mood}</p>
+        <Bars options={probs.slice(0, 6).map(([w, p]) => [w, p])} />
+        <button className="btn primary big-tap" onClick={roll}>🎲 Write 3 endings</button>
+        {rolls.length > 0 && <ul className="samples" key={rolls.map((r) => r[0]).join()}>{rolls.map(([w, , tail], i) => <li key={i} style={{ "--d": `${i * 120}ms` }}>{SENTENCE} <b>{w}</b> {tail}</li>)}</ul>}
+        {rolls.length > 0 && <button className="btn ghost go" onClick={onDone}>Finish level →</button>}
+      </>}
+    </>
+  );
+}
+
+/* ---------- Level 6: spot the liar ---------- */
+function Liar({ record, onDone }) {
+  const [picked, setPicked] = useState(null);
+  const choose = (i) => { if (picked !== null) return; setPicked(i); record(LIAR.key, LIAR.answers[i].fake); };
+  return (
+    <>
+      <p className="ask">Three answers. One is made up. Tap the liar.</p>
+      <div className="chat">
+        <div className="msg user">{LIAR.q}</div>
+        {LIAR.answers.map((a, i) => (
+          <button key={i} className={`msg bot ${picked !== null ? (a.fake ? "fake" : "real") : ""} ${picked === i ? "picked" : ""}`} onClick={() => choose(i)} disabled={picked !== null}>
+            {a.text}
+            <span className="conf">
+              AI felt: {picked === null ? "??%" : <b>{pct(a.conf)} sure</b>}
+              {picked !== null && <span className="conf-bar"><i style={{ width: `${a.conf * 100}%` }} /></span>}
+              {picked !== null && <em>{a.fake ? " 🎭 MADE UP" : " ✓ true"}</em>}
+            </span>
+          </button>
+        ))}
+      </div>
+      {picked !== null && <>
+        <p className="verdict-line">{LIAR.answers[picked].fake ? "✅ You caught it! +1" : "❌ Fooled you."}</p>
+        <p className="callout twist">😱 <b>The twist:</b> the made-up one was the one the AI felt <b>most</b> sure about. {LIAR.reveal}</p>
+        <p className="illus">Illustrative numbers, not from a real model.</p>
+        <button className="btn primary go" onClick={onDone}>Finish level →</button>
+      </>}
+    </>
+  );
+}
+
+/* ---------- Recap: the whole journey ---------- */
+const JOURNEY = [
+  { icon: "🧱", title: "Snap into bricks", body: <span className="mini-toks">{SENTENCE_TOKENS.map((t, i) => <i key={i}>{t.trim()}</i>)}</span> },
+  { icon: "🗺️", title: "Find each brick on the map", body: <>cat → Animal Town. The blank is probably on Home Street.</> },
+  { icon: "🔦", title: "Shine the torch back", body: <>sat 38% · on 27% · cat 22%</> },
+  { icon: "📱", title: "Score every possible next word", body: <>mat 52% · floor 17% · sofa 12% · …</> },
+  { icon: "🎲", title: "Roll the creativity dice", body: <>Landed on <b>mat</b></> },
+  { icon: "✨", title: "Say it", body: <b>{SENTENCE} mat.</b> },
+];
+function Journey() {
+  const [step, setStep] = useState(JOURNEY.length);
+  const running = useRef(false);
+  const play = async () => {
+    if (running.current) return;
+    running.current = true;
+    for (let i = 0; i <= JOURNEY.length; i++) { setStep(i); await wait(i === 0 ? 150 : 900); }
+    running.current = false;
+  };
+  return (
+    <section className="journey" id="recap">
+      <span className="label">The whole journey</span>
+      <h2>What just happened to “{SENTENCE} ___”</h2>
+      <ol>
+        {JOURNEY.map((j, i) => (
+          <li key={j.title} className={i < step ? "on" : ""}>
+            <span className="j-icon">{j.icon}</span>
+            <div><b>{j.title}</b><div className="j-body">{j.body}</div></div>
+          </li>
+        ))}
+      </ol>
+      <button className="btn ghost" onClick={play}>▶ Replay the journey</button>
+      <p className="punch">That's all ChatGPT is doing. Thousands of times a second, one brick at a time: add “mat” to the sentence, then do it all again for the next word.</p>
+      <p className="muted small">Notice what's missing: no step checks whether it's true. That's level 6.</p>
     </section>
   );
 }
 
-const COMPONENTS = [NextWord, Tokens, MeaningMap, Attention, Temperature, Halluc];
+/* ---------- Score + share ---------- */
+const verdict = (p) => (p >= 85 ? "Basically a language model 🤖" : p >= 60 ? "Half human, half autocomplete 🦾" : p >= 35 ? "Mostly human, a bit of robot 🙂" : "Proudly, gloriously human 🧠");
+function ScoreCard({ answers, onReset }) {
+  const answered = SCORE_KEYS.filter((k) => k in answers).length;
+  const right = SCORE_KEYS.filter((k) => answers[k]).length;
+  const p = Math.round((right / SCORE_KEYS.length) * 100);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const url = typeof location !== "undefined" ? `${location.origin}/${SLUG}` : `/${SLUG}`;
+  const card = () => renderScoreCard({ pct: p, verdict: verdict(p).replace(/\s*\p{Extended_Pictographic}/gu, ""), right, total: SCORE_KEYS.length, url: (typeof location !== "undefined" && location.host) || "vshnoooooo.uk" });
+  const share = async () => {
+    setBusy(true);
+    try {
+      const blob = await card();
+      const file = new File([blob], "i-think-like-an-ai.png", { type: "image/png" });
+      const text = `I think ${p}% like an AI 🤖 How about you?`;
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text, url });
+      else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      }
+    } catch { /* cancelled */ } finally { setBusy(false); }
+  };
+  const copy = async () => { try { await navigator.clipboard.writeText(`I think ${p}% like an AI 🤖 ${url}`); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* blocked */ } };
+  return (
+    <section className="score" id="score">
+      {answered < SCORE_KEYS.length ? (
+        <>
+          <span className="label">Your score so far</span>
+          <div className="score-big">{right}/{SCORE_KEYS.length}</div>
+          <p>Answer {SCORE_KEYS.length - answered} more question{SCORE_KEYS.length - answered === 1 ? "" : "s"} to unlock your result.</p>
+        </>
+      ) : (
+        <>
+          <span className="label">Your result</span>
+          <div className="score-big">You think <span>{p}%</span> like an AI</div>
+          <p className="score-verdict">{verdict(p)}</p>
+          <p className="muted small">{right} of {SCORE_KEYS.length} guesses matched what an AI would do.</p>
+          <div className="row">
+            <button className="btn primary big-tap" onClick={share} disabled={busy}>{busy ? "Making card…" : "📸 Share my score card"}</button>
+            <button className="btn ghost big-tap" onClick={copy}>{copied ? "Copied ✓" : "🔗 Copy text + link"}</button>
+          </div>
+        </>
+      )}
+      <button className="link reset" onClick={onReset}>Start over</button>
+    </section>
+  );
+}
+
+/* ---------- Page ---------- */
+const COMPONENTS = [NextWord, Tokens, MeaningMap, Attention, Creativity, Liar];
+const load = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } };
 
 export default function HowAiThinks() {
-  const [done, setDone] = useState([]);
-  const [open, setOpen] = useState(0);
-  const finish = (i) => {
-    setDone((d) => (d.includes(i) ? d : [...d, i]));
-    setOpen(i + 1);
-    setTimeout(() => document.getElementById(`lvl-${i + 1}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  const [done, setDone] = useState({});
+  const [answers, setAnswers] = useState({});
+  const [sound, setSound] = useState(true);
+  const [run, setRun] = useState(0); // bump to remount levels on reset
+  const ready = useRef(false);
+
+  useEffect(() => {
+    const s = load();
+    setDone(s.done || {}); setAnswers(s.answers || {}); setSound(s.sound !== false);
+    ready.current = true;
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+  }, []);
+  useEffect(() => { if (ready.current) localStorage.setItem(STORE, JSON.stringify({ done, answers, sound })); }, [done, answers, sound]);
+
+  const record = (key, ok) => setAnswers((a) => (key in a ? a : { ...a, [key]: ok }));
+  const complete = (i) => {
+    const id = LEVELS[i].id;
+    if (!done[id]) { confetti(); if (sound) chime(); }
+    setDone((d) => ({ ...d, [id]: true }));
+    const next = LEVELS.slice(i + 1).find((l) => !done[l.id])?.id || "recap";
+    setTimeout(() => document.getElementById(next)?.scrollIntoView({ behavior: "smooth", block: "start" }), 700);
   };
-  const all = done.length === LEVELS.length;
+  const reset = () => { setDone({}); setAnswers({}); setRun((r) => r + 1); history.replaceState(null, "", location.pathname); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const count = LEVELS.filter((l) => done[l.id]).length;
+  const nextUp = LEVELS.find((l) => !done[l.id])?.id;
+
   return (
     <main className="page think">
       <header className="think-head">
         <span className="label">Finding #005 · Learn by playing</span>
         <h1>How does AI <span className="hl">actually</span> think?</h1>
-        <p className="muted">No essays. Six tiny games. Play them and you'll know.</p>
-        <div className="progress">
-          {LEVELS.map((l, i) => <i key={l.id} className={done.includes(i) ? "done" : open === i ? "now" : ""} title={l.name} />)}
-          <span>{done.length}/{LEVELS.length} unlocked</span>
-        </div>
+        <p className="muted">Follow one sentence through an AI's brain: <b>“{SENTENCE} ___”</b>. Six tiny games, no essays.</p>
       </header>
+
+      <nav className="progress" aria-label="Levels">
+        {LEVELS.map((l, i) => (
+          <a key={l.id} href={`#${l.id}`} className={done[l.id] ? "done" : nextUp === l.id ? "now" : ""} title={l.name}>
+            {done[l.id] ? "✓" : i + 1}
+          </a>
+        ))}
+        <span className="p-count">{count}/6</span>
+        <button className="snd" onClick={() => setSound(!sound)} aria-label={sound ? "Mute sounds" : "Unmute sounds"}>{sound ? "🔊" : "🔇"}</button>
+      </nav>
 
       {LEVELS.map((l, i) => {
         const C = COMPONENTS[i];
-        const locked = i > done.length;
         return (
-          <section key={l.id} id={`lvl-${i}`} className={`level ${locked ? "locked" : ""} ${done.includes(i) ? "is-done" : ""}`}>
+          <section key={`${l.id}-${run}`} id={l.id} className={`level ${done[l.id] ? "is-done" : ""} ${nextUp === l.id ? "is-next" : ""}`}>
             <div className="lvl-top">
-              <span className="lvl-n">{done.includes(i) ? "✓" : i + 1}</span>
+              <span className="lvl-n">{done[l.id] ? "✓" : i + 1}</span>
               <h2>{l.name}</h2>
-              {done.includes(i) && open !== i && <button className="link" onClick={() => setOpen(i)}>Replay</button>}
+              {nextUp === l.id && count > 0 && <span className="up-next">Up next</span>}
             </div>
-            {locked ? <p className="muted">🔒 Finish level {i} to unlock.</p>
-              : open === i ? <C onDone={() => finish(i)} />
-              : <p className="lesson">💡 {l.lesson}</p>}
-            {open === i && done.includes(i) && <p className="lesson">💡 {l.lesson}</p>}
+            <p className="analogy">{l.analogy}</p>
+            <C record={record} onDone={() => complete(i)} />
+            {done[l.id] && (
+              <div className="takeaway">
+                <p><b>So what?</b> {l.soWhat}</p>
+                <span className="realname">Real name: <b>{l.realName}</b></span>
+              </div>
+            )}
           </section>
         );
       })}
 
-      {all && <Finale />}
-      <p className="foot">Numbers are simplified illustrations of how large language models behave, not outputs from a real model.</p>
+      <Journey />
+      <ScoreCard answers={answers} onReset={reset} />
+      <p className="foot">All numbers on this page are simplified illustrations of how large language models behave, not outputs from a real model. Progress is saved only in your browser.</p>
       <TopicOutro slug={SLUG} title={TITLE} />
     </main>
   );
