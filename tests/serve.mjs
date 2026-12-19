@@ -7,8 +7,14 @@ const root = path.resolve("dist"), port = Number(process.argv[2] || 4410);
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".woff": "font/woff", ".json": "application/json", ".xml": "application/xml", ".txt": "text/plain", ".wasm": "application/wasm", ".ico": "image/x-icon" };
 const isFile = (p) => stat(p).then((s) => s.isFile(), () => false);
 
+// Honour dist/_redirects like Cloudflare does ("from to status" per line).
+const redirects = new Map((await readFile(path.join(root, "_redirects"), "utf8").catch(() => "")).split("\n").filter(Boolean).map((l) => { const [f, t, s] = l.split(/\s+/); return [f, [t, Number(s) || 302]]; }));
+
 createServer(async (req, res) => {
-  const url = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  const u = new URL(req.url, "http://x");
+  const r = redirects.get(u.pathname);
+  if (r) return res.writeHead(r[1], { location: r[0] + u.search }).end();
+  const url = decodeURIComponent(u.pathname);
   const base = path.join(root, path.normalize(url));
   if (!base.startsWith(root)) return res.writeHead(403).end();
   for (const p of [base, base + ".html", path.join(base, "index.html")]) {

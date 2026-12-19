@@ -175,7 +175,7 @@ function Workspace({ result, busy, level, drag, input, onLevel, onDownload, onAn
       {input}
       <aside className="side">
         <div className="side-head">
-          <a className="label crumb" href="/tools">Tools / Compress PDF</a>
+          <a className="label crumb" href="/tools/pdf">PDF tools / Compress PDF</a>
           <h1 title={result.name}>{base}</h1>
           <p className="stat"><b>{result.alreadyOptimal ? "0%" : `-${saved}%`}</b><span>{fmtSize(result.before)} → {fmtSize(result.after)}</span></p>
           <p className="meta">

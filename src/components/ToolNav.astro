@@ -8,19 +8,20 @@ interface Props { current: string }
 const { current } = Astro.props;
 const groups = toolGroups();
 // A tag only helps when it sets a tool apart, so hide it when every tool shares the same one.
-const uniform = new Set(groups.flatMap((g) => g.tools.map((t) => t.tag || ""))).size === 1;
+const shortTag = (t: { tag?: string }) => (t.tag || "").split("·")[0].trim();
+const uniform = new Set(groups.flatMap((g) => g.tools.map(shortTag))).size === 1;
 ---
 <nav class="tool-nav" aria-label="Tools">
   {groups.map((g) => (
     <div class="tn-group">
-      <a class="label tn-label" href="/tools">{g.name} tools</a>
+      <a class="label tn-label" href={g.url}>{g.name} tools</a>
       <ul>
         {g.tools.map((t) => (
           <li>
-            <a href={`/tools/${t.slug}`} aria-current={t.slug === current ? "page" : undefined} title={t.name}>
+            <a href={t.url} aria-current={t.slug === current ? "page" : undefined} title={t.name}>
               <span class="tn-ico"><Icon name={t.icon} size={18} /></span>
               <span class="tn-name">{t.name}</span>
-              {t.tag && !uniform && <span class="tn-tag">{t.tag.split("·")[0].trim()}</span>}
+              {t.tag && !uniform && <span class="tn-tag">{shortTag(t)}</span>}
             </a>
           </li>
         ))}

@@ -5,7 +5,7 @@ import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
 import { SITE } from "../../site.js";
 import { getAllEntries } from "../../lib/content.js";
-import { TOOLS } from "../../tools.js";
+import { TOOLS, CATEGORIES } from "../../tools.js";
 
 const require = createRequire(import.meta.url);
 const font = (w) => readFileSync(require.resolve(`@fontsource/inter/files/inter-latin-${w}-normal.woff`));
@@ -15,7 +15,8 @@ export async function getStaticPaths() {
   const all = await getAllEntries();
   return [
     { params: { slug: "default" }, props: { title: SITE.name, kicker: SITE.description, tag: "" } },
-    { params: { slug: "tools" }, props: { title: "Free PDF tools", kicker: "Edit, compress and convert PDFs in your browser. Your files never leave your device.", tag: "tools", brand: `${SITE.handle} / tools` } },
+    { params: { slug: "tools" }, props: { title: "Free tools", kicker: "PDF, privacy and everyday tools that run in your browser. Nothing is uploaded.", tag: "tools", brand: `${SITE.handle} / tools` } },
+    ...CATEGORIES.map((c) => ({ params: { slug: `tools-${c.id}` }, props: { title: c.name, kicker: c.tagline + " Runs in your browser, nothing is uploaded.", tag: "tools", brand: `${SITE.handle} / tools / ${c.id}` } })),
     ...TOOLS.map((t) => ({ params: { slug: `tool-${t.slug}` }, props: { title: t.name, kicker: t.blurb, tag: "free tool", brand: `${SITE.handle} / tools` } })),
     ...all.map((e) => ({ params: { slug: e.url.split("/").pop() }, props: { title: e.title, kicker: e.description, tag: e.tags[0] ?? "" } })),
   ];

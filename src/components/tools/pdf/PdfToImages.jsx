@@ -153,7 +153,7 @@ function Workspace({ doc, drag, input, onAnother }) {
       {input}
       <aside className="side">
         <div className="side-head">
-          <a className="label crumb" href="/tools">Tools / PDF to images</a>
+          <a className="label crumb" href="/tools/pdf">PDF tools / PDF to images</a>
           <h1 title={doc.name}>{doc.base}</h1>
           <p className="stat"><b>{pages.length}</b><span>of {doc.total} page{doc.total === 1 ? "" : "s"} selected</span></p>
         </div>

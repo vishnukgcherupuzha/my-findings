@@ -1,0 +1,11 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import PdfEditor from "../../../components/tools/pdf-editor/PdfEditor.jsx";
+import "../../../components/tools/pdf/stage.css";
+import "../../../components/tools/pdf-editor/editor.css";
+import "../../../components/ui/ui.css";
+---
+<ToolLayout slug="pdf-editor">
+  <PdfEditor client:only="react" />
+</ToolLayout>
+

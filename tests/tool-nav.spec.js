@@ -1,20 +1,48 @@
-// Tool sidebar: every tool is listed on every tool page, current one marked, links switch tools.
+// Tool sidebar, categories and redirects config.
 import { test, expect } from "@playwright/test";
-import { TOOLS, toolGroups } from "../src/tools.js";
+import { TOOLS, CATEGORIES, ALL_TOOLS, REDIRECTS, toolGroups } from "../src/tools.js";
 
-test("toolGroups includes every tool exactly once, new categories are appended", () => {
+test("toolGroups includes every live tool exactly once, and only live categories", () => {
   const listed = toolGroups().flatMap((g) => g.tools.map((t) => t.slug));
   expect(listed.sort()).toEqual(TOOLS.map((t) => t.slug).sort());
+  for (const c of CATEGORIES) expect(c.tools.length).toBeGreaterThan(0);
+  for (const t of ALL_TOOLS.filter((x) => x.status !== "live")) expect(listed).not.toContain(t.slug);
+});
+
+test("every old flat URL redirects to its new category URL", () => {
+  for (const r of REDIRECTS) expect(r.to).toMatch(new RegExp(`^/tools/[a-z]+/${r.from.split("/").pop()}$`));
 });
 
 for (const t of TOOLS) {
-  test(`sidebar on ${t.slug}`, async ({ page }) => {
-    await page.goto(`/tools/${t.slug}`);
-    const nav = page.getByRole("navigation", { name: "Tools" });
-    for (const o of TOOLS) await expect(nav.locator(`a[href="/tools/${o.slug}"]`)).toHaveCount(1);
-    await expect(nav.locator('[aria-current="page"]')).toHaveAttribute("href", `/tools/${t.slug}`);
+  test(`tool nav on ${t.slug}`, async ({ page }) => {
+    await page.goto(t.url);
+    const nav = page.locator("nav.tool-nav");
+    for (const o of TOOLS) await expect(nav.locator(`a[href="${o.url}"]`)).toHaveCount(1);
+    await expect(nav.locator('[aria-current="page"]')).toHaveAttribute("href", t.url);
+    await expect(page.locator('nav[aria-label="Breadcrumb"] li')).toHaveCount(3);
+    await expect(page.locator(".device-badge")).toBeVisible();
     const next = TOOLS.find((o) => o.slug !== t.slug);
-    await nav.locator(`a[href="/tools/${next.slug}"]`).click();
-    await expect(page).toHaveURL(new RegExp(`/tools/${next.slug}$`));
+    await nav.locator(`a[href="${next.url}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`${next.url}$`));
   });
 }
+
+for (const r of REDIRECTS) {
+  test(`${r.from} is a permanent redirect`, async ({ request }) => {
+    const res = await request.get(r.from, { maxRedirects: 0 });
+    expect(res.status()).toBe(301);
+    expect(res.headers().location).toBe(r.to);
+  });
+}
+
+test("hub and category pages list only live categories with breadcrumbs", async ({ page }) => {
+  await page.goto("/tools");
+  await expect(page.locator(".cats .cat")).toHaveCount(CATEGORIES.length);
+  for (const c of CATEGORIES) {
+    await page.goto(c.url);
+    await expect(page.locator("h1")).toHaveText(c.name);
+    await expect(page.locator(".tcard-x")).toHaveCount(c.tools.length);
+    const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
+    expect(ld.join()).toContain("BreadcrumbList");
+  }
+});

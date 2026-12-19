@@ -1,0 +1,9 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import TextScrubber from "../../../components/tools/privacy/TextScrubber.jsx";
+import "../../../components/ui/ui.css";
+import "../../../components/tools/kit.css";
+---
+<ToolLayout slug="text-scrubber">
+  <TextScrubber client:only="react" />
+</ToolLayout>

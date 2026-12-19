@@ -1,0 +1,46 @@
+---
+// One page per live category (/tools/pdf, /tools/privacy, ...): H1, intro, tool cards, short FAQ. From src/tools.js.
+import Base from "../../layouts/Base.astro";
+import ToolCard from "../../components/ToolCard.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import DeviceBadge from "../../components/DeviceBadge.astro";
+import { CATEGORIES, breadcrumbLd, faqLd } from "../../tools.js";
+import { SITE } from "../../site.js";
+
+export function getStaticPaths() {
+  return CATEGORIES.map((c) => ({ params: { category: c.id }, props: { c } }));
+}
+const { c } = Astro.props;
+const crumbs: [string, string][] = [["Tools", "/tools"], [c.name, c.url]];
+const jsonLd = [
+  { "@context": "https://schema.org", "@type": "ItemList", name: c.name, itemListElement: c.tools.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: `${SITE.url}${t.url}` })) },
+  breadcrumbLd([["Home", ""], ...crumbs]),
+  faqLd(c.faq),
+];
+---
+<Base title={c.title} shareTitle={c.name} description={c.description} image={`/og/tools-${c.id}.png`} siteName="My Findings · Free Tools" jsonLd={jsonLd}>
+  <main class="cat-page">
+    <Breadcrumbs items={crumbs} />
+    <h1>{c.name}</h1>
+    <p class="lede">{c.intro}</p>
+    <DeviceBadge />
+    <div class="grid">{c.tools.map((t) => <ToolCard tool={t} />)}</div>
+    <section class="faq" aria-labelledby="cat-faq">
+      <h2 id="cat-faq">Frequently asked questions</h2>
+      <dl>{c.faq.map(([q, a]) => <><dt>{q}</dt><dd>{a}</dd></>)}</dl>
+    </section>
+    <p class="back"><a href="/tools">See all tools</a></p>
+  </main>
+</Base>
+
+<style>
+  .cat-page { max-width: 1320px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 48px) 64px; }
+  h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.04em; margin: 12px 0 12px; line-height: 1; font-weight: 800; }
+  .lede { font-size: 19px; color: var(--ink-2); max-width: 640px; line-height: 1.5; margin: 0 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 32px; }
+  .faq { max-width: 760px; margin-top: 48px; color: var(--ink-2); line-height: 1.6; }
+  .faq h2 { color: var(--ink); font-size: 24px; letter-spacing: -.02em; margin: 0 0 8px; }
+  .faq dt { color: var(--ink); font-weight: 700; margin-top: 12px; }
+  .faq dd { margin: 2px 0 0; }
+  .back a { color: var(--lime-deep); font-weight: 700; }
+</style>

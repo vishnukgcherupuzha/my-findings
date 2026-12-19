@@ -5,7 +5,7 @@ import { fixture, openStable, upload } from "./helpers.js";
 test.beforeEach(({ page }) => { page.on("dialog", (d) => { throw new Error(`native ${d.type()} dialog shown: ${d.message()}`); }); });
 
 test("password modal: Esc cancels, shows error state", async ({ page }) => {
-  await page.goto("/tools/compress-pdf");
+  await page.goto("/tools/pdf/compress-pdf");
   await upload(page, fixture("locked.pdf"));
   const modal = page.getByRole("dialog", { name: "This PDF is password protected" });
   await expect(modal).toBeVisible();
@@ -16,7 +16,7 @@ test("password modal: Esc cancels, shows error state", async ({ page }) => {
 });
 
 test("password modal: wrong password shows inline error, Enter submits", async ({ page }) => {
-  await page.goto("/tools/pdf-to-html");
+  await page.goto("/tools/pdf/pdf-to-html");
   await upload(page, fixture("locked.pdf"));
   const modal = page.getByRole("dialog");
   await modal.getByLabel("Password").fill("nope");
@@ -28,7 +28,7 @@ test("password modal: wrong password shows inline error, Enter submits", async (
 });
 
 test("editor: Close and clear asks with AlertModal, Cancel keeps document", async ({ page }) => {
-  await page.goto("/tools/pdf-editor");
+  await page.goto("/tools/pdf/pdf-editor");
   await upload(page, fixture("sample.pdf"));
   await expect(page.locator(".pe-page").first()).toBeVisible({ timeout: 30_000 });
   // make the document dirty: add a text box via the T tool
@@ -54,7 +54,7 @@ test("editor: Close and clear asks with AlertModal, Cancel keeps document", asyn
 
 for (const theme of ["light", "dark"]) {
   test(`password modal look ${theme}`, async ({ page }) => {
-    await openStable(page, "/tools/compress-pdf", theme);
+    await openStable(page, "/tools/pdf/compress-pdf", theme);
     await upload(page, fixture("locked.pdf"));
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveScreenshot(`password-modal-${theme}.png`);

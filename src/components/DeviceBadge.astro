@@ -1,0 +1,17 @@
+---
+// "Stays on your device" badge. Tooltip shows on hover and on keyboard focus.
+import Icon from "./LucideIcon.jsx";
+const id = `db-tip-${Math.random().toString(36).slice(2, 8)}`;
+---
+<span class="device-badge" tabindex="0" aria-describedby={id}>
+  <Icon name="shield-check" size={15} /> Stays on your device
+  <span class="db-tip" role="tooltip" id={id}>Nothing is uploaded. Processing happens in your browser.</span>
+</span>
+
+<style is:global>
+  .device-badge { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 99px; background: var(--sage-soft); color: var(--ink); font-size: 13px; font-weight: 700; cursor: help; white-space: nowrap; }
+  .device-badge:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .device-badge .db-tip { position: absolute; left: 0; top: calc(100% + 8px); z-index: 20; width: max-content; max-width: 260px; white-space: normal; padding: 8px 12px; border-radius: 10px; background: var(--ink); color: var(--paper); font-size: 13px; font-weight: 500; line-height: 1.4; opacity: 0; visibility: hidden; transition: opacity .15s; pointer-events: none; }
+  .device-badge:hover .db-tip, .device-badge:focus .db-tip { opacity: 1; visibility: visible; }
+  @media (prefers-reduced-motion: reduce) { .device-badge .db-tip { transition: none; } }
+</style>

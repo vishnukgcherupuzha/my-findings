@@ -73,7 +73,7 @@ async function newTool(browser, slug, { clean = true } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   await page.addInitScript(() => { try { localStorage.setItem("theme", "light"); localStorage.setItem("pe-local-notice-v1", "1"); } catch {} });
-  await page.goto(`${BASE}/tools/${slug}`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/tools/pdf/${slug}`, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
   if (clean) await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}" });
   return page;

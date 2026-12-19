@@ -5,7 +5,7 @@ import { fixture, upload } from "./helpers.js";
 test.beforeEach(({ page }) => { page.on("dialog", (d) => { throw new Error(`native dialog: ${d.message()}`); }); });
 
 async function openDirty(page) {
-  await page.goto("/tools/pdf-editor");
+  await page.goto("/tools/pdf/pdf-editor");
   await upload(page, fixture("sample.pdf"));
   await expect(page.locator(".pe-page")).toHaveCount(2, { timeout: 30_000 });
   await page.keyboard.press("t");
@@ -16,7 +16,7 @@ async function openDirty(page) {
 }
 
 test("New PDF button and shortcut open the file picker", async ({ page, isMobile }) => {
-  await page.goto("/tools/pdf-editor");
+  await page.goto("/tools/pdf/pdf-editor");
   await upload(page, fixture("sample.pdf"));
   await expect(page.locator(".pe-page").first()).toBeVisible({ timeout: 30_000 });
   const btn = page.getByRole("button", { name: "New PDF" });
@@ -52,7 +52,7 @@ test("unsaved edits: Discard opens the new PDF", async ({ page }) => {
 });
 
 test("no unsaved edits: opens directly without asking", async ({ page }) => {
-  await page.goto("/tools/pdf-editor");
+  await page.goto("/tools/pdf/pdf-editor");
   await upload(page, fixture("sample.pdf"));
   await expect(page.locator(".pe-page").first()).toBeVisible({ timeout: 30_000 });
   // a freshly opened doc is not dirty: the next PDF (password protected) opens straight to its password prompt

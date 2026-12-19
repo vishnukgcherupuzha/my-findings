@@ -3,6 +3,7 @@
 import {
   FilePen, FileImage, Images, FileArchive, FileCode, FlaskConical, Newspaper, Wrench,
   Share2, Link, Check, ThumbsUp, ThumbsDown, MessageSquare, X, Send, Mail, ArrowRight,
+  Shield, ShieldCheck, Sparkles, MapPinOff, EyeOff, QrCode, Film, Image, Clapperboard, Scissors, Smartphone,
 } from "lucide-react";
 
 const ICONS = {
@@ -10,9 +11,12 @@ const ICONS = {
   flask: FlaskConical, newspaper: Newspaper, wrench: Wrench,
   share: Share2, link: Link, check: Check, "thumbs-up": ThumbsUp, "thumbs-down": ThumbsDown,
   message: MessageSquare, x: X, send: Send, mail: Mail, arrow: ArrowRight,
+  shield: Shield, "shield-check": ShieldCheck, sparkles: Sparkles, "map-pin-off": MapPinOff, "eye-off": EyeOff, "qr-code": QrCode,
+  film: Film, image: Image, clapperboard: Clapperboard, scissors: Scissors, smartphone: Smartphone,
 };
 
-export default function LucideIcon({ name, size = 18, strokeWidth = 2, className }) {
+/** @param {{ name: string, size?: number, strokeWidth?: number, className?: string }} props */
+export default function LucideIcon({ name, size = 18, strokeWidth = 2, className = undefined }) {
   const C = ICONS[name];
   return C ? <C size={size} strokeWidth={strokeWidth} className={className} aria-hidden="true" /> : null;
 }

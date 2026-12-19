@@ -10,7 +10,7 @@ const { title, steps } = Astro.props;
   <ol>
     {steps.map((s) => (
       <li>
-        {s.slug ? <a href={`/tools/${s.slug}`} class="stop"><span class="ic"><ToolIcon slug={s.slug} fallback={getTool(s.slug).icon} /></span>{s.label}</a>
+        {s.slug ? <a href={getTool(s.slug).url} class="stop"><span class="ic"><ToolIcon slug={s.slug} fallback={getTool(s.slug).icon} /></span>{s.label}</a>
                 : <span class="stop end">{s.label}</span>}
       </li>
     ))}

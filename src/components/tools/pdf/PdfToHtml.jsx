@@ -165,7 +165,7 @@ function Workspace({ state, drag, picker, onAnother, onDownload, onOpen }) {
       {picker}
       <aside className="side">
         <div className="side-head">
-          <a className="label crumb" href="/tools">Tools / PDF to HTML</a>
+          <a className="label crumb" href="/tools/pdf">PDF tools / PDF to HTML</a>
           <h1 title={state.name}>{state.title || base}</h1>
           <p className="meta">{state.pages} {state.pages === 1 ? "page" : "pages"}, {fmtSize(state.size)}, ready in {(state.ms / 1000).toFixed(1)}s</p>
         </div>

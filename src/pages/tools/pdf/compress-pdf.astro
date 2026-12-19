@@ -1,0 +1,23 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import CompressPdf from "../../../components/tools/pdf/CompressPdf.jsx";
+import "../../../components/tools/pdf/stage.css";
+import "../../../components/tools/pdf/workspace.css";
+---
+<ToolLayout slug="compress-pdf">
+  <CompressPdf client:only="react" />
+</ToolLayout>
+
+<style is:global>
+
+  .cpdf button { font: inherit; cursor: pointer; }
+  .cpdf .levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 4px 0 14px; padding: 6px; border-radius: 20px; border: 1.5px solid var(--hairline); background: var(--paper); max-width: 520px; }
+  .cpdf .levels button { display: grid; align-content: center; gap: 2px; padding: 10px 2px; min-width: 0; border: 0; border-radius: 15px; background: transparent; color: var(--ink); text-align: center; transition: background .15s; }
+  .cpdf .levels button:hover:not(.on) { background: var(--paper-2); }
+  .cpdf .levels button.on { background: var(--lime); color: var(--on-lime); }
+  .cpdf .levels small { font-size: 11px; opacity: .7; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cpdf .note { margin: 0 0 12px; padding: 8px 12px; border-radius: 12px; background: var(--sage-soft); color: var(--ink-2); font-size: 13.5px; }
+  .cpdf .linkish { margin-top: 2px; padding: 4px 0; border: 0; background: none; color: var(--ink-2); text-decoration: underline; font-size: 14px; }
+  .cpdf .linkish:hover { color: var(--ink); }
+  @media (max-width: 560px) { .cpdf .levels { grid-template-columns: repeat(2, 1fr); } }
+</style>
