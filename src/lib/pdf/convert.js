@@ -58,19 +58,44 @@ function sampleColor(full, bg, x, y, w, h, scale) {
 }
 
 const measureCtx = () => document.createElement("canvas").getContext("2d");
+let uid = 0;
+export const newId = (p = "el") => `${p}${Date.now().toString(36)}${(uid++).toString(36)}`;
+
+// PDF.js returns text in fragments (often one per word or glyph run). Join fragments that sit on the
+// same baseline with the same style into one line, so each line is a single editable element.
+const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const sameColor = (a, b) => { const x = hexRgb(a), y = hexRgb(b); return Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]) < 90; };
+function mergeRuns(runs) {
+  const out = [];
+  for (const r of runs) {
+    const last = out[out.length - 1];
+    if (
+      last && !last.angle && !r.angle && last.font === r.font && sameColor(last.color, r.color) &&
+      Math.abs(last.size - r.size) < 0.6 && Math.abs(last.y - r.y) < r.size * 0.25
+    ) {
+      const gap = r.x - (last.x + last.tw);
+      if (gap > -r.size * 0.3 && gap < r.size * 1.2) {
+        last.text += (gap > r.size * 0.12 && !last.text.endsWith(" ") && !r.text.startsWith(" ") ? " " : "") + r.text;
+        last.tw = r.x + r.tw - last.x;
+        continue;
+      }
+    }
+    out.push({ ...r });
+  }
+  return out;
+}
 
 /**
- * @param {ArrayBuffer} data
- * @param {{onProgress?: (done:number,total:number)=>void, password?: string, signal?: AbortSignal}} opts
- * @returns {Promise<{html: string, pages: number, title: string, warnings: string[]}>}
+ * Parse a PDF into an editable page model.
+ * Page units are CSS px at 96 dpi. Text items are absolutely positioned lines.
+ * @returns {Promise<{title:string, fontCss:string, warnings:string[], pages:Array<{w:number,h:number,bg:string,thumb:string,items:any[],links:any[]}>}>}
  */
-export async function convertPdf(data, { onProgress, password, signal } = {}) {
+export async function extractPdf(data, { onProgress, password, signal } = {}) {
   const task = pdfjs.getDocument({ data, password, fontExtraProperties: true, isEvalSupported: false });
   const doc = await task.promise;
   const fonts = new Map(); // loadedName -> {family, css}
-  const pagesHtml = [];
+  const pages = [];
   const warnings = [];
-  const thumbs = []; // small JPEG previews of each page, for the sidebar navigator
   const mctx = measureCtx();
   let title = "";
   try {
@@ -106,7 +131,7 @@ export async function convertPdf(data, { onProgress, password, signal } = {}) {
         fonts.set(name, { family, css });
       }
 
-      const spans = [];
+      const runs = [];
       for (const item of text.items) {
         if (!("str" in item) || !item.str.trim()) continue;
         const style = text.styles[item.fontName] || {};
@@ -116,24 +141,25 @@ export async function convertPdf(data, { onProgress, password, signal } = {}) {
         const size = Math.hypot(tx[2], tx[3]);
         if (size < 0.5) continue;
         const ascent = style.ascent ? style.ascent : style.descent ? 1 + style.descent : 0.8;
-        const left = angle === 0 ? tx[4] : tx[4] + size * ascent * Math.sin(angle);
-        const top = angle === 0 ? tx[5] - size * ascent : tx[5] - size * ascent * Math.cos(angle);
-        const target = (style.vertical ? item.height : item.width) * cssScale;
-
+        const x = angle === 0 ? tx[4] : tx[4] + size * ascent * Math.sin(angle);
+        const y = angle === 0 ? tx[5] - size * ascent : tx[5] - size * ascent * Math.cos(angle);
+        const tw = (style.vertical ? item.height : item.width) * cssScale;
         const fam = fonts.get(item.fontName)?.family;
-        const stack = `${fam ? `"${fam}",` : ""}${style.fontFamily || "sans-serif"}`;
-        mctx.font = `${size}px ${stack}`;
-        const measured = mctx.measureText(item.str).width;
-        const sx = measured > 0 && target > 0 ? target / measured : 1;
-
-        const color = sampleColor(full, bg, left, top, Math.max(target, 1), size * 1.2, BG_SCALE);
-        let transform = "";
-        if (angle) transform += `rotate(${r2((angle * 180) / Math.PI)}deg) `;
-        if (Math.abs(sx - 1) > 0.005) transform += `scaleX(${r2(sx * 1000) / 1000})`;
-        spans.push(
-          `<span style="left:${r2(left)}px;top:${r2(top)}px;font-size:${r2(size)}px;font-family:${esc(stack)};color:${color}${transform ? `;transform:${transform.trim()}` : ""}">${esc(item.str)}</span>`,
-        );
+        const font = `${fam ? `"${fam}",` : ""}${style.fontFamily || "sans-serif"}`;
+        const color = sampleColor(full, bg, x, y, Math.max(tw, 1), size * 1.2, BG_SCALE);
+        runs.push({ text: item.str, x, y, size, font, color, tw, angle: r2((angle * 180) / Math.PI) });
       }
+
+      const items = mergeRuns(runs).map((r) => {
+        mctx.font = `${r.size}px ${r.font}`;
+        const measured = mctx.measureText(r.text).width;
+        const sx = measured > 0 && r.tw > 0 ? r.tw / measured : 1;
+        return {
+          id: newId("t"), type: "text", text: r.text, x: r2(r.x), y: r2(r.y), size: r2(r.size), font: r.font, color: r.color,
+          angle: r.angle || 0, sx: Math.abs(sx - 1) > 0.005 && sx > 0.5 && sx < 2 ? Math.round(sx * 1000) / 1000 : 1,
+          bold: false, italic: false, underline: false, opacity: 1, origin: true,
+        };
+      });
 
       const links = [];
       let annots = [];
@@ -144,19 +170,17 @@ export async function convertPdf(data, { onProgress, password, signal } = {}) {
         const [ax, ay] = view.convertToViewportPoint(a.rect[0], a.rect[1]);
         const [bx, by] = view.convertToViewportPoint(a.rect[2], a.rect[3]);
         const [x1, y1, x2, y2] = Util.normalizeRect([ax, ay, bx, by]);
-        links.push(`<a href="${esc(a.url)}" target="_blank" rel="noopener" style="left:${r2(x1)}px;top:${r2(y1)}px;width:${r2(x2 - x1)}px;height:${r2(y2 - y1)}px"></a>`);
+        links.push({ url: a.url, x: r2(x1), y: r2(y1), w: r2(x2 - x1), h: r2(y2 - y1) });
       }
 
-      if (!spans.length) warnings.push(`Page ${n} has no text layer (scanned image?)`);
-      const W = r2(view.width), H = r2(view.height);
-      const bgUrl = bg.canvas.toDataURL("image/png");
+      if (!items.length) warnings.push(`Page ${n} has no text layer (scanned image?)`);
       const tc = document.createElement("canvas");
       tc.width = 160; tc.height = Math.round((160 * full.canvas.height) / full.canvas.width);
       tc.getContext("2d").drawImage(full.canvas, 0, 0, tc.width, tc.height);
-      thumbs.push(tc.toDataURL("image/jpeg", 0.7));
-      pagesHtml.push(
-        `<section class="pg" style="--w:${W};--h:${H}" data-page="${n}"><div class="pi" style="width:${W}px;height:${H}px"><img class="bg" alt="" src="${bgUrl}"><div class="tx">${spans.join("")}</div><div class="ln">${links.join("")}</div></div></section>`,
-      );
+      pages.push({
+        id: newId("p"), w: r2(view.width), h: r2(view.height),
+        bg: bg.canvas.toDataURL("image/png"), thumb: tc.toDataURL("image/jpeg", 0.7), items, links,
+      });
       bg.canvas.width = full.canvas.width = 0; // free memory
       page.cleanup();
       onProgress?.(n, doc.numPages);
@@ -164,22 +188,72 @@ export async function convertPdf(data, { onProgress, password, signal } = {}) {
   } finally {
     await task.destroy();
   }
+  return { title, warnings, pages, fontCss: [...fonts.values()].map((f) => f.css).join("\n") };
+}
 
-  const fontCss = [...fonts.values()].map((f) => f.css).join("\n");
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title || "Converted PDF")}</title>
-<style>${fontCss}
-html,body{margin:0;background:#e9e9ec}
-body{padding:16px 0}
-.pg{width:min(calc(100% - 16px),calc(var(--w)*1px));aspect-ratio:var(--w)/var(--h);margin:0 auto 16px;position:relative;overflow:hidden;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}
-.pi{position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(var(--s,1))}
+const px = (n) => `${r2(n)}px`;
+
+/** CSS declarations for one element; shared by the editor canvas (as a style object source) and the HTML export. */
+export function itemCss(it) {
+  const t = [];
+  if (it.angle) t.push(`rotate(${it.angle}deg)`);
+  if (it.type === "text" && it.sx && it.sx !== 1) t.push(`scaleX(${it.sx})`);
+  const base = [`left:${px(it.x)}`, `top:${px(it.y)}`];
+  if (t.length) base.push(`transform:${t.join(" ")}`);
+  if (it.opacity != null && it.opacity !== 1) base.push(`opacity:${it.opacity}`);
+  if (it.type === "text") {
+    base.push(`font-size:${px(it.size)}`, `font-family:${it.font}`, `color:${it.color}`);
+    if (it.bold) base.push("font-weight:700");
+    if (it.italic) base.push("font-style:italic");
+    if (it.underline) base.push("text-decoration:underline");
+    if (it.w) base.push(`width:${px(it.w)}`, "white-space:pre-wrap", `text-align:${it.align || "left"}`, "line-height:1.3");
+    if (it.bg) base.push(`background:${it.bg}`);
+  } else {
+    base.push(`width:${px(it.w)}`, `height:${px(it.h)}`);
+    if (it.type === "rect") {
+      base.push(`background:${it.fill || "transparent"}`);
+      if (it.stroke && it.strokeWidth) base.push(`border:${px(it.strokeWidth)} solid ${it.stroke}`);
+      if (it.radius) base.push(`border-radius:${px(it.radius)}`);
+      if (it.blend) base.push(`mix-blend-mode:${it.blend}`);
+    }
+  }
+  return base.join(";");
+}
+
+/** Render the page model to one self-contained HTML document. `print` lays pages out 1:1 for Save as PDF. */
+export function renderHtml(model, { print = false } = {}) {
+  const pages = model.pages.map((p, i) => {
+    const els = p.items.filter((it) => !it.hidden).map((it) => {
+      const style = esc(itemCss(it));
+      if (it.type === "text") return `<span class="t" style="${style}">${esc(it.text)}</span>`;
+      if (it.type === "image") return `<img class="im" alt="" src="${it.src}" style="${style}">`;
+      return `<div class="r" style="${style}"></div>`;
+    }).join("");
+    const links = (p.links || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener" style="left:${px(l.x)};top:${px(l.y)};width:${px(l.w)};height:${px(l.h)}"></a>`).join("");
+    return `<section class="pg" style="--w:${p.w};--h:${p.h}" data-page="${i + 1}"><div class="pi" style="width:${px(p.w)};height:${px(p.h)}">${p.bg ? `<img class="bg" alt="" src="${p.bg}">` : ""}<div class="tx">${els}</div><div class="ln">${links}</div></div></section>`;
+  }).join("\n");
+  const first = model.pages[0] || { w: 816, h: 1056 };
+  const layout = print
+    ? `@page{size:${px(first.w)} ${px(first.h)};margin:0}html,body{margin:0;background:#fff}.pg{width:calc(var(--w)*1px);height:calc(var(--h)*1px);position:relative;overflow:hidden;break-after:page;background:#fff}.pg:last-child{break-after:auto}.pi{position:absolute;left:0;top:0}`
+    : `html,body{margin:0;background:#e9e9ec}body{padding:16px 0}.pg{width:min(calc(100% - 16px),calc(var(--w)*1px));aspect-ratio:var(--w)/var(--h);margin:0 auto 16px;position:relative;overflow:hidden;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}.pi{position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(var(--s,1))}`;
+  const script = print ? "" : `<script>(function(){function f(){document.querySelectorAll('.pg').forEach(function(p){p.style.setProperty('--s',p.clientWidth/parseFloat(p.style.getPropertyValue('--w')))})}addEventListener('resize',f);f()})()</script>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(model.title || "Converted PDF")}</title>
+<style>${model.fontCss || ""}
+${layout}
 .bg{position:absolute;inset:0;width:100%;height:100%;user-select:none}
-.tx span{position:absolute;white-space:pre;line-height:1;transform-origin:0 0}
+.tx>*{position:absolute;transform-origin:0 0}.t{white-space:pre;line-height:1}.im{object-fit:fill}
 .ln a{position:absolute}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 </style></head><body>
-${pagesHtml.join("\n")}
-<script>(function(){function f(){document.querySelectorAll('.pg').forEach(function(p){p.style.setProperty('--s',p.clientWidth/parseFloat(p.style.getPropertyValue('--w')))})}addEventListener('resize',f);f()})()</script>
+${pages}
+${script}
 </body></html>`;
-  return { html, pages: pagesHtml.length, title, warnings, thumbs };
+}
+
+/** One-shot PDF -> HTML (used by the PDF to HTML tool). */
+export async function convertPdf(data, opts = {}) {
+  const model = await extractPdf(data, opts);
+  return { html: renderHtml(model), pages: model.pages.length, title: model.title, warnings: model.warnings, thumbs: model.pages.map((p) => p.thumb) };
 }
 
 export const PasswordException = pdfjs.PasswordException;

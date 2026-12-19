@@ -1,25 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { useFileDrop } from "./useFileDrop.js";
 
 // Lazy-load the converter (and PDF.js) only when a file is chosen.
 const loadConverter = () => import("../../../lib/pdf/convert.js");
 
 export default function PdfToHtml() {
   const [state, setState] = useState({ status: "idle" });
-  const [drag, setDrag] = useState(false);
   const inputRef = useRef(null);
-  const handleRef = useRef(null);
-
-  // Drop a PDF anywhere on the page, not just on the stage.
-  useEffect(() => {
-    let depth = 0;
-    const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
-    const enter = (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; setDrag(true); };
-    const over = (e) => { if (hasFiles(e)) e.preventDefault(); };
-    const leave = () => { depth = Math.max(0, depth - 1); if (!depth) setDrag(false); };
-    const drop = (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; setDrag(false); handleRef.current?.(e.dataTransfer.files[0]); };
-    addEventListener("dragenter", enter); addEventListener("dragover", over); addEventListener("dragleave", leave); addEventListener("drop", drop);
-    return () => { removeEventListener("dragenter", enter); removeEventListener("dragover", over); removeEventListener("dragleave", leave); removeEventListener("drop", drop); };
-  }, []);
+  const drag = useFileDrop((f) => handle(f));
 
   async function handle(file, password) {
     if (!file) return;
@@ -44,7 +32,6 @@ export default function PdfToHtml() {
     }
   }
 
-  useEffect(() => { handleRef.current = handle; });
 
   function download() {
     const blob = new Blob([state.html], { type: "text/html" });

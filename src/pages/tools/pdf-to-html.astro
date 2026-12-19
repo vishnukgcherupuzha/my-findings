@@ -1,6 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import PdfToHtml from "../../components/tools/pdf/PdfToHtml.jsx";
+import "../../components/tools/pdf/stage.css";
 ---
 <Base title="PDF to HTML converter" description="Convert a PDF into an HTML page that keeps its layout, fonts and colours. Runs in your browser." noindex>
   <main class="tool">
@@ -22,70 +23,6 @@ import PdfToHtml from "../../components/tools/pdf/PdfToHtml.jsx";
   .tool .crumb:hover { color: var(--ink); }
   .tool h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.045em; margin: 8px 0 0; line-height: .95; font-weight: 800; }
   .tool .sub { max-width: 440px; margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink-2); }
-
-  /* ---------- Stage: the whole remaining viewport is the drop target ---------- */
-  .p2h.stage {
-    position: relative; overflow: hidden; isolation: isolate;
-    min-height: max(520px, calc(100dvh - 64px - 200px));
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: clamp(24px, 5vw, 80px);
-    padding: clamp(28px, 5vw, 72px);
-    border-radius: 36px; background: var(--surface); border: 1.5px solid var(--card-border); box-shadow: var(--shadow);
-    transition: background .25s, border-color .25s, transform .25s;
-  }
-  .p2h.stage::before { /* site dot grid, fades toward the copy */
-    content: ""; position: absolute; inset: 0; z-index: -1;
-    background-image: radial-gradient(circle, var(--dot) 1.4px, transparent 1.6px); background-size: 28px 28px;
-    mask-image: linear-gradient(90deg, #000 30%, transparent 85%);
-  }
-  .p2h.stage.drag { background: var(--lime); border-color: var(--lime); color: var(--on-lime); transform: scale(1.006); }
-  .p2h.stage.drag::before { --dot: rgba(28,31,22,.18); mask-image: none; }
-
-  /* The sheet: half printed page, half markup. The one bold element. */
-  .p2h .sheet {
-    position: relative; justify-self: center; width: min(100%, 340px); aspect-ratio: 1 / 1.3; padding: 34px 30px;
-    background: var(--bar); border-radius: 6px 26px 6px 6px; box-shadow: var(--shadow);
-    display: flex; flex-direction: column; gap: 12px; transform: rotate(-4deg); transition: transform .35s cubic-bezier(.2,.9,.3,1.3);
-    color: var(--ink);
-  }
-  .p2h .sheet .corner { position: absolute; top: 0; right: 0; width: 34px; height: 34px; border-radius: 0 26px 0 10px; background: var(--sage-soft); }
-  .p2h .sheet .ln { display: block; height: 10px; border-radius: 99px; background: var(--hairline); }
-  .p2h .sheet .ln.w90 { width: 90%; height: 18px; background: var(--ink); opacity: .85; margin-bottom: 6px; }
-  .p2h .sheet .ln.w70 { width: 70%; } .p2h .sheet .ln.w80 { width: 82%; } .p2h .sheet .ln.w40 { width: 45%; }
-  .p2h .sheet .seam { display: flex; justify-content: space-between; margin: 10px -30px; padding: 8px 30px; border-block: 1.5px dashed var(--sage); font: 600 11px "JetBrains Mono", monospace; letter-spacing: .08em; color: var(--ink-3); }
-  .p2h .sheet .seam span:last-child { color: var(--lime-deep); }
-  .p2h .sheet code { font: 500 13px/1.3 "JetBrains Mono Variable", "JetBrains Mono", monospace; color: var(--lime-deep); }
-  .p2h .sheet code.in { padding-left: 18px; color: var(--ink-2); }
-  .p2h.stage:hover .sheet { transform: rotate(-1deg) translateY(-4px); }
-  .p2h.stage.drag .sheet { transform: rotate(0) translateY(-14px) scale(1.04); }
-  .p2h.stage.busy .sheet { animation: p2h-scan 1.6s ease-in-out infinite alternate; }
-  .p2h.stage.busy .sheet code { animation: p2h-type 1.2s ease-in-out infinite alternate; }
-  .p2h.stage.busy .sheet code:nth-of-type(2) { animation-delay: .2s; } .p2h.stage.busy .sheet code:nth-of-type(3) { animation-delay: .4s; } .p2h.stage.busy .sheet code:nth-of-type(4) { animation-delay: .6s; }
-  @keyframes p2h-scan { to { transform: rotate(0) translateY(-6px); } }
-  @keyframes p2h-type { from { opacity: .25; } }
-
-  .p2h .copy { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; max-width: 520px; }
-  .p2h .copy h2 { margin: 0; font-size: clamp(30px, 3.6vw, 48px); line-height: 1.02; letter-spacing: -.035em; font-weight: 800; }
-  .p2h .pick { font-size: 17px; padding: 17px 30px; cursor: pointer; }
-  .p2h .pick:focus-visible, .p2h button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-  .p2h .facts { list-style: none; margin: 8px 0 0; padding: 18px 0 0; border-top: 1.5px solid var(--hairline); display: grid; gap: 8px; color: var(--ink-2); font-size: 15px; }
-  .p2h .facts b { color: var(--ink); font-weight: 700; }
-  .p2h.drag .pick { background: var(--solid); color: var(--on-solid); box-shadow: none; }
-  .p2h.drag .facts, .p2h.drag .facts b { color: var(--on-lime); border-color: rgba(28,31,22,.2); }
-  .p2h .err { margin: 0; padding: 12px 16px; border-radius: 14px; background: rgba(220, 60, 40, .1); color: #c22; font-weight: 600; }
-
-  .p2h .big { margin: 0; font-size: clamp(64px, 9vw, 120px); line-height: .9; font-weight: 800; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
-  .p2h .big span { color: var(--ink-3); }
-  .p2h .fname { margin: -8px 0 0; color: var(--ink-2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .p2h .meter { width: 100%; height: 10px; border-radius: 99px; background: var(--sage-soft); overflow: hidden; }
-  .p2h .meter i { display: block; height: 100%; background: var(--lime); border-radius: inherit; transition: width .3s; }
-
-  @media (max-width: 860px) {
-    .p2h.stage { grid-template-columns: 1fr; min-height: calc(100dvh - 64px - 170px); padding: 28px 22px; border-radius: 28px; text-align: left; }
-    .p2h .sheet { width: 180px; padding: 20px 18px; gap: 8px; }
-    .p2h .sheet .seam { margin: 6px -18px; padding: 6px 18px; }
-    .p2h .sheet code { font-size: 10px; }
-    .p2h .pick { width: 100%; justify-content: center; }
-  }
 
   /* ---------- Workspace (after conversion): sidebar + full-height viewer ---------- */
   .p2h button { font: inherit; cursor: pointer; }
