@@ -136,9 +136,14 @@ export async function convertPdf(data, { onProgress, password, signal } = {}) {
       }
 
       const links = [];
-      for (const a of await page.getAnnotations()) {
-        if (a.subtype !== "Link" || !a.url) continue;
-        const [x1, y1, x2, y2] = Util.normalizeRect(view.convertToViewportRectangle(a.rect));
+      let annots = [];
+      try { annots = await page.getAnnotations(); } catch { warnings.push(`Page ${n}: links could not be read`); }
+      for (const a of annots) {
+        if (a.subtype !== "Link" || !a.url || !a.rect) continue;
+        // PDF.js v6 has no convertToViewportRectangle: map both corners, then normalise.
+        const [ax, ay] = view.convertToViewportPoint(a.rect[0], a.rect[1]);
+        const [bx, by] = view.convertToViewportPoint(a.rect[2], a.rect[3]);
+        const [x1, y1, x2, y2] = Util.normalizeRect([ax, ay, bx, by]);
         links.push(`<a href="${esc(a.url)}" target="_blank" rel="noopener" style="left:${r2(x1)}px;top:${r2(y1)}px;width:${r2(x2 - x1)}px;height:${r2(y2 - y1)}px"></a>`);
       }
 
