@@ -41,7 +41,8 @@ body {
   /* Sticky footer: on short pages the footer sits at the bottom of the viewport. */
   min-height: 100dvh; display: flex; flex-direction: column;
 }
-body > * { flex-shrink: 0; width: 100%; }
+/* Only the page regions stretch; portaled popovers (menus, tooltips) keep their own size. */
+body > :where(nav, main, header, section, footer, div:not([data-radix-popper-content-wrapper])) { flex-shrink: 0; width: 100%; }
 body > .site-foot { margin-top: auto; }
 a { color: inherit; }
 .mono { font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace; }

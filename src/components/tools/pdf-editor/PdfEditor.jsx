@@ -203,7 +203,7 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
     const onKey = (e) => {
       if (palette || editing) return;
       const t = e.target;
-      if (t?.closest?.("input, textarea, select, [contenteditable]")) return;
+      if (t?.closest?.("input, textarea, select, [contenteditable], [role=combobox], [role=listbox], [role=slider], [data-radix-popper-content-wrapper]")) return;
       const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
       const { sel: s, doc: d } = live.current;
       const ids = s.ids;

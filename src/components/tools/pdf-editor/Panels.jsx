@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { FONTS, HIGHLIGHTS, KINDS, MOD, SWATCHES, kindOf, labelOf, round } from "./util.js";
+import { ColorField, Icons, NumberField, Segmented, Select, Slider, SwitchRow, Tip, TipProvider } from "./ui.jsx";
 
 /* ---------------- Left: pages + layers ---------------- */
 
@@ -66,28 +67,6 @@ export function LeftPanel({ doc, sel, view, api, goPage }) {
 
 /* ---------------- Right: inspector ---------------- */
 
-const Num = ({ label, value, onChange, step = 1, min, suffix }) => (
-  <label className="pe-num">
-    <span>{label}</span>
-    <input type="number" step={step} min={min} value={value ?? ""} onChange={(e) => e.target.value !== "" && onChange(+e.target.value)} />
-    {suffix && <em>{suffix}</em>}
-  </label>
-);
-
-function Colors({ value, onChange, list = SWATCHES, allowNone }) {
-  return (
-    <div className="pe-colors">
-      {allowNone && <button type="button" className={`sw none${value === "transparent" ? " on" : ""}`} title="None" onClick={() => onChange("transparent")} />}
-      {[...new Set(list)].map((c) => (
-        <button type="button" key={c} className={`sw${value?.toLowerCase() === c.toLowerCase() ? " on" : ""}`} style={{ background: c }} title={c} onClick={() => onChange(c)} />
-      ))}
-      <label className="sw custom" title="Custom colour">
-        <input type="color" value={/^#[0-9a-f]{6}$/i.test(value || "") ? value : "#000000"} onChange={(e) => onChange(e.target.value)} />
-      </label>
-    </div>
-  );
-}
-
 function Section({ title, children, aside }) {
   return (
     <section className="pe-sec">
@@ -96,6 +75,13 @@ function Section({ title, children, aside }) {
     </section>
   );
 }
+
+/* A labelled row: fixed-width label column, control fills the rest. Keeps every row on one grid. */
+const Field = ({ label, children }) => (
+  <div className="pe-field"><span className="pe-field-label">{label}</span><div className="pe-field-ctl">{children}</div></div>
+);
+
+const ORIGINAL = "__original";
 
 export function Inspector({ doc, sel, view, api, onExport }) {
   const page = doc.pages[sel.page];
@@ -106,125 +92,123 @@ export function Inspector({ doc, sel, view, api, onExport }) {
   if (!items.length) return <DocPanel doc={doc} view={view} api={api} onExport={onExport} />;
 
   const kind = it ? kindOf(it) : null;
+  const isKnownFont = it?.type === "text" && FONTS.some((f) => f.value === it.font);
+  const fontOptions = [
+    ...(it?.origFont ? [{ value: ORIGINAL, label: "Original (from PDF)", style: { fontFamily: it.origFont } }] : []),
+    ...FONTS.map((f) => ({ value: f.value, label: f.label, style: { fontFamily: f.value } })),
+  ];
+  const styleValue = it ? ["bold", "italic", "underline"].filter((k) => it[k]) : [];
+  const fitOn = !!it?.boxH && it?.autoFit !== false;
+
   return (
     <aside className="pe-right" aria-label="Properties">
-      <div className="pe-ihead">
-        <span className={`ico k-${kind || "multi"}`}>{kind ? KINDS[kind].icon : items.length}</span>
-        <div>
-          <strong>{it ? KINDS[kind].name : `${items.length} elements`}</strong>
-          <small>{it?.origin ? "From the original PDF" : it ? "Added by you" : `On page ${sel.page + 1}`}</small>
+      <TipProvider>
+        <div className="pe-ihead">
+          <span className={`ico k-${kind || "multi"}`}>{kind ? KINDS[kind].icon : items.length}</span>
+          <div>
+            <strong>{it ? KINDS[kind].name : `${items.length} elements`}</strong>
+            <small>{it?.origin ? "From the original PDF" : it ? "Added by you" : `On page ${sel.page + 1}`}</small>
+          </div>
         </div>
-      </div>
 
-      {it?.type === "text" && (
-        <>
-          <Section title="Text">
-            <textarea className="pe-text" rows={Math.min(6, it.text.split("\n").length + 1)} value={it.text}
-              onFocus={() => api.checkpoint()} onChange={(e) => api.update(sel.page, [it.id], { text: e.target.value }, { history: false })} />
-          </Section>
-          <Section title="Typography">
-            <select className="pe-select" value={FONTS.some((f) => f.value === it.font) ? it.font : "__orig"} onChange={(e) => set({ font: e.target.value === "__orig" ? it.origFont || it.font : e.target.value, sx: 1 })}>
-              {(it.origFont || !FONTS.some((f) => f.value === it.font)) && <option value="__orig">Original font (from PDF)</option>}
-              {FONTS.map((f) => <option key={f.label} value={f.value}>{f.label}</option>)}
-            </select>
-            <div className="pe-row">
-              <Num label="Size" value={it.size} min={4} step={0.5} onChange={(v) => set({ size: v, baseSize: v })} />
-              <div className="pe-seg" role="group" aria-label="Style">
-                <button type="button" aria-pressed={!!it.bold} className={it.bold ? "on" : ""} onClick={() => set({ bold: !it.bold })}><b>B</b></button>
-                <button type="button" aria-pressed={!!it.italic} className={it.italic ? "on" : ""} onClick={() => set({ italic: !it.italic })}><i>I</i></button>
-                <button type="button" aria-pressed={!!it.underline} className={it.underline ? "on" : ""} onClick={() => set({ underline: !it.underline })}><u>U</u></button>
+        {it?.type === "text" && (
+          <>
+            <Section title="Text">
+              <textarea className="pe-text" rows={Math.min(6, it.text.split("\n").length + 1)} value={it.text}
+                onFocus={() => api.checkpoint()} onChange={(e) => api.update(sel.page, [it.id], { text: e.target.value }, { history: false })} />
+            </Section>
+
+            <Section title="Typography">
+              <Select label="Font" value={isKnownFont ? it.font : ORIGINAL} options={fontOptions}
+                onChange={(v) => set({ font: v === ORIGINAL ? it.origFont : v, sx: 1 })} />
+              <div className="pe-pair">
+                <NumberField label="Size" value={round(it.size)} min={4} max={400} step={0.5} onChange={(v) => set({ size: v, baseSize: v })} />
+                <Segmented type="multiple" label="Text style" value={styleValue} className="fill"
+                  onChange={(v) => set({ bold: v.includes("bold"), italic: v.includes("italic"), underline: v.includes("underline") })}
+                  items={[
+                    { value: "bold", title: "Bold", icon: <b>B</b> },
+                    { value: "italic", title: "Italic", icon: <i style={{ fontFamily: "Georgia, serif" }}>I</i> },
+                    { value: "underline", title: "Underline", icon: <u>U</u> },
+                  ]} />
               </div>
+              <Field label="Colour"><ColorField label="Text colour" value={it.color} swatches={SWATCHES.slice(0, 7)} onChange={(c) => set({ color: c })} /></Field>
+              <Field label="Fill"><ColorField label="Background" value={it.bg || "transparent"} swatches={["#FFFFFF", ...HIGHLIGHTS.slice(0, 4)]} allowNone onChange={(c) => set({ bg: c === "transparent" ? undefined : c })} /></Field>
+            </Section>
+
+            <Section title="Text box">
+              <SwitchRow checked={!!it.w} hint="Lines wrap at the box edge"
+                onChange={(on) => {
+                  const el = document.querySelector(`[data-id="${it.id}"]`);
+                  set(on ? { w: round(Math.max(120, (el?.offsetWidth || 200) * (it.sx || 1))), sx: 1 } : { w: undefined, boxH: undefined, autoFit: false });
+                }}>Wrap text</SwitchRow>
+              {it.w && (
+                <>
+                  <Segmented label="Alignment" value={it.align || "left"} className="fill" onChange={(v) => set({ align: v })}
+                    items={["left", "center", "right", "justify"].map((a) => ({ value: a, title: `Align ${a}`, icon: Icons[a] }))} />
+                  <SwitchRow checked={fitOn}
+                    hint={fitOn && it.size < (it.baseSize || it.size) - 0.1 ? `Shrunk from ${round(it.baseSize)} to ${round(it.size)}` : "Keeps long text inside the box"}
+                    onChange={(on) => {
+                      const el = document.querySelector(`[data-id="${it.id}"]`);
+                      set(on
+                        ? { autoFit: true, boxH: it.boxH || round(Math.max(it.size * 1.4, el?.offsetHeight || 40)), baseSize: it.baseSize || it.size }
+                        : { autoFit: false, size: it.baseSize || it.size });
+                    }}>Shrink to fit</SwitchRow>
+                </>
+              )}
+            </Section>
+          </>
+        )}
+
+        {it?.type === "rect" && (
+          <Section title={kind === "highlight" ? "Highlight" : kind === "whiteout" ? "Eraser" : "Box"}>
+            <Field label="Fill"><ColorField label="Fill" value={it.fill} allowNone swatches={kind === "highlight" ? HIGHLIGHTS : SWATCHES.slice(0, 7)} onChange={(c) => set({ fill: c })} /></Field>
+            {kind === "rect" && (
+              <>
+                <Field label="Border"><ColorField label="Border colour" value={it.stroke} swatches={SWATCHES.slice(0, 6)} onChange={(c) => set({ stroke: c })} /></Field>
+                <div className="pe-pair even">
+                  <NumberField label="Border" value={it.strokeWidth || 0} min={0} max={40} step={0.5} onChange={(v) => set({ strokeWidth: v })} />
+                  <NumberField label="Radius" value={it.radius || 0} min={0} max={200} onChange={(v) => set({ radius: v })} />
+                </div>
+              </>
+            )}
+            {kind === "whiteout" && <p className="pe-hint">Covers what's underneath. Use the page colour to erase.</p>}
+          </Section>
+        )}
+
+        {it?.type === "image" && (
+          <Section title="Image"><img className="pe-imgprev" src={it.src} alt="" /></Section>
+        )}
+
+        {it && (
+          <Section title="Position">
+            <div className="pe-pair three">
+              <NumberField label="X" value={round(it.x)} onChange={(v) => set({ x: v })} />
+              <NumberField label="Y" value={round(it.y)} onChange={(v) => set({ y: v })} />
+              <NumberField label="↻" title="Rotation in degrees" value={it.angle || 0} suffix="°" min={-360} max={360} onChange={(v) => set({ angle: v })} />
             </div>
-            <Colors value={it.color} onChange={(c) => set({ color: c })} />
-            <label className="pe-check">
-              <input type="checkbox" checked={!!it.w} onChange={(e) => {
-                const el = document.querySelector(`[data-id="${it.id}"]`);
-                set(e.target.checked ? { w: round(Math.max(120, (el?.offsetWidth || 200) * (it.sx || 1))), sx: 1 } : { w: undefined });
-              }} />
-              <span>Wrap text in a box</span>
-            </label>
-            {it.w && (
-              <div className="pe-seg wide" role="group" aria-label="Alignment">
-                {["left", "center", "right", "justify"].map((a) => (
-                  <button type="button" key={a} className={(it.align || "left") === a ? "on" : ""} onClick={() => set({ align: a })}>{a[0].toUpperCase() + a.slice(1)}</button>
-                ))}
+            {it.type !== "text" && (
+              <div className="pe-pair even">
+                <NumberField label="W" value={round(it.w)} min={1} onChange={(v) => set({ w: v })} />
+                <NumberField label="H" value={round(it.h)} min={1} onChange={(v) => set({ h: v })} />
               </div>
             )}
-            {it.w && (
-              <div className="pe-fit">
-                <label className="pe-check">
-                  <input type="checkbox" checked={!!it.boxH && it.autoFit !== false} onChange={(e) => {
-                    const el = document.querySelector(`[data-id="${it.id}"]`);
-                    set(e.target.checked
-                      ? { autoFit: true, boxH: it.boxH || round(Math.max(it.size * 1.4, el?.offsetHeight || 40)), baseSize: it.baseSize || it.size }
-                      : { autoFit: false, size: it.baseSize || it.size });
-                  }} />
-                  <span>Shrink text to fit the box</span>
-                </label>
-                {it.boxH && it.autoFit !== false && (
-                  <p className="pe-hint">
-                    {it.size < (it.baseSize || it.size) - 0.1
-                      ? <>Shrunk from {round(it.baseSize)} to {round(it.size)} so it fits. Drag the bottom handle to give it more room.</>
-                      : <>Text shrinks automatically when it gets longer than the box.</>}
-                  </p>
-                )}
-              </div>
-            )}
-            <div className="pe-row">
-              <span className="pe-lbl">Background</span>
-              <Colors value={it.bg || "transparent"} list={["#FFFFFF", ...HIGHLIGHTS.slice(0, 3)]} allowNone onChange={(c) => set({ bg: c === "transparent" ? undefined : c })} />
-            </div>
           </Section>
-        </>
-      )}
+        )}
 
-      {it?.type === "rect" && (
-        <Section title="Fill">
-          <Colors value={it.fill} allowNone list={kind === "highlight" ? HIGHLIGHTS : ["#FFFFFF", ...SWATCHES]} onChange={(c) => set({ fill: c })} />
-          {kind === "rect" && (
-            <>
-              <div className="pe-row"><span className="pe-lbl">Border</span><Num label="W" value={it.strokeWidth || 0} min={0} step={0.5} onChange={(v) => set({ strokeWidth: v })} /></div>
-              <Colors value={it.stroke} onChange={(c) => set({ stroke: c })} />
-              <Num label="Corner radius" value={it.radius || 0} min={0} onChange={(v) => set({ radius: v })} />
-            </>
-          )}
-          {kind === "whiteout" && <p className="pe-hint">Covers whatever is underneath. Match the fill to the page background to erase.</p>}
+        <Section title="Opacity" aside={<span className="pe-val">{Math.round((it ? it.opacity ?? 1 : 1) * 100)}%</span>}>
+          <Slider label="Opacity" value={it ? it.opacity ?? 1 : 1} step={0.05} onStart={() => api.checkpoint()}
+            onChange={(v) => api.update(sel.page, sel.ids, { opacity: v }, { history: false })} />
         </Section>
-      )}
 
-      {it?.type === "image" && (
-        <Section title="Image">
-          <img className="pe-imgprev" src={it.src} alt="" />
-        </Section>
-      )}
-
-      {it && (
-        <Section title="Layout">
-          <div className="pe-grid2">
-            <Num label="X" value={round(it.x)} onChange={(v) => set({ x: v })} />
-            <Num label="Y" value={round(it.y)} onChange={(v) => set({ y: v })} />
-            {it.type !== "text" && <Num label="W" value={round(it.w)} min={1} onChange={(v) => set({ w: v })} />}
-            {it.type !== "text" && <Num label="H" value={round(it.h)} min={1} onChange={(v) => set({ h: v })} />}
-            <Num label="Rotate" value={it.angle || 0} suffix="°" onChange={(v) => set({ angle: v })} />
+        <Section title="Arrange">
+          <div className="pe-pair even">
+            <Tip label={`${MOD} ]`}><button type="button" className="pe-btn" onClick={() => api.reorder(sel.page, sel.ids, "front")}>{Icons.front}To front</button></Tip>
+            <Tip label={`${MOD} [`}><button type="button" className="pe-btn" onClick={() => api.reorder(sel.page, sel.ids, "back")}>{Icons.back}To back</button></Tip>
+            <Tip label={`${MOD} D`}><button type="button" className="pe-btn" onClick={() => api.duplicate(sel.page, sel.ids)}>{Icons.copy}Duplicate</button></Tip>
+            <Tip label="Delete or Backspace"><button type="button" className="pe-btn danger" onClick={() => api.remove(sel.page, sel.ids)}>{Icons.trash}Delete</button></Tip>
           </div>
         </Section>
-      )}
-
-      <Section title="Opacity" aside={<span className="pe-val">{Math.round((it ? it.opacity ?? 1 : 1) * 100)}%</span>}>
-        <input className="pe-range" type="range" min="0" max="1" step="0.05" value={it ? it.opacity ?? 1 : 1}
-          onPointerDown={() => api.checkpoint()} onChange={(e) => api.update(sel.page, sel.ids, { opacity: +e.target.value }, { history: false })} />
-      </Section>
-
-      <Section title="Arrange">
-        <div className="pe-seg wide">
-          <button type="button" onClick={() => api.reorder(sel.page, sel.ids, "front")} title={`${MOD} ]`}>To front</button>
-          <button type="button" onClick={() => api.reorder(sel.page, sel.ids, "back")} title={`${MOD} [`}>To back</button>
-        </div>
-        <div className="pe-actions">
-          <button type="button" className="ghost" onClick={() => api.duplicate(sel.page, sel.ids)}>Duplicate <kbd>{MOD} D</kbd></button>
-          <button type="button" className="danger" onClick={() => api.remove(sel.page, sel.ids)}>Delete <kbd>⌫</kbd></button>
-        </div>
-      </Section>
+      </TipProvider>
     </aside>
   );
 }
@@ -257,14 +241,14 @@ function DocPanel({ doc, view, api, onExport }) {
       <Section title="Find and replace">
         <input className="pe-search" placeholder="Find text" value={find} onChange={(e) => setFind(e.target.value)} />
         <input className="pe-search" placeholder="Replace with" value={rep} onChange={(e) => setRep(e.target.value)} />
-        <button type="button" className="ghost full" disabled={!count} onClick={replaceAll}>
+        <button type="button" className="pe-btn" disabled={!count} onClick={replaceAll}>
           {find ? (count ? `Replace ${count} line${count === 1 ? "" : "s"}` : "No matches") : "Replace all"}
         </button>
       </Section>
 
       <Section title="Export">
         <button type="button" className="btn primary full" onClick={() => onExport("pdf")}>Save as PDF</button>
-        <button type="button" className="ghost full" onClick={() => onExport("html")}>Download HTML</button>
+        <button type="button" className="pe-btn" onClick={() => onExport("html")}>Download HTML</button>
         <p className="pe-hint">PDF uses your browser's print dialog. Choose "Save as PDF" as the destination.</p>
       </Section>
 
