@@ -1,0 +1,58 @@
+/* AlertModal / PromptModal / Button. Site tokens only, so light + dark follow [data-theme]. */
+.ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.ui-modal-overlay { position: fixed; inset: 0; z-index: 100; background: rgba(20, 22, 15, .35); backdrop-filter: blur(2px); animation: ui-modal-fade .12s ease-out; }
+.ui-modal {
+  position: fixed; z-index: 101; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto;
+  padding: 24px; border-radius: 20px; border: 1px solid var(--hairline); background: var(--surface); color: var(--ink);
+  box-shadow: var(--shadow); font-family: "Inter Variable", Inter, system-ui, sans-serif; outline: none;
+  animation: ui-modal-in .16s cubic-bezier(.2, .8, .2, 1);
+}
+.ui-modal-title { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; color: var(--ink); }
+.ui-modal-desc { margin: 8px 0 0; font-size: 14.5px; line-height: 1.55; color: var(--ink-2); }
+.ui-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+.ui-modal-form .ui-modal-actions { margin-top: 20px; }
+@keyframes ui-modal-fade { from { opacity: 0; } }
+@keyframes ui-modal-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.96); } }
+@media (max-width: 480px) {
+  .ui-modal-actions { flex-direction: column-reverse; }
+  .ui-modal-actions .ui-btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .ui-modal, .ui-modal-overlay { animation: none; } }
+
+/* Field */
+.ui-field { display: grid; gap: 6px; margin-top: 18px; }
+.ui-field-label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.ui-input {
+  box-sizing: border-box; width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--hairline); border-radius: 10px;
+  background: var(--paper); color: var(--ink); font: 500 15px/1 "Inter Variable", Inter, system-ui, sans-serif; outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.ui-input:hover { border-color: var(--ink-3); }
+.ui-input:focus-visible { border-color: var(--ui-accent, #6B8E00); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-accent, #6B8E00) 18%, transparent); }
+.ui-input[aria-invalid="true"] { border-color: var(--ui-danger); }
+.ui-input[readonly] { font-family: "JetBrains Mono Variable", "JetBrains Mono", monospace; font-size: 13px; }
+.ui-field-error { font-size: 13px; font-weight: 600; color: var(--ui-danger); }
+
+/* Button */
+:root, [data-theme="light"] { --ui-accent: #6B8E00; --ui-danger: #C2410C; }
+[data-theme="dark"] { --ui-accent: #A9D42C; --ui-danger: #FB923C; }
+.ui-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box;
+  border: 1px solid transparent; border-radius: 999px; font: 600 14.5px/1 "Inter Variable", Inter, system-ui, sans-serif;
+  cursor: pointer; white-space: nowrap; transition: transform .15s, background .15s, border-color .15s, box-shadow .15s;
+}
+.ui-btn-md { height: 40px; padding: 0 18px; }
+.ui-btn-sm { height: 34px; padding: 0 14px; font-size: 13.5px; }
+.ui-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-accent) 35%, transparent); }
+.ui-btn:disabled { opacity: .5; cursor: not-allowed; }
+.ui-btn-primary { background: var(--lime); color: var(--on-lime); box-shadow: 0 10px 30px -12px rgba(203, 245, 61, .8); }
+.ui-btn-primary:hover:not(:disabled) { transform: translateY(-1px); }
+.ui-btn-solid { background: var(--solid); color: var(--on-solid); }
+.ui-btn-outline { background: transparent; color: var(--ink); border-color: var(--hairline); }
+.ui-btn-outline:hover:not(:disabled) { background: var(--sage-soft); }
+.ui-btn-ghost { background: transparent; color: var(--ink-2); }
+.ui-btn-ghost:hover:not(:disabled) { background: var(--sage-soft); color: var(--ink); }
+.ui-btn-destructive { background: color-mix(in srgb, var(--ui-danger) 12%, transparent); color: var(--ui-danger); border-color: color-mix(in srgb, var(--ui-danger) 30%, transparent); }
+.ui-btn-destructive:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-danger) 18%, transparent); }

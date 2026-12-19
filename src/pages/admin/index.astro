@@ -104,7 +104,9 @@ import Base from "../../layouts/Base.astro";
   $("next").addEventListener("click", () => { page++; loadSubs(); });
   $("subs").addEventListener("click", async (e) => {
     const b = (e.target as HTMLElement).closest(".rm") as HTMLButtonElement | null;
-    if (!b || !confirm("Remove this subscriber? They won't get emails anymore.")) return;
+    if (!b) return;
+    const { confirmModal } = await import("../../components/ui/modal.js");
+    if (await confirmModal({ title: "Remove this subscriber?", description: "They won't get emails anymore.", tone: "destructive", actions: [{ id: "cancel", label: "Cancel" }, { id: "ok", label: "Remove" }] }) !== "ok") return;
     await api(`/api/admin/subscribers/${b.dataset.id}/remove`, { method: "POST" });
     loadSubs(); loadStats();
   });

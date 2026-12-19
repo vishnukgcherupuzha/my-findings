@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useFileDrop } from "./useFileDrop.js";
+import { askPdfPassword } from "../../ui/modal.js";
 
 // Lazy-load the converter (and PDF.js) only when a file is chosen.
 const loadConverter = () => import("../../../lib/pdf/convert.js");
@@ -24,7 +25,7 @@ export default function PdfToHtml() {
       setState({ status: "done", ...res, name: file.name, size: file.size, ms: Math.round(performance.now() - t0) });
     } catch (e) {
       if (e instanceof PasswordException || e?.name === "PasswordException") {
-        const pw = window.prompt(password ? "Wrong password. Try again:" : "This PDF is password protected. Password:");
+        const pw = await askPdfPassword(!!password);
         if (pw) return handle(file, pw);
         return setState({ status: "error", msg: "Password required." });
       }

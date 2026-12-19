@@ -11,6 +11,7 @@ import { Inspector, LeftPanel } from "./Panels.jsx";
 import Palette from "./Palette.jsx";
 import { makeTable } from "./table.js";
 import { DEFAULT_FONT, HIGHLIGHTS, MOD, SWATCHES, clamp, downloadBlob, printHtml, readImage, round } from "./util.js";
+import { askPdfPassword, confirmModal } from "../../ui/modal.js";
 
 const loadLib = () => import("../../../lib/pdf/convert.js");
 
@@ -54,10 +55,10 @@ function Editor() {
     if (url.searchParams.get("from") !== "images") return;
     url.searchParams.delete("from");
     history.replaceState(null, "", url);
-    idbStorage.getItem(HANDOFF_KEY).then((handed) => {
+    idbStorage.getItem(HANDOFF_KEY).then(async (handed) => {
       if (!handed?.pages?.length) return;
       idbStorage.removeItem(HANDOFF_KEY);
-      if (live.current.doc && live.current.dirty && !confirm("Open your images? Unsaved edits to the current document will be lost.")) return;
+      if (live.current.doc && live.current.dirty && await confirmModal({ title: "Open your images?", description: "Unsaved edits to the current document will be lost.", actions: [{ id: "cancel", label: "Keep editing" }, { id: "ok", label: "Open images", variant: "primary" }] }) !== "ok") return;
       api.load(handed);
     }).catch(() => setLoad({ status: "error", msg: "Could not open your images. Go back and try again." }));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -69,7 +70,7 @@ function Editor() {
     const lib = await loadLib();
     if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) return setLoad({ status: "error", msg: "That file isn't a PDF. Choose a file ending in .pdf." });
     if (file.size > lib.MAX_BYTES) return setLoad({ status: "error", msg: "This PDF is larger than 50 MB. Try a smaller file." });
-    if (doc && live.current.past.length && !confirm("Open a new PDF? Your edits to this one will be lost.")) return;
+    if (!password && doc && live.current.past.length && await confirmModal({ title: "Open a new PDF?", description: "Your edits to this one will be lost.", tone: "destructive", actions: [{ id: "cancel", label: "Keep editing" }, { id: "ok", label: "Open new PDF" }] }) !== "ok") return;
     setLoad({ status: "working", done: 0, total: 0, name: file.name });
     try {
       const model = await lib.extractPdf(await file.arrayBuffer(), { password, onProgress: (done, total) => setLoad((s) => ({ ...s, done, total })) });
@@ -78,7 +79,7 @@ function Editor() {
       setLoad({ status: "idle" });
     } catch (e) {
       if (e?.name === "PasswordException") {
-        const pw = window.prompt(password ? "Wrong password. Try again:" : "This PDF is password protected. Password:");
+        const pw = await askPdfPassword(!!password);
         if (pw) return onFile(file, pw);
         return setLoad({ status: "error", msg: "This PDF needs a password to open." });
       }
@@ -241,7 +242,7 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
     { group: "Document", icon: <Undo2 size={16} aria-hidden="true" />, label: "Undo", keys: `${MOD} Z`, disabled: !past.length, run: api.undo },
     { group: "Document", icon: <Redo2 size={16} aria-hidden="true" />, label: "Redo", keys: `${MOD} ⇧ Z`, disabled: !future.length, run: api.redo },
     { group: "Document", icon: <FolderOpen size={16} aria-hidden="true" />, label: "Open another PDF", keywords: "new upload", run: pick },
-    { group: "Document", icon: <X size={16} aria-hidden="true" />, label: "Close and clear from this browser", keywords: "discard reset start over delete", run: () => { if (!state.dirty || confirm("Close this PDF? Edits you haven't downloaded will be removed from this browser.")) api.reset(); } },
+    { group: "Document", icon: <X size={16} aria-hidden="true" />, label: "Close and clear from this browser", keywords: "discard reset start over delete", run: async () => { if (!state.dirty || await confirmModal({ title: "Close this PDF?", description: "Edits you haven't downloaded will be removed from this browser.", tone: "destructive", actions: [{ id: "cancel", label: "Cancel" }, { id: "ok", label: "Close and clear" }] }) === "ok") api.reset(); } },
   ], [doc, sel, view, past.length, future.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keyboard: tools, edits, clipboard, zoom.
@@ -382,7 +383,7 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
           <div className="pe-banner" role="status">
             <span className="dot" />
             <p><b>Welcome back.</b> We restored your edits from {ago(state.restoredAt)}.</p>
-            <button type="button" className="pe-banner-btn" onClick={() => { if (confirm("Start over? This removes the restored edits from this browser.")) api.reset(); }}>Start over</button>
+            <button type="button" className="pe-banner-btn" onClick={async () => { if (await confirmModal({ title: "Start over?", description: "This removes the restored edits from this browser.", tone: "destructive", actions: [{ id: "cancel", label: "Cancel" }, { id: "ok", label: "Start over" }] }) === "ok") api.reset(); }}>Start over</button>
             <button type="button" className="pe-banner-x" aria-label="Dismiss" onClick={api.dismissRestored}><X size={16} aria-hidden="true" /></button>
           </div>
         )}

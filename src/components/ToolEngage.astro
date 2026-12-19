@@ -96,7 +96,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     copy.addEventListener("click", async () => {
       const [a, b] = [copy.querySelector<HTMLElement>(".js-copy-a")!, copy.querySelector<HTMLElement>(".js-copy-b")!];
       try { await navigator.clipboard.writeText(url); a.hidden = true; b.hidden = false; }
-      catch { prompt("Copy this link:", url); }
+      catch { const { copyModal } = await import("./ui/modal.js"); copyModal({ title: "Copy this link", value: url }); }
       setTimeout(() => { a.hidden = false; b.hidden = true; }, 2000);
     });
     const native = root.querySelector<HTMLButtonElement>(".js-native")!;

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useFileDrop } from "./useFileDrop.js";
+import { askPdfPassword } from "../../ui/modal.js";
 
 // Lazy-load pdf-lib (and PDF.js for flatten mode) only when a file is chosen.
 const loadEngine = () => import("../../../lib/pdf/compress.js");
@@ -36,7 +37,7 @@ export default function CompressPdf() {
       setState({ status: "done", ...res, level: lvl, name: file.name, ms: Math.round(performance.now() - t0) });
     } catch (e) {
       if (e instanceof PasswordException || e?.name === "PasswordException") {
-        const pw = window.prompt(password ? "Wrong password. Try again:" : "This PDF is password protected. Password:");
+        const pw = await askPdfPassword(!!password);
         if (pw) return handle(file, lvl, pw);
         return setState({ status: "error", msg: "Password required." });
       }
