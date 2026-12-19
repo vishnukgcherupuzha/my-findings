@@ -8,7 +8,7 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "my-findings"
-database_id = "REPLACE_WITH_D1_ID"
+database_id = "450b0ee9-0593-4643-b0d4-8f4e4989c63b"
 migrations_dir = "migrations"
 
 [vars]
