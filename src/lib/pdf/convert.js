@@ -206,7 +206,7 @@ export function itemCss(it) {
     if (it.bold) base.push("font-weight:700");
     if (it.italic) base.push("font-style:italic");
     if (it.underline) base.push("text-decoration:underline");
-    if (it.w) base.push(`width:${px(it.w)}`, "white-space:pre-wrap", `text-align:${it.align || "left"}`, "line-height:1.3");
+    if (it.w) base.push(`width:${px(it.w)}`, "white-space:pre-wrap", "overflow-wrap:anywhere", `text-align:${it.align || "left"}`, "line-height:1.3");
     if (it.bg) base.push(`background:${it.bg}`);
   } else {
     base.push(`width:${px(it.w)}`, `height:${px(it.h)}`);

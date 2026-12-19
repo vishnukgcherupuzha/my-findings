@@ -353,9 +353,9 @@ function FormatBar({ items, sel, api, scrollRef, zoom, doc, onMore }) {
     <div className="pe-fbar" style={{ left: pos.x, top: pos.y }} onPointerDown={(e) => e.stopPropagation()}>
       {allText ? (
         <>
-          <button type="button" onClick={() => set({ size: round(Math.max(4, it.size - 1)) })} aria-label="Smaller text">A−</button>
+          <button type="button" onClick={() => { const v = round(Math.max(4, it.size - 1)); set({ size: v, baseSize: v }); }} aria-label="Smaller text">A−</button>
           <span className="val">{round(it.size)}</span>
-          <button type="button" onClick={() => set({ size: round(it.size + 1) })} aria-label="Larger text">A+</button>
+          <button type="button" onClick={() => { const v = round(it.size + 1); set({ size: v, baseSize: v }); }} aria-label="Larger text">A+</button>
           <span className="pe-div" />
           <button type="button" className={it.bold ? "on" : ""} onClick={() => set({ bold: !it.bold })} aria-label="Bold"><b>B</b></button>
           <button type="button" className={it.italic ? "on" : ""} onClick={() => set({ italic: !it.italic })} aria-label="Italic"><i>I</i></button>

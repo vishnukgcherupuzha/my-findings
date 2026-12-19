@@ -231,3 +231,13 @@ body:has(.pe) > .site-foot { display: none; }
 .tool-select .pe-page:has(.pe-cell) { cursor: text; }
 .pe-it.k-text.editing:empty { min-width: 1.5em; min-height: 1em; }
 .pe-it.k-text.editing:empty::before { content: "Type here"; color: #A6AA98; }
+
+/* ---------- Auto-fit text boxes (table cells) ---------- */
+.pe-it.boxed { box-shadow: 0 0 0 calc(1px / var(--z)) transparent; }
+.pe-it.boxed::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: var(--boxh); border: calc(1px / var(--z)) dashed var(--sel); border-radius: calc(2px / var(--z)); pointer-events: none; }
+.pe-it .h.s { left: 50%; top: var(--boxh, 100%); transform: translate(-50%, -50%); cursor: ns-resize; width: calc(14px / var(--z)); }
+.pe-it.over { outline-color: #D93A2B !important; }
+.pe-it.over::after { border-color: #D93A2B; }
+.pe-it.over::before { content: attr(data-over); position: absolute; left: 0; top: calc(var(--boxh, 100%) + 6px / var(--z)); transform-origin: 0 0; transform: scale(calc(1 / var(--z))); white-space: nowrap; padding: 5px 9px; border-radius: 8px; background: #D93A2B; color: #fff; font: 600 12px/1.2 "Inter Variable", Inter, sans-serif; font-style: normal; font-weight: 600; text-decoration: none; z-index: 3; pointer-events: none; }
+.pe-fit { display: grid; gap: 6px; }
+.pe-it.measuring::before, .pe-it.measuring::after, .pe-it.measuring > .h { display: none !important; }

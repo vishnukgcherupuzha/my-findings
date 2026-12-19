@@ -1,5 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { DEFAULT_FONT, HIGHLIGHTS, clamp, round, styleObj } from "./util.js";
+import { DEFAULT_FONT, HIGHLIGHTS, clamp, fitSize, round, styleObj } from "./util.js";
 import { cellAt, cellAtSync, preloadCells, slotIn } from "./cells.js";
 
 const DRAW_DEFAULTS = {
@@ -28,16 +28,35 @@ function focusEditable(el, point, selectAll) {
 }
 
 const Item = memo(function Item({ it, pi, selected, editing, single, h: H, caretAt }) {
-  const onDown = (e, x) => H.down(e, x, pi), onDbl = (e, x) => H.dbl(e, x, pi), onCommit = (x, t) => H.commit(pi, x, t), onHandle = (e, x, k) => H.handle(e, x, pi, k);
+  const onDown = (e, x) => H.down(e, x, pi), onDbl = (e, x) => H.dbl(e, x, pi), onCommit = (x, t, sz) => H.commit(pi, x, t, sz), onFit = (x, patch) => H.fit(pi, x, patch), onHandle = (e, x, k) => H.handle(e, x, pi, k);
   const ref = useRef(null);
+  const liveSize = useRef(null);
+  const [over, setOver] = useState(false);
+  const fitting = it.type === "text" && it.w && it.boxH && it.autoFit !== false;
   useLayoutEffect(() => {
     if (editing && ref.current) focusEditable(ref.current, caretAt.current, it.fresh);
   }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const cls = `pe-it k-${it.type === "rect" ? it.kind || "rect" : it.type}${selected ? " sel" : ""}${editing ? " editing" : ""}${it.hidden ? " hid" : ""}`;
+  // Auto-fit: whenever the text or its styling changes, pick the largest size that fits the cell.
+  useLayoutEffect(() => {
+    if (!fitting || editing || !ref.current) { setOver(false); return; }
+    const r = fitSize(ref.current, it.baseSize || it.size, it.boxH);
+    setOver(r.over);
+    if (Math.abs(r.size - it.size) > 0.1) onFit(it, { size: r.size });
+  }, [fitting, editing, it.text, it.font, it.bold, it.italic, it.baseSize, it.w, it.boxH, it.align]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // While typing: shrink live so the text never spills out of the cell.
+  const onInput = fitting ? (e) => {
+    const r = fitSize(e.currentTarget, it.baseSize || it.size, it.boxH);
+    e.currentTarget.style.fontSize = `${r.size}px`;
+    liveSize.current = r.size;
+    setOver(r.over);
+  } : undefined;
+
+  const cls = `${over ? "over " : ""}${fitting && (selected || editing) ? "boxed " : ""}pe-it k-${it.type === "rect" ? it.kind || "rect" : it.type}${selected ? " sel" : ""}${editing ? " editing" : ""}${it.hidden ? " hid" : ""}`;
   const handles = selected && single && !editing && (
     it.type === "text"
-      ? <>{it.w ? <i className="h e" onPointerDown={(e) => onHandle(e, it, "e")} /> : null}<i className="h se" onPointerDown={(e) => onHandle(e, it, "scale")} /></>
+      ? <>{it.w ? <i className="h e" onPointerDown={(e) => onHandle(e, it, "e")} /> : null}{it.boxH ? <i className="h s" onPointerDown={(e) => onHandle(e, it, "s")} /> : null}<i className="h se" onPointerDown={(e) => onHandle(e, it, "scale")} /></>
       : ["nw", "ne", "sw", "se"].map((h) => <i key={h} className={`h ${h}`} onPointerDown={(e) => onHandle(e, it, h)} />)
   );
 
@@ -57,14 +76,16 @@ const Item = memo(function Item({ it, pi, selected, editing, single, h: H, caret
       key={editing ? "e" : "v"}
       ref={ref}
       className={cls}
-      style={styleObj(it)}
+      style={fitting && (selected || editing) ? { ...styleObj(it), "--boxh": `${it.boxH}px` } : styleObj(it)}
       data-id={it.id}
+      data-over={over ? "Too long for this cell. Drag the bottom handle or make the box wider." : undefined}
+      onInput={onInput}
       contentEditable={editing ? "plaintext-only" : undefined}
       suppressContentEditableWarning
       spellCheck={editing}
       onPointerDown={(e) => onDown(e, it)}
       onDoubleClick={(e) => onDbl(e, it)}
-      onBlur={editing ? (e) => onCommit(it, e.currentTarget.innerText) : undefined}
+      onBlur={editing ? (e) => { onCommit(it, e.currentTarget.innerText, liveSize.current); liveSize.current = null; } : undefined}
       onKeyDown={editing ? (e) => {
         e.stopPropagation();
         if (e.key === "Escape" || (e.key === "Enter" && !e.shiftKey && !it.w)) { e.preventDefault(); e.currentTarget.blur(); }
@@ -165,11 +186,13 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     api.edit(it.id);
   }
 
-  function onCommit(pi, it, raw) {
+  function onCommit(pi, it, raw, size) {
     const text = raw.replace(/\n$/, "");
     api.edit(null);
     if (!text.trim() && it.type === "text") { api.remove(pi, [it.id]); return; }
-    if (text !== it.text || it.fresh) api.update(pi, [it.id], { text, fresh: undefined });
+    const patch = { text, fresh: undefined };
+    if (size && Math.abs(size - it.size) > 0.1) patch.size = size;
+    if (text !== it.text || it.fresh || patch.size) api.update(pi, [it.id], patch);
   }
 
   function onHandle(e, it, pi, h) {
@@ -177,13 +200,14 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     e.preventDefault();
     const el = e.currentTarget.parentElement;
     const h0 = el.offsetHeight || it.size, w0 = it.w || el.offsetWidth;
-    const s = { x: it.x, y: it.y, w: it.w, h: it.h, size: it.size };
+    const s = { x: it.x, y: it.y, w: it.w, h: it.h, size: it.size, boxH: it.boxH };
     let first = true;
     track(e, (dx, dy, ev) => {
       if (first) { api.checkpoint(); first = false; }
       let patch;
       if (h === "scale") patch = { size: round(clamp(s.size * (h0 + dy) / h0, 4, 400)) };
       else if (h === "e") patch = { w: round(Math.max(20, w0 + dx)) };
+      else if (h === "s") patch = { boxH: round(Math.max(10, s.boxH + dy)) };
       else {
         let { x, y, w, h: hh } = s;
         if (h.includes("e")) w = s.w + dx;
@@ -204,7 +228,8 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     const base = { type: "text", text: "", font: DEFAULT_FONT, color: "#1C1F16", sx: 1, fresh: true };
     if (cell) {
       const slot = slotIn(cell, doc.pages[pi].items, 13);
-      api.add(pi, { ...base, x: round(slot.x), y: round(slot.y), w: round(slot.w), size: round(slot.size), cell: true }, { editNow: true });
+      const room = cell.y + cell.h - slot.y - Math.min(6, cell.h * 0.1);
+      api.add(pi, { ...base, x: round(slot.x), y: round(slot.y), w: round(slot.w), size: round(slot.size), baseSize: round(slot.size), boxH: round(room), autoFit: true, cell: true }, { editNow: true });
     } else {
       api.add(pi, { ...base, x: round(p0.x), y: round(p0.y - 9), size: 16 }, { editNow: true });
     }
@@ -274,11 +299,14 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
 
   // Stable handler table so memoised items only re-render when their own data changes.
   const live = useRef(null);
-  useLayoutEffect(() => { live.current = { onItemDown, onDbl, onCommit, onHandle }; });
+  // Auto-fit size changes are a consequence of an edit, not an edit of their own: no extra undo step.
+  const onFit = (pi, it, patch) => api.update(pi, [it.id], patch, { history: false });
+  useLayoutEffect(() => { live.current = { onItemDown, onDbl, onCommit, onHandle, onFit }; });
   const H = useMemo(() => ({
     down: (e, it, pi) => live.current.onItemDown(e, it, pi),
     dbl: (e, it, pi) => live.current.onDbl(e, it, pi),
-    commit: (pi, it, t) => live.current.onCommit(pi, it, t),
+    commit: (pi, it, t, sz) => live.current.onCommit(pi, it, t, sz),
+    fit: (pi, it, patch) => live.current.onFit(pi, it, patch),
     handle: (e, it, pi, k) => live.current.onHandle(e, it, pi, k),
   }), []);
 

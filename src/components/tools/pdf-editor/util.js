@@ -78,3 +78,27 @@ export const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(
 export const MOD = isMac ? "⌘" : "Ctrl";
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const round = (n) => Math.round(n * 10) / 10;
+
+export const MIN_FIT = 6;
+/**
+ * Largest font size (<= base) at which the element's wrapped text fits in `boxH` page px.
+ * Measures the live element (offsetHeight is unaffected by the canvas zoom transform).
+ * Returns { size, over } where `over` means it still overflows at the minimum size.
+ */
+export function fitSize(el, base, boxH) {
+  const prev = el.style.fontSize;
+  // Hide the selection chrome (cell outline, warning badge, handles) so only the text is measured.
+  el.classList.add("measuring");
+  const fits = (sz) => { el.style.fontSize = `${sz}px`; return el.scrollHeight <= boxH + 0.5; };
+  let res;
+  if (fits(base)) res = { size: base, over: false };
+  else if (!fits(MIN_FIT)) res = { size: MIN_FIT, over: true };
+  else {
+    let lo = MIN_FIT, hi = base;
+    for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+    res = { size: Math.floor(lo * 4) / 4, over: false };
+  }
+  el.style.fontSize = prev;
+  el.classList.remove("measuring");
+  return res;
+}

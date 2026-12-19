@@ -128,7 +128,7 @@ export function Inspector({ doc, sel, view, api, onExport }) {
               {FONTS.map((f) => <option key={f.label} value={f.value}>{f.label}</option>)}
             </select>
             <div className="pe-row">
-              <Num label="Size" value={it.size} min={4} step={0.5} onChange={(v) => set({ size: v })} />
+              <Num label="Size" value={it.size} min={4} step={0.5} onChange={(v) => set({ size: v, baseSize: v })} />
               <div className="pe-seg" role="group" aria-label="Style">
                 <button type="button" aria-pressed={!!it.bold} className={it.bold ? "on" : ""} onClick={() => set({ bold: !it.bold })}><b>B</b></button>
                 <button type="button" aria-pressed={!!it.italic} className={it.italic ? "on" : ""} onClick={() => set({ italic: !it.italic })}><i>I</i></button>
@@ -148,6 +148,26 @@ export function Inspector({ doc, sel, view, api, onExport }) {
                 {["left", "center", "right", "justify"].map((a) => (
                   <button type="button" key={a} className={(it.align || "left") === a ? "on" : ""} onClick={() => set({ align: a })}>{a[0].toUpperCase() + a.slice(1)}</button>
                 ))}
+              </div>
+            )}
+            {it.w && (
+              <div className="pe-fit">
+                <label className="pe-check">
+                  <input type="checkbox" checked={!!it.boxH && it.autoFit !== false} onChange={(e) => {
+                    const el = document.querySelector(`[data-id="${it.id}"]`);
+                    set(e.target.checked
+                      ? { autoFit: true, boxH: it.boxH || round(Math.max(it.size * 1.4, el?.offsetHeight || 40)), baseSize: it.baseSize || it.size }
+                      : { autoFit: false, size: it.baseSize || it.size });
+                  }} />
+                  <span>Shrink text to fit the box</span>
+                </label>
+                {it.boxH && it.autoFit !== false && (
+                  <p className="pe-hint">
+                    {it.size < (it.baseSize || it.size) - 0.1
+                      ? <>Shrunk from {round(it.baseSize)} to {round(it.size)} so it fits. Drag the bottom handle to give it more room.</>
+                      : <>Text shrinks automatically when it gets longer than the box.</>}
+                  </p>
+                )}
               </div>
             )}
             <div className="pe-row">
