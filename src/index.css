@@ -38,7 +38,11 @@ body {
   margin: 0; background: var(--paper); color: var(--ink);
   font-family: "Inter Variable", Inter, system-ui, -apple-system, sans-serif; font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased; transition: background .4s, color .4s; overflow-x: hidden;
+  /* Sticky footer: on short pages the footer sits at the bottom of the viewport. */
+  min-height: 100dvh; display: flex; flex-direction: column;
 }
+body > * { flex-shrink: 0; width: 100%; }
+body > .site-foot { margin-top: auto; }
 a { color: inherit; }
 .mono { font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace; }
 .it { font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 500; letter-spacing: -.01em; }
