@@ -1,4 +1,4 @@
-import { json, readBody, verifyTurnstile } from "../_lib.js";
+import { json, readBody, verifyTurnstile } from "./lib.js";
 
 // POST /api/subscribe  { email, source?, "cf-turnstile-response"? }
 export async function onRequestPost({ request, env }) {

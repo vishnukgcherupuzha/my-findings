@@ -1,9 +1,15 @@
-# Cloudflare Pages project config. Static site from ./dist, API from ./functions.
-# Create the DB once:  npx wrangler d1 create my-findings   then paste the id below.
-# Apply schema:        npx wrangler d1 migrations apply my-findings --remote
+# Cloudflare Worker: serves the static Astro build from ./dist and runs /api/* from worker/index.js.
+# Deploy: npm run build && npx wrangler deploy   (Workers Builds does this on every push to main)
+# Apply DB schema: npm run db:migrate
 name = "my-findings"
-pages_build_output_dir = "./dist"
+main = "worker/index.js"
 compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "404-page"
+run_worker_first = ["/api/*"]
 
 [[d1_databases]]
 binding = "DB"
@@ -11,6 +17,7 @@ database_name = "my-findings"
 database_id = "450b0ee9-0593-4643-b0d4-8f4e4989c63b"
 migrations_dir = "migrations"
 
-[vars]
-# Optional. Set the secret with: npx wrangler pages secret put TURNSTILE_SECRET
-# TURNSTILE_SECRET = ""
+[observability]
+enabled = true
+
+# Optional bot check: npx wrangler secret put TURNSTILE_SECRET

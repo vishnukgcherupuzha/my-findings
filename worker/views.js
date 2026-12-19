@@ -1,4 +1,4 @@
-import { json, SLUG_RE } from "../../_lib.js";
+import { json, SLUG_RE } from "./lib.js";
 
 // GET  /api/views/:slug  -> { views }
 // POST /api/views/:slug  -> increments, returns { views }

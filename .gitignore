@@ -26,3 +26,4 @@ dist-ssr
 .wrangler
 .astro
 .env
+.astro/

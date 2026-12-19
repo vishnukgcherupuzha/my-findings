@@ -1,6 +1,6 @@
 # My Findings
 
-Research articles and interactive tools on AI, jobs, money and the future. Built with Astro (static HTML per page) and React islands, deployed on Cloudflare Pages with Pages Functions + D1 for the backend.
+Research articles and interactive tools on AI, jobs, money and the future. Built with Astro (static HTML per page) and React islands, deployed on Cloudflare Pages with a Cloudflare Worker + D1 for the backend.
 
 ## Dev
 ```
@@ -8,7 +8,7 @@ nvm use            # Node 24 (Astro needs >= 22.23)
 npm install
 npm run dev        # http://localhost:4321
 npm run build      # outputs ./dist
-npm run preview    # wrangler pages dev: site + /api with a local D1
+npm run preview    # wrangler dev: site + /api with a local D1
 ```
 
 ## Structure
@@ -16,7 +16,7 @@ npm run preview    # wrangler pages dev: site + /api with a local D1
 - `src/content/articles/*.mdx` articles. Copy `_template.mdx` to start one. The frontmatter is checked at build time.
 - `src/topics/<slug>/` React tools. To add one, add its metadata in `src/topics/index.js` and render it in `src/pages/[topic].astro`.
 - `src/site.js` site URL, author, AdSense id.
-- `functions/api/` serverless API: `subscribe`, `views/:slug`, `feedback`. `migrations/` is the D1 schema.
+- `worker/` serverless API: `subscribe`, `views/:slug`, `feedback`. `migrations/` is the D1 schema.
 
 ## SEO and AI crawlers
 Every page ships full HTML with a title, description, canonical URL, Open Graph image and JSON-LD. The sitemap is generated automatically. `robots.txt` allows search engines and AI bots (edit `src/pages/robots.txt.js` to change that). After deploying, submit `/sitemap-index.xml` in Google Search Console and Bing Webmaster Tools.
@@ -24,8 +24,10 @@ Every page ships full HTML with a title, description, canonical URL, Open Graph 
 ## Ads
 Ads only render through `src/components/AdSlot.astro`, and only on articles with `ads: true` (articles marked `sponsored` never show ads). Set `PUBLIC_ADSENSE_CLIENT` and the slot ids (see `.env.example`). In AdSense, keep Auto ads off and turn on the Google CMP consent message for EEA/UK.
 
-## Cloudflare setup (one time)
-1. Pages project: build `npm run build`, output `dist`, env var `NODE_VERSION=24`, plus `SITE_URL` and the AdSense vars.
-2. `npx wrangler d1 create my-findings`, put the id in `wrangler.toml`, then run `npm run db:migrate`.
-3. Optional: create a Turnstile widget and run `npx wrangler pages secret put TURNSTILE_SECRET`.
-4. Turn on Cloudflare Web Analytics. Under Security > Bots, make sure "Block AI bots" matches your robots.txt choice.
+## Cloudflare setup
+Hosted as a Cloudflare Worker (`my-findings`) with static assets from `dist` and a D1 database (`DB`), all configured in `wrangler.toml`.
+- Deploy manually: `npm run deploy`. Workers Builds also deploys on every push to `main` (build command `npm run build`, deploy command `npx wrangler deploy`, env `NODE_VERSION=24`).
+- DB schema changes: add `migrations/000N_*.sql`, then `npm run db:migrate`.
+- Build vars (Worker > Settings > Build > Variables): `PUBLIC_ADSENSE_CLIENT`, `PUBLIC_AD_SLOT_ARTICLE_TOP`, `PUBLIC_AD_SLOT_ARTICLE_END`.
+- Optional Turnstile: `npx wrangler secret put TURNSTILE_SECRET`.
+- Security > Bots: keep "Block AI bots" off if you want AI search to cite you.

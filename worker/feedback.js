@@ -1,4 +1,4 @@
-import { json, readBody, SLUG_RE, verifyTurnstile } from "../_lib.js";
+import { json, readBody, SLUG_RE, verifyTurnstile } from "./lib.js";
 
 // POST /api/feedback  { slug, helpful: true|false, message? }
 export async function onRequestPost({ request, env }) {
