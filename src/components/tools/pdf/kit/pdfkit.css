@@ -32,7 +32,7 @@
 .pk-row { display: flex; gap: 4px; }
 
 .pk-out { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
-.pk-out.sticky { position: sticky; bottom: 12px; z-index: 5; justify-content: flex-end; pointer-events: none; }
+.pk-out.sticky { position: sticky; bottom: 80px; /* clears the site's floating feedback button */ z-index: 5; justify-content: flex-end; pointer-events: none; }
 .pk-out.sticky > * { pointer-events: auto; box-shadow: var(--shadow); }
 .pk-go { min-height: 52px; padding: 0 26px; font-size: 16px; }
 .pk-meter { height: 8px; border-radius: 99px; background: var(--sage-soft); overflow: hidden; }
@@ -106,7 +106,7 @@
 .pk-pbtn:hover .pk-zoom, .pk-pbtn:focus-visible .pk-zoom { opacity: 1; }
 .pk-pactions { display: flex; justify-content: center; gap: 4px; margin-top: 6px; }
 .pk-pactions .pk-icon { width: 36px; height: 40px; border-radius: 10px; }
-@media (pointer: coarse) { .pk-pactions .pk-icon { width: 44px; height: 44px; } .pk-grid.org { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } }
+@media (pointer: coarse) { .pk-pactions .pk-icon { width: 44px; height: 44px; } .pk-grid.org { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; } }
 
 .pk-tools { position: sticky; top: 8px; z-index: 6; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px; border-radius: 20px; border: 1.5px solid var(--hairline); background: var(--surface); box-shadow: var(--shadow); }
 .pk-tgroup { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -137,3 +137,11 @@
 
 /* Dark theme: page thumbnails stay white like paper; loading shimmer is muted. */
 [data-theme="dark"] .pk-thumb.loading:not(.blank) { background: linear-gradient(100deg, #2a2d26 30%, #33372f 50%, #2a2d26 70%) 0 0 / 300% 100%; }
+
+/* Organise: keep the tick box and grip in a strip above the page so they never cover it. */
+.pk-grid.org .pk-pbtn { padding-top: 50px; }
+@media (max-width: 420px) {
+  .pk-grid.org { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .pk-grid.org .pk-pactions { flex-wrap: wrap; }
+}

@@ -10,7 +10,10 @@ test("toolGroups includes every live tool exactly once, and only live categories
 });
 
 test("every old flat URL redirects to its new category URL", () => {
-  for (const r of REDIRECTS) expect(r.to).toMatch(new RegExp(`^/tools/[a-z]+/${r.from.split("/").pop()}$`));
+  const aliases = new Set(TOOLS.flatMap((t) => t.aliases || []));
+  for (const r of REDIRECTS.filter((x) => !aliases.has(x.from))) expect(r.to).toMatch(new RegExp(`^/tools/[a-z]+/${r.from.split("/").pop()}$`));
+  // Alternative spellings (organize -> organise) point at a live tool.
+  for (const from of aliases) expect(TOOLS.map((t) => t.url)).toContain(REDIRECTS.find((x) => x.from === from)?.to);
 });
 
 for (const t of TOOLS) {
