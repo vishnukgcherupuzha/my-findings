@@ -54,3 +54,27 @@ test("text that no longer fits continues in the same column on the next page", a
   expect((html.match(/class="pg"/g) || []).length).toBe(2);
   expect(html).toContain('class="bgs"');
 });
+
+test("a table you add pushes the page down and continues on the next page", async ({ page }) => {
+  await page.goto("/tools/pdf/pdf-editor");
+  await upload(page, fixture("table-footer.pdf"));
+  const pages = page.locator(".pe-page");
+  await expect(pages.first()).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Got it" }).click().catch(() => {});
+  await page.keyboard.press("/");
+  await page.keyboard.type("Table 3");
+  await page.keyboard.press("Enter");
+  const table = page.locator(".pe-it.k-table");
+  await expect(table).toHaveCount(1);
+  await table.locator("tr").nth(1).locator("td").first().dblclick();
+  for (let i = 0; i < 60; i++) await page.keyboard.type(`my note ${i} lorem ipsum `);
+  await page.mouse.click(5, 300);
+  await expect(pages).toHaveCount(2);
+  // The table is split: its first part ends above page 1's footer, the rest (with the header row) is on page 2.
+  await expect(page.locator(".pe-it.k-table")).toHaveCount(2);
+  const foot = await pages.nth(0).getByText("Health Trust").boundingBox();
+  const t1 = await pages.nth(0).locator(".pe-it.k-table").boundingBox();
+  expect(t1.y + t1.height).toBeLessThan(foot.y);
+  await expect(pages.nth(1).locator(".pe-it.k-table").getByText("my note 59")).toBeVisible();
+  await expect(pages.nth(1).getByText("Health Trust")).toBeVisible();
+});

@@ -47,11 +47,11 @@ export function srcYAt(p, y) {
 export const sliceAt = (p, y) => slicesOf(p).find((s) => y >= s.y && y < s.y + s.h) || null;
 
 /** Record header/footer bands on a page (once). Splits slices there and pins header/footer items. */
-export function withBands(p, { head, foot }) {
+export function withBands(p, { head, foot }, hOf = guessH) {
   if (p.foot != null) return p;
   head = R(Math.max(0, head)); foot = R(Math.min(p.h, Math.max(foot, head + 40)));
   const slices = splitAt(splitAt(slicesOf(p), head), foot).map((s) => (s.y < head || s.y >= foot ? { ...s, fixed: true } : s));
-  const items = p.items.map((it) => (it.y + guessH(it) <= head + 0.5 ? { ...it, band: "head" } : it.y >= foot - 0.5 ? { ...it, band: "foot" } : it));
+  const items = p.items.map((it) => (it.y + hOf(it) <= head + 0.5 ? { ...it, band: "head" } : it.y >= foot - 0.5 ? { ...it, band: "foot" } : it));
   return { ...p, head, foot, slices, items };
 }
 
@@ -120,7 +120,9 @@ function contentEnd(p, ctx) {
 export function findCut(p, ctx, limit = footOf(p)) {
   const H = headOf(p), body = p.items.filter((it) => isBody(it) && !it.hidden);
   const crosses = (y) => body.some((it) => it.y < y - 0.5 && it.y + ctx.hOf(it) > y + 0.5);
-  const lo = H + (limit - H) * 0.4;
+  // A pinned item (a table being typed in) must stay on this page: never cut above it.
+  const pin = ctx.pin && body.find((it) => it.id === ctx.pin);
+  const lo = Math.max(H + (limit - H) * 0.4, pin ? pin.y + 1 : 0);
   for (const want of ["blank", "cont"]) {
     for (let y = Math.floor(limit); y > lo; y--) if (!crosses(y) && rowKind(p, y, ctx) === want) return y;
   }
