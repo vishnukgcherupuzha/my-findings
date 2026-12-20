@@ -1,14 +1,179 @@
 ---
-import Page from "../layouts/Page.astro";
+// About as a landing page: who I am, the two halves of the work (research + tools), how I work, where to find me.
+import { Image } from "astro:assets";
+import Base from "../layouts/Base.astro";
 import { SITE } from "../site.js";
 import { PROFILE } from "../profile.js";
+import { TOOLS, CATEGORIES } from "../tools.js";
+import { TOPICS } from "../topics/index.js";
+import { getAllEntries } from "../lib/content.js";
+import photo from "../assets/vishnu.jpg";
+
+const articles = (await getAllEntries()).filter((e) => e.kind === "article");
+const findings = TOPICS.slice(0, 4);
+const tools = TOOLS.slice(0, 6);
+const desc = `${SITE.author} researches questions about AI, work, money and the future, and builds free browser tools. Here is who I am and how I work.`;
 ---
-<Page title="About" description={`Who is behind ${SITE.name}, how the research is done and how to get in touch.`}>
-  <p>I'm <strong>{SITE.author}</strong>, a software developer and content creator. {SITE.name} is where I research questions about AI, work, money and the future, and turn the answers into explainers and interactive tools.</p>
-  <h2>How the research works</h2>
-  <p>Each article lists its sources at the end. Where I use estimates or my own models, I say so on the page. AI tools help with drafting and data wrangling, and I check and edit everything before it goes live.</p>
-  <h2>Corrections</h2>
-  <p>Spotted something wrong? Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a> and I will fix it and note the update date on the page.</p>
-  <h2>Elsewhere</h2>
-  <ul>{PROFILE.socials.map((s) => <li><a href={s.url} rel="me noreferrer" target="_blank">{s.name}</a> ({s.handle})</li>)}</ul>
-</Page>
+<Base title="About" description={desc} imageAlt={`${SITE.author}, smiling outdoors in a cap`}>
+  <main class="ab">
+    <section class="ab-hero">
+      <div class="ab-copy">
+        <p class="ab-hi">Hi, I'm</p>
+        <h1 class="ab-name">{SITE.author}<span class="ab-dot">.</span></h1>
+        <p class="ab-line">I chase weird questions until the data gives up an answer. <br class="br" />Then I build the tool, so you don't have to chase it too.</p>
+        <p class="ab-sub">Lead software engineer by day, with 10+ years of shipping web platforms, based in Camberley, UK. This site is my notebook and my workshop: research written up as articles and interactive findings, plus {TOOLS.length} free tools that run right in your browser.</p>
+        <div class="ab-cta">
+          <a class="ab-btn primary" href="/tools">Try the tools</a>
+          <a class="ab-btn" href="/findings">Play with the findings</a>
+        </div>
+      </div>
+      <figure class="ab-photo">
+        <div class="ab-frame">
+          <Image src={photo} alt={`${SITE.author}, smiling outdoors in a cap and a Dragon Ball Z t-shirt`} widths={[420, 640, 900]} sizes="(max-width: 860px) 80vw, 40vw" loading="eager" fetchpriority="high" />
+        </div>
+        <svg class="ab-badge" viewBox="0 0 120 120" aria-hidden="true">
+          <defs><path id="ab-circle" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" /></defs>
+          <circle cx="60" cy="60" r="58" />
+          <text><textPath href="#ab-circle">researcher + toolmaker + researcher + toolmaker +</textPath></text>
+        </svg>
+      </figure>
+    </section>
+
+    <section class="ab-halves" aria-label="What I make">
+      <article class="ab-half research">
+        <h2>The notebook</h2>
+        <p class="ab-half-lede">Questions about AI, jobs, money and the future, answered with real data. Some become {articles.length} plain-English articles, others become {TOPICS.length} findings you can poke at.</p>
+        <ul class="ab-list">
+          {findings.map((t) => <li><a href={`/${t.slug}`}><span>{t.title}</span><small>Finding</small></a></li>)}
+          {articles.slice(0, 2).map((a) => <li><a href={a.url}><span>{a.title}</span><small>Article</small></a></li>)}
+        </ul>
+        <a class="ab-more" href="/articles">Read the articles</a>
+      </article>
+      <article class="ab-half workshop">
+        <h2>The workshop</h2>
+        <p class="ab-half-lede">Research tells me what people struggle with, so I build the fix. Free, no sign-up, no watermark, and your files never leave your device.</p>
+        <ul class="ab-list">
+          {tools.map((t) => <li><a href={t.url}><span>{t.name}</span><small>{CATEGORIES.find((c) => c.id === t.category)?.short}</small></a></li>)}
+        </ul>
+        <a class="ab-more" href="/tools">See all {TOOLS.length} tools</a>
+      </article>
+    </section>
+
+    <section class="ab-day">
+      <div class="ab-day-head">
+        <h2>By day, I build software for a living</h2>
+        <p>Ten years in, from answering support calls to leading engineering teams. Full-stack TypeScript, Node.js, Angular, React and Python, plus production LLM features like multi-agent tool use. The same habits power this site: real data, careful code, nothing shipped untested.</p>
+      </div>
+      <ol class="ab-time">
+        {[
+          ["2026 to now", "Software Engineer, ZAIO", "Building a network diagnosis platform for VodafoneThree."],
+          ["2024 to 2026", "Principal Full Stack Engineer, Remora Services", "Owned the whole stack. Rebuilt an EdTech LMS and built Moby, an AI trading assistant."],
+          ["2021 to 2024", "Technical Lead, Techpearl Software", "Led six projects and mentored engineers. Kafka, AWS, Django and Angular."],
+          ["2019 to 2021", "Freelance developer", "Bespoke React sites, straight from client brief to launch."],
+          ["2015 to 2019", "Customer support", "Where I learned what people actually struggle with."],
+        ].map(([when, role, what]) => <li><span class="when">{when}</span><strong>{role}</strong><span class="what">{what}</span></li>)}
+      </ol>
+    </section>
+
+    <section class="ab-how">
+      <h2>How I work</h2>
+      <dl>
+        <div><dt>Sources on the page</dt><dd>Every article lists its sources. Where I use estimates or my own models, I say so.</dd></div>
+        <div><dt>AI helps, I decide</dt><dd>AI tools help with drafting and data wrangling. I check and edit everything before it goes live.</dd></div>
+        <div><dt>Your data stays yours</dt><dd>The tools do their work in your browser. Nothing is uploaded, so there's nothing to leak.</dd></div>
+        <div><dt>Wrong? Tell me</dt><dd>Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a> and I'll fix it and note the update date.</dd></div>
+      </dl>
+    </section>
+
+    <section class="ab-end">
+      <h2>Got a question worth chasing, or a tool you wish existed?</h2>
+      <p><a class="ab-mail" href={`mailto:${SITE.feedbackEmail}`}>{SITE.feedbackEmail}</a></p>
+      <ul class="ab-socials">
+        {PROFILE.socials.map((s) => <li><a href={s.url} rel="me noreferrer" target="_blank">{s.name}<small>{s.handle}</small></a></li>)}
+      </ul>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .ab { --pad: clamp(20px, 5vw, 64px); max-width: 1240px; margin: 0 auto; padding: 0 var(--pad) 96px; }
+
+  /* Hero: full first screen */
+  .ab-hero { min-height: calc(100svh - 72px); display: grid; grid-template-columns: 1.15fr .85fr; gap: clamp(28px, 5vw, 72px); align-items: center; padding: 32px 0 48px; }
+  .ab-hi { font-family: Fraunces, Georgia, serif; font-style: italic; font-size: clamp(20px, 2.2vw, 28px); color: var(--ink-2); margin: 0; }
+  .ab-name { font-size: clamp(76px, 13vw, 184px); line-height: .86; letter-spacing: -.055em; font-weight: 800; margin: 4px 0 28px; color: var(--ink); }
+  .ab-dot { color: var(--lime-deep); }
+  [data-theme="dark"] .ab-dot { color: var(--lime); }
+  .ab-line { font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 600; font-size: clamp(22px, 2.6vw, 34px); line-height: 1.22; letter-spacing: -.01em; max-width: 26ch; margin: 0 0 20px; color: var(--ink); }
+  .ab-sub { font-size: 17px; line-height: 1.6; color: var(--ink-2); max-width: 52ch; margin: 0 0 32px; }
+  .ab-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .ab-btn { display: inline-flex; align-items: center; padding: 14px 22px; border-radius: 999px; font-weight: 700; font-size: 15px; text-decoration: none; color: var(--ink); border: 1.5px solid var(--hairline); background: var(--surface); }
+  .ab-btn:hover { border-color: var(--ink-3); }
+  .ab-btn.primary { background: var(--lime); color: var(--on-lime); border-color: var(--lime); }
+  .ab-btn.primary:hover { filter: brightness(.95); }
+  .ab-btn:focus-visible, .ab a:focus-visible { outline: 3px solid var(--lime-deep); outline-offset: 3px; }
+
+  .ab-photo { position: relative; margin: 0; justify-self: center; width: min(100%, 460px); }
+  .ab-frame { border-radius: 240px 240px 28px 28px; overflow: hidden; aspect-ratio: 4 / 5; background: var(--sage-soft); box-shadow: var(--shadow); outline: 10px solid var(--surface); }
+  .ab-frame img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
+  .ab-badge { position: absolute; width: 132px; left: -44px; bottom: 56px; animation: ab-spin 22s linear infinite; }
+  .ab-badge circle { fill: var(--lime); }
+  .ab-badge text { font: 700 10.6px/1 "Inter Variable", Inter, sans-serif; letter-spacing: .06em; fill: var(--on-lime); }
+  @keyframes ab-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .ab-badge { animation: none; } }
+
+  /* Two halves */
+  .ab-halves { display: grid; grid-template-columns: 1fr 1fr; border-radius: 32px; overflow: hidden; border: 1px solid var(--hairline); }
+  .ab-half { padding: clamp(28px, 4vw, 52px); display: flex; flex-direction: column; }
+  .ab-half.research { background: var(--surface); }
+  .ab-half.workshop { background: var(--solid); color: var(--on-solid); }
+  .ab-half h2 { font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 600; font-size: clamp(34px, 4vw, 52px); letter-spacing: -.02em; margin: 0 0 12px; }
+  .ab-half-lede { font-size: 16px; line-height: 1.6; margin: 0 0 24px; max-width: 46ch; opacity: .85; }
+  .ab-list { list-style: none; padding: 0; margin: 0 0 28px; }
+  .ab-list a { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 14px 0; border-top: 1px solid currentColor; border-top-color: color-mix(in srgb, currentColor 16%, transparent); color: inherit; text-decoration: none; font-weight: 600; }
+  .ab-list a:hover span { text-decoration: underline; text-underline-offset: 4px; }
+  .ab-list small { font-size: 13px; font-weight: 500; opacity: .6; white-space: nowrap; }
+  .ab-more { margin-top: auto; font-weight: 700; color: inherit; text-underline-offset: 4px; }
+  .workshop .ab-more { color: var(--lime); }
+
+  /* Day job */
+  .ab-day { padding: 96px 0 0; display: grid; grid-template-columns: .9fr 1.1fr; gap: 48px; }
+  .ab-day h2 { font-size: clamp(32px, 4vw, 48px); letter-spacing: -.035em; line-height: 1.05; margin: 0 0 16px; }
+  .ab-day-head p { color: var(--ink-2); line-height: 1.65; max-width: 48ch; margin: 0; }
+  .ab-time { list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--hairline); }
+  .ab-time li { position: relative; padding: 0 0 26px 28px; display: grid; gap: 2px; }
+  .ab-time li::before { content: ""; position: absolute; left: -7px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink-3); }
+  .ab-time li:first-child::before { background: var(--lime); border-color: var(--lime-deep); }
+  .ab-time .when { font-size: 13px; color: var(--ink-3); font-weight: 600; }
+  .ab-time strong { font-size: 17px; }
+  .ab-time .what { color: var(--ink-2); line-height: 1.55; }
+
+  /* How I work */
+  .ab-how { padding: 96px 0 0; display: grid; grid-template-columns: .7fr 1.3fr; gap: 40px; }
+  .ab-how h2, .ab-end h2 { font-size: clamp(32px, 4vw, 48px); letter-spacing: -.035em; line-height: 1.05; margin: 0; }
+  .ab-how dl { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 40px; margin: 0; }
+  .ab-how dt { font-weight: 700; font-size: 17px; margin-bottom: 6px; }
+  .ab-how dd { margin: 0; color: var(--ink-2); line-height: 1.6; }
+  .ab-how dd a { color: inherit; }
+
+  /* Close */
+  .ab-end { margin-top: 96px; padding: clamp(32px, 6vw, 72px); border-radius: 32px; background: var(--lime); color: var(--on-lime); }
+  .ab-end h2 { max-width: 20ch; }
+  .ab-mail { display: inline-block; margin-top: 20px; font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 600; font-size: clamp(22px, 3.4vw, 40px); color: inherit; text-underline-offset: 6px; word-break: break-word; }
+  .ab-socials { list-style: none; padding: 0; margin: 32px 0 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .ab-socials a { display: inline-flex; gap: 8px; align-items: baseline; padding: 10px 18px; border-radius: 999px; border: 1.5px solid var(--on-lime); color: var(--on-lime); text-decoration: none; font-weight: 700; }
+  .ab-socials a:hover { background: var(--on-lime); color: var(--lime); }
+  .ab-socials small { font-weight: 500; opacity: .7; }
+  .ab-end a:focus-visible { outline-color: var(--on-lime); }
+
+  @media (max-width: 860px) {
+    .ab-hero { grid-template-columns: 1fr; min-height: auto; padding-top: 24px; }
+    .ab-photo { order: -1; width: min(78%, 360px); }
+    .ab-badge { width: 100px; left: -28px; bottom: 24px; }
+    .br { display: none; }
+    .ab-day { padding-top: 64px; gap: 28px; }
+    .ab-halves, .ab-day, .ab-how, .ab-how dl { grid-template-columns: 1fr; }
+    .ab-how { padding-top: 64px; gap: 24px; }
+    .ab-end { margin-top: 64px; }
+  }
+</style>
