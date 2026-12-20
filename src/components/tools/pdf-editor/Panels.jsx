@@ -34,6 +34,20 @@ function MiniPage({ p }) {
   );
 }
 
+/** Thumbnail of a reflowed page: the original thumbnail cut into the same slices as the page background. */
+function SliceThumb({ p }) {
+  const pc = (n) => `${(n / p.h) * 100}%`;
+  return (
+    <span className="pe-mini">
+      {p.slices.map((s, i) => s.fill
+        ? <img key={i} src={s.fill} alt="" style={{ position: "absolute", left: 0, width: "100%", top: pc(s.y), height: pc(s.h) }} />
+        : <span key={i} style={{ position: "absolute", left: 0, width: "100%", top: pc(s.y), height: pc(s.h), overflow: "hidden" }}>
+          <img src={p.thumb} alt="" style={{ position: "absolute", left: 0, width: "100%", maxWidth: "none", height: `${(p.h / s.h) * 100}%`, top: `${(-s.sy / s.h) * 100}%` }} />
+        </span>)}
+    </span>
+  );
+}
+
 /* ---------------- Left: pages + layers ---------------- */
 
 export function LeftPanel({ doc, sel, view, api, goPage }) {
@@ -55,7 +69,7 @@ export function LeftPanel({ doc, sel, view, api, goPage }) {
           {doc.pages.map((p, i) => (
             <div key={p.id} className={`pe-thumb${i === pi ? " on" : ""}`}>
               <button type="button" className="pe-thumb-img" onClick={() => goPage(i)} aria-label={`Go to page ${i + 1}`} style={{ aspectRatio: `${p.w} / ${p.h}` }}>
-                {!p.bg && p.items.some((it) => it.type === "image") ? <MiniPage p={p} /> : p.thumb ? <img src={p.thumb} alt="" /> : <span className="blank">Blank</span>}
+                {!p.bg && p.items.some((it) => it.type === "image") ? <MiniPage p={p} /> : p.slices && p.thumb ? <SliceThumb p={p} /> : p.thumb ? <img src={p.thumb} alt="" /> : <span className="blank">Blank</span>}
                 {p.items.some((it) => !it.origin) && <em title="Has added elements">edited</em>}
               </button>
               <div className="pe-thumb-bar">

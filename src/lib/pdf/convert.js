@@ -193,6 +193,15 @@ export async function extractPdf(data, { onProgress, password, signal } = {}) {
 
 const px = (n) => `${r2(n)}px`;
 
+// Reflowed pages (see pdf-editor/reflow.js) draw the background in horizontal slices.
+function bgHtml(p) {
+  if (!p.bg) return "";
+  if (!p.slices) return `<img class="bg" alt="" src="${p.bg}">`;
+  return `<div class="bgs" style="--bg:url('${p.bg}');--bh:${px(p.h)}">${p.slices.map((s) => s.fill
+    ? `<img class="bf" alt="" src="${s.fill}" style="top:${px(s.y)};height:${px(s.h)}">`
+    : `<div class="bs" style="top:${px(s.y)};height:${px(s.h + 0.5)};background-position:0 ${px(-s.sy)}"></div>`).join("")}</div>`;
+}
+
 /** CSS declarations for one element; shared by the editor canvas (as a style object source) and the HTML export. */
 export function itemCss(it) {
   const t = [];
@@ -261,7 +270,7 @@ export function renderHtml(model, { print = false } = {}) {
       return `<div class="r" style="${style}"></div>`;
     }).join("");
     const links = (p.links || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener" style="left:${px(l.x)};top:${px(l.y)};width:${px(l.w)};height:${px(l.h)}"></a>`).join("");
-    return `<section class="pg" style="--w:${p.w};--h:${p.h}" data-page="${i + 1}"><div class="pi" style="width:${px(p.w)};height:${px(p.h)}">${p.bg ? `<img class="bg" alt="" src="${p.bg}">` : ""}<div class="tx">${els}</div><div class="ln">${links}</div></div></section>`;
+    return `<section class="pg" style="--w:${p.w};--h:${p.h}" data-page="${i + 1}"><div class="pi" style="width:${px(p.w)};height:${px(p.h)}">${bgHtml(p)}<div class="tx">${els}</div><div class="ln">${links}</div></div></section>`;
   }).join("\n");
   const first = model.pages[0] || { w: 816, h: 1056 };
   const layout = print
@@ -272,6 +281,7 @@ export function renderHtml(model, { print = false } = {}) {
 <style>${model.fontCss || ""}
 ${layout}
 .bg{position:absolute;inset:0;width:100%;height:100%;user-select:none}
+.bgs{position:absolute;inset:0;overflow:hidden}.bs{position:absolute;left:0;width:100%;background-image:var(--bg);background-size:100% var(--bh);background-repeat:no-repeat}.bf{position:absolute;left:0;width:100%}
 .tx>*{position:absolute;transform-origin:0 0}.t{white-space:pre;line-height:1}.im{object-fit:fill}
 .tb{border-collapse:collapse;table-layout:fixed;line-height:1.3}
 .ln a{position:absolute}

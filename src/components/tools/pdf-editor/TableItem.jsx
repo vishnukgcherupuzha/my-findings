@@ -27,6 +27,13 @@ export default function TableItem({ it, pi, selected, editing, h: H, zoomRef }) 
   }, [editingCell?.[0], editingCell?.[1], editing]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
+  // Reflow: keep the page below the table in step with its height (see Canvas flowTable).
+  // Split across pages only once no cell of this table has the caret.
+  const tableRef = useRef(null);
+  useLayoutEffect(() => {
+    if (!tableRef.current?.contains(document.activeElement)) H.flow(pi, it.id, true);
+  }, [it.cells, it.cols, it.size, it.pad, it.font, it.header, editingCell?.[0], editingCell?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const commit = (r, c, el) => {
     const text = el.innerText.replace(/\n$/, "");
     if (text !== it.cells[r][c]) H.patch(pi, it.id, tableOps.setCell(it, r, c, text));
@@ -68,7 +75,7 @@ export default function TableItem({ it, pi, selected, editing, h: H, zoomRef }) 
   return (
     <div className={`pe-it k-table${selected ? " sel" : ""}${editing ? " editing-table" : ""}${it.hidden ? " hid" : ""}`} style={styleObj(it)} data-id={it.id}
       onPointerDown={(e) => { if (e.target.closest("td[contenteditable]")) { e.stopPropagation(); return; } H.down(e, it, pi); }}>
-      <table className="tb">
+      <table className="tb" ref={tableRef}>
         <colgroup>{it.cols.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
         <tbody>
           {it.cells.map((row, r) => (
@@ -84,7 +91,8 @@ export default function TableItem({ it, pi, selected, editing, h: H, zoomRef }) 
                     onDoubleClick={(e) => { e.stopPropagation(); H.select(pi, it.id); moveTo(r, c); H.cellFocus(pi, it.id, r, c); }}
                     onContextMenu={() => { setActive([r, c]); H.cellFocus(pi, it.id, r, c); }}
                     onBlur={isEd ? (e) => commit(r, c, e.currentTarget) : undefined}
-                    onKeyDown={isEd ? (e) => onKey(e, r, c) : undefined}>
+                    onKeyDown={isEd ? (e) => onKey(e, r, c) : undefined}
+                    onInput={isEd ? () => H.flow(pi, it.id, false) : undefined}>
                     {v}
                   </td>
                 );
