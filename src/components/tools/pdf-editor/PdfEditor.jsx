@@ -165,6 +165,9 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
   const [sheet, setSheet] = useState(null);
   const toggleSheet = (s) => setSheet((cur) => (cur === s ? null : s));
   const scrollRef = useRef(null);
+  // The editor fills the window and the page itself stops scrolling (editor.css). If the window was
+  // scrolled while the PDF was opening, bring it back to the top so the whole editor is in view.
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [doc?.fileName]);
   const imgInput = useRef(null);
   const imgTarget = useRef(null);
   const clip = useRef(null);

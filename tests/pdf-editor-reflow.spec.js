@@ -133,3 +133,12 @@ test("typing in another cell of a row that already grew does not push the page a
   expect(b.y - p2.y).toBeLessThan(700);
   if (process.env.SHOT) { await pages.nth(1).scrollIntoViewIfNeeded(); await pages.nth(1).screenshot({ path: process.env.SHOT }); }
 });
+
+test("scrolling the page while a PDF opens still shows the whole editor", async ({ page }) => {
+  await page.goto("/tools/pdf/pdf-editor");
+  await upload(page, fixture("table-footer.pdf"));
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await expect(page.locator(".pe-page").first()).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.locator(".pe-top")).toBeInViewport();
+});
