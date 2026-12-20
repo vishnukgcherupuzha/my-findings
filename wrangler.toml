@@ -25,8 +25,8 @@ enabled = true
 # Feedback emails (optional). Messages are always saved to D1; this also emails them to you.
 # One-time setup: Cloudflare dashboard > vshnoooooo.uk > Email > Email Routing > enable it,
 # and add + verify vishnukgcherupuzha@gmail.com as a destination address. Then uncomment:
-# [[send_email]]
-# name = "FEEDBACK_MAIL"
-# destination_address = "vishnukgcherupuzha@gmail.com"
-# [vars]
-# FEEDBACK_FROM = "feedback@vshnoooooo.uk"
+[[send_email]]
+name = "FEEDBACK_MAIL"
+destination_address = "vishnukgcherupuzha@gmail.com"
+[vars]
+FEEDBACK_FROM = "feedback@vshnoooooo.uk"
