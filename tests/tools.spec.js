@@ -1,6 +1,8 @@
 // Functional flows for each PDF tool: upload -> result -> download.
 import { test, expect } from "@playwright/test";
-import { fixture, upload } from "./helpers.js";
+import { fixture, upload, hideDoneModal } from "./helpers.js";
+
+test.beforeEach(({ page }) => hideDoneModal(page));
 
 test.describe("PDF tools", () => {
   test("image to pdf: add image and download", async ({ page }) => {

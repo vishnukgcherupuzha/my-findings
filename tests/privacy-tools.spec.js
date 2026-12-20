@@ -1,5 +1,8 @@
 // Privacy and everyday tools: real browser flows, plus a check that nothing typed or dropped leaves the page.
 import { test, expect } from "@playwright/test";
+import { hideDoneModal } from "./helpers.js";
+
+test.beforeEach(({ page }) => hideDoneModal(page));
 
 /** Collects every request the page makes after load, so tests can assert none carries user content. */
 function watchRequests(page) {

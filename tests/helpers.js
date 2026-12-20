@@ -11,3 +11,9 @@ export async function openStable(page, url, theme = "light") {
 
 /** Set a file on the (hidden) file input of the current tool. */
 export const upload = (page, files, sel = 'input[type="file"]') => page.locator(sel).first().setInputFiles(files);
+
+/**
+ * Flow tests download several files in a row. The post-download feedback modal (ToolEngage,
+ * tested on its own in tool-engage.spec.js) would otherwise pop up between steps and block clicks.
+ */
+export const hideDoneModal = (page) => page.addInitScript(() => { try { localStorage.setItem("te-done-hide", "1"); } catch {} });
