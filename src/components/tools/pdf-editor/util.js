@@ -65,6 +65,7 @@ export function downloadBlob(blob, name) {
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  dispatchEvent(new CustomEvent("tool:done"));
 }
 
 /** Print an HTML document through a hidden iframe (the browser's "Save as PDF" keeps fonts and vectors). */

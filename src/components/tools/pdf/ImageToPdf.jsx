@@ -68,6 +68,7 @@ export default function ImageToPdf() {
       a.download = `${title()}.pdf`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      dispatchEvent(new CustomEvent("tool:done"));
     } catch (e) { setErrors([`Could not build the PDF: ${e?.message || e}`]); }
     setBusy(null);
   }

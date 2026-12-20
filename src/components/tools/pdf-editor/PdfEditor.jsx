@@ -224,7 +224,7 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
 
   function exportAs(kind) {
     loadLib().then(({ renderHtml }) => {
-      if (kind === "pdf") { printHtml(renderHtml(doc, { print: true }), () => api.exported()); say("Opening print dialog… choose Save as PDF"); }
+      if (kind === "pdf") { printHtml(renderHtml(doc, { print: true }), () => { api.exported(); dispatchEvent(new CustomEvent("tool:done")); }); say("Opening print dialog… choose Save as PDF"); }
       else { downloadBlob(new Blob([renderHtml(doc)], { type: "text/html" }), `${doc.title || "document"}.html`); api.exported(); say("HTML downloaded"); }
     });
   }
