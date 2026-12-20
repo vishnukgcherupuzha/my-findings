@@ -9,10 +9,10 @@ import { SITE } from "./site.js";
 /**
  * @typedef {{ id: string, name: string, short: string, icon: string, tagline: string, status?: "coming-soon",
  *   title?: string, description?: string, intro?: string, faq?: [string, string][] }} CategoryDef
- * @typedef {{ slug: string, category: string, status: "live" | "coming-soon", icon: string, name: string, oldSlug?: string,
+ * @typedef {{ slug: string, category: string, status: "live" | "coming-soon", icon: string, name: string, oldSlug?: string, aliases?: string[], related?: string[],
  *   title?: string, description?: string, blurb?: string, promise?: string, tag?: string, keywords?: string[],
  *   features?: string[], steps?: string[], faq?: [string, string][] }} ToolDef
- * @typedef {Required<Omit<ToolDef, "oldSlug" | "faq" | "tag">> & { oldSlug?: string, faq?: [string, string][], tag?: string, url: string }} Tool
+ * @typedef {Required<Omit<ToolDef, "oldSlug" | "aliases" | "related" | "faq" | "tag">> & { oldSlug?: string, aliases?: string[], related?: string[], faq?: [string, string][], tag?: string, url: string }} Tool
  * @typedef {Required<Omit<CategoryDef, "status">> & { url: string, tools: Tool[] }} Category
  */
 
@@ -20,14 +20,14 @@ import { SITE } from "./site.js";
 export const ALL_CATEGORIES = [
   {
     id: "pdf", name: "PDF tools", short: "PDF", icon: "file-pen",
-    tagline: "Edit, convert and shrink PDFs.",
-    title: "Free PDF tools: edit, compress and convert PDFs online",
-    description: "Free PDF tools that run in your browser: edit a PDF, turn images into a PDF, compress a PDF, and convert PDF pages to images or HTML. No upload, no sign up.",
-    intro: "Edit, convert and shrink PDFs without uploading them anywhere. Every tool here runs in your browser, so your files stay on your device.",
+    tagline: "Edit, merge, split, convert and shrink PDFs.",
+    title: "Free PDF tools: edit, merge, split, organise and compress PDFs",
+    description: "Free PDF tools that run in your browser: edit, merge, split and organise PDFs, turn images into a PDF, compress a PDF, and convert pages to images or HTML. No upload.",
+    intro: "Edit, merge, split, organise, convert and shrink PDFs without uploading them anywhere. Every tool here runs in your browser, so your files stay on your device.",
     faq: [
       ["Are my PDFs uploaded?", "No. The PDF tools run entirely in your browser. Your files are never sent to a server."],
       ["Do the tools add a watermark?", "No. There's no watermark, no sign up and no limit on how often you use them."],
-      ["Do they work with password-protected PDFs?", "Yes. You'll be asked for the password, and it's only used in your browser to open the file."],
+      ["Do they work with password-protected PDFs?", "Most do: you'll be asked for the password, and it's only used in your browser. Merge, Split and Organise rebuild the file, so they need a copy saved without the password."],
     ],
   },
   {
@@ -62,6 +62,7 @@ export const ALL_CATEGORIES = [
 export const ALL_TOOLS = [
   {
     slug: "pdf-editor", oldSlug: "pdf-editor", category: "pdf", status: "live",
+    related: ["merge-pdf", "split-pdf", "organise-pdf", "compress-pdf", "image-to-pdf"],
     icon: "file-pen",
     name: "PDF editor",
     title: "Free online PDF editor: edit text, add images and highlights",
@@ -74,7 +75,65 @@ export const ALL_TOOLS = [
     steps: ["Drop a PDF on the page, or start a new one.", "Click any text to change it, or add text, boxes, highlights and images.", "Save it as a PDF."],
   },
   {
+    slug: "merge-pdf", category: "pdf", status: "live",
+    related: ["split-pdf", "organise-pdf", "compress-pdf", "pdf-editor", "image-to-pdf"],
+    icon: "combine",
+    name: "Merge PDF",
+    title: "Merge PDF: combine PDF files into one, free and private",
+    description: "Combine several PDFs into one in your browser. Drag to reorder, pick pages from each file and name the result. No upload, no sign up, no watermark.",
+    blurb: "Combine several PDFs into one. Drag them into order, pick pages from each and download a single PDF.",
+    promise: "Combine PDFs into one file. Drag them into order, pick pages from each, then download.",
+    tag: "New",
+    keywords: ["merge pdf", "combine pdf", "join pdf files", "merge pdf online free", "combine pdf files into one"],
+    features: ["Combine as many PDFs as you like", "Drag to reorder, or use Move up and Move down", "Pick pages from each file, like 1-3, 7", "Text stays selectable and form fields stay fillable", "File never leaves your device"],
+    steps: ["Drop your PDFs on the page, and add more any time.", "Drag them into order and pick pages if you only need some.", "Name the file and download the merged PDF."],
+    faq: [
+      ["Is there a limit on how many files I can merge?", "No set limit. It depends on your device's memory, and most phones and laptops handle hundreds of pages easily."],
+      ["Will bookmarks and form fields carry across?", "Form fields stay fillable and links to websites keep working. Bookmarks and links that jump to another page in the file aren't carried across."],
+      ["What about password-protected PDFs?", "They're skipped with a clear message, because they can't be rebuilt without removing the password. Save a copy without the password and add that instead."],
+    ],
+  },
+  {
+    slug: "split-pdf", category: "pdf", status: "live",
+    related: ["merge-pdf", "organise-pdf", "pdf-to-images", "compress-pdf", "pdf-editor"],
+    icon: "split",
+    name: "Split PDF",
+    title: "Split PDF: extract pages or split a PDF into files, free",
+    description: "Split a PDF in your browser: extract pages into a new PDF, split by ranges, every few pages or into single pages. Several files download as a ZIP. No upload.",
+    blurb: "Pull pages out of a PDF, or split it by ranges, every few pages or into single pages. Several files come as one ZIP.",
+    promise: "Pull out the pages you need, or split a PDF into several files. Several files come as one ZIP.",
+    tag: "New",
+    keywords: ["split pdf", "extract pages from pdf", "separate pdf pages", "split pdf online free", "pdf splitter"],
+    features: ["Extract pages by tapping them or typing ranges", "Split by ranges, like 1-3, 4-8", "Split every N pages, or into single pages", "Clear file names like report_pages-1-3.pdf", "File never leaves your device"],
+    steps: ["Drop a PDF on the page.", "Choose how to split: pick pages, ranges, every N pages or single pages.", "Download one PDF, or a ZIP with all of them."],
+    faq: [
+      ["How do I type page ranges?", "Use commas between parts: 1-3, 7, 10-12. \"10-\" means page 10 to the end."],
+      ["Does splitting lower the quality?", "No. Pages are copied as they are, so text, images and fonts stay exactly the same."],
+      ["What about password-protected PDFs?", "They can't be split here without removing the password first. Save a copy without the password, then open that."],
+    ],
+  },
+  {
+    slug: "organise-pdf", category: "pdf", status: "live", aliases: ["/tools/pdf/organize-pdf"],
+    related: ["merge-pdf", "split-pdf", "pdf-editor", "compress-pdf", "pdf-to-images"],
+    icon: "layout-grid",
+    name: "Organise PDF",
+    title: "Organise PDF pages: reorder, rotate, delete and add pages, free",
+    description: "Organise (or organize) PDF pages in your browser: drag to reorder, rotate, delete, duplicate, add blank pages or pages from another PDF. Undo anything. No upload.",
+    blurb: "Reorder, rotate, delete and duplicate pages, add blank pages or pages from another PDF. Undo anything.",
+    promise: "See every page, then drag to reorder, rotate, delete, duplicate or add pages. Undo anything.",
+    tag: "New",
+    keywords: ["organise pdf", "organize pdf", "reorder pdf pages", "rotate pdf pages", "delete pages from pdf", "rearrange pdf"],
+    features: ["Drag to reorder, or use the keyboard", "Rotate without losing quality", "Delete, duplicate and select many pages at once", "Add blank pages or pages from another PDF", "Undo and redo with Ctrl/Cmd+Z"],
+    steps: ["Drop a PDF on the page.", "Drag pages into order, and rotate, delete or add pages.", "Download the organised PDF."],
+    faq: [
+      ["Does rotating lower the quality?", "No. Rotation just changes the page's direction setting. Nothing is redrawn, so text stays sharp and selectable."],
+      ["Can I use the keyboard?", "Yes. Arrow keys move between pages, Alt+arrow moves a page, Space selects, R rotates, Delete removes, and Ctrl/Cmd+Z undoes."],
+      ["Does it work with big PDFs?", "Yes. Previews load as you scroll, so even a few hundred pages stays smooth."],
+    ],
+  },
+  {
     slug: "image-to-pdf", oldSlug: "image-to-pdf", category: "pdf", status: "live",
+    related: ["merge-pdf", "organise-pdf", "compress-pdf", "pdf-editor"],
     icon: "file-image",
     name: "Image to PDF",
     title: "Image to PDF converter: JPG and PNG to PDF, free",
@@ -88,6 +147,7 @@ export const ALL_TOOLS = [
   },
   {
     slug: "compress-pdf", oldSlug: "compress-pdf", category: "pdf", status: "live",
+    related: ["merge-pdf", "split-pdf", "organise-pdf", "pdf-editor"],
     icon: "file-archive",
     name: "Compress PDF",
     title: "Compress PDF: reduce PDF file size online, free",
@@ -101,6 +161,7 @@ export const ALL_TOOLS = [
   },
   {
     slug: "pdf-to-images", oldSlug: "pdf-to-images", category: "pdf", status: "live",
+    related: ["split-pdf", "organise-pdf", "image-to-pdf", "compress-pdf"],
     icon: "images",
     name: "PDF to images",
     title: "PDF to images: convert PDF pages to PNG, JPG or WebP, free",
@@ -114,6 +175,7 @@ export const ALL_TOOLS = [
   },
   {
     slug: "pdf-to-html", oldSlug: "pdf-to-html", category: "pdf", status: "live",
+    related: ["pdf-editor", "split-pdf", "merge-pdf", "pdf-to-images"],
     icon: "file-code",
     name: "PDF to HTML",
     title: "PDF to HTML converter that keeps layout, fonts and colours",
@@ -197,7 +259,10 @@ export const CATEGORIES = /** @type {Category[]} */ (ALL_CATEGORIES
   .filter((c) => c.status !== "coming-soon" && c.tools.length > 0));
 
 /** Old flat URL -> new URL, for permanent redirects. */
-export const REDIRECTS = TOOLS.filter((t) => t.oldSlug).map((t) => ({ from: `/tools/${t.oldSlug}`, to: t.url }));
+export const REDIRECTS = [
+  ...TOOLS.filter((t) => t.oldSlug).map((t) => ({ from: `/tools/${t.oldSlug}`, to: t.url })),
+  ...TOOLS.flatMap((t) => (t.aliases || []).map((from) => ({ from, to: t.url }))),
+];
 
 /** @param {string} slug */
 export const toolUrl = (slug) => getTool(slug).url;
@@ -216,11 +281,14 @@ export const getCategory = (id) => {
   return c;
 };
 
-/** Same category first, then the rest. */
+/** Hand-picked related tools first (t.related), then the same category, then the rest. */
 /** @param {string} slug */
 export function relatedTools(slug, n = 4) {
   const t = getTool(slug);
-  return [...TOOLS.filter((o) => o.category === t.category && o.slug !== slug), ...TOOLS.filter((o) => o.category !== t.category)].slice(0, n);
+  const picked = (t.related || []).map((s) => TOOLS.find((o) => o.slug === s)).filter((o) => !!o);
+  const rest = [...TOOLS.filter((o) => o.category === t.category), ...TOOLS.filter((o) => o.category !== t.category)];
+  const out = [...new Set([...picked, ...rest])].filter((o) => o.slug !== slug);
+  return out.slice(0, Math.max(n, picked.length));
 }
 
 /** @param {[string, string][]} items [name, path] */

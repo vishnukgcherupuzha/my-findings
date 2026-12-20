@@ -1,19 +1,9 @@
 // Render chosen PDF pages to image files (PNG / JPEG / WebP) at a given DPI. PDF.js, in the browser.
-import * as pdfjs from "pdfjs-dist";
-import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-
-pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+export { openPdf } from "./engine/pdfjs.js";
 
 export const FORMATS = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" };
 export const MAX_BYTES = 100 * 1024 * 1024;
 const MAX_SIDE = 16000; // stay under browser canvas limits
-
-/** Open a PDF. Returns the document plus close(), which frees the worker (PDF.js v6 destroys via the loading task). */
-export async function openPdf(data, password) {
-  const task = pdfjs.getDocument({ data: new Uint8Array(data).slice(), password });
-  const pdf = await task.promise;
-  return { pdf, close: () => task.destroy().catch(() => {}) };
-}
 
 /**
  * @param {import("pdfjs-dist").PDFDocumentProxy} doc

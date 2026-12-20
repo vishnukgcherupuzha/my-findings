@@ -12,6 +12,7 @@
 import {
   PDFDocument, PDFName, PDFRawStream, PDFDict, PDFArray, PDFRef, PDFNumber, decodePDFRawStream,
 } from "pdf-lib";
+import { loadPdfjs } from "./engine/pdfjs.js";
 
 export const MAX_BYTES = 50 * 1024 * 1024;
 export const LEVELS = {
@@ -163,9 +164,7 @@ function collectGarbage(doc) {
 // ---------- flatten (rasterise pages) ----------
 
 async function flatten(input, L, password, onProgress) {
-  const pdfjs = await import("pdfjs-dist");
-  const { default: workerUrl } = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
-  pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+  const pdfjs = await loadPdfjs();
   const task = pdfjs.getDocument({ data: input.slice(), password, isEvalSupported: false });
   let src;
   try { src = await task.promise; }

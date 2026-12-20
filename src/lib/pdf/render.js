@@ -1,8 +1,5 @@
 // Render PDF pages to images for on-page previews (Compress PDF workspace). PDF.js, in the browser.
-import * as pdfjs from "pdfjs-dist";
-import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-
-pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+import { openPdf } from "./engine/pdfjs.js";
 
 /**
  * @param {Uint8Array|ArrayBuffer} data
@@ -10,7 +7,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
  * @returns {Promise<Array<{w:number,h:number,src:string}>>} w/h in CSS px at 100%, src = object URL (JPEG)
  */
 export async function renderPages(data, { scale = 1.5, password, onPage, signal } = {}) {
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(data).slice(), password }).promise;
+  const { pdf: doc, close } = await openPdf(data, password);
   const out = [];
   try {
     for (let n = 1; n <= doc.numPages; n++) {
@@ -28,7 +25,7 @@ export async function renderPages(data, { scale = 1.5, password, onPage, signal 
       out.push(p); onPage?.(n - 1, p);
       page.cleanup();
     }
-  } finally { doc.destroy(); }
+  } finally { close(); }
   return out;
 }
 

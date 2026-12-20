@@ -1,3 +1,4 @@
+import { downloadBlob } from "../../../lib/pdf/engine/files.js";
 import { useEffect, useRef, useState } from "react";
 import { PageViewer } from "./PageViewer.jsx";
 import { useFileDrop } from "./useFileDrop.js";
@@ -12,13 +13,7 @@ const loadZip = () => import("../../../lib/zip.js");
 const FORMATS = [["png", "PNG", "Lossless"], ["jpg", "JPG", "Smallest"], ["webp", "WebP", "Modern"]];
 const DPIS = [[72, "72", "Screen"], [150, "150", "Recommended"], [300, "300", "Print"]];
 
-function save(blob, name) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
+const save = downloadBlob;
 
 export default function PdfToImages() {
   const [state, setState] = useState({ status: "idle" });

@@ -13,7 +13,8 @@ export const pdfBlob = (/** @type {Uint8Array} */ bytes) => new Blob([/** @type 
 
 /** Clean a user-typed file name and make sure it ends in .pdf. */
 export function pdfFileName(/** @type {string} */ name, fallback = "document.pdf") {
-  const s = String(name || "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").trim().replace(/^\.+/, "");
+  const printable = [...String(name || "")].filter((c) => c.charCodeAt(0) >= 32).join("");
+  const s = printable.replace(/[\\/:*?"<>|]+/g, "-").trim().replace(/^\.+/, "");
   if (!s || /^\.?pdf$/i.test(s)) return fallback;
   return /\.pdf$/i.test(s) ? s : `${s}.pdf`;
 }

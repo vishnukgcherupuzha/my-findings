@@ -1,0 +1,10 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import OrganisePdf from "../../../components/tools/pdf/OrganisePdf.jsx";
+import "../../../components/tools/pdf/stage.css";
+import "../../../components/tools/kit.css";
+import "../../../components/tools/pdf/kit/pdfkit.css";
+---
+<ToolLayout slug="organise-pdf">
+  <OrganisePdf client:only="react" />
+</ToolLayout>

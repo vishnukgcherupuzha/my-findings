@@ -1,3 +1,4 @@
+import { downloadBlob } from "../../../lib/pdf/engine/files.js";
 import { useEffect, useRef, useState } from "react";
 import { useFileDrop } from "./useFileDrop.js";
 import { askPdfPassword } from "../../ui/modal.js";
@@ -35,12 +36,7 @@ export default function PdfToHtml() {
 
 
   function download() {
-    const blob = new Blob([state.html], { type: "text/html" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = state.name.replace(/\.pdf$/i, "") + ".html";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    downloadBlob(new Blob([state.html], { type: "text/html" }), state.name.replace(/\.pdf$/i, "") + ".html");
   }
 
   const done = state.status === "done";

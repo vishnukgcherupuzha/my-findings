@@ -1,3 +1,4 @@
+import { downloadBlob } from "../../../lib/pdf/engine/files.js";
 import { useEffect, useRef, useState } from "react";
 import { PageViewer } from "./PageViewer.jsx";
 import { useFileDrop } from "./useFileDrop.js";
@@ -55,11 +56,7 @@ export default function CompressPdf() {
   }
 
   function download() {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([result.bytes], { type: "application/pdf" }));
-    a.download = result.name.replace(/\.pdf$/i, "") + "-compressed.pdf";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    downloadBlob(new Blob([result.bytes], { type: "application/pdf" }), result.name.replace(/\.pdf$/i, "") + "-compressed.pdf");
   }
 
   const busy = state.status === "working";
