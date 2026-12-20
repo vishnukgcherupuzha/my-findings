@@ -3,6 +3,10 @@ import Page from "../layouts/Page.astro";
 import { SITE } from "../site.js";
 ---
 <Page title="Contact" description={`Get in touch with ${SITE.author} about ${SITE.name}: corrections, collaborations and sponsorships.`}>
-  <p>Email: <a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+  <ul>
+    <li><strong>General questions, corrections and privacy requests:</strong> <a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
+    <li><strong>Tool feedback, bugs and new tool requests:</strong> <a href={`mailto:${SITE.feedbackEmail}`}>{SITE.feedbackEmail}</a></li>
+    <li><strong>Sponsorships, business and legal:</strong> <a href={`mailto:${SITE.adminEmail}`}>{SITE.adminEmail}</a></li>
+  </ul>
   <p>For sponsorships and promotions, please include your brand, the product and the dates you have in mind. Sponsored content is always clearly labelled.</p>
 </Page>

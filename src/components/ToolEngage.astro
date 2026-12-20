@@ -82,7 +82,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     {sitekey && <div class="cf-turnstile" data-sitekey={sitekey}></div>}
     <div class="row">
       <button type="submit" class="btn-main"><Icon name="send" size={16} /> Send feedback</button>
-      <a class="alt" href={`mailto:${SITE.email}?subject=${e(`Feedback: ${t.name}`)}`}>or email me directly</a>
+      <a class="alt" href={`mailto:${SITE.feedbackEmail}?subject=${e(`Feedback: ${t.name}`)}`}>or email me directly</a>
     </div>
     <p class="status" role="status" aria-live="polite"></p>
   </form>

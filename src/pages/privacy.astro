@@ -2,19 +2,19 @@
 import Page from "../layouts/Page.astro";
 import { SITE } from "../site.js";
 ---
-<Page title="Privacy Policy" description={`How ${SITE.name} handles your data, cookies, analytics and advertising.`} updated="19 Dec 2026">
+<Page title="Privacy Policy" description={`How ${SITE.name} handles your data, cookies, analytics and advertising.`} updated="20 Dec 2026">
   <p>This policy explains what data {SITE.name} ({SITE.url}) collects and why. Questions: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
   <h2>What we collect</h2>
   <ul>
     <li><strong>Analytics:</strong> Cloudflare Web Analytics, which is cookie-free and does not track you across sites.</li>
     <li><strong>Newsletter:</strong> if you subscribe, your email address, stored in our database until you unsubscribe.</li>
-    <li><strong>Feedback and view counts:</strong> anonymous counts per page, and any message you choose to send.</li>
-    <li><strong>Preferences:</strong> your light/dark theme choice, stored only in your browser (localStorage).</li>
+    <li><strong>Feedback and view counts:</strong> anonymous counts per page. If you send feedback or a tool request, we store your message, the page you sent it from and your email only if you give one, so we can reply. Messages are also forwarded to our inbox via {SITE.feedbackEmail}.</li>
+    <li><strong>Preferences:</strong> your light/dark theme choice and whether you hid the feedback buttons or the post-download feedback popup, stored only in your browser (localStorage). It stays until you clear your browser's site data.</li>
   </ul>
   <h2>Advertising</h2>
   <p>Some article pages show ads from Google AdSense. Google and its partners use cookies to serve ads based on your visits to this and other sites. You can opt out of personalised advertising at <a href="https://adssettings.google.com" target="_blank" rel="noopener">Google Ad Settings</a>. Visitors in the EEA, UK and Switzerland are asked for consent before personalised ads or cookies are used. See <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">how Google uses data from partner sites</a>.</p>
   <h2>Interactive tools</h2>
   <p>Choices you make in the calculators and quizzes are processed in your browser and are not sent to us.</p>
   <h2>Your rights</h2>
-  <p>You can ask us to access, correct or delete your data at any time by emailing us.</p>
+  <p>You can ask us to access, correct or delete your data at any time by emailing <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
 </Page>
