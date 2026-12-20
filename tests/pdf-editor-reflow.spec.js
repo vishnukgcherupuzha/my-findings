@@ -78,3 +78,24 @@ test("a table you add pushes the page down and continues on the next page", asyn
   await expect(pages.nth(1).locator(".pe-it.k-table").getByText("my note 59")).toBeVisible();
   await expect(pages.nth(1).getByText("Health Trust")).toBeVisible();
 });
+
+test("a reflowed document with an added table survives a reload", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/tools/pdf/pdf-editor");
+  await upload(page, fixture("table-footer.pdf"));
+  const pages = page.locator(".pe-page");
+  await expect(pages.first()).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Got it" }).click().catch(() => {});
+  await page.keyboard.press("/");
+  await page.keyboard.type("Table 3");
+  await page.keyboard.press("Enter");
+  await page.locator(".pe-it.k-table tr").nth(1).locator("td").first().dblclick();
+  for (let i = 0; i < 60; i++) await page.keyboard.type(`my note ${i} lorem ipsum `);
+  await page.mouse.click(5, 300);
+  await expect(pages).toHaveCount(2);
+  await page.waitForTimeout(1500); // browser copy is saved after a short delay
+  await page.reload();
+  await expect(pages).toHaveCount(2, { timeout: 30_000 });
+  expect(errors).toEqual([]);
+});
