@@ -1,7 +1,8 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_FONT, HIGHLIGHTS, clamp, cssObj, fitSize, round, styleObj } from "./util.js";
 import { cropImgCss, cropOf, hasCrop } from "../../../lib/pdf/convert.js";
-import { cellAt, cellAtSync, preloadCells, slotIn } from "./cells.js";
+import { cellAt, cellAtSync, preloadCells, rowImage, rowInfo, rowInfoSync, slotIn } from "./cells.js";
+import { continuationOf, detectBands, footOf, growCell, guessH, headOf, rootOf, settle, shiftBody, slicesOf, srcYAt, withBands } from "./reflow.js";
 import TableItem from "./TableItem.jsx";
 import { CanvasMenu } from "./Menus.jsx";
 import { makeTable, tableOps } from "./table.js";
@@ -31,8 +32,34 @@ function focusEditable(el, point, selectAll) {
   sel.addRange(range);
 }
 
+/** Height the text needs at its current size, ignoring the fixed cell box. */
+function naturalH(el) {
+  el.classList.add("measuring");
+  const prev = el.style.height;
+  el.style.height = "auto";
+  const h = el.scrollHeight;
+  el.style.height = prev;
+  el.classList.remove("measuring");
+  return h;
+}
+
+/** Split text at a word boundary so the first part fits in boxH; measures on the live element. */
+function splitFit(el, text, boxH) {
+  const cuts = [];
+  for (let i = 1; i < text.length; i++) if (/\s/.test(text[i]) && !/\s/.test(text[i - 1])) cuts.push(i);
+  const fits = (i) => { el.textContent = text.slice(0, i); return naturalH(el) <= boxH + 1; };
+  let lo = -1, hi = cuts.length - 1;
+  while (lo < hi) { const m = Math.ceil((lo + hi + 1) / 2); if (fits(cuts[m])) lo = m; else hi = m - 1; }
+  if (lo < 0) { el.textContent = text; return null; }
+  const head = text.slice(0, cuts[lo]), rest = text.slice(cuts[lo]).replace(/^\s+/, "");
+  el.textContent = rest;
+  const restH = naturalH(el);
+  el.textContent = text;
+  return rest ? { head, rest, restH } : null;
+}
+
 const Item = memo(function Item({ it, pi, selected, editing, single, h: H, caretAt }) {
-  const onDown = (e, x) => H.down(e, x, pi), onDbl = (e, x) => H.dbl(e, x, pi), onCommit = (x, t, sz) => H.commit(pi, x, t, sz), onFit = (x, patch) => H.fit(pi, x, patch), onHandle = (e, x, k) => H.handle(e, x, pi, k);
+  const onDown = (e, x) => H.down(e, x, pi), onDbl = (e, x) => H.dbl(e, x, pi), onCommit = (x, t, sz, more) => H.commit(pi, x, t, sz, more), onFit = (x, patch) => H.fit(pi, x, patch), onHandle = (e, x, k) => H.handle(e, x, pi, k);
   const ref = useRef(null);
   const liveSize = useRef(null);
   const [over, setOver] = useState(false);
@@ -53,6 +80,15 @@ const Item = memo(function Item({ it, pi, selected, editing, single, h: H, caret
 
   // While typing: shrink live so the text never spills out of the cell.
   const onInput = fitting ? (e) => {
+    if (it.grow) {
+      // Growing cell: keep the chosen size and make the cell (and the page below it) taller instead.
+      const el = e.currentTarget;
+      el.style.fontSize = `${it.baseSize || it.size}px`;
+      liveSize.current = it.baseSize || it.size;
+      const need = naturalH(el);
+      if (Math.abs(need - it.boxH) > 0.5) H.grow(pi, it.id, need).then((ok) => setOver(!ok && need > it.boxH + 0.5));
+      return;
+    }
     const r = fitSize(e.currentTarget, it.baseSize || it.size, it.boxH);
     e.currentTarget.style.fontSize = `${r.size}px`;
     liveSize.current = r.size;
@@ -94,7 +130,13 @@ const Item = memo(function Item({ it, pi, selected, editing, single, h: H, caret
       spellCheck={editing}
       onPointerDown={(e) => onDown(e, it)}
       onDoubleClick={(e) => onDbl(e, it)}
-      onBlur={editing ? (e) => { onCommit(it, e.currentTarget.innerText, liveSize.current); liveSize.current = null; } : undefined}
+      onBlur={editing ? (e) => {
+        const el = e.currentTarget, raw = el.innerText;
+        // A growing cell that hit the footer: the lines that don't fit continue on the next page.
+        const sp = it.grow && naturalH(el) > it.boxH + 1 ? splitFit(el, raw.replace(/\n$/, ""), it.boxH) : null;
+        onCommit(it, sp ? sp.head : raw, liveSize.current, sp);
+        liveSize.current = null;
+      } : undefined}
       onKeyDown={editing ? (e) => {
         e.stopPropagation();
         if (e.key === "Escape" || (e.key === "Enter" && !e.shiftKey && !it.w)) { e.preventDefault(); e.currentTarget.blur(); }
@@ -103,6 +145,19 @@ const Item = memo(function Item({ it, pi, selected, editing, single, h: H, caret
       {it.text}
       {handles}
     </span>
+  );
+});
+
+/** Page background; reflowed pages draw it as slices of the original raster (see reflow.js). */
+const PageBg = memo(function PageBg({ p }) {
+  if (!p.bg) return null;
+  if (!p.slices) return <img className="pe-bg" src={p.bg} alt="" draggable={false} />;
+  return (
+    <div className="pe-bgs">
+      {p.slices.map((s, i) => s.fill
+        ? <img key={i} className="pe-bf" src={s.fill} alt="" draggable={false} style={{ top: s.y, height: s.h }} />
+        : <div key={i} className="pe-bslice" style={{ top: s.y, height: s.h + 0.5 }}><img src={p.bg} alt="" draggable={false} style={{ top: -s.sy, height: p.h }} /></div>)}
+    </div>
   );
 });
 
@@ -233,9 +288,10 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     api.edit(it.id);
   }
 
-  function onCommit(pi, it, raw, size) {
+  function onCommit(pi, it, raw, size, more) {
     const text = raw.replace(/\n$/, "");
     api.edit(null);
+    if (more?.rest) continueCell(pi, it, text, more);
     if (!text.trim() && it.type === "text") { api.remove(pi, [it.id]); return; }
     const patch = { text, fresh: undefined };
     if (size && Math.abs(size - it.size) > 0.1) patch.size = size;
@@ -295,7 +351,9 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     if (cell) {
       const slot = slotIn(cell, doc.pages[pi].items, 13);
       const room = cell.y + cell.h - slot.y - Math.min(6, cell.h * 0.1);
-      api.add(pi, { ...base, x: round(slot.x), y: round(slot.y), w: round(slot.w), size: round(slot.size), baseSize: round(slot.size), boxH: round(room), autoFit: true, cell: true }, { editNow: true });
+      // grow: typing past the bottom makes the cell taller and pushes the page down (reflow.js).
+      const padB = round(cell.y + cell.h - slot.y - room);
+      api.add(pi, { ...base, x: round(slot.x), y: round(slot.y), w: round(slot.w), size: round(slot.size), baseSize: round(slot.size), boxH: round(room), autoFit: true, cell: true, grow: true, padB }, { editNow: true });
     } else {
       api.add(pi, { ...base, x: round(p0.x), y: round(p0.y - 9), size: 16 }, { editNow: true });
     }
@@ -410,16 +468,85 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     }, () => setMarquee(null));
   }
 
+  // Reflow: grow the cell of text item `id` so it is `need` px tall, pushing the page below it down
+  // and spilling onto continuation pages that keep the header and footer. Calls are serialised.
+  const growQ = useRef(Promise.resolve(true));
+  const grewIn = useRef(null);
+  function growTo(pi, id, need) {
+    growQ.current = growQ.current.then(async () => {
+      let pages = api.getDoc()?.pages;
+      let p = pages?.[pi];
+      const it = p?.items.find((x) => x.id === id);
+      if (!it) return false;
+      const fill = slicesOf(p).find((s) => s.fill && s.by === id);
+      let d = round(need - it.boxH);
+      if (d < 0) d = fill ? Math.max(d, -fill.h) : 0;
+      if (Math.abs(d) < 0.5) return true;
+      if (p.foot == null) {
+        const info = await rowInfo(p);
+        p = withBands(p, detectBands(p, info?.ink, hOf));
+      }
+      // The cell may grow until its bottom border reaches the footer.
+      const room = footOf(p) - 3 - (it.y + it.boxH + (it.padB ?? 6));
+      const capped = d > room;
+      d = Math.min(d, room);
+      if (d <= 0 && !(d < 0 && fill)) return !capped;
+      const src = fill ? null : await rowImage(p, it.y + it.boxH - 1);
+      if (!fill && !src) return false;
+      const ed = api.getDoc();
+      if (ed?.pages !== pages) return false; // document changed meanwhile; the next keystroke retries
+      if (grewIn.current !== id) { api.checkpoint(); grewIn.current = id; }
+      pages = [...pages];
+      pages[pi] = growCell(p, id, round(d), src);
+      await rowInfo(p);
+      api.setPages(settle(pages, pi, { hOf, rows: rowInfoSync }), { history: false });
+      return !capped;
+    }).catch(() => false);
+    return growQ.current;
+  }
+  // The cell is full down to the footer: carry the rest of its text to the top of the continuation page,
+  // drawn as the same table row (stretched interior between copies of the cell's bottom border).
+  function continueCell(pi, it, head, { rest, restH }) {
+    growQ.current = growQ.current.then(async () => {
+      let pages = [...api.getDoc().pages];
+      const p = pages[pi], cur = p.items.find((x) => x.id === it.id);
+      if (!cur) return;
+      const fill = slicesOf(p).find((s) => s.fill && s.by === it.id)?.fill || await rowImage(p, cur.y + cur.boxH - 1);
+      const lineY = srcYAt(p, cur.y + cur.boxH + (cur.padB ?? 6));
+      if (!fill) return;
+      if (pages[pi + 1]?.contOf !== rootOf(p)) pages.splice(pi + 1, 0, continuationOf(p));
+      const n = pages[pi + 1], H0 = headOf(n), pad = 4, B = 2;
+      const blockH = round(B + pad + restH + pad + B);
+      const shifted = shiftBody(n, H0, blockH);
+      const border = (y) => (lineY == null ? [] : [{ sy: round(lineY - 0.5), y, h: B }]);
+      const slices = [...slicesOf(shifted), ...border(H0), { fill, y: round(H0 + B), h: round(blockH - 2 * B), by: `${it.id}~` }, ...border(round(H0 + blockH - B))].sort((a, b) => a.y - b.y);
+      const twin = { ...cur, id: `${it.id.replace(/~.*$/, "")}~${Date.now().toString(36)}`, text: rest, y: round(H0 + B + pad), boxH: round(restH), fresh: undefined, origin: false };
+      pages[pi] = { ...p, items: p.items.map((x) => (x.id === it.id ? { ...x, text: head, fresh: undefined } : x)) };
+      pages[pi + 1] = { ...shifted, slices, items: [...shifted.items, twin] };
+      await rowInfo(p);
+      api.setPages(settle(pages, pi + 1, { hOf, rows: rowInfoSync }));
+    }).catch(() => {});
+  }
+
+  // Rendered height of an item (unaffected by zoom); falls back to an estimate.
+  function hOf(it) {
+    if (it.type === "text" && it.boxH) return it.boxH + (it.padB ?? 0);
+    const el = scrollRef.current?.querySelector(`.pe-page [data-id="${it.id}"]`);
+    return el ? el.offsetHeight : guessH(it);
+  }
+  useEffect(() => { if (!editing) grewIn.current = null; }, [editing]);
+
   // Stable handler table so memoised items only re-render when their own data changes.
   const live = useRef(null);
   // Auto-fit size changes are a consequence of an edit, not an edit of their own: no extra undo step.
   const onFit = (pi, it, patch) => api.update(pi, [it.id], patch, { history: false });
-  useLayoutEffect(() => { live.current = { onItemDown, onDbl, onCommit, onHandle, onFit }; });
+  useLayoutEffect(() => { live.current = { onItemDown, onDbl, onCommit, onHandle, onFit, growTo }; });
   const H = useMemo(() => ({
     down: (e, it, pi) => live.current.onItemDown(e, it, pi),
     dbl: (e, it, pi) => live.current.onDbl(e, it, pi),
-    commit: (pi, it, t, sz) => live.current.onCommit(pi, it, t, sz),
+    commit: (pi, it, t, sz, more) => live.current.onCommit(pi, it, t, sz, more),
     fit: (pi, it, patch) => live.current.onFit(pi, it, patch),
+    grow: (pi, id, need) => live.current.growTo(pi, id, need),
     handle: (e, it, pi, k) => live.current.onHandle(e, it, pi, k),
     patch: (pi, id, patch, opts) => api.update(pi, [id], patch, opts),
     edit: (id) => api.edit(id),
@@ -438,7 +565,7 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
             <div className="pe-page" data-i={pi} onContextMenu={(e) => onContext(e, pi)} style={{ width: p.w * zoom, height: p.h * zoom }} onPointerDown={(e) => onPageDown(e, pi)} onMouseDown={(e) => { if (tool === "text") e.preventDefault(); }}
               onDoubleClick={(e) => onPageDbl(e, pi)} onPointerMove={(e) => onPageMove(e, pi)} onPointerEnter={() => preloadCells(p)} onPointerLeave={() => setHoverCell(null)}>
               <div className="pe-pi" style={{ width: p.w, height: p.h, transform: `scale(${zoom})`, "--z": zoom }}>
-                {p.bg && <img className="pe-bg" src={p.bg} alt="" draggable={false} />}
+                <PageBg p={p} />
                 {p.items.map((it) => it.type === "table" ? (
                   <TableItem key={it.id} it={it} pi={pi} h={H} zoomRef={zoomRef}
                     selected={sel.page === pi && sel.ids.includes(it.id)} editing={editing === it.id} />

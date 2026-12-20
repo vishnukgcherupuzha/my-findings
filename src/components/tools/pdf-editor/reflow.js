@@ -128,13 +128,16 @@ export function findCut(p, ctx, limit = footOf(p)) {
 }
 
 /** If body content runs into the footer, cut it off. Returns { page, tail, height } or null. */
-function spill(p, ctx) {
+function spill(p, ctx, joined) {
   const F = footOf(p);
-  const end = contentEnd(p, ctx);
+  let end = contentEnd(p, ctx);
   // Drop the empty background that was pushed under the footer.
   const clip = (slices, C) => splitAt(slices, C).filter((s) => s.fixed || s.y < C - 0.01);
-  if (end <= F + 0.5) return { page: { ...p, slices: clip(slicesOf(p), F) }, tail: null };
+  if (end <= F + 1) return { page: { ...p, slices: clip(slicesOf(p), F) }, tail: null };
   const C = findCut(p, ctx, F);
+  // Content already continues on the next page: move the whole pushed band, blank space included,
+  // so it joins up with what is there exactly (a table split across pages stays one table).
+  if (joined) for (const s of slicesOf(p)) if (!s.fixed) end = Math.max(end, s.y + s.h);
   const all = splitAt(slicesOf(p), C);
   const tail = {
     slices: all.filter((s) => !s.fixed && s.y >= C - 0.01 && s.y < end).map((s) => ({ ...s, y: R(s.y - C), h: R(Math.min(s.h, end - s.y)) })),
@@ -182,7 +185,7 @@ export function settle(pages, pi, ctx) {
   ctx = { hOf: guessH, ...ctx };
   const out = [...pages];
   for (let i = pi; i < out.length && i < pi + 50; i++) {
-    const r = spill(out[i], ctx);
+    const r = spill(out[i], ctx, out[i + 1]?.contOf === rootOf(out[i]));
     out[i] = r.page;
     if (!r.tail) break;
     let n = out[i + 1];

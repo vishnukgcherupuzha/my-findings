@@ -26,7 +26,7 @@ const make = (type) => {
 };
 export const E = Object.fromEntries([
   "load", "reset", "checkpoint", "undo", "redo", "select", "edit", "updateItems", "setTitle", "addItems", "removeItems",
-  "reorder", "insertPage", "deletePage", "movePage", "exported", "dismissRestored", "persisted", "persistFailed",
+  "reorder", "setPages", "insertPage", "deletePage", "movePage", "exported", "dismissRestored", "persisted", "persistFailed",
 ].map((n) => [n, make(`editor/${n}`)]));
 
 const updPage = (doc, pi, fn) => ({ ...doc, pages: doc.pages.map((p, i) => (i === pi ? fn(p) : p)) });
@@ -97,6 +97,12 @@ export function editorReducer(s = initialEditor, action) {
         return { ...pg, items };
       });
       return commit(s, doc, at);
+    }
+    // Reflow (reflow.js) rewrites a run of pages at once: cells grow, content spills to continuation pages.
+    case E.setPages.type: {
+      if (!s.doc) return s;
+      const { pages, history } = p;
+      return commit(s, { ...s.doc, pages }, at, history);
     }
     case E.insertPage.type: {
       const pages = [...s.doc.pages.slice(0, p.at), p.page, ...s.doc.pages.slice(p.at)];

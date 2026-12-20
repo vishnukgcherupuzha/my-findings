@@ -55,3 +55,32 @@ await save("mixed.pdf", await labelled([A4, A4L, LETTER, A5, A4], { rotate: { 4:
   await save("form.pdf", doc);
 }
 console.log("PDF fixtures written");
+
+// Table form with a header and a coloured footer strip, for the PDF editor's table reflow.
+{
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica), bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const p = doc.addPage(A4);
+  const [W, H] = A4;
+  p.drawText("Patient Care Record", { x: 40, y: H - 50, size: 18, font: bold });
+  p.drawRectangle({ x: 40, y: H - 62, width: W - 80, height: 1.5, color: rgb(0.1, 0.3, 0.6) });
+  // 3 x 3 table, rows 70pt tall
+  const cols = [40, 200, 380, W - 40], top = H - 110, rh = 70;
+  p.drawRectangle({ x: 40, y: top - 22, width: W - 80, height: 22, color: rgb(0.87, 0.9, 0.83) });
+  for (let r = 0; r <= 3; r++) p.drawLine({ start: { x: 40, y: top - 22 - r * rh }, end: { x: W - 40, y: top - 22 - r * rh }, thickness: 1 });
+  p.drawLine({ start: { x: 40, y: top }, end: { x: W - 40, y: top }, thickness: 1 });
+  for (const x of cols) p.drawLine({ start: { x, y: top }, end: { x, y: top - 22 - 3 * rh }, thickness: 1 });
+  ["Date", "Notes", "Signed"].forEach((t, i) => p.drawText(t, { x: cols[i] + 6, y: top - 16, size: 11, font: bold }));
+  const below = top - 22 - 3 * rh - 40;
+  p.drawText("Section 2: Discharge summary", { x: 40, y: below, size: 14, font: bold });
+  p.drawRectangle({ x: 40, y: below - 150, width: W - 80, height: 130, borderColor: rgb(0, 0, 0), borderWidth: 1 });
+  p.drawText("Reviewed by:", { x: 46, y: below - 40, size: 11, font });
+  p.drawText("Final line above the footer", { x: 40, y: 120, size: 11, font });
+  // footer: three coloured chevrons and a logo box
+  p.drawRectangle({ x: 0, y: 30, width: 150, height: 26, color: rgb(0.35, 0.65, 0.9) });
+  p.drawRectangle({ x: 150, y: 30, width: 150, height: 26, color: rgb(0.2, 0.55, 0.35) });
+  p.drawRectangle({ x: 300, y: 30, width: 150, height: 26, color: rgb(0.55, 0.15, 0.4) });
+  p.drawRectangle({ x: W - 110, y: 50, width: 70, height: 26, color: rgb(0.1, 0.35, 0.75) });
+  p.drawText("Health Trust", { x: W - 130, y: 34, size: 12, font: bold });
+  await save("table-footer.pdf", doc);
+}

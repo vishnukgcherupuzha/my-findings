@@ -36,6 +36,8 @@ function makeApi(store) {
       if (copies.length) d(E.addItems({ pi, items: copies }));
     },
     reorder: (pi, ids, dir) => d(E.reorder({ pi, ids, dir })),
+    getDoc: () => g().doc,
+    setPages: (pages, opts) => d(E.setPages({ pages, history: opts?.history !== false })),
     addPage: (after) => {
       const pages = g().doc.pages, ref = pages[after] || pages[0];
       d(E.insertPage({ at: after + 1, page: { id: newId("p"), w: ref.w, h: ref.h, bg: "", thumb: "", items: [], links: [] } }));
