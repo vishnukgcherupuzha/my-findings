@@ -37,6 +37,9 @@ function Spotlight() {
 }
 
 const ROW = 4;
+// Lead with one tool per category so the home page shows the range (PDF, privacy, everyday), then fill with the rest.
+const firstPerCategory = TOOLS.filter((t, i) => TOOLS.findIndex((x) => x.category === t.category) === i);
+const HOME_TOOLS = [...firstPerCategory, ...TOOLS.filter((t) => !firstPerCategory.includes(t))].slice(0, ROW);
 
 /** A home row: heading, up to ROW cards, and a "More" link only when there are more than ROW items. Hidden when empty. */
 function Row({ id, label, title, total, more, moreLabel, children }) {
@@ -60,7 +63,6 @@ const MARQUEE = ["AI", "Data", "Jobs", "Future", "Tech", "Culture", "Science", "
 /** @param {{ articles?: { id: string, title: string, description: string, date: any }[] }} props */
 export default function Home({ articles = [] }) {
   const role = useTypewriter(PROFILE.roles);
-  const yt = PROFILE.socials.find((s) => s.name === "YouTube");
   return (
     <main className="landing">
       <div className="dotgrid" aria-hidden="true" />
@@ -75,10 +77,15 @@ export default function Home({ articles = [] }) {
             <span className="name">{PROFILE.name}<b>.</b></span>
           </h1>
           <p className="role"><span className="mono">&gt;</span> {role}<span className="caret" /></p>
-          <p className="lede">I dig into <span className="it">weird</span> questions, crunch the data, and turn the answers into things you can <span className="hl">play with</span>. Here you\x27ll find <strong>free tools</strong>, plain-English <strong>articles</strong> and interactive <strong>findings</strong>: part research, part entertainment, all curiosity.</p>
+          <p className="lede">I research questions about AI, work and money with real data, then build the <span className="hl">free tools</span> people actually need. Read the <strong>articles</strong>, play with the <strong>findings</strong>, and use the <strong>tools</strong> right in your browser, no sign-up.</p>
+          <ul className="hero-stats">
+            <li><b>{TOOLS.length}</b> free tools</li>
+            <li><b>{articles.length}</b> articles</li>
+            <li><b>{TOPICS.length}</b> findings</li>
+          </ul>
           <div className="cta">
             <a href="/tools" className="btn primary">Try the tools <Line name="arrow" size={18} /></a>
-            <a href={yt.url} target="_blank" rel="noreferrer" className="btn ghost"><Icon name="YouTube" size={18} /> Watch on YouTube</a>
+            <a href="/findings" className="btn ghost">Play with the findings</a>
           </div>
         </div>
 
@@ -98,7 +105,7 @@ export default function Home({ articles = [] }) {
       </div>
 
       <Row id="tools" label="01 · Tools" title={<>Free <span className="it">tools</span></>} total={TOOLS.length} more="/tools" moreLabel="More tools">
-        {TOOLS.slice(0, ROW).map((t) => (
+        {HOME_TOOLS.map((t) => (
           <a key={t.slug} href={t.url} className="tcard">
             <span className="t-ic"><LucideIcon name={t.icon} size={24} /></span>
             <h3>{t.name}</h3>
@@ -130,8 +137,9 @@ export default function Home({ articles = [] }) {
         </header>
         <div className="about-grid">
           <div className="about-card big">
-            <p>I'm <strong>{PROFILE.name}</strong>, a <span className="hl">software developer</span> by day and a content creator the rest of the time. I love taking a big question, researching it properly, and turning the answer into something visual and fun.</p>
-            <p className="muted">This site is purely for fun and entertainment. The numbers come from real research mixed with my own estimates, so enjoy them, question them, and come argue with me in the comments.</p>
+            <p>I'm <strong>{PROFILE.name}</strong>, a <span className="hl">lead software engineer</span> by day with 10+ years of shipping web platforms, and a content creator the rest of the time. I research big questions properly, turn the answers into something visual, and build the free tools I wish already existed.</p>
+            <p className="muted">The findings mix real research with my own estimates, so enjoy them, question them, and come argue with me in the comments. The tools are the serious part: free, private, and they run in your browser.</p>
+            <a className="more" href="/about">More about me</a>
           </div>
           <div className="about-card stat dark"><Line name="code" size={40} /><span>writes code</span></div>
           <div className="about-card stat lime"><Line name="play" size={40} /><span>makes reels</span></div>
