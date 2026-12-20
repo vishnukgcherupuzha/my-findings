@@ -2,7 +2,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "rea
 import { DEFAULT_FONT, HIGHLIGHTS, clamp, cssObj, fitSize, round, styleObj } from "./util.js";
 import { cropImgCss, cropOf, hasCrop, newId } from "../../../lib/pdf/convert.js";
 import { cellAt, cellAtSync, preloadCells, rowImage, rowInfo, rowInfoSync, slotIn } from "./cells.js";
-import { continuationOf, detectBands, footOf, growCell, guessH, headOf, rootOf, settle, shiftBody, slicesOf, srcYAt, withBands } from "./reflow.js";
+import { baseH, continuationOf, detectBands, footOf, growRow, guessH, rowCells, rowExt, rowKey, headOf, rootOf, settle, shiftBody, slicesOf, srcYAt, withBands } from "./reflow.js";
 import TableItem from "./TableItem.jsx";
 import { CanvasMenu } from "./Menus.jsx";
 import { makeTable, tableOps } from "./table.js";
@@ -371,7 +371,11 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
       const room = cell.y + cell.h - slot.y - Math.min(6, cell.h * 0.1);
       // grow: typing past the bottom makes the cell taller and pushes the page down (reflow.js).
       const padB = round(cell.y + cell.h - slot.y - room);
-      api.add(pi, { ...base, x: round(slot.x), y: round(slot.y), w: round(slot.w), size: round(slot.size), baseSize: round(slot.size), boxH: round(room), autoFit: true, cell: true, grow: true, padB }, { editNow: true });
+      // Another cell of this row already has text: share its row so the row grows as one.
+      const pg = doc.pages[pi];
+      const mate = pg.items.find((x) => x.grow && Math.abs(x.y + x.boxH + (x.padB ?? 0) - (cell.y + cell.h)) < 3);
+      const ext = mate ? rowExt(pg, rowKey(mate)) : 0;
+      api.add(pi, { ...base, x: round(slot.x), y: round(slot.y), w: round(slot.w), size: round(slot.size), baseSize: round(slot.size), boxH: round(room), boxH0: round(room - ext), autoFit: true, cell: true, grow: true, padB, rowId: mate ? rowKey(mate) : undefined }, { editNow: true });
     } else {
       api.add(pi, { ...base, x: round(p0.x), y: round(p0.y - 9), size: 16 }, { editNow: true });
     }
@@ -496,26 +500,27 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
       let p = pages?.[pi];
       const it = p?.items.find((x) => x.id === id);
       if (!it) return false;
-      const fill = slicesOf(p).find((s) => s.fill && s.by === id);
-      let d = round(need - it.boxH);
-      if (d < 0) d = fill ? Math.max(d, -fill.h) : 0;
-      if (Math.abs(d) < 0.5) return true;
+      const row = rowKey(it), cur = rowExt(p, row), base = baseH(p, it);
+      // Each cell remembers how much extra room it wants; the row takes the largest.
+      // Cells without a record (older edits) keep the room they have now.
+      const want = Math.max(0, round(need - base));
+      const others = rowCells(p, row).filter((x) => x.id !== id).map((x) => x.want ?? round(x.boxH - baseH(p, x)));
+      if (Math.abs(want - (it.want ?? round(it.boxH - base))) < 0.5 && Math.abs(Math.max(want, ...others) - cur) < 0.5) return true;
       if (p.foot == null) {
         const info = await rowInfo(p);
         p = withBands(p, detectBands(p, info?.ink, hOf), hOf);
       }
-      // The cell may grow until its bottom border reaches the footer.
-      const room = footOf(p) - 3 - (it.y + it.boxH + (it.padB ?? 6));
-      const capped = d > room;
-      d = Math.min(d, room);
-      if (d <= 0 && !(d < 0 && fill)) return !capped;
-      const src = fill ? null : await rowImage(p, it.y + it.boxH - 1);
-      if (!fill && !src) return false;
-      const ed = api.getDoc();
-      if (ed?.pages !== pages) return false; // document changed meanwhile; the next keystroke retries
+      // The row may grow until its bottom border reaches the footer.
+      const maxExt = round(cur + footOf(p) - 3 - (it.y + it.boxH + (it.padB ?? 6)));
+      const capped = want > maxExt + 0.5;
+      const target = Math.min(Math.max(want, ...others), maxExt);
+      const src = cur > 0 ? null : await rowImage(p, it.y + base - 1);
+      if (!cur && !src && target > 0) return false;
+      if (api.getDoc()?.pages !== pages) return false; // document changed meanwhile; the next keystroke retries
       if (grewIn.current !== id) { api.checkpoint(); grewIn.current = id; }
       pages = [...pages];
-      pages[pi] = growCell(p, id, round(d), src);
+      const grown = growRow(p, row, target, src);
+      pages[pi] = { ...grown, items: grown.items.map((x) => (x.id === id ? { ...x, want: Math.min(want, maxExt) } : x)) };
       await rowInfo(p);
       api.setPages(settle(pages, pi, { hOf, rows: rowInfoSync }), { history: false });
       return !capped;
@@ -523,24 +528,42 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     return growQ.current;
   }
   // The cell is full down to the footer: carry the rest of its text to the top of the continuation page,
-  // drawn as the same table row (stretched interior between copies of the cell's bottom border).
+  // drawn as the same table row (stretched interior between copies of the row's bottom border).
+  // Every cell of the row continues in one shared block, each in its own column.
   function continueCell(pi, it, head, { rest, restH }) {
     growQ.current = growQ.current.then(async () => {
-      let pages = [...api.getDoc().pages];
+      const pages = [...api.getDoc().pages];
       const p = pages[pi], cur = p.items.find((x) => x.id === it.id);
       if (!cur) return;
-      const fill = slicesOf(p).find((s) => s.fill && s.by === it.id)?.fill || await rowImage(p, cur.y + cur.boxH - 1);
+      const row = rowKey(cur), key = `${row}~`;
+      const fill = slicesOf(p).find((s) => s.fill && s.by === row)?.fill || await rowImage(p, cur.y + cur.boxH - 1);
       const lineY = srcYAt(p, cur.y + cur.boxH + (cur.padB ?? 6));
       if (!fill) return;
       if (pages[pi + 1]?.contOf !== rootOf(p)) pages.splice(pi + 1, 0, continuationOf(p));
-      const n = pages[pi + 1], H0 = headOf(n), pad = 4, B = 2;
-      const blockH = round(B + pad + restH + pad + B);
-      const shifted = shiftBody(n, H0, blockH);
-      const border = (y) => (lineY == null ? [] : [{ sy: round(lineY - 0.5), y, h: B }]);
-      const slices = [...slicesOf(shifted), ...border(H0), { fill, y: round(H0 + B), h: round(blockH - 2 * B), by: `${it.id}~` }, ...border(round(H0 + blockH - B))].sort((a, b) => a.y - b.y);
-      const twin = { ...cur, id: `${it.id.replace(/~.*$/, "")}~${Date.now().toString(36)}`, text: rest, y: round(H0 + B + pad), boxH: round(restH), fresh: undefined, origin: false };
+      let n = pages[pi + 1];
+      const pad = 4, B = 2, need = round(B + pad + restH + pad + B);
+      const block = slicesOf(n).find((s) => s.fill && s.by === key);
+      let top, inner;
+      if (block) {
+        top = round(block.y - B);
+        const oldH = round(block.h + 2 * B), d = Math.max(0, round(need - oldH));
+        if (d) {
+          n = shiftBody(n, round(top + oldH - B), d, n.items.filter((x) => x.rowId === key).map((x) => x.id));
+          n = { ...n, slices: slicesOf(n).map((s) => (s.fill && s.by === key ? { ...s, h: round(s.h + d) } : s)) };
+        }
+        inner = round(Math.max(oldH, need) - 2 * B - 2 * pad);
+      } else {
+        top = headOf(n);
+        n = shiftBody(n, top, need);
+        const border = (y) => (lineY == null ? [] : [{ sy: round(lineY - 0.5), y, h: B }]);
+        n = { ...n, slices: [...slicesOf(n), ...border(top), { fill, y: round(top + B), h: round(need - 2 * B), by: key }, ...border(round(top + need - B))].sort((a, b) => a.y - b.y) };
+        inner = round(restH);
+      }
+      const twin = { ...cur, id: `${row}~${Date.now().toString(36)}`, text: rest, y: round(top + B + pad), rowId: key, boxH: inner, boxH0: inner, want: undefined, fresh: undefined, origin: false };
+      // The block's other cells share the new height.
+      n = { ...n, items: [...n.items.map((x) => (x.rowId === key ? { ...x, boxH: inner, boxH0: inner } : x)), twin] };
       pages[pi] = { ...p, items: p.items.map((x) => (x.id === it.id ? { ...x, text: head, fresh: undefined } : x)) };
-      pages[pi + 1] = { ...shifted, slices, items: [...shifted.items, twin] };
+      pages[pi + 1] = n;
       await rowInfo(p);
       api.setPages(settle(pages, pi + 1, { hOf, rows: rowInfoSync }));
     }).catch(() => {});

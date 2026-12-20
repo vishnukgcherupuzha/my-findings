@@ -9,20 +9,27 @@ const PT = 96 / 72;
 // table-footer.pdf: Notes column of the second body row.
 const CELL = { x: 290 * PT, y: 237 * PT };
 
-async function typeInCell(page, lines) {
-  await page.goto("/tools/pdf/pdf-editor");
-  await upload(page, fixture("table-footer.pdf"));
+async function typeInCell(page, lines, { x = CELL.x, open = true, word = "line of notes" } = {}) {
   const pg = page.locator(".pe-page").first();
-  await expect(pg).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Got it" }).click().catch(() => {});
+  if (open) {
+    await page.goto("/tools/pdf/pdf-editor");
+    await upload(page, fixture("table-footer.pdf"));
+    await expect(pg).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("button", { name: "Got it" }).click().catch(() => {});
+  }
+  if (!open) await page.locator(".pe-canvas").evaluate((e) => e.scrollTo(0, 0));
   const z = (await pg.boundingBox()).width / (595.28 * PT);
-  const at = { x: CELL.x * z, y: CELL.y * z };
-  await pg.hover({ position: at });
-  await expect(page.locator(".pe-cell")).toBeVisible();
+  const at = { x: x * z, y: CELL.y * z };
+  // The cell outline appears once the page raster is decoded; nudge the pointer until it shows.
+  await expect(async () => {
+    await pg.hover({ position: { x: at.x + Math.random() * 4, y: at.y } });
+    await expect(page.locator(".pe-cell")).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
   await page.keyboard.press("t");
   await pg.click({ position: at });
-  for (let i = 0; i < lines; i++) await page.keyboard.type(`line of notes ${i} lorem ipsum dolor `);
+  for (let i = 0; i < lines; i++) await page.keyboard.type(`${word} ${i} lorem ipsum dolor `);
   await page.mouse.click(5, 300); // blur: commit
+  await page.keyboard.press("Escape");
   return pg;
 }
 
@@ -98,4 +105,31 @@ test("a reflowed document with an added table survives a reload", async ({ page 
   await page.reload();
   await expect(pages).toHaveCount(2, { timeout: 30_000 });
   expect(errors).toEqual([]);
+});
+
+test("typing in another cell of a row that already grew does not push the page again", async ({ page }) => {
+  await typeInCell(page, 70);
+  const pages = page.locator(".pe-page");
+  await expect(pages).toHaveCount(2);
+  const reviewed = pages.nth(1).getByText("Reviewed by:");
+  const topOf = (l) => l.evaluate((e) => e.closest(".pe-it").style.top);
+  const before = await topOf(reviewed);
+  // Signed column, same row: a little text fits in the space the row already has.
+  await typeInCell(page, 3, { x: 450 * PT, open: false, word: "sig" });
+  await page.waitForTimeout(500);
+  expect(await topOf(reviewed)).toBe(before);
+  // More than the row can hold continues in the same block on page 2, next to column 2's text.
+  await pages.nth(0).getByText(/sig 0/).dblclick();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ControlOrMeta+End");
+  for (let i = 3; i < 90; i++) await page.keyboard.type(`sig ${i} lorem ipsum dolor `);
+  await page.mouse.click(5, 300);
+  await expect(pages).toHaveCount(2);
+  const a = await pages.nth(1).getByText("line of notes 69").boundingBox();
+  const b = await pages.nth(1).getByText(/sig 89/).boundingBox();
+  const p2 = await pages.nth(1).boundingBox();
+  expect(Math.abs(a.y - b.y)).toBeLessThan(400); // both in the block at the top of page 2
+  expect(a.y - p2.y).toBeLessThan(250);
+  expect(b.y - p2.y).toBeLessThan(700);
+  if (process.env.SHOT) { await pages.nth(1).scrollIntoViewIfNeeded(); await pages.nth(1).screenshot({ path: process.env.SHOT }); }
 });

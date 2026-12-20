@@ -55,11 +55,12 @@ export function withBands(p, { head, foot }, hOf = guessH) {
   return { ...p, head, foot, slices, items };
 }
 
-/** Move body content at or below display y by d (d may be negative). The item `skip` stays put. */
+/** Move body content at or below display y by d (d may be negative). Items in `skip` (id or ids) stay put. */
 export function shiftBody(p, Y, d, skip) {
   if (!d) return p;
+  const keep = new Set([].concat(skip ?? []));
   const slices = splitAt(slicesOf(p), Y).map((s) => (!s.fixed && s.y >= Y - 0.01 ? { ...s, y: R(s.y + d) } : s));
-  const items = p.items.map((it) => (isBody(it) && it.id !== skip && it.y >= Y - 0.01 ? { ...it, y: R(it.y + d) } : it));
+  const items = p.items.map((it) => (isBody(it) && !keep.has(it.id) && it.y >= Y - 0.01 ? { ...it, y: R(it.y + d) } : it));
   const links = (p.links || []).map((l) => (!l.band && l.y >= Y - 0.01 ? { ...l, y: R(l.y + d) } : l));
   return { ...p, slices, items, links };
 }
@@ -85,6 +86,38 @@ export function growCell(p, id, d, fill) {
     next = { ...next, slices: [...slicesOf(next), { fill, y: Y, h: R(d), by: id }].sort((a, b) => a.y - b.y) };
   }
   return { ...next, items: next.items.map((x) => (x.id === id ? { ...x, boxH: R(x.boxH + d) } : x)) };
+}
+
+/* Cells typed into the same table row share one row: the row grows to fit its fullest cell. */
+export const rowKey = (it) => it.rowId ?? it.id;
+export const rowCells = (p, row) => p.items.filter((x) => x.grow && rowKey(x) === row);
+export const rowExt = (p, row) => slicesOf(p).find((s) => s.fill && s.by === row)?.h ?? 0;
+/** Height of a cell's text box before its row grew. */
+export const baseH = (p, x) => x.boxH0 ?? R(x.boxH - rowExt(p, rowKey(x)));
+
+/**
+ * Set how far table row `row` is stretched (ext px below its original bottom).
+ * The stretch is one strip (`fill`, the row's interior) under the row; everything below moves.
+ */
+export function growRow(p, row, ext, fill) {
+  const cells = rowCells(p, row);
+  if (!cells.length) return p;
+  const ids = cells.map((x) => x.id), base = Object.fromEntries(cells.map((x) => [x.id, baseH(p, x)]));
+  const f = slicesOf(p).find((s) => s.fill && s.by === row);
+  ext = Math.max(0, R(ext));
+  const d = R(ext - (f ? f.h : 0));
+  if (Math.abs(d) < 0.05) return p;
+  let next;
+  if (f) {
+    next = shiftBody(p, f.y + f.h, d, ids);
+    next = { ...next, slices: slicesOf(next).map((s) => (s.fill && s.by === row ? { ...s, h: R(s.h + d) } : s)).filter((s) => s.h > 0.05) };
+  } else {
+    if (!fill) return p;
+    const Y = R(cells[0].y + base[cells[0].id]);
+    next = shiftBody(p, Y, d, ids);
+    next = { ...next, slices: [...slicesOf(next), { fill, y: Y, h: R(d), by: row }].sort((a, b) => a.y - b.y) };
+  }
+  return { ...next, items: next.items.map((x) => (base[x.id] != null ? { ...x, boxH0: base[x.id], boxH: R(base[x.id] + ext) } : x)) };
 }
 
 /* Row classification at display y: "blank" (empty, safe to cut), "cont" (same as its neighbours,

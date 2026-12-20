@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectBands, growCell, settle, slicesOf, withBands } from "../../src/components/tools/pdf-editor/reflow.js";
+import { detectBands, growCell, growRow, settle, slicesOf, withBands } from "../../src/components/tools/pdf-editor/reflow.js";
 
 // 400px page: header text at 10, body 60..300, footer logo at 360.
 const H = 400;
@@ -64,5 +64,19 @@ describe("reflow", () => {
     let p = withBands(page(), detectBands(page(), null));
     p = growCell(p, "c1", 5, "data:fill");
     expect(settle([p], 0, ctx)).toHaveLength(1);
+  });
+
+  it("cells in one row share the row's growth", () => {
+    let p = withBands(page(), detectBands(page(), null));
+    p = { ...p, items: [...p.items.map((i) => (i.id === "c1" ? { ...i, grow: true } : i)), { id: "c2", type: "text", text: "x", x: 150, y: 60, size: 12, w: 100, boxH: 20, grow: true, rowId: "c1" }] };
+    p = growRow(p, "c1", 40, "data:fill");
+    const y = (id) => p.items.find((i) => i.id === id).y;
+    expect(y("b1")).toBe(240);
+    expect(p.items.find((i) => i.id === "c2").boxH).toBe(60);
+    // Same extension again (second cell needs less): nothing moves.
+    expect(growRow(p, "c1", 40)).toBe(p);
+    p = growRow(p, "c1", 50);
+    expect(y("b1")).toBe(250);
+    expect(p.slices.filter((s) => s.fill)).toHaveLength(1);
   });
 });
