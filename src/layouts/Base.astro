@@ -47,6 +47,12 @@ const loadAds = ads && SITE.adsenseClient;
 <html lang={SITE.locale}>
   <head>
     <meta charset="UTF-8" />
+    <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-PWKXBCTW"></script>
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
