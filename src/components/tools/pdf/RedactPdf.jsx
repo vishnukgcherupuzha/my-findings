@@ -230,7 +230,7 @@ function Workspace({ doc, drag, input, onAnother }) {
   return (
     <div className={`p2h done ws rdx${drag ? " drag" : ""}`}>
       {input}
-      <p className="sr-only" role="status" aria-live="polite">{live}</p>
+      <p className="sr" role="status" aria-live="polite">{live}</p>
       <aside className="side">
         <div className="side-head">
           <a className="label crumb" href="/tools/pdf">PDF tools / Redact PDF</a>
