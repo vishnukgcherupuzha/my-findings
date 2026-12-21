@@ -131,5 +131,5 @@ test("metadata remover: GPS warning, upright, pixel-identical, ZIP, HEIC message
   expect((await zip).suggestedFilename()).toBe("photos-clean.zip");
 
   // Only same-origin lazy JS chunks may load (exifr, zip). No uploads, no data in URLs.
-  expect(reqs.filter((r) => !/^(blob|data):/.test(r.url)).filter((r) => r.method !== "GET" || !/^http:\/\/localhost:4410\/_astro\/[\w.-]+\.js$/.test(r.url))).toEqual([]);
+  expect(reqs.filter((r) => !/^(blob|data):/.test(r.url)).filter((r) => r.method !== "GET" || !/^http:\/\/localhost:\d+\/_astro\/[\w.-]+\.js$/.test(r.url))).toEqual([]);
 });

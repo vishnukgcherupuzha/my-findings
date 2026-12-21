@@ -53,13 +53,17 @@ export const ALL_CATEGORIES = [
   {
     id: "privacy", name: "Privacy tools", brand: "Veilmend", short: "Privacy", icon: "shield",
     tagline: "Clean it before you share it.",
-    title: "Free privacy tools: remove photo metadata and hide personal info",
-    description: "Clean it before you share it. Strip GPS location and camera data from photos, and hide names, emails and card numbers before pasting text into AI chatbots.",
-    intro: "Clean it before you share it. Photos carry hidden location data and text you paste into AI chatbots often has more personal detail than it needs. These tools fix both, right in your browser.",
+    // Full <title> is "{title} · Veilmend" (see src/veilmend.js).
+    title: "Free Privacy Tools: Hide Personal Info Online",
+    h1: "Veilmend: free privacy tools, no upload",
+    description: "Veilmend: free privacy tools in your browser. Strip photo location data, hide personal details before you paste into AI, and check code for keys. No upload.",
+    intro: "Veilmend finds the personal details hiding in what you're about to share and helps you remove them. Strip the location from a photo, hide names and numbers before you paste into an AI chatbot, and check a PDF or a screenshot first. Everything runs in your browser, nothing is uploaded, and you review every match before anything changes.",
     faq: [
-      ["Why does this matter?", "Photos often hide the exact place they were taken, and anything you paste into an AI chatbot may be stored or used for training. Removing what isn't needed is the simplest way to stay safe."],
-      ["Is anything uploaded?", "No. Your photos and text are processed in your browser and never sent anywhere."],
-      ["Is it free?", "Yes. No sign up, no limits and no watermark."],
+      ["Are my files or text uploaded?", "No. Veilmend reads and cleans your photos, PDFs, text and code in your browser. Nothing you open is sent to a server, and nothing is kept after you close the page."],
+      ["Does it catch everything?", "No tool can promise that. Veilmend looks for common patterns like emails, phone numbers, card numbers, postcodes and API keys, but it can miss an unusual name or format. Every tool shows you what it found so you can check the result before you share it."],
+      ["What is Veilmend?", "Veilmend is the name of the free privacy tools on vshnoooooo.uk, the sister of Linemend (PDF tools) and Picmend (image tools)."],
+      ["Is blurring text enough to hide it?", "Not always. Light blur or pixelation over short text, like a card number, can sometimes be guessed back. Use a solid box for text, and for PDFs use a redaction tool that removes the words rather than covering them."],
+      ["Is it free?", "Yes. No sign up, no watermark and no limit on how often you use it."],
     ],
   },
   {
