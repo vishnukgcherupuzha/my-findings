@@ -67,7 +67,7 @@ const jsonLd = [
         <section class="prose">
           <h2>How Picmend works</h2>
           <p>Picmend is a set of image tools that run entirely in your web browser. When you open a photo, your browser decodes it, edits it and saves the result on your own phone or computer. The picture is never sent to a server, so there is nothing to wait for and nothing to delete afterwards. Saved images are fresh files, so GPS location and camera details from the original are not carried across.</p>
-          <p>The AI background remover works the same way. The first time you use it, your browser downloads an open-source model once and keeps it. After that, the AI runs on your device's graphics chip or processor. <a href="/tools/image/ai-privacy">See how Picmend AI works</a>, including every model, its size and its licence.</p>
+          <p>The AI tools (background remover, magic eraser, upscale and face blur) work the same way. The first time you use one, your browser downloads an open-source model once and keeps it. After that, the AI runs on your own device. <a href="/tools/image/ai-privacy">See how Picmend AI works</a>, including every model, its size and its licence.</p>
           <div class="hub-shots">
             {[VARIANT_SHOTS["white-background"], TOOL_SHOTS["compress-image"], TOOL_SHOTS["resize-image"]].map((x) => (
               <figure><img src={x.src} width={x.w} height={x.h} alt={x.alt} loading="lazy" decoding="async" /><figcaption>{x.alt}.</figcaption></figure>

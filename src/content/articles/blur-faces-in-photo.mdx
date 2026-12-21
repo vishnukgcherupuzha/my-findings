@@ -8,19 +8,19 @@ draft: false
 ads: true
 faq:
   - q: "How do I blur a face in a photo for free?"
-    a: "Open Picmend's blur tool, drop your photo, drag a box over the face and choose Blur or Pixelate. Then press Save and download. It's free, with no app or sign up."
+    a: "Open Picmend's blur tool, drop your photo and press Hide faces automatically. It puts a blur box over each face it finds. Drag a box over any it missed, then press Save and download. It's free, with no app or sign up."
   - q: "Is blur or pixelate safer?"
     a: "For faces, a strong blur or pixelation is usually enough. For text, numbers and codes, use a solid box, because light blur and large-block pixelation on text can sometimes be partly reversed."
   - q: "Can someone unblur my photo?"
     a: "Not once it's saved. The blur is baked into the pixels of the downloaded image. But weak blur over short text can sometimes be guessed, so use a solid box for anything like a number plate or card number."
   - q: "Can Picmend blur faces automatically?"
-    a: "Not yet. Automatic face detection is listed as coming soon. For now you draw a box over each face, which takes a second or two each."
+    a: "Yes. Press Hide faces automatically in the Blur panel, or Find and blur faces in the Faces tool. It adds a blur box over each face it finds, on your device. Small, side-on or covered faces can be missed, so always check and draw a box over any it skipped."
   - q: "Is my photo uploaded when I blur it?"
     a: "No. The editor runs in your browser, so the original, unblurred photo never leaves your device."
 ---
 import LinemendCallout from "../../components/article/LinemendCallout.astro";
 
-To blur a face or number plate, open Picmend's [blur tool](/tools/image/blur-face), drop your photo, drag a box over what you want hidden, and choose **Blur**, **Pixelate** or **Solid box**. Press **Save** and download. Use a solid box for text and numbers, because it leaves nothing behind to recover. The editor runs in your browser, so the unblurred original never leaves your device.
+To blur faces in a photo, open Picmend's [blur tool](/tools/image/blur-face), drop your photo and press **Hide faces automatically**. On-device AI finds the faces and puts a blur box over each one. For number plates, names or any face it missed, drag a box yourself and choose **Blur**, **Pixelate** or **Solid box**. Press **Save** and download. Use a solid box for text and numbers, because it leaves nothing behind to recover. Everything runs in your browser, so the unblurred original never leaves your device.
 
 <LinemendCallout brand="picmend" slugs={["blur-face", "crop-image", "image-editor"]} />
 
@@ -29,8 +29,9 @@ To blur a face or number plate, open Picmend's [blur tool](/tools/image/blur-fac
 1. Open the [blur faces and number plates tool](/tools/image/blur-face).
 2. Drop, paste or choose your photo. The blur tool is already selected.
 3. Pick a style: **Blur**, **Pixelate** or **Solid box**. Adjust **Strength** for blur and pixelate.
-4. Drag a box over each face, plate or private detail.
-5. Check the whole picture, then press **Save**, pick a format and download.
+4. Press **Hide faces automatically**. Each face it finds gets its own box.
+5. Drag a box over any face it missed, and over plates or private details.
+6. Check the whole picture, then press **Save**, pick a format and download.
 
 ## When you should blur something
 
@@ -61,13 +62,21 @@ The **Blur** panel has three styles:
 
 For blur and pixelate there's a **Strength** slider. Higher is safer. Start around the default and go up if you can still make out features.
 
-### 3. Draw over each detail
+### 3. Hide the faces automatically
 
-Drag a box over each face or object. Each box is its own object, so you can move it, resize it from the corners or delete it if you got it wrong. Zoom in on small faces in the background to make sure you've covered the whole head, including ears and hair, which can be recognisable.
+Press **Hide faces automatically**. The first time, the editor shows what it's about to download for the face finder, and waits for you to agree. It then finds the faces in your photo, on your device, and adds a box over each one in the style you picked. In a big photo it looks over the whole picture and then in smaller sections, to catch faces further away.
+
+It's good, but not perfect. Small faces at the back, faces turned to the side, and faces partly covered by hats, hands or masks can be missed. Treat it as a head start, not a guarantee. The editor tells you how many faces it hid, and reminds you to check.
+
+<img src="/picmend/shots/ed-faces.webp" width="912" height="612" alt="The 1927 Solvay conference group photo in the Picmend editor after Hide faces automatically: 27 faces blurred, two at the back missed, and a note in the side panel to check for any that were missed" loading="lazy" decoding="async" />
+
+### 4. Draw over anything else
+
+Drag a box over each face it missed, and over number plates, names and other details. Each box is its own object, so you can move it, resize it from the corners or delete it if you got it wrong. Zoom in on small faces in the background to make sure you've covered the whole head, including ears and hair, which can be recognisable.
 
 <img src="/picmend/shots/ed-blur.webp" width="912" height="910" alt="Picmend editor with a blur box drawn over a woman's face, Blur, Pixelate and Solid box options in the side panel" loading="lazy" decoding="async" />
 
-### 4. Check and save
+### 5. Check and save
 
 Zoom out and look at the whole picture. Then press **Save**, choose JPG for photos (or PNG if you want no compression), and download. Your original file isn't changed: you get a new copy with the details hidden.
 
@@ -101,13 +110,14 @@ Picmend's editor saves a brand new image, and saved images don't include GPS loc
 
 **"The face is reflected in a window or mirror."** Look for reflections, especially in car windows and shop fronts, and cover those too.
 
-**"I need to hide lots of faces in a crowd."** There's no automatic face detection yet. It's listed as coming soon. For now, draw a box over each one. For very large crowds, consider cropping the photo instead with the [crop tool](/tools/image/crop-image).
+**"I need to hide lots of faces in a crowd."** Press **Hide faces automatically** in the Blur panel. It finds faces on your device and adds a blur box over each one. Small faces at the back of a crowd can be missed, so check and draw a box over any it skipped. For very large crowds, consider cropping the photo instead with the [crop tool](/tools/image/crop-image).
 
 **"The text on my blurred area still looks readable."** Use a solid box. That's exactly the case it's for.
 
 ## Related guides
 
 - [How to remove location data (EXIF) from photos before sharing](/articles/remove-location-from-photos)
+- [How to remove an object or person from a photo](/articles/remove-object-from-photo-free)
 - [How to remove the background from a photo for free](/articles/remove-background-from-photo-free)
 - [Photopea and Canva alternative for quick, private photo edits](/articles/private-photo-editor-alternative)
 - From Linemend: need to hide text in a PDF instead? See [how to edit a PDF](/articles/how-to-edit-a-pdf)

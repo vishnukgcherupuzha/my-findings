@@ -15,6 +15,7 @@ export function newDoc(w, h, name = "image") {
     crop: fullCrop(w, h), ratio: "free",
     adjust: { ...NEUTRAL }, preset: "none", strength: 1,
     cutout: false, bg: null, // background removal: mask on, optional fill colour behind the subject
+    rev: 0, // source pixels revision (0 = the opened photo); erase and upscale make new ones
     objects: [],
   };
 }
@@ -68,6 +69,14 @@ export const ops = {
     const c = o.type === "draw" ? { ...o, id: uid(), pts: o.pts.map((p) => p + 24) } : { ...o, id: uid(), x: o.x + 24, y: o.y + 24 };
     return { ...doc, objects: [...doc.objects, c] };
   },
+  /** Scale the whole document by k (upscale): size, crop and every object's position, size, stroke and points. */
+  scale(doc, k) {
+    const sc = (o, keys) => Object.fromEntries(keys.filter((n) => typeof o[n] === "number").map((n) => [n, o[n] * k]));
+    return {
+      ...doc, w: Math.round(doc.w * k), h: Math.round(doc.h * k), crop: { ...doc.crop, ...sc(doc.crop, ["x", "y", "w", "h"]) },
+      objects: doc.objects.map((o) => ({ ...o, ...sc(o, ["x", "y", "w", "h", "width", "size", "radius"]), ...(o.pts ? { pts: o.pts.map((v) => v * k) } : {}) })),
+    };
+  },
   /** Move an object up (+1, toward the front) or down (-1). */
   order(doc, id, dir) {
     const a = [...doc.objects], i = a.findIndex((o) => o.id === id), j = i + dir;
@@ -87,6 +96,7 @@ export const initHistory = (doc) => ({ past: [], doc, future: [], tag: null });
  * History reducer.
  * actions: { type: "set", doc, tag? } commit a new doc. Consecutive sets with the same tag (e.g. one slider drag)
  *   merge into a single undo step. { type: "undo" } { type: "redo" } { type: "load", doc } (reset history).
+ *   { type: "prune", keep: [rev] } drops undo/redo steps whose source revision was freed from memory.
  */
 export function history(state, action) {
   switch (action.type) {
@@ -106,6 +116,10 @@ export function history(state, action) {
       return { past: [...state.past, state.doc], doc: state.future[0], future: state.future.slice(1), tag: null };
     }
     case "seal": return { ...state, tag: null };
+    case "prune": {
+      const keep = new Set(action.keep), ok = (d) => keep.has(d.rev ?? 0);
+      return { ...state, past: state.past.filter(ok), future: state.future.filter(ok) };
+    }
     default: return state;
   }
 }
