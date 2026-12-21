@@ -421,6 +421,9 @@ export const CATEGORIES = /** @type {Category[]} */ (ALL_CATEGORIES
 export const REDIRECTS = [
   ...TOOLS.filter((t) => t.oldSlug).map((t) => ({ from: `/tools/${t.oldSlug}`, to: t.url })),
   ...TOOLS.flatMap((t) => (t.aliases || []).map((from) => ({ from, to: t.url }))),
+  // Linemend short URLs.
+  { from: "/pdf", to: "/tools/pdf" },
+  { from: "/pdf/edit", to: "/tools/pdf/pdf-editor" },
 ];
 
 /** @param {string} slug */

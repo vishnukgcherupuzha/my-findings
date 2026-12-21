@@ -255,3 +255,10 @@ test("old spelling redirects are configured", async () => {
   const { REDIRECTS } = await import("../src/tools.js");
   expect(REDIRECTS).toContainEqual({ from: "/tools/pdf/organize-pdf", to: "/tools/pdf/organise-pdf" });
 });
+
+test("Linemend short URLs and the old editor URL are permanent redirects", async () => {
+  const { REDIRECTS } = await import("../src/tools.js");
+  expect(REDIRECTS).toContainEqual({ from: "/pdf", to: "/tools/pdf" });
+  expect(REDIRECTS).toContainEqual({ from: "/pdf/edit", to: "/tools/pdf/pdf-editor" });
+  expect(REDIRECTS).toContainEqual({ from: "/tools/pdf-editor", to: "/tools/pdf/pdf-editor" });
+});
