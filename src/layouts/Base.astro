@@ -7,6 +7,7 @@ import "../index.css";
 import "../shell.css";
 import Nav from "../components/Nav.astro";
 import Footer from "../components/Footer.astro";
+import LinemendInstall from "../components/LinemendInstall.astro";
 import { SITE } from "../site.js";
 import { PROFILE } from "../profile.js";
 import { pageImage } from "../lib/og.js";
@@ -87,7 +88,12 @@ const loadAds = ads && SITE.adsenseClient;
     <meta name="twitter:image" content={img} />
     <meta name="twitter:image:alt" content={imageAlt ?? (shareTitle ?? title)} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {lm ? <>
+      <link rel="manifest" href="/tools/pdf/manifest.webmanifest" />
+      <link rel="apple-touch-icon" href="/linemend/icon-192.png" />
+      <meta name="apple-mobile-web-app-title" content="Linemend" />
+      <meta name="mobile-web-app-capable" content="yes" />
+    </> : <link rel="apple-touch-icon" href="/apple-touch-icon.png" />}
     <link rel="alternate" type="application/rss+xml" title={SITE.name} href="/rss.xml" />
     <meta name="theme-color" content="#14160F" />
     <script is:inline>
@@ -100,6 +106,7 @@ const loadAds = ads && SITE.adsenseClient;
   </head>
   <body>
     <Nav />
+    {lm && <LinemendInstall />}
     <slot />
     {footer && <Footer />}
   </body>

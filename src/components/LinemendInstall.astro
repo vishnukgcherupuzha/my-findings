@@ -1,0 +1,48 @@
+---
+// Linemend PWA bits, only rendered on /tools/pdf pages: registers the service worker (scope /tools/pdf/) and shows
+// a small "Install Linemend" button (beforeinstallprompt) or a one-line Add to Home Screen hint on iOS Safari.
+// Hidden once running as an installed app.
+---
+<div class="lm-install" hidden>
+  <button type="button" class="lm-install-btn" hidden>Install Linemend</button>
+  <p class="lm-ios" hidden>Install Linemend: tap <b>Share</b>, then <b>Add to Home Screen</b>. <button type="button" class="lm-x" aria-label="Dismiss">×</button></p>
+</div>
+<script>
+  const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if ("serviceWorker" in navigator && location.pathname.startsWith("/tools/pdf/")) {
+    addEventListener("load", () => navigator.serviceWorker.register("/tools/pdf/sw.js", { scope: "/tools/pdf/" }).catch(() => {}));
+  }
+  const box = document.querySelector<HTMLElement>(".lm-install");
+  const btn = document.querySelector<HTMLButtonElement>(".lm-install-btn");
+  const ios = document.querySelector<HTMLElement>(".lm-ios");
+  const DISMISS = "linemend-ios-hint-dismissed";
+  if (box && btn && ios && !standalone) {
+    let deferred: (Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }) | null = null;
+    addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferred = e as typeof deferred;
+      box.hidden = false; btn.hidden = false;
+    });
+    btn.addEventListener("click", async () => {
+      if (!deferred) return;
+      await deferred.prompt();
+      await deferred.userChoice;
+      deferred = null; box.hidden = true;
+    });
+    addEventListener("appinstalled", () => { box.hidden = true; });
+    const ua = navigator.userAgent;
+    const isIos = /iPad|iPhone|iPod/.test(ua) || (ua.includes("Macintosh") && navigator.maxTouchPoints > 1);
+    const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+    if (isIos && isSafari && !localStorage.getItem(DISMISS)) { box.hidden = false; ios.hidden = false; }
+    ios.querySelector(".lm-x")?.addEventListener("click", () => { localStorage.setItem(DISMISS, "1"); box.hidden = true; });
+  }
+</script>
+<style is:global>
+  .lm-install { display: flex; justify-content: flex-end; max-width: 1320px; margin: 8px auto 0; padding: 0 clamp(16px, 4vw, 48px); box-sizing: border-box; }
+  .lm-install[hidden], .lm-install [hidden] { display: none; }
+  .lm-install-btn { font: 600 13px "Inter Variable", Inter, sans-serif; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--hairline); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .lm-install-btn:hover { background: var(--lime); color: var(--on-lime); border-color: var(--lime); }
+  .lm-install-btn:focus-visible, .lm-x:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .lm-ios { margin: 0; font-size: 13px; color: var(--ink-2); }
+  .lm-x { border: 0; background: none; color: var(--ink-3); font-size: 16px; cursor: pointer; padding: 0 4px; }
+</style>

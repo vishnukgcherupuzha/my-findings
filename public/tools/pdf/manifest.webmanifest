@@ -1,0 +1,26 @@
+{
+  "id": "/tools/pdf/pdf-editor",
+  "name": "Linemend",
+  "short_name": "Linemend",
+  "description": "Private PDF tools by vshnoooooo. Edit existing text in a PDF and keep the layout, merge, split and compress. Nothing is uploaded.",
+  "start_url": "/tools/pdf/pdf-editor",
+  "scope": "/tools/pdf/",
+  "display": "standalone",
+  "theme_color": "#14160F",
+  "background_color": "#14160F",
+  "lang": "en-GB",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "/linemend/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/linemend/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/linemend/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "file_handlers": [
+    { "action": "/tools/pdf/pdf-editor", "accept": { "application/pdf": [".pdf"] }, "launch_type": "single-client" }
+  ],
+  "shortcuts": [
+    { "name": "Edit a PDF", "url": "/tools/pdf/pdf-editor" },
+    { "name": "Merge PDFs", "url": "/tools/pdf/merge-pdf" },
+    { "name": "Compress a PDF", "url": "/tools/pdf/compress-pdf" }
+  ]
+}

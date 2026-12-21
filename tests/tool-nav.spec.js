@@ -11,7 +11,8 @@ test("toolGroups includes every live tool exactly once, and only live categories
 
 test("every old flat URL redirects to its new category URL", () => {
   const aliases = new Set(TOOLS.flatMap((t) => t.aliases || []));
-  for (const r of REDIRECTS.filter((x) => !aliases.has(x.from))) expect(r.to).toMatch(new RegExp(`^/tools/[a-z]+/${r.from.split("/").pop()}$`));
+  const short = new Set(["/pdf", "/pdf/edit"]); // Linemend short URLs, tested in pdf-page-tools.spec.js
+  for (const r of REDIRECTS.filter((x) => !aliases.has(x.from) && !short.has(x.from))) expect(r.to).toMatch(new RegExp(`^/tools/[a-z]+/${r.from.split("/").pop()}$`));
   // Alternative spellings (organize -> organise) point at a live tool.
   for (const from of aliases) expect(TOOLS.map((t) => t.url)).toContain(REDIRECTS.find((x) => x.from === from)?.to);
 });
@@ -20,11 +21,14 @@ for (const t of TOOLS) {
   test(`tool nav on ${t.slug}`, async ({ page }) => {
     await page.goto(t.url);
     const nav = page.locator("nav.tool-nav");
-    for (const o of TOOLS) await expect(nav.locator(`a[href="${o.url}"]`)).toHaveCount(1);
+    // Linemend (PDF) pages list only PDF tools; other tool pages list every tool.
+    const listed = t.category === "pdf" ? TOOLS.filter((o) => o.category === "pdf") : TOOLS;
+    for (const o of TOOLS.filter((o) => !listed.includes(o))) await expect(nav.locator(`a[href="${o.url}"]`)).toHaveCount(0);
+    for (const o of listed) await expect(nav.locator(`a[href="${o.url}"]`)).toHaveCount(1);
     await expect(nav.locator('[aria-current="page"]')).toHaveAttribute("href", t.url);
     await expect(page.locator('nav[aria-label="Breadcrumb"] li')).toHaveCount(3);
     await expect(page.locator(".device-badge")).toBeVisible();
-    const next = TOOLS.find((o) => o.slug !== t.slug);
+    const next = listed.find((o) => o.slug !== t.slug);
     await nav.locator(`a[href="${next.url}"]`).click();
     await expect(page).toHaveURL(new RegExp(`${next.url}$`));
   });
@@ -43,7 +47,7 @@ test("hub and category pages list only live categories with breadcrumbs", async 
   await expect(page.locator(".cats .cat")).toHaveCount(CATEGORIES.length);
   for (const c of CATEGORIES) {
     await page.goto(c.url);
-    await expect(page.locator("h1")).toHaveText(c.name);
+    await expect(page.locator("h1")).toHaveText(c.h1 ?? c.name);
     await expect(page.locator(".tcard-x")).toHaveCount(c.tools.length);
     const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
     expect(ld.join()).toContain("BreadcrumbList");

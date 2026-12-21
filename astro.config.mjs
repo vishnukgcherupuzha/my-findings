@@ -6,6 +6,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { SITE } from "./src/site.js";
 import { REDIRECTS } from "./src/tools.js";
+import { writeLinemendSw } from "./scripts/linemend-sw.mjs";
 
 // Permanent (301) redirects from old tool URLs, written to dist/_redirects from src/tools.js so they never drift.
 // Cloudflare Workers static assets apply this file before serving files. Internal links always use the new URLs.
@@ -15,6 +16,8 @@ const toolRedirects = {
     "astro:build:done": ({ dir }) => {
       const lines = REDIRECTS.flatMap((r) => [`${r.from} ${r.to} 301`, `${r.from}.html ${r.to} 301`]);
       writeFileSync(new URL("_redirects", dir), lines.join("\n") + "\n");
+      const sw = writeLinemendSw(dir);
+      console.log(`[linemend] service worker ${sw.version}: ${sw.count} files precached`);
     },
   },
 };

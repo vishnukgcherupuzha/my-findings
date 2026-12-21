@@ -81,6 +81,15 @@ function Editor({ startTool }) {
     }).catch(() => setLoad({ status: "error", msg: "Could not open your images. Go back and try again." }));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Installed app (PWA file_handlers): a PDF opened from the desktop arrives through the launch queue.
+  useEffect(() => {
+    if (!("launchQueue" in window)) return;
+    window.launchQueue.setConsumer(async (params) => {
+      const handle = params.files?.[0];
+      if (handle) onFile(await handle.getFile());
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   async function onFile(file, password) {
     if (!file) return;
     // Images dropped onto an open document are inserted, PDFs open a new document.
