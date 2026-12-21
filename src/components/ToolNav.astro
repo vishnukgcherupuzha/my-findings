@@ -49,10 +49,16 @@ const uniform = new Set(groups.flatMap((g) => g.tools.map(shortTag))).size === 1
   .tool-nav a[aria-current="page"] { background: var(--sage-soft); color: var(--ink); }
   .tool-nav a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .tn-ico { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: var(--surface); border: 1px solid var(--hairline); color: var(--ink); }
-  .tn-ico :global(.tool-icon) { width: 26px; height: 26px; display: block; }
+  /* Custom illustrated icon: no frame, drawn bigger so its detail reads. */
+  .tn-ico:has(.tool-icon:not(.tool-icon-fallback)) { width: 34px; height: 34px; background: none; border: 0; border-radius: 0; }
+  .tn-ico :global(.tool-icon) { width: 34px; height: 34px; display: block; overflow: visible; transition: transform .15s ease-out; }
+  .tool-nav a:hover .tn-ico :global(.tool-icon) { transform: translateY(-1px) scale(1.06); }
+  .tool-nav a[aria-current="page"] .tn-ico:has(.tool-icon:not(.tool-icon-fallback)) { background: none; }
   .tool-nav a[aria-current="page"] .tn-ico { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
   .tn-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tn-tag { flex: none; font: 600 10px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .06em; padding: 3px 7px; border-radius: 99px; background: var(--paper-2); color: var(--ink-3); }
+
+  @media (prefers-reduced-motion: reduce) { .tn-ico :global(.tool-icon) { transition: none; } .tool-nav a:hover .tn-ico :global(.tool-icon) { transform: none; } }
 
   @media (max-width: 899px) {
     .tool-nav { position: static; margin: 0 calc(-1 * clamp(16px, 4vw, 48px)) 20px; }
@@ -62,6 +68,7 @@ const uniform = new Set(groups.flatMap((g) => g.tools.map(shortTag))).size === 1
     .tool-nav ul { display: flex; gap: 6px; margin: 0; }
     .tool-nav a:not(.tn-label) { white-space: nowrap; min-height: 36px; padding: 3px 12px 3px 3px; border-radius: 99px; border: 1px solid var(--hairline); background: var(--surface); font-size: 13.5px; }
     .tool-nav .tn-ico { width: 28px; height: 28px; border-radius: 99px; border: 0; background: var(--paper-2); }
+    .tool-nav .tn-ico:has(.tool-icon:not(.tool-icon-fallback)), .tool-nav .tn-ico :global(.tool-icon) { width: 30px; height: 30px; background: none; }
     .tool-nav .tn-tag { display: none; }
   }
 </style>
