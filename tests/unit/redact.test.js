@@ -11,8 +11,8 @@ import { protectPdf } from "../../src/lib/pdf/qpdf.js";
 const fonts = new URL("../../node_modules/pdfjs-dist/standard_fonts/", import.meta.url).pathname;
 const pdfjs = { ...pdfjsLib, getDocument: (o) => pdfjsLib.getDocument({ standardFontDataUrl: fonts, ...o }) };
 
-const NAME = "Jane Example", NI = "QQ123456C", EMAIL = "jane.example@example.com";
-const SECRETS = [NAME, NI, EMAIL, "Jane", "QQ123456"];
+const NAME = "Jane Example", NI = "JG 10 37 59 A", EMAIL = "jane.example@example.com";
+const SECRETS = [NAME, NI, EMAIL, "Jane", "JG 10 37"];
 
 const nodeCanvas = (w, h) => {
   const canvas = createCanvas(w, h);
@@ -445,6 +445,27 @@ describe("redactPdf: only provably safe pages stay as text", () => {
     expect(r.kept).toEqual([]);
     expect(r.rasterised).toEqual([0, 1, 2, 3]);
     expect((await pageTexts(r.bytes)).join("").trim()).toBe("");
+  }, 30_000);
+});
+
+describe("finding text to redact", () => {
+  it("search and personal-detail finding produce boxes that redact the strings", async () => {
+    const { textFromDoc, searchText, findPersonal } = await import("../../src/lib/pdf/redact-find.js");
+    const { bytes } = await fixture();
+    const task = pdfjs.getDocument({ data: bytes.slice() });
+    const map = await textFromDoc(await task.promise);
+    await task.destroy();
+    const hits = searchText(map, "jane example");
+    expect(hits.map((h) => h.page)).toContain(0); // page 3 also has it, in a hidden layer
+    const found = findPersonal(map, { custom: [NAME] });
+    expect(found.map((f) => f.value)).toEqual(expect.arrayContaining([EMAIL, NI]));
+    // Whole text runs are covered, not a guessed slice of them.
+    const run0 = map.pages[0].items.find((it) => it.str.includes(EMAIL));
+    expect(found.find((f) => f.value === EMAIL).rects[0]).toEqual(run0.rect);
+    const byPage = new Map();
+    for (const h of [...hits, ...found]) byPage.set(h.page, [...(byPage.get(h.page) || []), ...h.rects]);
+    const r = await run(bytes, { redactions: [...byPage].map(([page, rects]) => ({ page, rects })), forms: "remove" });
+    for (const v of rawViews(r.bytes)) for (const t of [NAME, NI, EMAIL]) expect(v.includes(t)).toBe(false);
   }, 30_000);
 });
 
