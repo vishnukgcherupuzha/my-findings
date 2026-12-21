@@ -51,7 +51,7 @@ export const ALL_CATEGORIES = [
     ],
   },
   {
-    id: "privacy", name: "Privacy tools", short: "Privacy", icon: "shield",
+    id: "privacy", name: "Privacy tools", brand: "Veilmend", short: "Privacy", icon: "shield",
     tagline: "Clean it before you share it.",
     title: "Free privacy tools: remove photo metadata and hide personal info",
     description: "Clean it before you share it. Strip GPS location and camera data from photos, and hide names, emails and card numbers before pasting text into AI chatbots.",
@@ -637,6 +637,11 @@ export const ALL_TOOLS = [
       ["Why numbered placeholders?", "So the AI can still tell people and details apart, and so the tool can put the right value back in its reply."],
     ],
   },
+  // Veilmend tools being built (topic/veilmend). Each owner flips its own entry to "live" and fills the copy.
+  { slug: "pdf-scrubber", category: "privacy", status: "coming-soon", icon: "file-lock", name: "PDF scrubber for AI" },
+  { slug: "screenshot-scrubber", category: "privacy", status: "coming-soon", icon: "scan-eye", name: "Screenshot scrubber" },
+  { slug: "secret-checker", category: "privacy", status: "coming-soon", icon: "key-round", name: "Secret checker" },
+  { slug: "redact-pdf", category: "pdf", status: "coming-soon", icon: "square-dashed", name: "Redact PDF" },
   {
     slug: "qr-code-generator", category: "everyday", status: "live",
     icon: "qr-code",

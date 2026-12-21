@@ -13,6 +13,7 @@ import { PROFILE } from "../profile.js";
 import { pageImage } from "../lib/og.js";
 import { isLinemendPath, linemendTitle, LINEMEND } from "../linemend.js";
 import { isPicmendPath, picmendTitle, PICMEND } from "../picmend.js";
+import { isVeilmendPath, veilmendTitle, VEILMEND } from "../veilmend.js";
 
 interface Props {
   title: string;
@@ -37,11 +38,12 @@ const canonical = new URL(path, SITE.url).href;
 // PDF tools are branded Linemend: "{keyword phrase} · Linemend" and og:site_name "Linemend".
 const lm = isLinemendPath(path);
 const pm = isPicmendPath(path);
-const siteName = lm ? LINEMEND.name : pm ? PICMEND.name : siteNameProp;
+const vm = isVeilmendPath(path);
+const siteName = lm ? LINEMEND.name : pm ? PICMEND.name : vm ? VEILMEND.name : siteNameProp;
 // Articles drop the site suffix when it would push the title past the ~60 characters Google shows.
 const suffixed = `${title} · ${SITE.name}`;
-const fullTitle = lm ? linemendTitle(title) : pm ? picmendTitle(title) : path === "/" ? `${SITE.name} · ${SITE.author}: tools, articles and findings` : type === "article" && suffixed.length > 60 ? title : suffixed;
-const shareTitle = lm || pm ? fullTitle : shareProp;
+const fullTitle = lm ? linemendTitle(title) : pm ? picmendTitle(title) : vm ? veilmendTitle(title) : path === "/" ? `${SITE.name} · ${SITE.author}: tools, articles and findings` : type === "article" && suffixed.length > 60 ? title : suffixed;
+const shareTitle = lm || pm || vm ? fullTitle : shareProp;
 // Versioned per build so Facebook, LinkedIn, X and WhatsApp re-fetch the card after each deploy instead of showing a cached one.
 const OG_VERSION = (globalThis as { __ogV?: string }).__ogV ??= Date.now().toString(36);
 const img = new URL(image, SITE.url).href + (image.startsWith("/og/") ? `?v=${OG_VERSION}` : "");
@@ -57,7 +59,7 @@ const schema = [
 const loadAds = ads && SITE.adsenseClient;
 ---
 <!doctype html>
-<html lang={SITE.locale} data-brand={pm ? "picmend" : lm ? "linemend" : undefined}>
+<html lang={SITE.locale} data-brand={pm ? "picmend" : lm ? "linemend" : vm ? "veilmend" : undefined}>
   <head>
     <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-PWKXBCTW"></script>
     <script is:inline>
