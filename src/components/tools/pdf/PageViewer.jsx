@@ -5,7 +5,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffec
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-export const PageViewer = forwardRef(function PageViewer({ pages, page, onPage, dropLabel = "Drop to add", tools, label = "Page preview" }, ref) {
+export const PageViewer = forwardRef(function PageViewer({ pages, page, onPage, dropLabel = "Drop to add", tools, label = "Page preview", initialFit = "width" }, ref) {
   const scroller = useRef(null);
   const [zoom, setZoom] = useState(1);
   const zoomRef = useRef(1);
@@ -34,8 +34,10 @@ export const PageViewer = forwardRef(function PageViewer({ pages, page, onPage, 
     const el = scroller.current;
     if (fitted.current || !el || !pages.length) return;
     fitted.current = true;
-    setZoom(clamp(Math.round(((el.clientWidth - (el.clientWidth < 600 ? 24 : 96)) / maxW) * 100) / 100, 0.1, 1));
-  }, [pages.length, maxW]);
+    const zw = (el.clientWidth - (el.clientWidth < 600 ? 24 : 96)) / maxW;
+    const z = initialFit === "page" ? Math.min(zw, (el.clientHeight - 108) / maxH) : zw;
+    setZoom(clamp(Math.round(z * 100) / 100, 0.1, 1));
+  }, [pages.length, maxW, maxH, initialFit]);
 
   // Ctrl/Cmd + scroll (and trackpad pinch, which browsers send as ctrl+wheel) zooms around the pointer,
   // like the PDF editor. Two-finger pinch on touch screens does the same.

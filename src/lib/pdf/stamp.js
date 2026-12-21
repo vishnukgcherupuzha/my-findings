@@ -19,44 +19,68 @@ export function numberLabel(format, n, total) {
  * @param {NumberOpts|WatermarkOpts} opts
  * @returns {Promise<Uint8Array>}
  */
+/**
+ * Where and how to draw the stamp on one page, in the page's visual space (points, origin bottom-left, as the
+ * reader sees it). Shared by the PDF writer below and the live preview, so the preview matches the download.
+ * @param {NumberOpts|WatermarkOpts} opts @param {number} i 0-based page index @param {number} count pages in file
+ * @param {number} vw @param {number} vh visual page size @param {(text: string, size: number) => number} measure
+ * @returns {null | { text: string, u: number, v: number, size: number, angle: number, opacity: number, color: [number, number, number], bold: boolean }}
+ */
+export function stampLayout(opts, i, count, vw, vh, measure) {
+  if (opts.kind === "numbers") {
+    const first = opts.skipFirst ? 1 : 0;
+    if (i < first) return null;
+    const start = opts.start ?? 1;
+    const size = opts.size || 11, margin = 24;
+    const text = numberLabel(opts.format, start + i - first, start + count - first - 1);
+    const tw = measure(text, size);
+    const [vert, horiz] = opts.position.split("-");
+    const u = horiz === "left" ? margin : horiz === "right" ? vw - margin - tw : (vw - tw) / 2;
+    const v = vert === "top" ? vh - margin - size : margin;
+    return { text, u, v, size, angle: 0, opacity: 1, color: [0.2, 0.2, 0.2], bold: false };
+  }
+  const text = opts.text.trim();
+  if (!text) return null;
+  const angle = opts.diagonal === false ? 0 : Math.atan2(vh, vw) * 180 / Math.PI;
+  const fit = (opts.diagonal === false ? vw : Math.hypot(vw, vh)) * 0.8;
+  let size = opts.size || 60;
+  size = Math.min(size, size * fit / Math.max(1, measure(text, size)));
+  const tw = measure(text, size);
+  const r = angle * Math.PI / 180;
+  // Centre the text: start point = centre minus half the text vector, minus half the cap height perpendicular.
+  const capH = size * 0.7;
+  const u = vw / 2 - (tw / 2) * Math.cos(r) + (capH / 2) * Math.sin(r);
+  const v = vh / 2 - (tw / 2) * Math.sin(r) - (capH / 2) * Math.cos(r);
+  return { text, u, v, size, angle, opacity: opts.opacity ?? 0.25, color: opts.color || [0.6, 0.6, 0.6], bold: true };
+}
+
+/** Fonts for measuring text the same way stampPdf does (Helvetica and Helvetica Bold metrics). */
+export async function stampMeasurer() {
+  const doc = await PDFDocument.create();
+  const [reg, bold] = await Promise.all([doc.embedFont(StandardFonts.Helvetica), doc.embedFont(StandardFonts.HelveticaBold)]);
+  return { regular: (t, s) => reg.widthOfTextAtSize(t, s), bold: (t, s) => bold.widthOfTextAtSize(t, s) };
+}
+
+/**
+ * @param {Uint8Array|ArrayBuffer} bytes
+ * @param {NumberOpts|WatermarkOpts} opts
+ * @returns {Promise<Uint8Array>}
+ */
 export async function stampPdf(bytes, opts) {
   const doc = await PDFDocument.load(bytes, { updateMetadata: false });
   const font = await doc.embedFont(opts.kind === "watermark" ? StandardFonts.HelveticaBold : StandardFonts.Helvetica);
+  const measure = (t, s) => font.widthOfTextAtSize(t, s);
   const pages = doc.getPages();
-  const first = opts.kind === "numbers" && opts.skipFirst ? 1 : 0;
-  const total = pages.length - first;
   pages.forEach((page, i) => {
-    if (i < first) return;
     const { x: bx, y: by, width: w, height: h } = page.getCropBox();
     // Draw in the page's visual orientation: undo /Rotate so labels read upright.
     const rot = ((page.getRotation().angle % 360) + 360) % 360;
     const vw = rot % 180 ? h : w, vh = rot % 180 ? w : h;
+    const L = stampLayout(opts, i, pages.length, vw, vh, measure);
+    if (!L) return;
     /** map visual (u, v) from bottom-left to page space */
     const at = (u, v) => rot === 90 ? { x: bx + w - v, y: by + u } : rot === 180 ? { x: bx + w - u, y: by + h - v } : rot === 270 ? { x: bx + v, y: by + h - u } : { x: bx + u, y: by + v };
-    if (opts.kind === "numbers") {
-      const size = opts.size || 11, margin = 24;
-      const text = numberLabel(opts.format, (opts.start || 1) + i - first, (opts.start || 1) + total - 1);
-      const tw = font.widthOfTextAtSize(text, size);
-      const [vert, horiz] = opts.position.split("-");
-      const u = horiz === "left" ? margin : horiz === "right" ? vw - margin - tw : (vw - tw) / 2;
-      const v = vert === "top" ? vh - margin - size : margin;
-      page.drawText(text, { ...at(u, v), size, font, color: rgb(0.2, 0.2, 0.2), rotate: degrees(rot) });
-    } else {
-      const text = opts.text.trim();
-      if (!text) return;
-      const angle = opts.diagonal === false ? 0 : Math.atan2(vh, vw) * 180 / Math.PI;
-      let size = opts.size || 60;
-      const fit = Math.hypot(vw, vh) * (opts.diagonal === false ? vw / Math.hypot(vw, vh) : 1) * 0.8;
-      size = Math.min(size, size * fit / Math.max(1, font.widthOfTextAtSize(text, size)));
-      const tw = font.widthOfTextAtSize(text, size);
-      const r = angle * Math.PI / 180;
-      // Centre the text: start point = centre minus half the text vector, minus half the cap height perpendicular.
-      const capH = size * 0.7;
-      const u = vw / 2 - (tw / 2) * Math.cos(r) + (capH / 2) * Math.sin(r);
-      const v = vh / 2 - (tw / 2) * Math.sin(r) - (capH / 2) * Math.cos(r);
-      const [cr, cg, cb] = opts.color || [0.6, 0.6, 0.6];
-      page.drawText(text, { ...at(u, v), size, font, color: rgb(cr, cg, cb), opacity: opts.opacity ?? 0.25, rotate: degrees(angle + rot) });
-    }
+    page.drawText(L.text, { ...at(L.u, L.v), size: L.size, font, color: rgb(...L.color), opacity: L.opacity, rotate: degrees(L.angle + rot) });
   });
   return doc.save({ useObjectStreams: true });
 }

@@ -13,7 +13,8 @@ for (const [slug, button, suffix] of [["add-page-numbers", "Add page numbers and
   test(`${slug} downloads a stamped PDF`, async ({ page }) => {
     await page.goto(`/tools/pdf/${slug}`);
     await page.locator('input[type="file"]').setInputFiles(await pdfFile(2));
-    await expect(page.getByText("2 pages")).toBeVisible();
+    await expect(page.locator(".side .stat")).toContainText("2");
+    await expect(page.locator(".stp-overlay").first()).toBeVisible(); // live preview drawn on the page
     const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: button }).click()]);
     expect(dl.suggestedFilename()).toBe(`sample_${suffix}.pdf`);
     const out = await PDFDocument.load(readFileSync(await dl.path()));
