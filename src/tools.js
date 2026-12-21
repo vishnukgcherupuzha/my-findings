@@ -644,7 +644,7 @@ export const ALL_TOOLS = [
   // Veilmend tools being built (topic/veilmend). Each owner flips its own entry to "live" and fills the copy.
   {
     slug: "pdf-scrubber", category: "privacy", status: "live",
-    icon: "lock",
+    icon: "file-lock",
     name: "PDF scrubber for AI",
     title: "Remove Personal Info from PDF Before Using AI",
     description: "Find emails, phone numbers, card numbers, names and keys in a PDF, review each match, then export clean text or a clean PDF for ChatGPT, Claude or Gemini. Runs in your browser.",

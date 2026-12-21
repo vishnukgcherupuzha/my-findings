@@ -8,10 +8,11 @@ import { askPdfPassword } from "../../ui/modal.js";
 import { downloadBlob, pdfBlob, plural } from "../../../lib/pdf/engine/files.js";
 import { openPdf, isPasswordError } from "../../../lib/pdf/engine/pdfjs.js";
 import { extractText, rectsFor, highlightRectsFor, isTextless } from "../../../lib/pdf/textmap.js";
-import { detect, redactText, TYPES } from "./pdfScrubberEngine.js";
+import { detect, redactText, TYPES } from "../../../lib/detect/index.js";
 
 const MAX_BYTES = 100 * 1024 * 1024;
 const SEV = { high: 0, medium: 1, low: 2 };
+const SEV_LABEL = { high: "High", medium: "Medium", low: "Low" };
 const STEP = 100; // matches shown per group before "Show more"
 const tone = (f) => (f.type === "NAME" ? "name" : f.severity === "high" ? "hi" : "mid");
 const idOf = (f) => `${f.page}:${f.start}:${f.end}`;
@@ -161,7 +162,7 @@ function Workspace({ doc, drag, input, onAnother, onReset }) {
 
   const total = doc.total, done = pages.length;
   return (
-    <div className={`tk pss${drag ? " drag" : ""}`}>
+    <div className={`tk vmx pss${drag ? " drag" : ""}`}>
       {input}
       <div className="pss-bar tk-card">
         <div className="pss-file">
@@ -182,10 +183,9 @@ function Workspace({ doc, drag, input, onAnother, onReset }) {
         </div>
       )}
 
-      <p className="tk-alert warn pss-notice" role="note">
-        <span aria-hidden="true">⚠</span>
+      <div className="vm-review pss-notice" role="note">
         <span><b>Check before you share.</b> Detection is never perfect: it can miss names, unusual formats and anything inside pictures. Review the matches and the pages, and add your own words below.</span>
-      </p>
+      </div>
       {allTextless ? (
         <p className="tk-alert danger" role="alert">
           <span aria-hidden="true">✕</span>
@@ -268,8 +268,8 @@ function Group({ g, kept, toggle, pages, show }) {
   return (
     <details className="pss-group" open>
       <summary>
-        <span className={`pss-dot t-${tone(g.list[0])}`} aria-hidden="true" />
-        <b>{g.label}</b><span className="pss-n">{on} of {g.list.length} hidden</span>
+        <b>{g.label}</b>
+        <span className={`vm-sev ${g.sev}`}>{SEV_LABEL[g.sev]}</span><span className="pss-n">{on} of {g.list.length} hidden</span>
       </summary>
       <div className="pss-gbtns">
         <button type="button" className="linkish" disabled={on === ids.length} onClick={() => toggle(ids, true)}>Hide all</button>

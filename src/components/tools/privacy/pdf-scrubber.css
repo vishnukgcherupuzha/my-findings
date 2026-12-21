@@ -32,9 +32,6 @@
 .pss-group summary::after { content: "▾"; margin-left: 4px; color: var(--ink-3); transition: transform .15s; }
 .pss-group:not([open]) summary::after { transform: rotate(-90deg); }
 .pss-n { margin-left: auto; font-size: 13px; color: var(--ink-2); }
-.pss-dot { width: 10px; height: 10px; border-radius: 99px; background: var(--lime); flex: none; }
-.pss-dot.t-hi { background: var(--pss-hi); }
-.pss-dot.t-name { background: var(--pss-name); }
 .pss-gbtns { display: flex; gap: 14px; margin: 0 0 6px 20px; }
 .pss .linkish { font-size: 13.5px; }
 .pss .linkish:disabled { opacity: .45; cursor: default; }

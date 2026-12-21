@@ -16,6 +16,7 @@ async function samplePdf() {
   const p1 = d.addPage([595, 842]);
   p1.drawText(`Dear Jo Bloggs, your email is ${EMAIL}.`, { x: 60, y: 760, size: 13, font });
   p1.drawText(`Call us on ${PHONE} about card ${CARD}.`, { x: 60, y: 736, size: 13, font });
+  p1.drawText("Project Zebrafish update attached.", { x: 60, y: 712, size: 13, font });
   d.addPage([595, 842]).drawText("Nothing private on this page.", { x: 60, y: 760, size: 13, font });
   return Buffer.from(await d.save());
 }
@@ -38,21 +39,22 @@ test("review, keep one, add a word, export clean text and clean PDF, nothing sen
 
   await expect(page.getByText("Check before you share.")).toBeVisible();
   await expect(page.getByRole("checkbox", { name: new RegExp(`Email on page 1: ${EMAIL.replace(/\./g, "\\.")}`) })).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator(".pss-box")).toHaveCount(3, { timeout: 15_000 });
+  await expect(page.locator(".pss-box")).toHaveCount(4, { timeout: 15_000 });
 
-  // Keep the phone number, add a name.
+  // Keep the phone number, add a project name.
   await page.getByRole("checkbox", { name: /Phone number on page 1/ }).click();
   await expect(page.getByRole("checkbox", { name: /Phone number on page 1/ })).toHaveAttribute("aria-checked", "false");
-  await page.getByLabel("Add a word or name to hide").fill("Jo Bloggs");
+  await page.getByLabel("Add a word or name to hide").fill("Zebrafish");
   await page.getByLabel("Add a word or name to hide").press("Enter");
-  await expect(page.getByRole("checkbox", { name: /Name on page 1: Jo Bloggs/ })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /Name on page 1: Zebrafish/ })).toBeVisible();
 
   await page.getByText("Preview clean text").click();
   const clean = page.getByLabel("Clean text");
   await expect(clean).toHaveValue(/Dear \[NAME_1\], your email is \[EMAIL_1\]\./);
+  await expect(clean).toHaveValue(/Project \[NAME_2\] update/);
   await expect(clean).toHaveValue(new RegExp(`Call us on ${PHONE} about card \\[CARD_1\\]`));
   await page.getByRole("radio", { name: /Blocks/ }).click();
-  await expect(clean).toHaveValue(/Dear █████, your email is █████\./);
+  await expect(clean).toHaveValue(/Dear █+, your email is █+\./);
 
   const [txt] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download .txt" }).click()]);
   expect(txt.suggestedFilename()).toBe("letter-clean.txt");
@@ -68,7 +70,7 @@ test("review, keep one, add a word, export clean text and clean PDF, nothing sen
   expect(p1.trim()).toBe(""); // page 1 is an image now: no text left to extract
   expect(p2).toContain("Nothing private on this page.");
   const raw = out.toString("latin1");
-  for (const n of [EMAIL, "4111", "Bloggs", "Fake customer letter", "Test Author"]) expect(raw).not.toContain(n);
+  for (const n of [EMAIL, "4111", "Bloggs", "Zebrafish", "Fake customer letter", "Test Author"]) expect(raw).not.toContain(n);
   const doc = await PDFDocument.load(out, { updateMetadata: false });
   expect(doc.getTitle()).toBeUndefined();
   expect(doc.getAuthor()).toBeUndefined();
