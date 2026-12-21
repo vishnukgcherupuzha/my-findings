@@ -61,7 +61,9 @@ const sub = Astro.props.sub ?? t.promise;
     /* Full-screen app views (open PDF editor, PDF workspaces): sidebar becomes a 64px icon rail. */
     .tool:has(.pe), .tool:has(.p2h.ws) { grid-template-columns: 64px minmax(0, 1fr); gap: 0; }
     .tool:has(.pe) .tool-nav, .tool:has(.p2h.ws) .tool-nav {
-      position: static; align-self: stretch; padding: 12px 0; border-right: 1px solid var(--hairline); border-top: 1px solid var(--hairline); background: var(--paper); justify-items: center;
+      /* The page doesn't scroll in app views, so the rail scrolls on its own (thin bar, no layout shift). */
+      position: sticky; top: 64px; align-self: start; height: calc(100dvh - 64px); max-height: none; overflow-y: auto; overflow-x: hidden;
+      overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable both-edges; padding: 12px 0; border-right: 1px solid var(--hairline); border-top: 1px solid var(--hairline); background: var(--paper); justify-items: center;
     }
     .tool:has(.pe) .tool-nav { border-top: 0; }
     .tool:has(.pe) .tool-nav :is(.tn-label, .tn-name, .tn-tag),
