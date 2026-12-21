@@ -259,8 +259,8 @@ Also tighten the existing `whiteout-pdf` FAQ (lead edits): end the "Is whiting o
 
 | From | To | Done by |
 |---|---|---|
-| `/articles/remove-location-from-photos` | screenshot-scrubber, Veilmend hub | J (done) |
-| `/articles/blur-faces-in-photo` | screenshot-scrubber | J (done, one line in "Also remove the location data") |
+| `/articles/remove-location-from-photos` | screenshot-scrubber, redact-screenshot guide (both 404 until live) | J (done) |
+| `/articles/blur-faces-in-photo` | Veilmend name on the metadata remover (done by J); add a screenshot-scrubber link in "Common problems" after `topic/image-editor-ai` merges (that branch edits nearby lines) | J / Lead |
 | `/articles/private-photo-editor-alternative` | Veilmend name on the metadata remover | J (done) |
 | `/articles/how-to-edit-a-pdf` (whiteout mention) | `/tools/pdf/redact-pdf`, `/articles/how-to-redact-a-pdf-properly` | Lead or Linemend owner |
 | `/articles/free-adobe-acrobat-alternative` line 38 "redaction" | `/tools/pdf/redact-pdf` | Lead |
