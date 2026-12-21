@@ -33,23 +33,23 @@ TinyPNG has been a favourite for years, and for good reason: drop a file, get a 
 - **Exact size targets.** Forms ask for "under 100 KB". Most compressors give you "smaller", not "under a number".
 - **Format control.** Sometimes you want to switch to WebP at the same time.
 
-{/* VERIFY: TinyPNG's current free limits (max file size, images per batch, monthly limits) on tinypng.com before adding any numbers. */}
+At the time of writing, TinyPNG's free web tool takes up to 20 images at once, each up to 5 MB, and converts up to 3 images to another format for free.
 
 ## How they compare
 
 | | Picmend | TinyPNG |
 | --- | --- | --- |
 | Where it runs | Your browser | TinyPNG's servers |
-| Price | Free | Free web tool with limits, paid Pro and API |
-| Formats in | JPG, PNG, WebP, AVIF, HEIC | JPG, PNG, WebP, AVIF |
+| Price | Free | Free web tool with limits, paid Web Pro, Web Ultra and API |
+| Formats in | JPG, PNG, WebP, AVIF, HEIC | JPG, PNG, WebP, AVIF, JPEG XL, SVG, HEIC (saved as JPG) |
 | Exact size target (KB) | Yes | No |
-| Change format while compressing | Yes | Convert option available |
+| Change format while compressing | Yes | Yes, free for up to 3 images |
 | PNG approach | Lossless re-save | Reduces colours (lossy), very small |
 | Batch + ZIP | Yes, no fixed count | Yes, within limits |
 | Removes GPS/EXIF | Yes | Strips most metadata |
 | Account | No | Optional |
 
-{/* VERIFY: TinyPNG formats in, convert option, metadata behaviour and pricing against tinypng.com. */}
+TinyPNG figures are from [tinypng.com](https://tinypng.com/) in December 2026.
 
 ## The honest difference: PNG graphics
 
@@ -118,7 +118,7 @@ Set **Max side** to shrink huge photos at the same time. A 4,000-pixel phone pho
 
 ## A quick word on privacy
 
-Online compressors upload each image to a server, process it there and send it back. Reputable services delete files after a short time, but the image still leaves your device. For client photos under an NDA, product shots before a launch, or personal photos, you may prefer a tool where that never happens. With Picmend, compression runs in your browser and nothing is uploaded, and the re-encoded files don't carry GPS location or camera details either. {/* VERIFY: TinyPNG's stated file retention period, if mentioning it */}
+Online compressors upload each image to a server, process it there and send it back. Reputable services delete files after a short time (TinyPNG says it keeps uploads for up to 48 hours), but the image still leaves your device. For client photos under an NDA, product shots before a launch, or personal photos, you may prefer a tool where that never happens. With Picmend, compression runs in your browser and nothing is uploaded, and the re-encoded files don't carry GPS location or camera details either.
 
 ## Which should you use?
 
