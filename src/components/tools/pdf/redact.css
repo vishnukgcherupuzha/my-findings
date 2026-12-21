@@ -48,3 +48,7 @@
 @media (max-width: 900px) {
   .rdx .rdx-mode button { padding: 6px 9px; font-size: 12.5px; }
 }
+
+/* The side panel has many controls, so the shared "fill the rest" thumbnail strip (flex: 1; min-height: 0) shrank to a
+   sliver. Give it its own height here; it scrolls inside only when there are many pages. */
+.rdx .side .thumbs { flex: none; max-height: min(50vh, 440px); }
