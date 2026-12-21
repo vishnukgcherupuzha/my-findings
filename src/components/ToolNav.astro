@@ -37,8 +37,12 @@ const uniform = new Set(groups.flatMap((g) => g.tools.map(shortTag))).size === 1
 </script>
 
 <style is:global>
-  .tool-nav { position: sticky; top: 96px; align-self: start; display: grid; gap: 20px; font-family: "Inter Variable", Inter, system-ui, sans-serif; }
-  .tool-nav ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+  .tool-nav { position: sticky; top: 96px; align-self: start; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; font-family: "Inter Variable", Inter, system-ui, sans-serif; }
+  .tool-nav ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .tool-nav li { min-width: 0; }
+  @media (min-width: 900px) { .tool-nav { overflow-x: hidden; } }
+  /* Narrower desktops: the tag is the first thing to go so names stay readable. */
+  @media (min-width: 900px) and (max-width: 1199px) { .tool-nav .tn-tag { display: none; } }
   .tool-nav .tn-label { text-decoration: none; }
   .tool-nav .tn-label:hover { color: var(--ink); }
   .tool-nav a:not(.tn-label) {

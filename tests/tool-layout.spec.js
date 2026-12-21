@@ -49,3 +49,12 @@ test("text tutorial link stays below 1440px", async ({ page }) => {
   await page.goto("/tools/pdf/pdf-editor");
   await expect(page.locator(".tut-link")).toBeVisible();
 });
+
+for (const w of [900, 1000, 1100, 1250, 1440, 1600]) {
+  test(`tool list items fit inside the left panel at ${w}px`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 900 });
+    await page.goto("/tools/pdf/pdf-to-html");
+    const over = await page.locator("nav.tool-nav").evaluate((n) => n.scrollWidth - n.clientWidth);
+    expect(over).toBe(0);
+  });
+}
