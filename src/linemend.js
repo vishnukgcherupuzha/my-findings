@@ -12,8 +12,5 @@ export const LINEMEND = {
 /** True for the /tools/pdf hub and every page under it. */
 export const isLinemendPath = (path) => path === LINEMEND.base || path.startsWith(`${LINEMEND.base}/`);
 
-/** "{title} · Linemend by vshnoooooo", shortened to "· Linemend" when the full title would pass ~60 characters. */
-export const linemendTitle = (title) => {
-  const long = `${title} · ${LINEMEND.full}`;
-  return long.length <= 60 ? long : `${title} · ${LINEMEND.name}`;
-};
+/** "{title} · Linemend" on every PDF tool page. The header still shows "by vshnoooooo" and links home. */
+export const linemendTitle = (title) => `${title} · ${LINEMEND.name}`;

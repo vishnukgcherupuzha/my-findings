@@ -33,7 +33,7 @@ const { title, description = SITE.description, image: imageProp, type = "website
 const path = Astro.url.pathname.replace(/(\/index)?\.html$/, "").replace(/\/$/, "") || "/";
 const image = imageProp ?? pageImage(path) ?? "/og/default.png";
 const canonical = new URL(path, SITE.url).href;
-// PDF tools are branded Linemend: "{keyword phrase} · Linemend by vshnoooooo" and og:site_name "Linemend".
+// PDF tools are branded Linemend: "{keyword phrase} · Linemend" and og:site_name "Linemend".
 const lm = isLinemendPath(path);
 const siteName = lm ? LINEMEND.name : siteNameProp;
 const fullTitle = lm ? linemendTitle(title) : path === "/" ? `${SITE.name} · ${SITE.author}: tools, articles and findings` : `${title} · ${SITE.name}`;
@@ -41,9 +41,13 @@ const shareTitle = lm ? fullTitle : shareProp;
 // Versioned per build so Facebook, LinkedIn, X and WhatsApp re-fetch the card after each deploy instead of showing a cached one.
 const OG_VERSION = (globalThis as { __ogV?: string }).__ogV ??= Date.now().toString(36);
 const img = new URL(image, SITE.url).href + (image.startsWith("/og/") ? `?v=${OG_VERSION}` : "");
-const person = { "@type": "Person", name: SITE.author, url: SITE.url, sameAs: PROFILE.socials.map((s) => s.url) };
+// Instagram first: it's the main channel.
+const sameAs = [...PROFILE.socials].sort((a, b) => Number(b.name === "Instagram") - Number(a.name === "Instagram")).map((s) => s.url);
+const person = { "@type": "Person", "@id": `${SITE.url}/#person`, name: SITE.author, alternateName: SITE.handle, url: SITE.url, sameAs };
 const schema = [
   { "@context": "https://schema.org", "@type": "WebSite", name: SITE.name, url: SITE.url, author: person },
+  // Full Person entity on the home page so Google links the site to its social profiles.
+  ...(path === "/" ? [{ "@context": "https://schema.org", ...person, jobTitle: PROFILE.roles[0] }] : []),
   ...jsonLd,
 ];
 const loadAds = ads && SITE.adsenseClient;

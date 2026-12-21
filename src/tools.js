@@ -297,10 +297,11 @@ export const ALL_TOOLS = [
     related: ["merge-pdf", "organise-pdf", "compress-pdf", "pdf-editor"],
     icon: "file-image",
     name: "Image to PDF",
+    h1: "JPG to PDF converter",
     title: "JPG and PNG to PDF Converter",
     description: "Turn JPG, PNG and other images into one PDF in your browser, one page per image. Download straight away, or crop and arrange pages first. No upload.",
     blurb: "Turn one or more images into a PDF, one page each. Download it straight away, or crop, resize and rearrange in the PDF editor first.",
-    promise: "Pick one or more images and get a PDF with one page per image. Want to crop or rearrange first? Open them in the PDF editor.",
+    promise: "Convert JPG, PNG and other images to PDF. Pick one or more and get a PDF with one page per image. Want to crop or rearrange first? Open them in the PDF editor.",
     tag: "New · Beta",
     keywords: ["jpg to pdf", "image to pdf", "png to pdf", "convert jpg to pdf free", "convert images to pdf", "photo to pdf", "screenshot to pdf"],
     features: ["JPG, PNG, WebP and more", "One page per image", "Combine many images into one PDF", "Crop and rearrange in the PDF editor"],
@@ -337,10 +338,11 @@ export const ALL_TOOLS = [
     related: ["split-pdf", "organise-pdf", "image-to-pdf", "compress-pdf"],
     icon: "images",
     name: "PDF to images",
+    h1: "PDF to JPG, PNG or WebP",
     title: "PDF to JPG, PNG or WebP Images",
     description: "Turn PDF pages into PNG, JPG or WebP images in your browser. Pick pages and resolution, download one image or a ZIP. No upload, no sign up.",
-    blurb: "Turn PDF pages into PNG, JPG or WebP images. Pick the pages and resolution, then download one image or a ZIP. Your file never leaves your browser.",
-    promise: "Turn PDF pages into PNG, JPG or WebP images. Pick pages and resolution, download one image or a ZIP.",
+    blurb: "PDF to JPG, PNG or WebP: turn PDF pages into images. Pick the pages and resolution, then download one image or a ZIP. Your file never leaves your browser.",
+    promise: "Convert PDF to JPG, PNG or WebP images. Pick pages and resolution, download one image or a ZIP.",
     tag: "New · Beta",
     keywords: ["pdf to jpg", "pdf to png", "convert pdf to png", "pdf to image", "save pdf as jpeg", "pdf to jpg without upload", "convert pdf to images", "pdf to webp"],
     features: ["PNG, JPG and WebP", "72, 150 or 300 DPI", "Pick pages or a range", "One image or a ZIP of all pages"],
@@ -538,6 +540,8 @@ export const REDIRECTS = [
   { from: "/pdf", to: "/tools/pdf" },
   { from: "/pdf/edit", to: "/tools/pdf/pdf-editor" },
   { from: "/pdf/tutorials", to: "/tools/pdf/tutorials" },
+  // robots.txt points at sitemap-index.xml, but people and some crawlers still try the usual name.
+  { from: "/sitemap.xml", to: "/sitemap-index.xml" },
 ];
 
 /** @param {string} slug */
