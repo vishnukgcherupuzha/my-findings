@@ -401,3 +401,21 @@ export function variantSeo(/** @type {string} */ slug) {
     ],
   };
 }
+
+/**
+ * Real before/after screenshots of each Picmend tool (public/picmend/shots, captured from the live tools with
+ * Unsplash-licensed sample photos).
+ * @type {Record<string, { src: string, w: number, h: number, alt: string }>}
+ */
+export const TOOL_SHOTS = {
+  "remove-background": { src: "/picmend/shots/bg-portrait.webp", w: 912, h: 819, alt: "Portrait photo with the background removed, shown half before and half after as a transparent PNG" },
+  "compress-image": { src: "/picmend/shots/compress.webp", w: 912, h: 480, alt: "Three photos compressed to under 100 KB each, from 878 KB, 431 KB and 144 KB" },
+  "resize-image": { src: "/picmend/shots/resize.webp", w: 912, h: 404, alt: "Two photos resized to the Instagram portrait size of 1080 by 1350 pixels" },
+  "image-editor": { src: "/picmend/shots/ed-text.webp", w: 912, h: 910, alt: "Picmend editor with a text label and a red arrow added to a city street photo" },
+  "convert-image": { src: "/picmend/shots/convert.webp", w: 912, h: 335, alt: "Photos converted to JPG at full resolution, ready to download as a ZIP" },
+};
+/** Variant pages can show their own shot. */
+export const VARIANT_SHOTS = {
+  "blur-face": { src: "/picmend/shots/ed-blur.webp", w: 912, h: 910, alt: "A blur box drawn over a woman's face in the Picmend editor" },
+  "white-background": { src: "/picmend/shots/bg-white.webp", w: 912, h: 765, alt: "Headphones photo with the yellow background replaced by pure white, before and after" },
+};

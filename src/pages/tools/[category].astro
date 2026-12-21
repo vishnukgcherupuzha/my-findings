@@ -6,7 +6,7 @@ import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import DeviceBadge from "../../components/DeviceBadge.astro";
 import { CATEGORIES, breadcrumbLd, faqLd } from "../../tools.js";
 import { SITE } from "../../site.js";
-import { VARIANTS, variantUrl, TOOL_GUIDES } from "../../picmendVariants.js";
+import { VARIANTS, variantUrl, TOOL_GUIDES, TOOL_SHOTS, VARIANT_SHOTS } from "../../picmendVariants.js";
 import { getArticles } from "../../lib/content.js";
 
 export function getStaticPaths() {
@@ -58,6 +58,11 @@ const jsonLd = [
           <h2>How Picmend works</h2>
           <p>Picmend is a set of image tools that run entirely in your web browser. When you open a photo, your browser decodes it, edits it and saves the result on your own phone or computer. The picture is never sent to a server, so there is nothing to wait for and nothing to delete afterwards. Saved images are fresh files, so GPS location and camera details from the original are not carried across.</p>
           <p>The AI background remover works the same way. The first time you use it, your browser downloads an open-source model once and keeps it. After that, the AI runs on your device's graphics chip or processor. <a href="/tools/image/ai-privacy">See how Picmend AI works</a>, including every model, its size and its licence.</p>
+          <div class="hub-shots">
+            {[VARIANT_SHOTS["white-background"], TOOL_SHOTS["compress-image"], TOOL_SHOTS["resize-image"]].map((x) => (
+              <figure><img src={x.src} width={x.w} height={x.h} alt={x.alt} loading="lazy" decoding="async" /><figcaption>{x.alt}.</figcaption></figure>
+            ))}
+          </div>
           <h2>Which tool do I need?</h2>
           <ul>
             <li><b>Change one photo by hand</b>, for example crop it, fix the light, add text or blur a face: use the <a href="/tools/image/image-editor">image editor</a>.</li>
@@ -93,6 +98,10 @@ const jsonLd = [
   .presets h2, .prose h2, .guides h2 { color: var(--ink); font-size: 24px; letter-spacing: -.02em; margin: 32px 0 10px; }
   .prose a, .guides a { color: var(--ink); font-weight: 600; }
   .prose ul, .guides ul { padding-left: 20px; display: grid; gap: 6px; }
+  .hub-shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 20px 0 8px; }
+  .hub-shots figure { margin: 0; }
+  .hub-shots img { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--hairline); }
+  .hub-shots figcaption { font-size: 13px; color: var(--ink-3); margin-top: 6px; line-height: 1.4; }
   .chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
   .chips a { display: inline-block; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--hairline); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14.5px; }
   .chips a:hover { border-color: var(--lime-deep); }

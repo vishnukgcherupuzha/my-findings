@@ -2,12 +2,13 @@
 // Visible copy for a Picmend landing page (src/picmendVariants.js): intro, steps, FAQ (same list as the JSON-LD),
 // official sources, guide link, the parent tool and sibling presets. Mirrors ToolAbout's look.
 import { getCollection } from "astro:content";
-import { getVariant, variantFaq, variantUrl, VARIANTS } from "../picmendVariants.js";
+import { getVariant, variantFaq, variantUrl, VARIANTS, VARIANT_SHOTS, TOOL_SHOTS } from "../picmendVariants.js";
 import { getTool } from "../tools.js";
 interface Props { slug: string }
 const v = getVariant(Astro.props.slug);
 const t = getTool(v.tool);
 const faq = variantFaq(v);
+const shot = VARIANT_SHOTS[v.slug] ?? TOOL_SHOTS[v.tool];
 const live = new Set((await getCollection("articles", ({ id, data }) => !data.draft && !id.startsWith("_"))).map((a) => a.id));
 const guide = v.article && live.has(v.article) ? (await getCollection("articles")).find((a) => a.id === v.article) : null;
 const siblings = v.siblings.map((s) => VARIANTS.find((x) => x.slug === s)).filter(Boolean);
@@ -15,6 +16,7 @@ const siblings = v.siblings.map((s) => VARIANTS.find((x) => x.slug === s)).filte
 <section class="tool-about va" aria-labelledby="va-about-h">
   <h2 id="va-about-h">About this {v.name.toLowerCase().includes("size") ? "size" : "tool"}</h2>
   {v.intro.map((p) => <p>{p}</p>)}
+  {shot && <figure class="pm-shot"><img src={shot.src} width={shot.w} height={shot.h} alt={shot.alt} loading="lazy" decoding="async" /><figcaption>{shot.alt}.</figcaption></figure>}
   <h2>How to use it</h2>
   <ol class="howto">{v.steps.map((s) => <li>{s}</li>)}</ol>
   {guide && <p class="guide-link">Full guide: <a href={`/articles/${guide.id}`}>{guide.data.title}</a></p>}
@@ -43,6 +45,9 @@ const siblings = v.siblings.map((s) => VARIANTS.find((x) => x.slug === s)).filte
   .howto li { counter-increment: step; display: flex; gap: 12px; align-items: baseline; }
   .howto li::before { content: counter(step); flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 99px; background: var(--lime); color: var(--on-lime); font-weight: 800; font-size: 14px; }
   .guide-link a, .srcs a { color: var(--ink); font-weight: 700; }
+  .pm-shot { margin: 16px 0 0; }
+  .pm-shot img { width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--hairline); }
+  .pm-shot figcaption { font-size: 13.5px; color: var(--ink-3); margin-top: 6px; }
   .srcs { padding-left: 20px; }
   .va-links { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
   .va-links a { display: block; padding: 14px; border-radius: 16px; border: 1px solid var(--hairline); color: inherit; text-decoration: none; height: 100%; box-sizing: border-box; }
