@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Picmend Image Editor · mockup</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+:root{
+  --paper:#F3F0E6;--paper-2:#ECE8DB;--surface:#FFFDF8;--bar:#FBF9F2;
+  --ink:#1C1F16;--ink-2:#4B5240;--ink-3:#8A8F7C;--hairline:#E2DDCD;
+  --sky:#3FA7C9;--sky-soft:#DDF3F9;--sky-ink:#0F4A5C;--well:#2A2C27;
+  --shadow:0 2px 4px rgba(40,44,28,.06),0 18px 40px -12px rgba(40,44,28,.22);
+  --r:12px;
+}
+[data-theme=dark]{--paper:#14160F;--paper-2:#1B1E15;--surface:#1F2219;--bar:#22261C;--ink:#F1EDE1;--ink-2:#C7CCB6;--ink-3:#8E937F;--hairline:#30352A;--sky-soft:#173842;--sky-ink:#8FE3F5;--well:#0E0F0B}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:var(--paper);font-feature-settings:"tnum" 1}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{height:100dvh;display:grid;grid-template-columns:68px 284px minmax(0,1fr) 284px;grid-template-rows:56px minmax(0,1fr)}
+/* top bar */
+.top{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--bar);border-bottom:1px solid var(--hairline)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700}
+.logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#8FE3F5,#3FA7C9);display:grid;place-items:center;color:#1F2A14;font-size:14px}
+.fname{border:0;background:transparent;font-weight:500;padding:6px 8px;border-radius:8px;width:180px}
+.fname:hover,.fname:focus{background:var(--paper-2);outline:none}
+.saved{color:var(--ink-3);font-size:12.5px}
+.spacer{flex:1}
+.ib{height:36px;min-width:36px;border:0;border-radius:10px;background:transparent;display:inline-grid;place-items:center;padding:0 8px}
+.ib:hover{background:var(--paper-2)}
+.ib[aria-pressed=true]{background:var(--sky-soft);color:var(--sky-ink)}
+.seg{display:flex;align-items:center;border:1px solid var(--hairline);border-radius:10px;background:var(--surface)}
+.seg .ib{height:32px;border-radius:9px}
+.zoomv{min-width:52px;text-align:center;font-size:13px}
+.primary{height:38px;border:0;border-radius:11px;padding:0 16px;background:var(--ink);color:var(--paper);font-weight:600;display:inline-flex;gap:8px;align-items:center}
+.primary.sky{background:var(--sky);color:#062A35}
+.ghost{height:38px;border:1px solid var(--hairline);border-radius:11px;padding:0 14px;background:var(--surface);font-weight:500}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* rail */
+.rail{background:var(--bar);border-right:1px solid var(--hairline);display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 0;overflow:auto}
+.rail .t{width:56px;padding:7px 0 6px;border:0;border-radius:12px;background:transparent;display:grid;justify-items:center;gap:3px;font-size:10.5px;color:var(--ink-2)}
+.rail .t:hover{background:var(--paper-2)}
+.rail .t[aria-current=true]{background:var(--sky-soft);color:var(--sky-ink)}
+.rail .grp{font-size:10px;color:var(--ink-3);margin:10px 0 2px;text-align:center;line-height:1.15}
+.rail hr{width:32px;border:0;border-top:1px solid var(--hairline);margin:8px 0}
+/* panels */
+.panel{background:var(--surface);border-right:1px solid var(--hairline);display:flex;flex-direction:column;min-height:0}
+.panel.right{border-right:0;border-left:1px solid var(--hairline)}
+.ph{display:flex;align-items:center;gap:8px;padding:16px 16px 8px}
+.ph h2{font-size:16px;margin:0;font-weight:650}
+.ph p{margin:0}
+.pb{padding:4px 16px 16px;overflow:auto;flex:1}
+.pf{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--hairline)}
+.pf>*{flex:1}
+.auto{width:100%;height:40px;border:1px dashed var(--sky);background:var(--sky-soft);color:var(--sky-ink);border-radius:11px;font-weight:600;margin:6px 0 14px;display:flex;align-items:center;justify-content:center;gap:8px}
+.sl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin:0 0 14px}
+.sl label{font-weight:500;cursor:ew-resize}
+.sl output{color:var(--ink-3);font-size:13px;min-width:34px;text-align:right}
+.sl input{grid-column:1/-1;width:100%;accent-color:var(--sky);height:22px}
+.sub{font-size:12.5px;color:var(--ink-3);margin:16px 0 8px;font-weight:600}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.presets button{border:1px solid var(--hairline);border-radius:10px;background:var(--paper);padding:4px;display:grid;gap:4px;font-size:12px}
+.presets button[aria-pressed=true]{outline:2px solid var(--sky);outline-offset:1px}
+.presets i{display:block;aspect-ratio:1;border-radius:7px;background:var(--ph) center/cover}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--hairline);background:var(--paper);border-radius:999px;padding:6px 11px;font-size:13px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.aichip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--sky-ink);background:var(--sky-soft);border:0;border-radius:999px;padding:3px 9px 3px 7px}
+.note{font-size:12.5px;color:var(--ink-3);margin:6px 0 0}
+/* centre */
+.center{position:relative;background:var(--well);display:grid;place-items:center;overflow:hidden;min-width:0}
+.photo{position:relative;width:min(78%,820px);aspect-ratio:3/2;box-shadow:0 30px 60px -20px rgba(0,0,0,.6);transition:filter .08s}
+.photo svg{display:block;width:100%;height:100%}
+.photo .orig{position:absolute;inset:0;clip-path:inset(0 50% 0 0);filter:none!important;display:none}
+.cmp .photo .orig{display:block}
+.wipe{display:none;position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff}
+.wipe span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;color:#000;border-radius:999px;font-size:11px;padding:3px 8px;white-space:nowrap}
+.cmp .wipe{display:block}
+.sel{position:absolute;inset:-1px;border:1.5px solid var(--sky);pointer-events:none}
+.sel i{position:absolute;width:12px;height:12px;background:#fff;border:1.5px solid var(--sky);border-radius:3px}
+.sel i:nth-child(1){left:-6px;top:-6px}.sel i:nth-child(2){right:-6px;top:-6px}.sel i:nth-child(3){left:-6px;bottom:-6px}.sel i:nth-child(4){right:-6px;bottom:-6px}
+.float{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:rgba(20,22,15,.72);backdrop-filter:blur(10px);color:#fff;padding:5px;border-radius:14px}
+.float .ib:hover{background:rgba(255,255,255,.12)}
+.float .ib[aria-pressed=true]{background:#fff;color:#000}
+.hint{position:absolute;top:14px;left:50%;transform:translateX(-50%);color:#fff;background:rgba(20,22,15,.6);padding:6px 12px;border-radius:999px;font-size:12.5px;display:none}
+.mask{position:absolute;left:62%;top:30%;width:14%;height:30%;border-radius:40% 45% 35% 50%;background:rgba(63,167,201,.45);outline:2px dashed #8FE3F5;display:none}
+.t-erase .mask{display:block}
+.t-erase .hint{display:block}
+/* right */
+.tabs{display:flex;gap:4px;padding:10px;border-bottom:1px solid var(--hairline)}
+.tabs button{flex:1;height:34px;border:0;border-radius:9px;background:transparent;font-weight:500;color:var(--ink-2)}
+.tabs button[aria-selected=true]{background:var(--paper-2);color:var(--ink)}
+.layers{list-style:none;margin:0;padding:10px;display:grid;gap:4px}
+.layers li{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:6px;border-radius:10px}
+.layers li[aria-selected=true]{background:var(--sky-soft)}
+.layers .th{width:44px;height:32px;border-radius:6px;background:var(--ph) center/cover;border:1px solid var(--hairline)}
+.layers small{display:block;color:var(--ink-3);font-size:11.5px}
+.props{padding:6px 16px 16px;border-top:1px solid var(--hairline)}
+select{font:inherit;height:36px;border:1px solid var(--hairline);border-radius:9px;background:var(--paper);color:var(--ink);padding:0 8px;width:100%}
+/* AI card */
+.scrim{position:fixed;inset:0;background:rgba(20,22,15,.45);display:none;place-items:center;z-index:50;padding:16px}
+.scrim.open{display:grid}
+.card{width:min(460px,100%);background:var(--surface);border-radius:20px;box-shadow:var(--shadow);padding:22px;animation:up .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(16px);opacity:0}}
+.card h3{margin:10px 0 6px;font-size:19px}
+.card .lead{margin:0 0 14px;color:var(--ink-2)}
+.promise{display:flex;gap:10px;align-items:flex-start;background:var(--sky-soft);color:var(--sky-ink);border-radius:12px;padding:12px;font-weight:550;margin-bottom:14px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0 0 14px;font-size:13.5px}
+.facts dt{color:var(--ink-3)}
+.facts dd{margin:0}
+.facts a{color:var(--sky-ink)}
+.prog{height:8px;border-radius:99px;background:var(--paper-2);overflow:hidden;margin:6px 0 4px;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--sky);transition:width .2s}
+.card .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.card label.cb{font-size:13px;color:var(--ink-2);display:flex;gap:6px;align-items:center}
+.mobbar,.mobtop,.sheetbtn{display:none}
+.scrim2{display:none}
+/* tablet */
+@media (max-width:1199px){
+  .app{grid-template-columns:68px minmax(0,1fr)}
+  .panel.left{position:absolute;left:80px;top:68px;width:280px;max-height:calc(100dvh - 140px);border:1px solid var(--hairline);border-radius:16px;box-shadow:var(--shadow);z-index:5}
+  .panel.right{position:fixed;right:0;top:0;bottom:0;width:min(320px,86vw);z-index:40;transform:translateX(104%);transition:transform .26s cubic-bezier(.2,.8,.2,1);box-shadow:var(--shadow)}
+  .app.layers-open .panel.right{transform:none}
+  .app.layers-open .scrim2{display:block;position:fixed;inset:0;z-index:39;background:rgba(20,22,15,.3)}
+  .center{grid-column:2;padding-left:300px}
+  .t-adjust .center,.t-filter .center,.t-crop .center,.t-text .center,.t-redact .center,.t-erase .center,.t-cut .center,.t-select .center,.t-up .center,.t-face .center,.t-draw .center,.t-shape .center{padding-left:300px}
+  .photo{width:92%}
+  .sheetbtn{display:inline-grid}
+  .fname{width:130px}
+}
+/* phone */
+@media (max-width:767px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;width:100vw;overflow:hidden}
+  .top .primary{padding:0 12px}
+  .panel.left{max-height:34dvh!important}
+  .sel{display:none}
+  .top{padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top));gap:4px;height:auto;min-height:52px}
+  .brand span,.saved,.top .seg,.top .ghost,.top .desk{display:none}
+  .fname{width:auto;flex:1;min-width:0}
+  .rail{display:none}
+  .center{grid-column:1;grid-row:2;padding-left:0!important}
+  .photo{width:94%}
+  .float{bottom:10px}
+  .float .desk{display:none}
+  .panel.left{position:static;grid-row:3;width:auto;max-height:42dvh;border-radius:18px 18px 0 0;border:0;border-top:1px solid var(--hairline);box-shadow:0 -10px 30px -18px rgba(0,0,0,.35)}
+  .panel.left .ph{padding:12px 16px 4px}
+  .panel.left .pf{display:none}
+  .mobbar{display:flex;grid-row:4;gap:2px;overflow-x:auto;background:var(--bar);border-top:1px solid var(--hairline);padding:6px 6px max(6px,env(safe-area-inset-bottom));scroll-snap-type:x mandatory}
+  .mobbar .t{flex:0 0 66px;scroll-snap-align:start;border:0;background:transparent;border-radius:12px;padding:6px 0;display:grid;justify-items:center;gap:2px;font-size:11px;color:var(--ink-2);min-height:52px}
+  .mobbar .t[aria-current=true]{background:var(--sky-soft);color:var(--sky-ink)}
+  .scrim .card{align-self:end;border-radius:22px 22px 0 0;padding-bottom:max(22px,env(safe-area-inset-bottom))}
+  .scrim{padding:0}
+  .sl input{height:32px}
+  .ib{min-width:44px;height:44px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="crop" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/></symbol>
+    <symbol id="adjust" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="filter" viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="15" r="6"/></symbol>
+    <symbol id="text" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></symbol>
+    <symbol id="draw" viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5zM2 2l7.6 7.6"/><circle cx="11" cy="11" r="2"/></symbol>
+    <symbol id="shape" viewBox="0 0 24 24"><rect x="3" y="3" width="10" height="10" rx="1"/><circle cx="16" cy="16" r="5"/></symbol>
+    <symbol id="redact" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
+    <symbol id="erase" viewBox="0 0 24 24"><path d="M7 21h10M5 15l9-9 5 5-9 9H6l-1-1z"/><path d="M19 2v3M17.5 3.5h3"/></symbol>
+    <symbol id="cut" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/><path d="M2 2l3 3M22 2l-3 3" stroke-dasharray="2 2"/></symbol>
+    <symbol id="select" viewBox="0 0 24 24"><path d="M3 3l7 17 2.5-7.5L20 10z"/><path d="M14 14l6 6"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 16V8h8M8 8l8 8"/></symbol>
+    <symbol id="face" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+    <symbol id="redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></symbol>
+    <symbol id="cmp" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="M12 2l10 5-10 5L2 7z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></symbol>
+    <symbol id="chip" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 8l1 2.5 2.5 1-2.5 1L12 15l-1-2.5-2.5-1 2.5-1z"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="fit" viewBox="0 0 24 24"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></symbol>
+    <symbol id="dl" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></symbol>
+    <symbol id="sparkle" viewBox="0 0 24 24"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <!-- demo photo -->
+    <symbol id="photo" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6B26B"/><stop offset=".55" stop-color="#F9D9A8"/><stop offset="1" stop-color="#BFE0E8"/></linearGradient>
+      <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E9FB2"/><stop offset="1" stop-color="#20505F"/></linearGradient></defs>
+      <rect width="600" height="400" fill="url(#sky)"/>
+      <circle cx="420" cy="190" r="46" fill="#FFF3D6" opacity=".9"/>
+      <path d="M0 230 L110 150 L190 205 L290 120 L400 210 L470 170 L600 230 V260 H0z" fill="#6D7F86" opacity=".7"/>
+      <rect y="245" width="600" height="155" fill="url(#sea)"/>
+      <path d="M0 330 Q150 300 300 335 T600 320 V400 H0z" fill="#E8D2A6"/>
+      <g fill="#2B2F2A"><rect x="378" y="232" width="8" height="70" rx="3"/><circle cx="382" cy="226" r="9"/><path d="M372 250l-14 30M392 250l12 28"/></g>
+      <path d="M60 345 l10-30 10 30z" fill="#3A5A40"/><path d="M90 350 l14-44 14 44z" fill="#3A5A40"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="app t-adjust" id="app">
+  <header class="top">
+    <div class="brand"><div class="logo">✦</div><span>Picmend</span></div>
+    <input class="fname" value="beach-sunset.jpg" aria-label="File name">
+    <span class="saved">Saved on this device</span>
+    <div class="spacer"></div>
+    <button class="ib" title="Undo (⌘Z)" aria-label="Undo"><svg class="i"><use href="#undo"/></svg></button>
+    <button class="ib" title="Redo (⇧⌘Z)" aria-label="Redo"><svg class="i"><use href="#redo"/></svg></button>
+    <div class="seg desk"><button class="ib" aria-label="Zoom out">−</button><span class="zoomv">64%</span><button class="ib" aria-label="Zoom in">+</button><button class="ib" aria-label="Fit"><svg class="i"><use href="#fit"/></svg></button></div>
+    <button class="ib desk" id="theme" aria-label="Toggle theme"><svg class="i"><use href="#moon"/></svg></button>
+    <button class="ib sheetbtn" id="layersBtn" aria-label="Layers"><svg class="i"><use href="#layers"/></svg></button>
+    <button class="primary sky" id="export"><svg class="i"><use href="#dl"/></svg>Save</button>
+  </header>
+
+  <nav class="rail" aria-label="Tools" id="rail"></nav>
+
+  <section class="panel left" id="panel" aria-live="polite"></section>
+
+  <main class="center" id="center">
+    <div class="hint">Paint over what you want gone</div>
+    <div class="photo" id="photo">
+      <svg><use href="#photo"/></svg>
+      <svg class="orig"><use href="#photo"/></svg>
+      <div class="mask"></div>
+      <div class="wipe"><span>Before | After</span></div>
+      <div class="sel"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="float">
+      <button class="ib" id="cmpBtn" aria-pressed="false" title="Compare (\)"><svg class="i"><use href="#cmp"/></svg></button>
+      <button class="ib desk" title="Fit"><svg class="i"><use href="#fit"/></svg></button>
+      <button class="ib" id="aiInfo" title="About on-device AI"><svg class="i"><use href="#chip"/></svg></button>
+    </div>
+  </main>
+
+  <aside class="panel right" aria-label="Layers and properties">
+    <div class="tabs" role="tablist"><button role="tab" aria-selected="true">Layers</button><button role="tab" aria-selected="false">History</button></div>
+    <ul class="layers">
+      <li><div class="th" style="--ph:linear-gradient(#fff,#ddd)"><b style="display:grid;place-items:center;height:100%;font-family:serif">Aa</b></div><div>Golden hour<small>Text</small></div><button class="ib" aria-label="Hide"><svg class="i"><use href="#eye"/></svg></button></li>
+      <li aria-selected="true"><div class="th" style="--ph:linear-gradient(#F6B26B,#5E9FB2)"></div><div>beach-sunset<small>Photo · 4032 × 2688</small></div><button class="ib" aria-label="Lock"><svg class="i"><use href="#lock"/></svg></button></li>
+    </ul>
+    <div class="props">
+      <p class="sub">Selected layer</p>
+      <div class="sl"><label for="op">Opacity</label><output>100</output><input id="op" type="range" value="100"></div>
+      <label class="sub" for="bl" style="display:block">Blend</label>
+      <select id="bl"><option>Normal</option><option>Multiply</option><option>Screen</option><option>Overlay</option></select>
+    </div>
+  </aside>
+  <div class="scrim2" id="scrim2"></div>
+  <nav class="mobbar" id="mobbar" aria-label="Tools"></nav>
+</div>
+
+<div class="scrim" id="ai" role="dialog" aria-modal="true" aria-labelledby="aiT">
+  <div class="card">
+    <span class="aichip"><svg class="i" style="width:14px;height:14px"><use href="#chip"/></svg>On-device AI</span>
+    <h3 id="aiT">Magic eraser</h3>
+    <p class="lead" id="aiLead">Paint over a person, wire or blemish. The AI fills the gap with what should be behind it.</p>
+    <div class="promise"><svg class="i"><use href="#lock"/></svg><div>It runs on your device. Your photo is never uploaded, not even to us.</div></div>
+    <dl class="facts">
+      <dt>Model</dt><dd id="aiModel">MI-GAN by Picsart AI Research · <a href="#">MIT licence</a></dd>
+      <dt>Download</dt><dd id="aiSize">28 MB, once. Kept in your browser so next time is instant.</dd>
+      <dt>Runs on</dt><dd id="aiDev">Your graphics chip (WebGPU)</dd>
+      <dt>Good to know</dt><dd id="aiLim">Best on small and medium objects. Large areas can look soft.</dd>
+    </dl>
+    <div class="prog" id="prog"><i></i></div>
+    <p class="note" id="progT" style="display:none"></p>
+    <label class="cb"><input type="checkbox"> Don't show this again for this tool</label>
+    <div class="acts"><button class="ghost" id="aiNo">Not now</button><button class="primary sky" id="aiGo">Download and use</button></div>
+    <p class="note"><a href="#" style="color:inherit">How Picmend AI works</a> · Manage downloaded models in Settings</p>
+  </div>
+</div>
+
+<script>
+const TOOLS=[
+ {id:"crop",n:"Crop"},{id:"adjust",n:"Adjust"},{id:"filter",n:"Filters"},{id:"text",n:"Text"},{id:"draw",n:"Draw"},{id:"shape",n:"Shapes"},{id:"redact",n:"Blur"},
+ {g:"On-device AI"},
+ {id:"erase",n:"Eraser",ai:1},{id:"cut",n:"Remove BG",ai:1},{id:"select",n:"Select",ai:1},{id:"up",n:"Upscale",ai:1},{id:"face",n:"Hide faces",ai:1}];
+const AI={
+ erase:["Magic eraser","Paint over a person, wire or blemish. The AI fills the gap with what should be behind it.","MI-GAN by Picsart AI Research · MIT licence","28 MB","Best on small and medium objects. Large areas can look soft."],
+ cut:["Remove background","Finds the main subject and makes everything else transparent.","ORMBG (ISNet) · Apache-2.0 licence","44 MB","Fine hair and glass may need a touch-up with the brush."],
+ select:["Smart select","Click an object and it is selected precisely, ready to cut, blur or adjust.","SlimSAM (Segment Anything) · Apache-2.0 licence","14 MB","Click again to add or remove parts."],
+ up:["Upscale 2x","Doubles the size and restores detail in small or soft photos.","Swin2SR lightweight · Apache-2.0 licence","4 MB","Cannot invent detail that was never there. Faces may look smooth."],
+ face:["Hide faces","Finds every face and blurs or pixelates it, for privacy.","BlazeFace by Google MediaPipe · Apache-2.0 licence","Under 1 MB","Very small or side-on faces can be missed. Check before sharing."]};
+const SL={exposure:0,contrast:0,highlights:0,shadows:0,saturation:0,warmth:0,vignette:0};
+let tool="adjust",ready={};
+const $=s=>document.querySelector(s);
+const ic=id=>`<svg class="i"><use href="#${id}"/></svg>`;
+function rail(){
+ $("#rail").innerHTML=TOOLS.map(t=>t.g?`<hr><div class="grp">${ic("chip").replace('class="i"','class="i" style="width:14px;height:14px"')}<br>${t.g}</div>`:`<button class="t" data-t="${t.id}" aria-current="${t.id===tool}">${ic(t.id)}${t.n}</button>`).join("");
+ $("#mobbar").innerHTML=TOOLS.filter(t=>!t.g).map(t=>`<button class="t" data-t="${t.id}" aria-current="${t.id===tool}">${ic(t.id)}${t.n}</button>`).join("");
+}
+function slider(k){return `<div class="sl"><label for="s-${k}">${k[0].toUpperCase()+k.slice(1)}</label><output id="o-${k}">${SL[k]}</output><input id="s-${k}" data-k="${k}" type="range" min="-100" max="100" value="${SL[k]}"></div>`}
+function panel(){
+ const t=TOOLS.find(x=>x.id===tool),p=$("#panel");let body="";
+ if(tool==="adjust")body=`<button class="auto" id="autoBtn">${ic("sparkle")}Auto enhance</button>${Object.keys(SL).map(slider).join("")}<p class="note">Double-click a slider to reset it.</p>`;
+ else if(tool==="filter")body=`<div class="presets">${[["Original","none"],["Golden","sepia(.35) saturate(1.3)"],["Mono","grayscale(1) contrast(1.1)"],["Fade","contrast(.85) brightness(1.08)"],["Vivid","saturate(1.6) contrast(1.1)"],["Cool","hue-rotate(-12deg) saturate(1.1)"]].map(([n,f],i)=>`<button data-f="${f}" aria-pressed="${i===0}"><i style="--ph:linear-gradient(#F6B26B,#5E9FB2);filter:${f}"></i>${n}</button>`).join("")}</div><div class="sl" style="margin-top:14px"><label>Strength</label><output>100</output><input type="range" value="100"></div>`;
+ else if(tool==="crop")body=`<p class="sub">Aspect ratio</p><div class="chips">${["Free","Original","1:1","4:5","16:9","9:16 Story","Passport"].map((c,i)=>`<button aria-pressed="${i===0}">${c}</button>`).join("")}</div><p class="sub">Straighten</p>${'<div class="sl"><label>Angle</label><output>0°</output><input type="range" min="-45" max="45" value="0"></div>'}<div class="chips"><button>Rotate left</button><button>Rotate right</button><button>Flip</button></div><button class="auto" style="margin-top:14px">${ic("sparkle")}Auto straighten</button>`;
+ else if(tool==="text")body=`<button class="auto">+ Add text</button><p class="sub">Style</p><div class="chips"><button aria-pressed="true">Clean</button><button>Bold</button><button>Serif</button><button>Hand</button><button>Outline</button><button>Label</button></div><p class="sub">Size</p><div class="sl"><label>Size</label><output>48</output><input type="range" value="40"></div>`;
+ else if(tool==="redact")body=`<div class="chips"><button aria-pressed="true">Blur</button><button>Pixelate</button><button>Solid box</button></div><div class="sl" style="margin-top:14px"><label>Strength</label><output>60</output><input type="range" value="60"></div><p class="note">Drag a box or brush over anything private. Tip: try "Hide faces" to do it automatically.</p>`;
+ else if(t.ai)body=`<p class="note" style="margin:0 0 12px">${AI[tool][1]}</p>${tool==="erase"?'<div class="sl"><label>Brush size</label><output>40</output><input type="range" value="40"></div>':""}<button class="aichip" data-info>${ic("chip").replace('class="i"','class="i" style="width:14px;height:14px"')}Runs on your device · ${AI[tool][3]}</button><p class="note">${ready[tool]?"Model ready. Your photo stays here.":"Nothing is downloaded until you start."}</p>`;
+ else body=`<p class="note">${t.n} options appear here.</p>`;
+ p.innerHTML=`<div class="ph"><h2>${t.n}</h2>${t.ai?`<span class="aichip" style="margin-left:auto">On-device AI</span>`:""}</div><div class="pb">${body}</div><div class="pf"><button class="ghost">Cancel</button><button class="primary">${t.ai?(tool==="erase"?"Erase":"Run"):"Apply"}</button></div>`;
+}
+function apply(){const s=SL;$("#photo").style.filter=`brightness(${1+s.exposure/200}) contrast(${1+s.contrast/150}) saturate(${1+s.saturation/100}) sepia(${Math.max(0,s.warmth)/250}) hue-rotate(${Math.min(0,s.warmth)/6}deg)`}
+function setTool(id){tool=id;$("#app").className="app t-"+id+($("#app").classList.contains("layers-open")?" layers-open":"");rail();panel();if(AI[id]&&!ready[id])openAI(id)}
+function openAI(id){const a=AI[id];$("#aiT").textContent=a[0];$("#aiLead").textContent=a[1];$("#aiModel").textContent=a[2];$("#aiSize").textContent=a[3]+", once. Kept in your browser so next time is instant.";$("#aiLim").textContent=a[4];$("#aiDev").textContent=navigator.gpu?"Your graphics chip (WebGPU)":"Your processor (a little slower)";$("#prog").style.display="none";$("#progT").style.display="none";$("#aiGo").disabled=false;$("#aiGo").textContent=ready[id]?"Got it":"Download and use";$("#ai").classList.add("open");$("#ai").dataset.t=id;$("#aiGo").focus()}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-t]");if(b)return setTool(b.dataset.t);
+ if(e.target.closest("[data-info]")||e.target.closest("#aiInfo"))return openAI(AI[tool]?tool:"erase");
+ const f=e.target.closest("[data-f]");if(f){document.querySelectorAll("[data-f]").forEach(x=>x.setAttribute("aria-pressed",x===f));$("#photo").style.filter=f.dataset.f}
+ const c=e.target.closest(".chips button");if(c&&!c.closest(".chips").nextElementSibling?.matches?.(".auto")){c.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===c))}
+ if(e.target.closest("#autoBtn")){Object.assign(SL,{exposure:12,contrast:18,highlights:-20,shadows:25,saturation:14,warmth:8});panel();apply()}
+});
+document.addEventListener("input",e=>{const k=e.target.dataset.k;if(k){SL[k]=+e.target.value;$("#o-"+k).textContent=SL[k];apply()}else if(e.target.type==="range"){const o=e.target.previousElementSibling;if(o?.tagName==="OUTPUT")o.textContent=e.target.value}});
+document.addEventListener("dblclick",e=>{const k=e.target.dataset.k;if(k){SL[k]=0;panel();apply()}});
+$("#aiNo").onclick=()=>$("#ai").classList.remove("open");
+$("#ai").onclick=e=>{if(e.target.id==="ai")$("#ai").classList.remove("open")};
+$("#aiGo").onclick=()=>{const id=$("#ai").dataset.t;if(ready[id])return $("#ai").classList.remove("open");const pr=$("#prog"),t=$("#progT"),mb=parseFloat(AI[id][3])||1;pr.style.display="block";t.style.display="block";$("#aiGo").disabled=true;let p=0;const iv=setInterval(()=>{p+=.08;pr.firstChild.style.width=Math.min(100,p*100)+"%";t.textContent=`Downloading once: ${Math.min(mb,mb*p).toFixed(1)} of ${mb} MB · nothing is being uploaded`;if(p>=1){clearInterval(iv);ready[id]=1;t.textContent="Ready. Saved on this device.";setTimeout(()=>{$("#ai").classList.remove("open");panel()},500)}},90)};
+$("#cmpBtn").onclick=e=>{const on=$("#center").classList.toggle("cmp");e.currentTarget.setAttribute("aria-pressed",on)};
+$("#theme").onclick=()=>document.documentElement.dataset.theme=document.documentElement.dataset.theme==="dark"?"":"dark";
+$("#layersBtn").onclick=()=>$("#app").classList.toggle("layers-open");
+$("#scrim2").onclick=()=>$("#app").classList.remove("layers-open");
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("#ai").classList.remove("open");$("#app").classList.remove("layers-open")}if(e.key==="\\"&&e.target.tagName!=="INPUT")$("#cmpBtn").click()});
+rail();panel();
+const q=new URLSearchParams(location.search);if(q.get("tool"))setTool(q.get("tool"));if(q.get("dark"))document.documentElement.dataset.theme="dark";
+</script>
+</body>
+</html>

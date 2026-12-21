@@ -6,17 +6,24 @@ import { toolGroups } from "../tools.js";
 import ToolIcon from "./ToolIcon.astro";
 interface Props { current: string }
 const { current } = Astro.props;
-// Linemend (PDF) pages list only the PDF tools; other tool pages keep every group.
+// Branded products get their own sidebar: Linemend (PDF) and Picmend (image) list only their own tools,
+// Picmend split into task sections. Other tool pages keep every group.
 const cat = toolGroups().find((g) => g.tools.some((t) => t.slug === current))?.id;
-const groups = toolGroups().filter((g) => cat !== "pdf" || g.id === "pdf");
+const PICMEND_SECTIONS: [string, string[]][] = [["Edit", ["image-editor"]], ["AI", ["remove-background"]], ["Optimise", ["compress-image", "resize-image"]], ["Convert", ["convert-image"]]];
+const groups = cat === "image"
+  ? (() => { const g = toolGroups().find((x) => x.id === "image")!; const placed = PICMEND_SECTIONS.flatMap(([, s]) => s);
+      const secs = PICMEND_SECTIONS.map(([name, slugs]) => ({ ...g, name, label: name, tools: g.tools.filter((t) => slugs.includes(t.slug)) }));
+      const rest = g.tools.filter((t) => !placed.includes(t.slug)); if (rest.length) secs.push({ ...g, name: "More", label: "More", tools: rest });
+      return secs.filter((x) => x.tools.length); })()
+  : toolGroups().filter((g) => cat !== "pdf" || g.id === "pdf");
 // A tag only helps when it sets a tool apart, so hide it when every tool shares the same one.
 const shortTag = (t: { tag?: string }) => (t.tag || "").split("·")[0].trim();
 const uniform = new Set(groups.flatMap((g) => g.tools.map(shortTag))).size === 1;
 ---
-<nav class="tool-nav" aria-label="Tools">
+<nav class:list={["tool-nav", { "pm-nav": cat === "image" }]} aria-label={cat === "image" ? "Picmend image tools" : "Tools"}>
   {groups.map((g) => (
     <div class="tn-group">
-      <a class="label tn-label" href={g.url}>{g.name} tools</a>
+      <a class="label tn-label" href={g.url}>{"label" in g ? g.label : `${g.name} tools`}</a>
       <ul>
         {g.tools.map((t) => (
           <li>
@@ -98,6 +105,12 @@ const uniform = new Set(groups.flatMap((g) => g.tools.map(shortTag))).size === 1
   .tool-nav a[aria-current="page"] .tn-ico { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
   .tn-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tn-tag { flex: none; font: 600 10px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .06em; padding: 3px 7px; border-radius: 99px; background: var(--paper-2); color: var(--ink-3); }
+
+  /* Picmend sidebar: sky-blue current state instead of Linemend lime, tighter task sections. */
+  .pm-nav { gap: 14px; }
+  .pm-nav a[aria-current="page"] { background: color-mix(in srgb, var(--lime) 28%, transparent); }
+  .pm-nav .tn-group + .tn-group { padding-top: 12px; border-top: 1px dashed var(--hairline); }
+  @media (max-width: 899px) { .pm-nav { display: flex; overflow-x: auto; gap: 6px; padding: 2px clamp(16px, 4vw, 48px); scrollbar-width: none; } .pm-nav::-webkit-scrollbar { display: none; } .pm-nav .tn-group, .pm-nav .tn-group + .tn-group { flex: none; overflow: visible; padding: 0; border-top: 0; } }
 
   @media (prefers-reduced-motion: reduce) { .tn-ico :global(.tool-icon) { transition: none; } .tool-nav a:hover .tn-ico :global(.tool-icon) { transform: none; } }
 

@@ -301,7 +301,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .te-fab .te-min:hover { opacity: 1; }
   .te-mini { position: fixed; right: 20px; bottom: 20px; z-index: 30; width: 44px; height: 44px; border: 0; border-radius: 99px; cursor: pointer; display: grid; place-items: center; color: var(--on-solid); background: var(--solid); box-shadow: var(--shadow); }
   /* The PDF editor has these actions in its own toolbar, so no floating button covers the page. */
-  :global(body:has(.pe)) .te-fab, :global(body:has(.pe)) .te-mini { display: none; }
+  :global(body:has(.pe, .ie)) .te-fab, :global(body:has(.pe, .ie)) .te-mini { display: none; }
   /* Tool workspaces fill the screen: keep only the small round button so it covers less. */
   :global(body:has(.p2h.ws)) .te-fab { display: none; }
   :global(body:has(.p2h.ws)) .te-mini, :global(body:has(.p2h.ws)) .te-mini[hidden] { display: grid; }

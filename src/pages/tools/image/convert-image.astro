@@ -1,0 +1,12 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import ConvertImage from "../../../components/tools/image/ConvertImage.jsx";
+import "../../../components/ui/ui.css";
+import "../../../components/tools/pdf/stage.css";
+import "../../../components/tools/kit.css";
+import "../../../components/tools/image/image.css";
+import "../../../components/tools/picmend.css";
+---
+<ToolLayout slug="convert-image">
+  <ConvertImage client:only="react" />
+</ToolLayout>

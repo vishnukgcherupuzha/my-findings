@@ -31,6 +31,14 @@ const jsonLd = [
         <li><b>Need help?</b> <a href="/tools/pdf/tutorials">Watch the video tutorials</a>.</li>
       </ul>
     )}
+    {c.id === "image" && (
+      <ul class="pitch">
+        <li><b>Full image editor.</b> <a href="/tools/image/image-editor">Crop, adjust light and colour, blur and add text</a>.</li>
+        <li><b>AI on your device.</b> Background removal runs in your browser.</li>
+        <li><b>Nothing uploaded.</b> Photos never leave your device.</li>
+        <li><b>No watermark.</b> No credits, no sign up.</li>
+      </ul>
+    )}
     <DeviceBadge />
     <div class="grid">{c.tools.map((t) => <ToolCard tool={t} />)}</div>
     <section class="faq" aria-labelledby="cat-faq">

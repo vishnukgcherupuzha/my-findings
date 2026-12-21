@@ -22,7 +22,7 @@ const t = getTool(Astro.props.slug);
   h2 { margin: 0; font-size: clamp(28px, 4vw, 36px); letter-spacing: -.03em; line-height: 1.05; font-weight: 800; }
   p { margin: 6px 0 0; color: var(--ink-2); font-size: 16px; line-height: 1.5; }
   .open { grid-column: 2; justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 9px 16px; border-radius: 99px;
-    background: var(--lime); color: var(--on-lime); font-weight: 700; font-size: 15px; text-decoration: none; box-shadow: 0 10px 30px -14px rgba(203,245,61,.9); transition: transform .15s; }
+    background: var(--lime); color: var(--on-lime); font-weight: 700; font-size: 15px; text-decoration: none; box-shadow: 0 10px 30px -14px rgba(var(--accent-rgb, 203, 245, 61), .9); transition: transform .15s; }
   .open.open { color: var(--on-lime); }
   .open:hover { transform: translateY(-1px); }
   .open:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }

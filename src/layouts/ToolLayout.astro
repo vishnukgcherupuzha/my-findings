@@ -53,32 +53,35 @@ const sub = Astro.props.sub ?? t.promise;
     .tool .intro { margin-top: 0; }
     .tool .tool-nav { padding-top: 6px; }
     /* Left tool list: sticky under the header and scrollable on its own. */
-    .tool:not(:has(.pe)):not(:has(.p2h.ws)) .tool-nav {
+    .tool:not(:has(.pe, .ie)):not(:has(.p2h.ws)) .tool-nav {
       top: 80px; max-height: calc(100dvh - 96px); overflow-y: auto; overscroll-behavior: contain;
       scrollbar-width: thin; padding-right: 6px; padding-bottom: 16px;
     }
 
     /* Full-screen app views (open PDF editor, PDF workspaces): sidebar becomes a 64px icon rail. */
-    .tool:has(.pe), .tool:has(.p2h.ws) { grid-template-columns: 64px minmax(0, 1fr); gap: 0; }
-    .tool:has(.pe) .tool-nav, .tool:has(.p2h.ws) .tool-nav {
+    .tool:has(.pe, .ie), .tool:has(.p2h.ws) { grid-template-columns: 64px minmax(0, 1fr); gap: 0; }
+    .tool:has(.pe, .ie) .tool-nav, .tool:has(.p2h.ws) .tool-nav {
       /* The page doesn't scroll in app views, so the rail scrolls on its own (thin bar, no layout shift). */
       position: sticky; top: 64px; align-self: start; height: calc(100dvh - 64px); max-height: none; overflow-y: auto; overflow-x: hidden;
       overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable both-edges; padding: 12px 0; border-right: 1px solid var(--hairline); border-top: 1px solid var(--hairline); background: var(--paper); justify-items: center;
     }
-    .tool:has(.pe) .tool-nav { border-top: 0; }
-    .tool:has(.pe) .tool-nav :is(.tn-label, .tn-name, .tn-tag),
+    .tool:has(.pe, .ie) .tool-nav { border-top: 0; }
+    .tool:has(.pe, .ie) .tool-nav :is(.tn-label, .tn-name, .tn-tag),
     .tool:has(.p2h.ws) .tool-nav :is(.tn-label, .tn-name, .tn-tag) { display: none; }
-    .tool:has(.pe) .tool-nav ul, .tool:has(.p2h.ws) .tool-nav ul { margin: 0; gap: 6px; }
-    .tool:has(.pe) .tool-nav a, .tool:has(.p2h.ws) .tool-nav a { padding: 6px; min-height: 0; }
+    .tool:has(.pe, .ie) .tool-nav ul, .tool:has(.p2h.ws) .tool-nav ul { margin: 0; gap: 6px; }
+    .tool:has(.pe, .ie) .tool-nav a, .tool:has(.p2h.ws) .tool-nav a { padding: 6px; min-height: 0; }
   }
   /* Wide screens: three panels (tools | tool | quick info). */
   @media (min-width: 1440px) {
     .tool { grid-template-columns: 240px minmax(0, 1fr) 300px; gap: 0 40px; }
     /* Full-screen app views give the right panel's space back to the tool. */
-    .tool:has(.pe) .tool-aside, .tool:has(.p2h.ws) .tool-aside { display: none; }
-    .tool:has(.pe), .tool:has(.p2h.ws) { grid-template-columns: 64px minmax(0, 1fr); }
+    .tool:has(.pe, .ie) .tool-aside, .tool:has(.p2h.ws) .tool-aside { display: none; }
+    .tool:has(.pe, .ie), .tool:has(.p2h.ws) { grid-template-columns: 64px minmax(0, 1fr); }
   }
-  @media (min-width: 1800px) { .tool:not(:has(.pe)):not(:has(.p2h.ws)) { grid-template-columns: 260px minmax(0, 1fr) 340px; gap: 0 56px; } }
+  @media (min-width: 1800px) { .tool:not(:has(.pe, .ie)):not(:has(.p2h.ws)) { grid-template-columns: 260px minmax(0, 1fr) 340px; gap: 0 56px; } }
+  /* The image editor has its own tool dock: the site tool rail steps aside and the editor takes the full width. */
+  .tool:has(.ie) { grid-template-columns: minmax(0, 1fr) !important; }
+  .tool:has(.ie) .tool-nav, .tool:has(.ie) .tool-aside { display: none !important; }
   /* Mobile app views keep the whole screen for the tool. */
-  @media (max-width: 899px) { .tool:has(.pe) .tool-nav, .tool:has(.p2h.ws) .tool-nav { display: none; } }
+  @media (max-width: 899px) { .tool:has(.pe, .ie) .tool-nav, .tool:has(.p2h.ws) .tool-nav { display: none; } }
 </style>

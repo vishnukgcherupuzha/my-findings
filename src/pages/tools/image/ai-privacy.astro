@@ -1,0 +1,57 @@
+---
+// Plain-words explanation of every on-device AI model Picmend uses. Generated from the same list the editor shows,
+// so the page and the product can't disagree.
+import Legal from "../../../layouts/Legal.astro";
+import { AI_MODELS } from "../../../lib/image/editor/ai.js";
+const models = Object.values(AI_MODELS);
+---
+<Legal
+  title="How Picmend AI works"
+  description="Picmend's AI tools run on your device. Your photos are never uploaded. Here is every model we use, its size, licence and what it can't do."
+  lede="Your photo stays on your device. Only the AI model is downloaded, once, and you see what it is before it comes down."
+  updated="21 Dec 2026"
+  toc={[["short", "The short version"], ["how", "What happens when you tap an AI tool"], ["models", "Every model we use"], ["control", "You're in control"]]}
+>
+  <section id="short" aria-label="The short version">
+    <ul class="lg-short">
+      <li>The AI runs inside your browser, on your graphics chip or processor. Your photo is never sent to us or anyone else.</li>
+      <li>Nothing downloads until you choose an AI tool, and we show the model's name, size and licence first.</li>
+      <li>Every model is open source, so anyone can check what it does.</li>
+      <li>Results are added as a step you can undo. AI never quietly changes your original.</li>
+    </ul>
+  </section>
+
+  <section id="how">
+    <h2>What happens when you tap an AI tool</h2>
+    <ol>
+      <li>We show a card explaining the tool: what it does, the model behind it, how big the download is, and what it's not good at.</li>
+      <li>If you say yes, your browser downloads the model file from Hugging Face, a public library of open-source AI models. This is the only network request, and it carries no part of your photo.</li>
+      <li>The model is stored in your browser's cache so next time it starts instantly, even offline.</li>
+      <li>Your photo is processed on your device using WebGPU (your graphics chip) or, if that isn't available, WebAssembly (your processor).</li>
+      <li>The result appears in the editor as a step in your history. Undo removes it.</li>
+    </ol>
+  </section>
+
+  <section id="models">
+    <h2>Every model we use</h2>
+    <dl class="lg-data">
+      {models.map((m) => (
+        <div>
+          <dt>{m.tool}{m.status !== "live" && " (coming soon)"}</dt>
+          <dd>
+            <p>{m.does}</p>
+            <p><b>Model:</b> {m.model} by {m.maker}. <b>Licence:</b> <a href={m.source} rel="noopener">{m.licence}</a>. <b>Download:</b> about {m.size.wasm === m.size.webgpu ? `${m.size.wasm} MB` : `${m.size.wasm} to ${m.size.webgpu} MB depending on your device`}, once.</p>
+            <p><b>Limits:</b> {m.limits}</p>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+
+  <section id="control">
+    <h2>You're in control</h2>
+    <p>In the image editor, the chip icon in the top bar opens <b>AI models on this device</b>. It lists every model, how much space it uses, and lets you delete any of them. Clearing your browser's site data removes them too.</p>
+    <p>We don't use your photos to train anything. We never see them.</p>
+    <p>Read the full <a href="/privacy">privacy policy</a>.</p>
+  </section>
+</Legal>

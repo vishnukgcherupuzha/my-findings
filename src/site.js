@@ -4,7 +4,7 @@ export const SITE = {
   name: "vshnoooooo",
   author: "Vishnu",
   handle: "vshnoooooo",
-  description: "Free browser tools, plain-English articles and data-driven findings on AI, jobs, money and the future, by Vishnu.",
+  description: "Free browser tools (Linemend for PDFs, Picmend for images), plain-English articles and data-driven findings on AI, jobs, money and the future, by Vishnu.",
   locale: "en",
   // Cloudflare Email Routing addresses on vshnoooooo.uk.
   email: "support@vshnoooooo.uk", // general contact, privacy and data requests

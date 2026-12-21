@@ -5,6 +5,8 @@ import { PROFILE } from "../profile.js";
 import { SECTIONS } from "../sections.js";
 import LinemendMark from "./LinemendMark.astro";
 import { isLinemendPath } from "../linemend.js";
+import PicmendMark from "./PicmendMark.astro";
+import { isPicmendPath } from "../picmend.js";
 import { getCategory } from "../tools.js";
 
 // Which part of the site we're in, so the brand label and nav reflect it.
@@ -13,11 +15,29 @@ const bare = path.replace(/\.html$/, "").replace(/\/$/, "") || "/";
 const current = bare.startsWith("/tools") ? "tools" : bare.startsWith("/articles") || bare.startsWith("/tags") ? "articles" : ["/about", "/contact", "/privacy", "/terms", "/404"].includes(bare) ? null : "findings";
 // PDF tools (/tools/pdf*) get their own Linemend header showing only PDF tools.
 const lm = isLinemendPath(path.replace(/\.html$/, ""));
+const pm = isPicmendPath(path.replace(/\.html$/, ""));
+const imgTools = pm ? getCategory("image")?.tools ?? [] : [];
 const pdfTools = lm ? getCategory("pdf").tools : [];
 const LM_TOP = ["pdf-editor", "merge-pdf", "split-pdf", "compress-pdf"];
 const brandLabel = current === "tools" ? "tools" : current === "articles" ? "articles" : current === "findings" && path !== "/" ? "findings" : null;
 ---
-{lm ? (
+{pm ? (
+<nav class="nav lm-nav" aria-label="Picmend">
+  <div class="lm-left">
+    <a href="/tools/image" class="brand lm-home" aria-label="Picmend image tools home"><PicmendMark /></a>
+    <a href="/" class="lm-by-link" title="Back to vshnoooooo">by vshnoooooo</a>
+  </div>
+  <div class="nav-right">
+    {imgTools.slice(0, 4).map((t) => (
+      <a href={t.url} class:list={["nav-link lm-tool", { on: path.replace(/\.html$/, "") === t.url }]} aria-current={path.replace(/\.html$/, "") === t.url ? "page" : undefined}>{t.navName ?? t.name}</a>
+    ))}
+    <a href="/tools/image" class:list={["nav-link", { on: path.replace(/\.html$/, "") === "/tools/image" }]}>All image tools</a>
+    <button class="theme-btn" id="theme-btn" aria-label="Toggle light and dark mode" title="Toggle theme">
+      <span class="knob"><span class="i-moon"><Line name="moon" size={14} stroke={2.4} /></span><span class="i-sun"><Line name="sun" size={14} stroke={2.4} /></span></span>
+    </button>
+  </div>
+</nav>
+) : lm ? (
 <nav class="nav lm-nav" aria-label="Linemend">
   <div class="lm-left">
     <a href="/tools/pdf" class="brand lm-home" aria-label="Linemend PDF tools home"><LinemendMark byline={false} /></a>

@@ -1,0 +1,123 @@
+/* Picmend family palette: "darkroom" (dark) and "studio" (light), shared by the image editor (.ie) and every
+   other Picmend tool (.pmx). Site tokens are re-mapped so shared pieces (stage, kit, ui primitives) adopt it. */
+:is(.ie, .ie-scrim, .pmx) {
+  /* Darkroom palette (always dark: neutral surroundings keep colour judgement honest). */
+  --bg: #0B0C0A; --panel: #141612; --panel-2: #1B1E18; --panel-3: #23271F; --line: rgba(236, 234, 224, .075); --line-2: rgba(236, 234, 224, .13);
+  --text: #EEECE4; --text-2: #A8AC9E; --text-3: #6C7166;
+  --sky: #4CB8DC; --sky-2: #8FE3F5; --sky-glow: rgba(76, 184, 220, .35); --on-sky: #04202A;
+  /* Re-map site tokens so shared pieces (panels, chips, kbd) adopt the darkroom. */
+  --ink: var(--text); --ink-2: var(--text-2); --ink-3: var(--text-3); --paper: var(--panel-2); --paper-2: var(--panel-3);
+  --surface: var(--panel); --bar: var(--panel); --hairline: var(--line); --sage-soft: var(--panel-3);
+  --sky-soft: rgba(76, 184, 220, .13); --sky-ink: #9BE3F6;
+  --stage: radial-gradient(120% 90% at 50% 40%, #191B16, #0E0F0C 70%); --dot-c: rgba(255,255,255,.05); --chk-a: #2A2C27; --chk-b: #1E201B;
+  --glass: rgba(22, 24, 20, .74); --glass-2: rgba(20, 22, 18, .86); --hover: rgba(255,255,255,.08); --scrim: rgba(4, 5, 3, .62);
+  --tip-bg: #F4F2EA; --tip-fg: #15170F; --histo-bg: linear-gradient(180deg, #1B1E18, #10120E);
+  --hero-bg: radial-gradient(120% 140% at 0% 0%, rgba(143, 227, 245, .35), transparent 55%), linear-gradient(135deg, #1E5568, #173D4B 60%, #1D2B33);
+  --hero-fg: #EAFBFF; --hero-fg-2: rgba(234, 251, 255, .6); --card-bg: linear-gradient(180deg, #1A1D17, #141612);
+  --thumb: #F4F2EA; --thumb-sh: 0 0 0 1px rgba(0,0,0,.4), 0 2px 6px rgba(0,0,0,.5); --amb: .32; --scheme: dark;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+[data-theme="light"] :is(.ie, .ie-scrim, .pmx) {
+  --bg: #ECE8DC; --panel: #FBF9F3; --panel-2: #F3F0E6; --panel-3: #E8E4D7; --line: rgba(28, 31, 22, .08); --line-2: rgba(28, 31, 22, .14);
+  --text: #1C1F16; --text-2: #4B5240; --text-3: #8A8F7C;
+  --sky: #2E9BC2; --sky-2: #1F7FA0; --sky-glow: rgba(46, 155, 194, .3); --on-sky: #fff;
+  --sky-soft: rgba(46, 155, 194, .12); --sky-ink: #156A88;
+  --stage: radial-gradient(120% 90% at 50% 40%, #DAD6CB, #C9C5B9 75%); --dot-c: rgba(28,31,22,.07); --chk-a: #E4E1D8; --chk-b: #F6F4EE;
+  --glass: rgba(251, 249, 243, .78); --glass-2: rgba(251, 249, 243, .9); --hover: rgba(28,31,22,.06); --scrim: rgba(40, 44, 28, .35);
+  --tip-bg: #1C1F16; --tip-fg: #F3F0E6; --histo-bg: linear-gradient(180deg, #33372D, #22251E);
+  --hero-bg: radial-gradient(120% 140% at 0% 0%, rgba(255,255,255,.55), transparent 55%), linear-gradient(135deg, #CFF0F9, #B5E4F2 60%, #D9EEF2);
+  --hero-fg: #0F4A5C; --hero-fg-2: rgba(15, 74, 92, .65); --card-bg: #FFFDF8;
+  --thumb: #fff; --thumb-sh: 0 0 0 1px rgba(28,31,22,.2), 0 2px 5px rgba(40,44,28,.25); --amb: .45; --scheme: light;
+}
+
+/* ---------- Family look for the other Picmend tools (compress, resize, convert, remove background) ----------
+   Same room as the editor: a dark/studio surround, panels as lit trays, one sky accent, pill-free 11px buttons. */
+.pmx {
+  --card-border: var(--line); --dot: var(--dot-c); --lime: var(--sky); --lime-deep: var(--sky); --on-lime: var(--on-sky);
+  --ui-accent: var(--sky); --accent-rgb: 76, 184, 220; --solid: var(--panel-3); --on-solid: var(--text);
+  --shadow: 0 30px 80px -30px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.04) inset; --shadow-sm: 0 1px 0 rgba(255,255,255,.03) inset;
+  display: grid; gap: 10px; padding: 10px; border-radius: 26px; background: var(--bg); color: var(--text); color-scheme: var(--scheme);
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+}
+[data-theme="light"] .pmx { --accent-rgb: 46, 155, 194; --shadow: 0 30px 70px -34px rgba(40,44,28,.4); --shadow-sm: 0 1px 2px rgba(40,44,28,.05); }
+.pmx ::selection { background: var(--sky-glow); }
+
+/* Trays */
+.pmx .pm-shell, .pmx .tk-card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow-sm); }
+.pmx .pm-bar { background: var(--panel); border-bottom-color: var(--line); }
+.pmx .pm-g + .pm-g { border-left-color: var(--line); }
+.pmx .pm-g-l { color: var(--text-3); font-size: 12.5px; letter-spacing: .01em; }
+
+/* Drop stage: the editor's photo stage */
+.pmx .p2h.stage { background: var(--stage); border-radius: 18px; }
+.pmx .pm-shell > .p2h.stage { background: var(--stage); }
+.pmx .p2h.stage::before { --dot: var(--dot-c); }
+.pmx .p2h.stage.drag, .pmx .pm-shell > .p2h.stage.drag { background: var(--sky-soft); color: var(--text); transform: none; box-shadow: 0 0 0 2px var(--sky) inset; }
+.pmx .p2h.drag .facts, .pmx .p2h.drag .facts b { color: var(--text); border-color: var(--line-2); }
+.pmx .p2h .sheet { background: var(--card-bg); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: 0 40px 90px -30px rgba(0,0,0,.8); }
+.pmx .p2h .sheet .corner { display: none; }
+.pmx .p2h .copy h2 { color: var(--text); letter-spacing: -.03em; }
+.pmx .p2h .facts { border-top-color: var(--line); color: var(--text-2); }
+.pmx .p2h .facts b { color: var(--text); }
+
+/* Buttons: the editor's sky / ghost buttons */
+.pmx .btn { border-radius: 11px; transition: transform .15s var(--ease), box-shadow .2s, background .15s; }
+.pmx .btn:hover { transform: translateY(-1px); }
+.pmx .btn.primary { background: linear-gradient(180deg, #6CCBEA, var(--sky)); color: var(--on-sky); box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset, 0 6px 20px -6px var(--sky-glow); }
+.pmx .btn.primary:hover { box-shadow: 0 0 0 1px rgba(255,255,255,.2) inset, 0 8px 28px -6px rgba(76,184,220,.6); }
+[data-theme="light"] .pmx .btn.primary { background: linear-gradient(180deg, #45B2D7, #2E9BC2); }
+.pmx .p2h .pick { padding: 14px 24px; font-size: 16px; font-weight: 650; }
+.pmx .ui-btn-outline { background: var(--panel-2); border-color: var(--line-2); color: var(--text); border-radius: 11px; }
+.pmx .ui-btn-outline:hover { background: var(--panel-3); }
+.pmx .ui-btn-ghost { color: var(--text-2); border-radius: 11px; }
+.pmx .ui-btn-ghost:hover { background: var(--panel-3); color: var(--text); }
+.pmx :focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+
+/* Controls: editor tabs, fields and sliders */
+.pmx .pm-seg { background: var(--panel-2); border: 1px solid var(--line); }
+.pmx .pm-seg button { color: var(--text-3); font-size: 13px; }
+.pmx .pm-seg button:hover:not(.on) { color: var(--text); }
+.pmx .pm-seg button.on { background: var(--panel-3); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.pmx .pm-seg button.on::before { background: var(--sky); box-shadow: 0 0 8px var(--sky-glow); }
+[data-theme="light"] .pmx .pm-seg button.on { background: #fff; box-shadow: 0 1px 2px rgba(40,44,28,.15), 0 0 0 1px var(--line) inset; }
+.pmx .pm-num, .pmx .ui-select { background: var(--panel-2); border-color: var(--line-2); color: var(--text); }
+.pmx .pm-num:focus-within { border-color: var(--sky); box-shadow: 0 0 0 3px var(--sky-soft); }
+.pmx .pm-range { height: 3px; background: linear-gradient(90deg, var(--sky) var(--v, 50%), var(--panel-3) var(--v, 50%)); }
+.pmx .pm-range::-webkit-slider-thumb { width: 16px; height: 16px; border: 0; background: var(--thumb); box-shadow: var(--thumb-sh); transition: transform .15s var(--ease); }
+.pmx .pm-range::-moz-range-thumb { width: 16px; height: 16px; border: 0; background: var(--thumb); box-shadow: var(--thumb-sh); }
+.pmx .pm-range:hover::-webkit-slider-thumb { transform: scale(1.12); }
+.pmx .pm-val { color: var(--sky-2); font-size: 13px; }
+.pmx .pm-link.on { color: var(--sky-ink); background: var(--sky-soft); }
+.pmx .pm-link:hover, .pmx .pm-li-x:hover { background: var(--panel-3); color: var(--text); }
+.pmx .pm-sw { border: 0; box-shadow: 0 0 0 1px rgba(255,255,255,.14) inset; }
+.pmx .pm-sw.on { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--sky); }
+
+/* Results */
+.pmx .mdr-bar { padding: 10px 10px 10px 18px; margin: 0; }
+.pmx .mdr-count { font-size: 14px; color: var(--text-2); }
+.pmx .mdr-count b { color: var(--text); }
+.pmx .mdr-bar .btn, .pmx .mdr-bar .ui-btn { height: 38px; padding: 0 16px; font-size: 14px; }
+.pmx.drag .mdr-bar { background: var(--sky-soft); border-color: var(--sky); color: var(--text); }
+.pmx .pm-prog { height: 3px; background: var(--panel-3); }
+.pmx .pm-prog i { background: var(--sky); box-shadow: 0 0 10px var(--sky-glow); }
+.pmx .pm-list { border-radius: 18px; }
+.pmx .pm-li:hover { background: var(--panel-2); }
+.pmx .pm-li + .pm-li::before { border-top-color: var(--line); }
+.pmx .pm-li-th { border-radius: 10px; background-color: var(--panel-3); }
+.pmx .pm-li-size { color: var(--text-3); }
+.pmx .pm-li-size b { color: var(--text-2); }
+.pmx .pm-save { color: #5BC48F; }
+[data-theme="light"] .pmx .pm-save { color: #2F9E66; }
+.pmx .pm-li-dl { height: 36px; padding: 0 14px; font-size: 13px; }
+.pmx .pm-li-err { color: #FF8A80; }
+[data-theme="light"] .pmx .pm-li-err { color: #B42318; }
+.pmx .pm-compare { background: var(--stage); }
+.pmx .pm-cmp-line { background: var(--sky); }
+.pmx .pm-cmp-tag { background: var(--glass-2); color: var(--text); backdrop-filter: blur(8px); border: 1px solid var(--line); }
+.pmx .pm-progress { accent-color: var(--sky); }
+.pmx .tk-alert { border-radius: 12px; }
+
+@media (max-width: 760px) {
+  .pmx { padding: 6px; border-radius: 22px; gap: 6px; }
+  .pmx .pm-g + .pm-g { border-top-color: var(--line); }
+}

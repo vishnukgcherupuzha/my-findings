@@ -2,7 +2,7 @@ import mdx from "@astrojs/mdx";
 import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 import { defineConfig } from "astro/config";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, writeFileSync, readdirSync, statSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { SITE } from "./src/site.js";
 import { REDIRECTS } from "./src/tools.js";
@@ -16,6 +16,9 @@ const toolRedirects = {
     "astro:build:done": ({ dir }) => {
       const lines = REDIRECTS.flatMap((r) => [`${r.from} ${r.to} 301`, `${r.from}.html ${r.to} 301`]);
       writeFileSync(new URL("_redirects", dir), lines.join("\n") + "\n");
+      // Picmend: the ONNX Runtime wasm is loaded from jsDelivr (see src/lib/image/bg.worker.js); drop the bundled copy, it's over the 25 MiB asset limit.
+      const astroDir = new URL("_astro/", dir);
+      for (const f of readdirSync(astroDir)) if (/^ort-wasm.*\.wasm$/.test(f) && statSync(new URL(f, astroDir)).size > 20e6) rmSync(new URL(f, astroDir));
       const sw = writeLinemendSw(dir);
       console.log(`[linemend] service worker ${sw.version}: ${sw.count} files precached`);
     },

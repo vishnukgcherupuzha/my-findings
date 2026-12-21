@@ -11,7 +11,7 @@ test("toolGroups includes every live tool exactly once, and only live categories
 
 test("every old flat URL redirects to its new category URL", () => {
   const aliases = new Set(TOOLS.flatMap((t) => t.aliases || []));
-  const short = new Set(["/pdf", "/pdf/edit", "/pdf/tutorials", "/sitemap.xml"]); // Short URLs and the sitemap alias, not old tool slugs
+  const short = new Set(["/pdf", "/pdf/edit", "/pdf/tutorials", "/image", "/remove-bg", "/sitemap.xml"]); // Short URLs and the sitemap alias, not old tool slugs
   for (const r of REDIRECTS.filter((x) => !aliases.has(x.from) && !short.has(x.from))) expect(r.to).toMatch(new RegExp(`^/tools/[a-z]+/${r.from.split("/").pop()}$`));
   // Alternative spellings (organize -> organise) point at a live tool.
   for (const from of aliases) expect(TOOLS.map((t) => t.url)).toContain(REDIRECTS.find((x) => x.from === from)?.to);
@@ -21,8 +21,8 @@ for (const t of TOOLS) {
   test(`tool nav on ${t.slug}`, async ({ page }) => {
     await page.goto(t.url);
     const nav = page.locator("nav.tool-nav");
-    // Linemend (PDF) pages list only PDF tools; other tool pages list every tool.
-    const listed = t.category === "pdf" ? TOOLS.filter((o) => o.category === "pdf") : TOOLS;
+    // Linemend (PDF) and Picmend (image) pages list only their own tools; other tool pages list every tool.
+    const listed = t.category === "pdf" || t.category === "image" ? TOOLS.filter((o) => o.category === t.category) : TOOLS;
     for (const o of TOOLS.filter((o) => !listed.includes(o))) await expect(nav.locator(`a[href="${o.url}"]`)).toHaveCount(0);
     for (const o of listed) await expect(nav.locator(`a[href="${o.url}"]`)).toHaveCount(1);
     await expect(nav.locator('[aria-current="page"]')).toHaveAttribute("href", t.url);
