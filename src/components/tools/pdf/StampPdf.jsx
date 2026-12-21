@@ -14,6 +14,29 @@ const loadStamp = () => import("../../../lib/pdf/stamp.js");
 const POSITIONS = [["top-left", "Top left"], ["top-center", "Top centre"], ["top-right", "Top right"], ["bottom-left", "Bottom left"], ["bottom-center", "Bottom centre"], ["bottom-right", "Bottom right"]];
 const FORMATS = [["n", "1", "Number"], ["page-n", "Page 1", "With word"], ["n-of-total", "1 of 10", "With total"]];
 const PRESETS = ["CONFIDENTIAL", "DRAFT", "COPY", "SAMPLE"];
+const SPOTS = [["top-left", "Top left"], ["top-center", "Top centre"], ["top-right", "Top right"], ["middle-left", "Middle left"], ["center", "Centre"], ["middle-right", "Middle right"], ["bottom-left", "Bottom left"], ["bottom-center", "Bottom centre"], ["bottom-right", "Bottom right"]];
+
+/**
+ * Read a picked logo. PNG and JPG embed as they are; anything else (WebP, GIF, SVG...) is drawn to a canvas and
+ * saved as PNG, keeping transparency. Big images are scaled to 2000px so the PDF stays small.
+ * @param {File} f @returns {Promise<{ bytes: Uint8Array, type: "png"|"jpg", w: number, h: number, url: string, name: string }>}
+ */
+async function readLogo(f) {
+  const url = URL.createObjectURL(f);
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  const w0 = img.naturalWidth || 512, h0 = img.naturalHeight || 512;
+  const k = Math.min(1, 2000 / Math.max(w0, h0));
+  const native = /image\/(png|jpeg)/.test(f.type);
+  if (native && k === 1) return { bytes: new Uint8Array(await f.arrayBuffer()), type: f.type === "image/png" ? "png" : "jpg", w: w0, h: h0, url, name: f.name };
+  const c = document.createElement("canvas");
+  c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
+  /** @type {CanvasRenderingContext2D} */ (c.getContext("2d")).drawImage(img, 0, 0, c.width, c.height);
+  const keepJpg = f.type === "image/jpeg";
+  const blob = /** @type {Blob} */ (await new Promise((r) => c.toBlob(r, keepJpg ? "image/jpeg" : "image/png", 0.9)));
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), type: keepJpg ? "jpg" : "png", w: c.width, h: c.height, url, name: f.name };
+}
 
 /** @param {{ mode: "numbers" | "watermark" }} p */
 export default function StampPdf({ mode }) {
@@ -61,6 +84,12 @@ function Workspace({ doc, isNum, input, drag, pick }) {
   const [text, setText] = useState("CONFIDENTIAL");
   const [opacity, setOpacity] = useState(25);
   const [diagonal, setDiagonal] = useState(true);
+  const [kind, setKind] = useState(/** @type {"text" | "image"} */ ("text"));
+  const [logo, setLogo] = useState(/** @type {null | Awaited<ReturnType<typeof readLogo>>} */ (null));
+  const [logoErr, setLogoErr] = useState("");
+  const [scale, setScale] = useState(40);
+  const [spot, setSpot] = useState("center");
+  const logoInput = useRef(/** @type {HTMLInputElement | null} */ (null));
   const [thumbs, setThumbs] = useState(/** @type {Array<{ w: number, h: number, src: string }>} */ ([]));
   const [measure, setMeasure] = useState(/** @type {null | { regular: Function, bold: Function, layout: Function }} */ (null));
   const [page, setPage] = useState(1);
@@ -78,13 +107,27 @@ function Workspace({ doc, isNum, input, drag, pick }) {
 
   const startN = Number(start);
   const startErr = isNum && (!Number.isInteger(startN) || startN < 0) ? "Enter a whole number, like 1." : "";
-  const textErr = !isNum && !text.trim() ? "Type the watermark text." : "";
+  const isImg = !isNum && kind === "image";
+  const textErr = !isNum && !isImg && !text.trim() ? "Type the watermark text." : "";
+  const imgErr = isImg && !logo ? "Choose an image first." : "";
   const opts = useMemo(() => (isNum
     ? { kind: "numbers", position, format, start: startN, skipFirst }
-    : { kind: "watermark", text, opacity: opacity / 100, diagonal }), [isNum, position, format, startN, skipFirst, text, opacity, diagonal]);
+    : isImg
+      ? (logo ? { kind: "image", image: logo, scale: scale / 100, position: spot, opacity: opacity / 100 } : null)
+      : { kind: "watermark", text, opacity: opacity / 100, diagonal }), [isNum, isImg, logo, scale, spot, position, format, startN, skipFirst, text, opacity, diagonal]);
+
+  useEffect(() => () => { if (logo) URL.revokeObjectURL(logo.url); }, [logo]);
+  async function pickLogo(f) {
+    if (!f) return;
+    setLogoErr("");
+    if (!/^image\//.test(f.type)) return setLogoErr(`"${f.name}" isn't an image.`);
+    if (f.size > 20 * 1048576) return setLogoErr("That image is over 20 MB. Try a smaller one.");
+    try { setLogo(await readLogo(f)); setKind("image"); }
+    catch { setLogoErr(`"${f.name}" couldn't be read as an image.`); }
+  }
 
   async function run() {
-    if (busy || startErr || textErr) return;
+    if (busy || startErr || textErr || imgErr || !opts) return;
     setBusy(true); setErr("");
     try {
       const { stampPdf } = await loadStamp();
@@ -101,13 +144,14 @@ function Workspace({ doc, isNum, input, drag, pick }) {
       content: t ? (
         <>
           <img src={t.src} alt={`Page ${i + 1}`} />
-          {measure && !startErr && !textErr && <Overlay opts={opts} i={i} count={doc.total} w={t.w} h={t.h} measure={measure} />}
+          {opts?.kind === "image" && <ImageOverlay opts={opts} w={t.w} h={t.h} />}
+          {measure && opts && opts.kind !== "image" && !startErr && !textErr && <Overlay opts={opts} i={i} count={doc.total} w={t.w} h={t.h} measure={measure} />}
         </>
       ) : null,
     };
   });
 
-  const ok = !busy && !startErr && !textErr;
+  const ok = !busy && !startErr && !textErr && !imgErr;
   const label = isNum ? "Add page numbers" : "Add watermark";
 
   return (
@@ -154,23 +198,62 @@ function Workspace({ doc, isNum, input, drag, pick }) {
             </>
           ) : (
             <>
-              <label className="opt">
-                <span className="label">Watermark text</span>
-                <input type="text" className="range" value={text} maxLength={60} aria-invalid={!!textErr} onChange={(e) => setText(e.target.value)} />
-                {textErr && <small className="rerr" role="alert">{textErr}</small>}
-                <span className="stp-chips">{PRESETS.map((p) => <button key={p} type="button" className={text === p ? "on" : ""} onClick={() => setText(p)}>{p}</button>)}</span>
-              </label>
+              <div className="opt">
+                <span className="label">Watermark</span>
+                <div className="levels" role="radiogroup" aria-label="Watermark type">
+                  <button type="button" role="radio" aria-checked={!isImg} className={!isImg ? "on" : ""} onClick={() => setKind("text")}><b>Text</b><small>Draft, Confidential…</small></button>
+                  <button type="button" role="radio" aria-checked={isImg} className={isImg ? "on" : ""} onClick={() => (logo ? setKind("image") : logoInput.current?.click())}><b>Image</b><small>Logo or stamp</small></button>
+                </div>
+                <input ref={logoInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden aria-label="Choose a logo image"
+                  onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; pickLogo(f); }} />
+              </div>
+              {isImg ? (
+                <>
+                  <div className="opt">
+                    <span className="label">Image</span>
+                    {logo ? (
+                      <div className="stp-logo">
+                        <span className="stp-logo-img"><img src={logo.url} alt="" /></span>
+                        <span className="stp-logo-meta"><b title={logo.name}>{logo.name}</b><small>{logo.w} × {logo.h}px · {logo.type === "png" ? "keeps transparency" : "JPG"}</small></span>
+                        <button type="button" className="ghost" onClick={() => logoInput.current?.click()}>Change</button>
+                      </div>
+                    ) : (
+                      <button type="button" className="another" onClick={() => logoInput.current?.click()}><strong>Choose an image</strong><small>PNG with a transparent background works best</small></button>
+                    )}
+                    {(logoErr || imgErr) && <small className="rerr" role="alert">{logoErr || imgErr}</small>}
+                  </div>
+                  <label className="opt">
+                    <span className="label">Size <output>{scale}%</output></span>
+                    <input type="range" min="5" max="100" value={scale} onChange={(e) => setScale(Number(e.target.value))} aria-label="Size, as a share of the page width" />
+                  </label>
+                  <div className="opt">
+                    <span className="label">Position</span>
+                    <div className="stp-pos stp-pos9" role="radiogroup" aria-label="Image position">
+                      {SPOTS.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={spot === v} aria-label={l} title={l} className={spot === v ? "on" : ""} onClick={() => setSpot(v)}><i /></button>)}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <label className="opt">
+                    <span className="label">Watermark text</span>
+                    <input type="text" className="range" value={text} maxLength={60} aria-invalid={!!textErr} onChange={(e) => setText(e.target.value)} />
+                    {textErr && <small className="rerr" role="alert">{textErr}</small>}
+                    <span className="stp-chips">{PRESETS.map((p) => <button key={p} type="button" className={text === p ? "on" : ""} onClick={() => setText(p)}>{p}</button>)}</span>
+                  </label>
+                  <div className="opt">
+                    <span className="label">Angle</span>
+                    <div className="levels" role="radiogroup" aria-label="Angle">
+                      <button type="button" role="radio" aria-checked={diagonal} className={diagonal ? "on" : ""} onClick={() => setDiagonal(true)}><b>Diagonal</b><small>Corner to corner</small></button>
+                      <button type="button" role="radio" aria-checked={!diagonal} className={!diagonal ? "on" : ""} onClick={() => setDiagonal(false)}><b>Straight</b><small>Across the middle</small></button>
+                    </div>
+                  </div>
+                </>
+              )}
               <label className="opt">
                 <span className="label">Opacity <output>{opacity}%</output></span>
-                <input type="range" min="5" max="80" value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} />
+                <input type="range" min="5" max="100" value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} aria-label="Opacity" />
               </label>
-              <div className="opt">
-                <span className="label">Angle</span>
-                <div className="levels" role="radiogroup" aria-label="Angle">
-                  <button type="button" role="radio" aria-checked={diagonal} className={diagonal ? "on" : ""} onClick={() => setDiagonal(true)}><b>Diagonal</b><small>Corner to corner</small></button>
-                  <button type="button" role="radio" aria-checked={!diagonal} className={!diagonal ? "on" : ""} onClick={() => setDiagonal(false)}><b>Straight</b><small>Across the middle</small></button>
-                </div>
-              </div>
             </>
           )}
         </div>
@@ -197,6 +280,20 @@ function Overlay({ opts, i, count, w, h, measure }) {
     <svg className="stp-overlay" viewBox={`0 0 ${vw} ${vh}`} preserveAspectRatio="none" aria-hidden="true">
       <text x={L.u} y={y} transform={`rotate(${-L.angle} ${L.u} ${y})`} fontSize={L.size} fontFamily="Helvetica, Arial, sans-serif" fontWeight={L.bold ? 700 : 400}
         fill={`rgb(${r},${g},${b})`} fillOpacity={L.opacity} style={{ whiteSpace: "pre" }}>{L.text}</text>
+    </svg>
+  );
+}
+
+/** Image watermark drawn over a page image, placed by the same imageLayout() the download uses. */
+function ImageOverlay({ opts, w, h }) {
+  const [lay, setLay] = useState(/** @type {null | Function} */ (null));
+  useEffect(() => { loadStamp().then((m) => setLay(() => m.imageLayout)).catch(() => {}); }, []);
+  if (!lay) return null;
+  const vw = (w * 72) / 96, vh = (h * 72) / 96;
+  const L = lay(opts, vw, vh);
+  return (
+    <svg className="stp-overlay" viewBox={`0 0 ${vw} ${vh}`} preserveAspectRatio="none" aria-hidden="true">
+      <image href={opts.image.url} x={L.u} y={vh - L.v - L.h} width={L.w} height={L.h} opacity={L.opacity} preserveAspectRatio="none" />
     </svg>
   );
 }

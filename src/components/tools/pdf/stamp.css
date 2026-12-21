@@ -31,3 +31,17 @@
 .stp .stp-pos button:hover i { background: var(--ink-3); }
 .stp .stp-pos button.on i { background: var(--lime); outline: 1.5px solid #1f2a14; transform: scale(1.15); }
 .stp .stp-pos button:focus-visible { outline: 2px solid var(--ink); }
+/* 3x3 position picker for the image watermark */
+.stp .stp-pos.stp-pos9 { grid-template-rows: repeat(3, 1fr); align-content: stretch; }
+.stp .stp-pos.stp-pos9 button { align-self: center !important; }
+.stp .stp-pos.stp-pos9 button:nth-child(-n+3) { align-self: start !important; }
+.stp .stp-pos.stp-pos9 button:nth-child(n+7) { align-self: end !important; }
+.stp .stp-pos.stp-pos9 button i { width: 14px; height: 14px; border-radius: 4px; }
+/* Picked logo card */
+.stp .stp-logo { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; border: 1.5px solid var(--hairline); background: var(--surface); }
+.stp .stp-logo-img { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 10px; background: repeating-conic-gradient(#e9e7de 0 25%, #fff 0 50%) 0 0 / 12px 12px; overflow: hidden; }
+.stp .stp-logo-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.stp .stp-logo-meta { display: grid; min-width: 0; line-height: 1.25; }
+.stp .stp-logo-meta b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stp .stp-logo-meta small { font-size: 12px; color: var(--ink-3); }
+.stp .stp-logo .ghost { width: auto; padding: 7px 12px; font-size: 13px; }

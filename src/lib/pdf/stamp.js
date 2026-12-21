@@ -6,7 +6,26 @@ import { PDFDocument, StandardFonts, degrees, rgb } from "pdf-lib";
  * @typedef {{ kind: "numbers", position: "bottom-center"|"bottom-right"|"bottom-left"|"top-center"|"top-right"|"top-left",
  *   format: "n"|"page-n"|"n-of-total", start?: number, size?: number, skipFirst?: boolean }} NumberOpts
  * @typedef {{ kind: "watermark", text: string, size?: number, opacity?: number, diagonal?: boolean, color?: [number, number, number] }} WatermarkOpts
+ * @typedef {"top-left"|"top-center"|"top-right"|"middle-left"|"center"|"middle-right"|"bottom-left"|"bottom-center"|"bottom-right"} Spot
+ * @typedef {{ kind: "image", image: { bytes: Uint8Array, type: "png"|"jpg", w: number, h: number }, scale?: number, position?: Spot, opacity?: number }} ImageOpts
+ *   scale = image width as a share of the page width (0.05 to 1).
  */
+
+/**
+ * Where an image watermark goes on one page, in visual points from the bottom-left. Shared with the preview.
+ * @param {ImageOpts} opts @param {number} vw @param {number} vh
+ */
+export function imageLayout(opts, vw, vh) {
+  const { w: iw, h: ih } = opts.image;
+  let w = vw * Math.min(1, Math.max(0.05, opts.scale ?? 0.4));
+  let h = (w * ih) / iw;
+  if (h > vh * 0.9) { h = vh * 0.9; w = (h * iw) / ih; } // tall logos never spill off the page
+  const m = Math.min(vw, vh) * 0.05;
+  const [row, col] = (opts.position || "center") === "center" ? ["middle", "center"] : /** @type {string} */ (opts.position).split("-");
+  const u = col === "left" ? m : col === "right" ? vw - m - w : (vw - w) / 2;
+  const v = row === "top" ? vh - m - h : row === "bottom" ? m : (vh - h) / 2;
+  return { u, v, w, h, opacity: opts.opacity ?? 0.3 };
+}
 
 export function numberLabel(format, n, total) {
   if (format === "page-n") return `Page ${n}`;
@@ -16,7 +35,7 @@ export function numberLabel(format, n, total) {
 
 /**
  * @param {Uint8Array|ArrayBuffer} bytes
- * @param {NumberOpts|WatermarkOpts} opts
+ * @param {NumberOpts|WatermarkOpts|ImageOpts} opts
  * @returns {Promise<Uint8Array>}
  */
 /**
@@ -68,6 +87,19 @@ export async function stampMeasurer() {
  */
 export async function stampPdf(bytes, opts) {
   const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+  if (opts.kind === "image") {
+    // Embedded once, drawn on every page, so a logo adds its size to the file only once.
+    const img = opts.image.type === "png" ? await doc.embedPng(opts.image.bytes) : await doc.embedJpg(opts.image.bytes);
+    for (const page of doc.getPages()) {
+      const { x: bx, y: by, width: w, height: h } = page.getCropBox();
+      const rot = ((page.getRotation().angle % 360) + 360) % 360;
+      const vw = rot % 180 ? h : w, vh = rot % 180 ? w : h;
+      const L = imageLayout(opts, vw, vh);
+      const at = (u, v) => rot === 90 ? { x: bx + w - v, y: by + u } : rot === 180 ? { x: bx + w - u, y: by + h - v } : rot === 270 ? { x: bx + v, y: by + h - u } : { x: bx + u, y: by + v };
+      page.drawImage(img, { ...at(L.u, L.v), width: L.w, height: L.h, opacity: L.opacity, rotate: degrees(rot) });
+    }
+    return doc.save({ useObjectStreams: true });
+  }
   const font = await doc.embedFont(opts.kind === "watermark" ? StandardFonts.HelveticaBold : StandardFonts.Helvetica);
   const measure = (t, s) => font.widthOfTextAtSize(t, s);
   const pages = doc.getPages();
