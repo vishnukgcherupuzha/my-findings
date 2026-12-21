@@ -1,0 +1,9 @@
+# OCR language data
+
+`eng.traineddata.gz`: English LSTM model from tesseract-ocr/tessdata_fast, gzipped (`gzip -9 -n`).
+
+- Source: https://github.com/tesseract-ocr/tessdata_fast/blob/main/eng.traineddata (repo HEAD 8741641, fetched 2026-12-21)
+- SHA-256 of the uncompressed file: `7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2` (4,113,088 bytes; 1,967,599 gzipped)
+- Licence: Apache-2.0 (same as tesseract.js and tesseract.js-core)
+
+Served from our own site by `src/lib/privacy/ocr.js` (Vite `?url`), loaded only when the Screenshot scrubber reads a picture.
