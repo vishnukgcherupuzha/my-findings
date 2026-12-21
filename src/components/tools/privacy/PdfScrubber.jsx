@@ -35,6 +35,7 @@ function findAll(text, words) {
   const rest = detect(text).filter((f) => !mine.some((m) => f.start < m.end && m.start < f.end));
   return [...mine, ...rest].sort((a, b) => a.start - b.start);
 }
+const nMatches = (n) => `${n} match${n === 1 ? "" : "es"}`;
 const pageList = (ns) => ns.map((n) => n + 1).join(", ");
 
 function snippet(text, start, end, pad = 32) {
@@ -186,7 +187,7 @@ function Workspace({ doc, drag, input, onAnother, onReset }) {
       <div className="pss-bar tk-card">
         <div className="pss-file">
           <b title={doc.name}>{doc.name}</b>
-          <span>{plural(total, "page")}{reading ? "" : ` · ${found.length ? `hiding ${hidden.length} of ${plural(found.length, "match")}` : "nothing found"}`}</span>
+          <span>{plural(total, "page")}{reading ? "" : ` · ${found.length ? `hiding ${hidden.length} of ${nMatches(found.length)}` : "nothing found"}`}</span>
         </div>
         <span className="pss-bar-btns">
           <Button variant="outline" onClick={onAnother}>{drag ? "Drop to open" : "Open another PDF"}</Button>
@@ -376,7 +377,7 @@ function PagePreview({ id, pdf, index, page, matches = [], kept, toggle }) {
       </div>
       <figcaption>
         Page {index + 1}
-        {page ? (isTextless(page) ? " · no text layer, not checked" : n ? ` · ${h} of ${plural(n, "match")} hidden` : " · nothing found") : " · reading…"}
+        {page ? (isTextless(page) ? " · no text layer, not checked" : n ? ` · ${h} of ${nMatches(n)} hidden` : " · nothing found") : " · reading…"}
       </figcaption>
     </figure>
   );
