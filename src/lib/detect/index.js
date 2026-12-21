@@ -58,9 +58,11 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Run rules and keep the highest-priority match where matches overlap. Custom words beat every rule. */
 function run(text, rules, custom = []) {
   const found = [];
-  const words = [...new Set(custom.map((w) => String(w).trim()).filter(Boolean))].sort((a, b) => b.length - a.length);
+  const words = [...new Set(custom.map((w) => String(w).trim().replace(/\s+/g, " ")).filter(Boolean))].sort((a, b) => b.length - a.length);
   if (words.length) {
-    const re = new RegExp(`(?<![\\p{L}\\p{N}@._%+-])(?:${words.map(escapeRe).join("|")})(?![\\p{L}\\p{N}@_-]|\\.[\\p{L}\\p{N}])`, "giu");
+    // A phrase still matches when wrapped across lines or spaced with non-breaking or repeated spaces.
+    const alts = words.map((w) => w.split(/\s+/).map(escapeRe).join("[\\s\\u00A0\\u202F]+"));
+    const re = new RegExp(`(?<![\\p{L}\\p{N}@._%+-])(?:${alts.join("|")})(?![\\p{L}\\p{N}@_-]|\\.[\\p{L}\\p{N}])`, "giu");
     for (const m of text.matchAll(re)) {
       found.push({ type: "NAME", label: "Name", start: m.index, end: m.index + m[0].length, value: m[0], severity: "medium", group: "personal", rule: "custom", prio: -1 });
     }
@@ -69,13 +71,18 @@ function run(text, rules, custom = []) {
     const t = TYPES[r.type];
     const add = (start, end) => found.push({ type: r.type, label: r.label, start, end, value: text.slice(start, end), severity: r.severity || t.severity, group: t.group, rule: r.id, prio });
     if (r.scan) { for (const s of r.scan(text)) add(s.start, s.end); return; }
-    r.re.lastIndex = 0;
-    for (const m of text.matchAll(r.re)) {
+    const re = new RegExp(r.re.source, r.re.flags); // own copy: shared rule objects keep no state
+    for (let m; (m = re.exec(text));) {
+      if (!m[0]) { re.lastIndex++; continue; }
       // A rule may report only a named group whose name starts with "v" (the first one that matched).
       const gk = m.indices?.groups && Object.keys(m.indices.groups).find((k) => k[0] === "v" && m.indices.groups[k]);
       const start = gk ? m.indices.groups[gk][0] : m.index;
       let v = gk ? m.groups[gk] : m[0];
       if (r.trim) v = v.replace(r.trim, "");
+      if (r.extend) {
+        v = r.extend(v, text, start, gk);
+        if (start + v.length > re.lastIndex) re.lastIndex = start + v.length; // don't rescan an extended value
+      }
       if (!v || (r.test && !r.test(v, text, start, m))) continue;
       add(start, start + v.length);
     }
@@ -163,7 +170,8 @@ export function mask(value) {
   return `${s.slice(0, keep)}…${s.slice(-keep)}`;
 }
 
-const valueKey = (m) => `${m.type}|${/NAME|EMAIL/.test(m.type) ? m.value.toLowerCase() : m.value.replace(/[\s-]/g, "")}`;
+// Names and emails: case-insensitive, any run of whitespace counts as one space (wrapped and unwrapped share a tag).
+const valueKey = (m) => `${m.type}|${/NAME|EMAIL/.test(m.type) ? m.value.toLowerCase().replace(/[\s\u00A0\u202F]+/g, " ") : m.value.replace(/[\s-]/g, "")}`;
 
 /** Sort findings and merge any that overlap into one union range (over-redact rather than leave a part showing). */
 const clean = (text, findings) => {
