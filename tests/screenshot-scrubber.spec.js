@@ -106,3 +106,92 @@ test("screenshot scrubber: empty and broken files get a clear message", async ({
   await page.locator('input[type="file"]').setInputFiles({ name: "broken.png", mimeType: "image/png", buffer: Buffer.from("not a picture at all") });
   await expect(page.getByRole("alert")).toContainText("couldn't be opened as a picture");
 });
+
+/** Draw text lines into a PNG of the given size in the page. */
+async function textPng(page, lines, w, h) {
+  const b64 = await page.evaluate(({ lines, w, h }) => {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, w, h);
+    x.fillStyle = "#111"; x.font = "36px Arial, Helvetica, sans-serif"; x.textBaseline = "top";
+    lines.forEach((l, i) => x.fillText(l, 40, 40 + i * 90));
+    return c.toDataURL("image/png").split(",")[1];
+  }, { lines, w, h });
+  return Buffer.from(b64, "base64");
+}
+
+test("screenshot scrubber: a second picture opened quickly replaces the first completely", async ({ page }) => {
+  await blockAnalytics(page);
+  await page.goto("/tools/privacy/screenshot-scrubber");
+  const a = await textPng(page, ["Email: jo.bloggs@example.com"], 1000, 200);
+  const b = await textPng(page, ["Phone: 07700 900123"], 760, 180);
+  const input = page.locator('input[type="file"]');
+  await input.setInputFiles({ name: "a.png", mimeType: "image/png", buffer: a });
+  await input.setInputFiles({ name: "b.png", mimeType: "image/png", buffer: b });
+
+  const list = page.locator(".ssx-list");
+  await expect(list.getByRole("checkbox", { name: /Phone/ })).toBeChecked({ timeout: 90_000 });
+  await expect(page.getByRole("button", { name: "Download clean copy" })).toBeEnabled();
+  await page.waitForTimeout(500); // give a stale read of A every chance to land
+  await expect(list.getByRole("checkbox", { name: /Email/ })).toHaveCount(0);
+  await expect(page.locator(".ssx-box")).toHaveCount(1);
+  await expect(page.locator(".ssx-dims")).toHaveText("760 × 180");
+
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download clean copy" }).click()]);
+  expect(dl.suggestedFilename()).toBe("b-scrubbed.png");
+  const bytes = Buffer.concat(await (await dl.createReadStream()).toArray());
+  expect(bytes.readUInt32BE(16)).toBe(760); // PNG IHDR width
+
+  // A broken file leaves the current picture, its boxes and download as they were.
+  await input.setInputFiles({ name: "broken.png", mimeType: "image/png", buffer: Buffer.from("not a picture") });
+  await expect(page.getByRole("alert").filter({ hasText: "couldn't be opened" })).toBeVisible();
+  await expect(page.locator(".ssx-box")).toHaveCount(1);
+  await expect(page.locator(".ssx-dims")).toHaveText("760 × 180");
+  await expect(page.getByRole("button", { name: "Download clean copy" })).toBeEnabled();
+});
+
+for (const mode of ["Blur", "Pixelate"]) test(`screenshot scrubber: ${mode.toLowerCase()} leaves no original pixels, even at the edge and on transparency`, async ({ page }) => {
+  await blockAnalytics(page);
+  await page.goto("/tools/privacy/screenshot-scrubber");
+  // Random noise, with a fully transparent band on the left where the box will sit against the edge.
+  const b64 = await page.evaluate(() => {
+    const W = 600, H = 300, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const x = c.getContext("2d"), d = x.createImageData(W, H);
+    let s = 7; const rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) >>> 16) & 255;
+    for (let i = 0; i < W * H; i++) { const col = i % W; d.data.set([rnd(), rnd(), rnd(), col < 90 ? 0 : 255], i * 4); }
+    x.putImageData(d, 0, 0);
+    window.__orig = x.getImageData(0, 0, W, H).data;
+    return c.toDataURL("image/png").split(",")[1];
+  });
+  await page.locator('input[type="file"]').setInputFiles({ name: "noise.png", mimeType: "image/png", buffer: Buffer.from(b64, "base64") });
+  await expect(page.getByRole("button", { name: "Download clean copy" })).toBeEnabled({ timeout: 90_000 });
+  await page.getByRole("button", { name: "Add box in the middle" }).click();
+  const box = page.locator(".ssx-box.k-manual");
+  await expect(box).toBeFocused();
+  for (let i = 0; i < 8; i++) await page.keyboard.press("Shift+ArrowLeft"); // to the left edge
+  await page.locator(".ssx-item select").last().selectOption({ label: mode });
+  const r = await box.evaluate((el) => ["left", "top", "width", "height"].map((k) => parseFloat(el.style[k])));
+  const rect = { x: Math.round((r[0] * 600) / 100), y: Math.round((r[1] * 300) / 100), w: Math.round((r[2] * 600) / 100), h: Math.round((r[3] * 300) / 100) };
+  expect(rect.x).toBe(0);
+
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download clean copy" }).click()]);
+  const out = Buffer.concat(await (await dl.createReadStream()).toArray()).toString("base64");
+  const res = await page.evaluate(async ({ out, rect }) => {
+    const img = new Image(); img.src = `data:image/png;base64,${out}`; await img.decode();
+    const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+    const x = c.getContext("2d"); x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data, o = window.__orig;
+    let n = 0, same = 0, seeThrough = 0, outsideSame = 0, outsideN = 0;
+    for (let y = 0; y < c.height; y++) for (let xx = 0; xx < c.width; xx++) {
+      const i = (y * c.width + xx) * 4, inside = xx >= rect.x && xx < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h;
+      const eq = d[i] === o[i] && d[i + 1] === o[i + 1] && d[i + 2] === o[i + 2] && d[i + 3] === o[i + 3];
+      if (inside) { n++; if (d[i + 3] !== 255) seeThrough++; if (eq) same++; }
+      else if (o[i + 3] === 255 && xx > rect.x + rect.w + 40) { outsideN++; if (eq) outsideSame++; }
+    }
+    return { n, same, seeThrough, outside: outsideSame / outsideN };
+  }, { out, rect });
+  expect(res.n).toBeGreaterThan(1000);
+  expect(res.seeThrough).toBe(0); // fully opaque, including the transparent band
+  expect(res.same / res.n).toBeLessThan(0.01); // no original pixels survive inside the box
+  expect(res.outside).toBeGreaterThan(0.99); // and the rest of the picture is untouched
+});

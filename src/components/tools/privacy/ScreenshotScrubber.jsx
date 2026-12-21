@@ -71,53 +71,77 @@ export default function ScreenshotScrubber() {
   // ---------- detection -> text boxes (keeps edits to boxes that are still found) ----------
   // Runs when the text has been read and whenever the custom word list changes (both are events, not effects).
   const textModeRef = useRef("solid");
-  const runDetect = useCallback((o, list, sz) => {
+  // Every picture gets an id; box ids start with it, so boxes can never carry over to another picture.
+  const picRef = useRef(0);
+  const runDetect = useCallback((o, list, sz, pic) => {
     const built = buildText(o);
-    const found = findingsToBoxes(o, built, detect(built.text, { custom: list.filter((w) => w.length >= 2) }), sz, { mode: textModeRef.current });
+    const found = findingsToBoxes(o, built, detect(built.text, { custom: list.filter((w) => w.length >= 2) }), sz, { mode: textModeRef.current, prefix: `p${pic}-` });
     setBoxes((prev) => {
-      const old = new Map(prev.map((b) => [b.id, b]));
-      return [...found.map((b) => old.get(b.id) || b), ...prev.filter((b) => b.kind !== "text")];
+      const mine = prev.filter((b) => b.id.startsWith(`p${pic}-`));
+      const old = new Map(mine.map((b) => [b.id, b]));
+      return [...found.map((b) => old.get(b.id) || b), ...mine.filter((b) => b.kind !== "text")];
     });
     setStatus(found.length ? `${found.length} personal detail${found.length === 1 ? "" : "s"} found and covered. Check them below.` : "Nothing personal spotted automatically. Check the picture yourself.");
   }, []);
   const wordsRef = useRef(words);
-  const changeWords = (next) => { wordsRef.current = next; setWords(next); if (ocr && img) runDetect(ocr, next, { w: img.w, h: img.h }); };
+  const changeWords = (next) => { wordsRef.current = next; setWords(next); if (ocr && img) runDetect(ocr, next, { w: img.w, h: img.h }, picRef.current); };
 
   // ---------- open + read ----------
+  // The new file is decoded first. Only when that works does it replace the picture, boxes and text in one step;
+  // a file that fails leaves the current picture as it was. A newer open() aborts this one: after every await we
+  // stop if our controller was aborted, so a slow first file can never overwrite a second one.
+  const phaseRef = useRef(phase);
+  useEffect(() => { phaseRef.current = phase; }, [phase]);
   const open = useCallback(async (file) => {
     if (!file) return;
     abortRef.current?.abort();
-    setError(""); setOcrError(""); setSaved(""); setBoxes([]); setSel(null); setOcr(null); setProgress(0);
-    setPhase("loading");
+    const ctl = new AbortController(); abortRef.current = ctl;
+    const hadPicture = !!full.current, wasReading = phaseRef.current === "reading";
+    setError(""); setSaved("");
+    if (!hadPicture) setPhase("loading");
     let bmp;
     try { bmp = await decode(file); }
-    catch (e) { setError(e.message); setPhase(img ? "ready" : "idle"); return; }
+    catch (e) {
+      if (ctl.signal.aborted) return;
+      setError(e.message);
+      if (!hadPicture) setPhase("idle");
+      else if (wasReading) {
+        // Opening this file stopped the reading of the current picture; keep it and its boxes, say so.
+        setOcr((o) => o ?? { words: [], lines: [] });
+        setOcrError("Reading the text stopped when you picked another file. Open this picture again to read it, or cover things by hand.");
+        setPhase("ready");
+      }
+      return;
+    }
+    if (ctl.signal.aborted) { bmp.close?.(); return; }
     const nw = bmp.naturalWidth || bmp.width, nh = bmp.naturalHeight || bmp.height;
     const fit = fitArea(nw, nh, isIOS() ? 16_000_000 : 50_000_000);
     const c = mkCanvas(fit.w, fit.h);
     c.getContext("2d").drawImage(bmp, 0, 0, fit.w, fit.h);
     bmp.close?.();
+    const pic = ++picRef.current;
     full.current = c;
-    setImg({ name: file.name || "screenshot.png", w: fit.w, h: fit.h, scaled: fit.k < 1, nw, nh });
+    setImg({ id: pic, name: file.name || "screenshot.png", w: fit.w, h: fit.h, scaled: fit.k < 1, nw, nh });
+    setBoxes([]); setSel(null); setOcr(null); setOcrError(""); setProgress(0); setDrawMode(false);
     setPhase("reading"); setStatus("Reading the text in your picture");
 
-    const ctl = new AbortController(); abortRef.current = ctl;
     try {
       const k = ocrScale(fit.w, fit.h);
       const src = k === 1 ? c : (() => { const o = mkCanvas(Math.round(fit.w * k), Math.round(fit.h * k)); const x = o.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(c, 0, 0, o.width, o.height); return o; })();
       const { recognise } = await import("../../../lib/privacy/ocr.js");
-      const res = await recognise(src, { signal: ctl.signal, onProgress: (p) => setProgress(p.stage === "read" ? 0.3 + p.progress * 0.7 : p.progress * 0.3) });
+      if (ctl.signal.aborted) return;
+      const res = await recognise(src, { signal: ctl.signal, onProgress: (p) => { if (!ctl.signal.aborted) setProgress(p.stage === "read" ? 0.3 + p.progress * 0.7 : p.progress * 0.3); } });
       if (ctl.signal.aborted) return;
       const o = scaleOcr(res, k);
       setOcr(o);
-      runDetect(o, wordsRef.current, { w: fit.w, h: fit.h });
+      runDetect(o, wordsRef.current, { w: fit.w, h: fit.h }, pic);
     } catch (e) {
-      if (e?.name === "AbortError") return;
+      if (ctl.signal.aborted || e?.name === "AbortError") return;
       setOcrError("The text in this picture couldn't be read on this device. You can still cover anything by hand.");
       setOcr({ words: [], lines: [] });
     }
     setPhase("ready");
-  }, [img, runDetect]);
+  }, [runDetect]);
 
   const drag = useFileDrop((f) => open(f));
 
@@ -145,7 +169,7 @@ export default function ScreenshotScrubber() {
   const update = (id, patch) => setBoxes((s) => s.map((b) => (b.id === id ? { ...b, ...(typeof patch === "function" ? patch(b) : patch) } : b)));
   const remove = (id) => { setBoxes((s) => s.filter((b) => b.id !== id)); setSel((v) => (v === id ? null : v)); setStatus("Box removed"); };
   const addBox = (r, focus = true) => {
-    const b = { id: `m${++seq}`, kind: "manual", type: "MANUAL", label: "Your box", value: "", mode: "solid", on: true, ...clampRect(r, size) };
+    const b = { id: `p${picRef.current}-m${++seq}`, kind: "manual", type: "MANUAL", label: "Your box", value: "", mode: "solid", on: true, ...clampRect(r, size) };
     setBoxes((s) => [...s, b]); setSel(b.id);
     if (focus) requestAnimationFrame(() => document.getElementById(`${uid}-b-${b.id}`)?.focus());
     return b;
@@ -153,13 +177,14 @@ export default function ScreenshotScrubber() {
   const applyTextMode = (m) => { setTextMode(m); textModeRef.current = m; setBoxes((s) => s.map((b) => (b.kind === "text" || b.kind === "line" ? { ...b, mode: m } : b))); };
   const coverAllText = () => {
     if (!ocr) return;
-    const add = lineBoxes(ocr, size, boxes, { mode: textMode }).filter((l) => !boxes.some((b) => b.id === l.id));
+    const add = lineBoxes(ocr, size, boxes, { mode: textMode, prefix: `p${picRef.current}-` }).filter((l) => !boxes.some((b) => b.id === l.id));
     setBoxes((s) => [...s, ...add]);
     setStatus(add.length ? `${add.length} more line${add.length === 1 ? "" : "s"} of text covered` : "Every line of text found is already covered");
   };
   const runFaces = async () => {
-    const f = await findFaces(full.current);
-    setBoxes((s) => [...s.filter((b) => b.kind !== "face"), ...faceBoxes(f, size)]);
+    const pic = picRef.current, f = await findFaces(full.current);
+    if (pic !== picRef.current) return;
+    setBoxes((s) => [...s.filter((b) => b.kind !== "face"), ...faceBoxes(f, size, { prefix: `p${pic}-` })]);
     setStatus(f.length ? `${f.length} face${f.length === 1 ? "" : "s"} found` : "No faces found. Draw a box over any you can see.");
   };
 
@@ -224,21 +249,24 @@ export default function ScreenshotScrubber() {
   // ---------- export ----------
   const [exporting, setExporting] = useState(false);
   async function download() {
+    if (phase !== "ready" || !full.current || !img || img.id !== picRef.current) return;
+    const pic = img.id, src = full.current, mine = boxes.filter((b) => b.id.startsWith(`p${pic}-`));
     setExporting(true); setSaved("");
     try {
-      const blob = await render(full.current, boxes, format, 0.92);
+      const blob = await render(src, mine, format, 0.92);
+      if (pic !== picRef.current) return; // another picture was opened meanwhile
       const { bytes, left } = cleanExport(new Uint8Array(await blob.arrayBuffer()));
       const ext = format === "image/jpeg" ? "jpg" : "png";
       const base = img.name.replace(/\.[^.]+$/, "") || "screenshot";
       save(new Blob([bytes], { type: format }), `${base}-scrubbed.${ext}`);
       setSaved(left.length ? `Saved, but these blocks were left in the file: ${left.join(", ")}.` : "Saved. The file was redrawn from scratch, with no location, camera, date or other hidden data.");
     } catch (e) { setError(e.message || "Couldn't save the picture."); }
-    setExporting(false);
+    finally { setExporting(false); }
   }
 
   function reset() {
     abortRef.current?.abort();
-    full.current = null;
+    full.current = null; picRef.current++;
     setImg(null); setOcr(null); setBoxes([]); setSel(null); changeWords([]); setDraft(""); setError(""); setOcrError(""); setSaved(""); setPhase("idle"); setDrawMode(false);
   }
 
@@ -382,7 +410,7 @@ export default function ScreenshotScrubber() {
               <option value="image/png">PNG (sharpest for screenshots)</option>
               <option value="image/jpeg">JPEG (smaller for photos)</option>
             </select>
-            <button type="button" className="btn primary ssx-dl" onClick={download} disabled={reading || exporting}>{exporting ? "Saving…" : "Download clean copy"}</button>
+            <button type="button" className="btn primary ssx-dl" onClick={download} disabled={phase !== "ready" || exporting}>{exporting ? "Saving…" : "Download clean copy"}</button>
             {saved && <p className="ssx-saved" role="status"><span aria-hidden="true">✓</span> {saved}</p>}
             <div className="ssx-foot">
               <button type="button" className="linkish" onClick={() => inputRef.current?.click()}>Open another picture</button>

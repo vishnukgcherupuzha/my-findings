@@ -61,10 +61,10 @@ export function pad(r, size, share = 0.2) {
  * @param {{ text: string, spans: ReturnType<typeof buildText>["spans"] }} built
  * @param {{ type: string, label: string, start: number, end: number, value: string, severity?: string }[]} findings
  * @param {{ w: number, h: number }} size image size, for clamping
- * @param {{ mode?: Box["mode"] }} [opts]
+ * @param {{ mode?: Box["mode"], prefix?: string }} [opts] prefix: picture id, so ids never match another picture's
  * @returns {Box[]}
  */
-export function findingsToBoxes(ocr, built, findings, size, { mode = "solid" } = {}) {
+export function findingsToBoxes(ocr, built, findings, size, { mode = "solid", prefix = "" } = {}) {
   const out = [];
   findings.forEach((f) => {
     const byLine = new Map();
@@ -75,7 +75,7 @@ export function findingsToBoxes(ocr, built, findings, size, { mode = "solid" } =
       }
     }
     [...byLine.values()].forEach((rects, k) => {
-      out.push({ id: `t${f.start}-${f.end}-${k}`, kind: "text", type: f.type, label: f.label, value: preview(f.type, f.value),
+      out.push({ id: `${prefix}t${f.start}-${f.end}-${k}`, kind: "text", type: f.type, label: f.label, value: preview(f.type, f.value),
         severity: f.severity, mode, on: true, ...pad(union(rects), size) });
     });
   });
@@ -83,18 +83,18 @@ export function findingsToBoxes(ocr, built, findings, size, { mode = "solid" } =
 }
 
 /** One box per OCR line ("cover all text"), skipping lines already fully inside a text box. */
-export function lineBoxes(ocr, size, existing = [], { mode = "solid" } = {}) {
+export function lineBoxes(ocr, size, existing = [], { mode = "solid", prefix = "" } = {}) {
   const inside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
   return (ocr.lines || [])
     .map((l, i) => ({ l, i, r: pad(l.bbox, size, 0.15) }))
     .filter(({ l }) => l.text.trim())
     .filter(({ l }) => !existing.some((b) => b.on && inside(l.bbox, b)))
-    .map(({ l, i, r }) => ({ id: `l${i}`, kind: "line", type: "TEXT", label: "Text line", value: preview("TEXT", l.text), mode, on: true, ...r }));
+    .map(({ l, i, r }) => ({ id: `${prefix}l${i}`, kind: "line", type: "TEXT", label: "Text line", value: preview("TEXT", l.text), mode, on: true, ...r }));
 }
 
 /** Face rects -> blur boxes (a face is not text, so blur is fine and looks less heavy). */
-export function faceBoxes(faces, size, { mode = "blur" } = {}) {
-  return faces.map((f, i) => ({ id: `f${i}`, kind: "face", type: "FACE", label: "Face", value: "", mode, on: true, ...pad(f, size, 0.1) }));
+export function faceBoxes(faces, size, { mode = "blur", prefix = "" } = {}) {
+  return faces.map((f, i) => ({ id: `${prefix}f${i}`, kind: "face", type: "FACE", label: "Face", value: "", mode, on: true, ...pad(f, size, 0.1) }));
 }
 
 /** Scale OCR output measured on a resized copy back to full-resolution pixels. */
