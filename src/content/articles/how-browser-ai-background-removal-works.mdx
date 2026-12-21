@@ -21,13 +21,13 @@ faq:
   - q: "Which AI model does Picmend use?"
     a: "ORMBG, an open model based on ISNet, published under the Apache-2.0 licence."
   - q: "Does it work offline?"
-    a: "Yes, once the model has been downloaded."
+    a: "Usually, once the model has been downloaded. If your browser has since cleared its normal cache, the AI runtime downloads again on the next run."
   - q: "How do I delete the downloaded model?"
     a: "Open the AI settings in the Picmend editor, where you can see stored models and remove them. Clearing your browser's site data also removes it."
 ---
 import LinemendCallout from "../../components/article/LinemendCallout.astro";
 
-Picmend removes backgrounds with an AI model that runs **inside your browser**. The first time, your browser downloads an open model called ORMBG (roughly 44 to 88 MB) and keeps it. After that, each photo is processed on your own graphics chip or processor in a few seconds, works offline, and is never uploaded. Try it with the [background remover](/tools/image/remove-background), or read on to see how it works.
+Picmend removes backgrounds with an AI model that runs **inside your browser**. The first time, your browser downloads an open model called ORMBG (roughly 44 to 88 MB) and keeps it. After that, each photo is processed on your own graphics chip or processor in a few seconds, usually works offline, and is never uploaded. Try it with the [background remover](/tools/image/remove-background), or read on to see how it works.
 
 <LinemendCallout brand="picmend" slugs={["remove-background", "white-background", "image-editor"]} />
 
@@ -87,6 +87,18 @@ Picmend shows every model's name, maker, size and licence before it downloads. F
 
 The [How Picmend AI works](/tools/image/ai-privacy) page lists every model the editor uses or plans to use, with sources and licences.
 
+## The other AI tools in the editor
+
+Background removal isn't the only AI in Picmend's [photo editor](/tools/image/image-editor). Three more tools work the same way: each model downloads once, only when you first use that tool, and runs on your device.
+
+| Tool | What it does | Model | Licence | Download |
+| --- | --- | --- | --- | --- |
+| Faces | Finds faces and adds a blur box over each one | BlazeFace (short range), Google MediaPipe | Apache-2.0 | A small model from Hugging Face, plus a face finder engine from our own site |
+| Eraser | Fills an area you paint with what should be behind it | MI-GAN, Picsart AI Research | MIT | About 27 MB |
+| Upscale | Doubles the width and height of a photo | Swin2SR lightweight 2x, Conde et al. | Apache-2.0 | About 8 MB |
+
+The face finder takes a moment. The eraser and the upscaler run on your processor: the eraser only processes the area around what you painted and usually takes about a second, while upscaling is the heaviest job, working through the photo in small parts, so a large photo can take several minutes. Our guides on [removing an object from a photo](/articles/remove-object-from-photo-free) and [upscaling an image](/articles/upscale-image-free) cover what each one does well and where it falls short.
+
 ## What it's good at, and where it struggles
 
 **Good at:**
@@ -126,7 +138,7 @@ Running AI in the browser has become practical only recently, as WebGPU arrived 
 
 ## Privacy, in plain terms
 
-- Your photo is never sent to a server. The only download is the model itself.
+- Your photo is never sent to a server. The downloads are the model (from Hugging Face) and the AI runtime, ONNX Runtime (from jsDelivr). Hide faces also loads its face finder engine from Picmend's own site. None of them carries any part of your photo.
 - The model is stored in your browser's cache, like other site files. You can see it and delete it in the editor's AI settings, or clear it with your browser's site data.
 - Saved images don't include GPS location or camera details.
 

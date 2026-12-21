@@ -1,5 +1,5 @@
 // Picmend editor: the canvas view. Shows the rendered photo, handles pointer input for every tool
-// (select/move/resize, draw, shapes, blur boxes, crop handles), wheel and pinch zoom.
+// (select/move/resize, draw, shapes, blur boxes, crop handles, eraser brush), wheel and pinch zoom.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { dragCrop } from "../../../lib/image/editor/geometry.js";
 import { bounds, norm } from "../../../lib/image/editor/render.js";
@@ -26,13 +26,15 @@ function hit(objects, x, y, tol) {
   return null;
 }
 
-export default function Canvas({ canvas, version, doc, W, H, tool, sel, setSel, zoom, setZoom, fitKey, commit, opts, onTextCreate, compare, cropping }) {
+export default function Canvas({ canvas, version, doc, W, H, tool, sel, setSel, zoom, setZoom, fitKey, commit, opts, onTextCreate, compare, cropping, strokes, setStrokes }) {
   const wrapRef = useRef(null), viewRef = useRef(null), boxRef = useRef(null);
   const drag = useRef(null);
   const pointers = useRef(new Map());
   const [draft, setDraft] = useState(null); // object being created
   const [cropDraft, setCropDraft] = useState(null);
   const [pan, setPan] = useState({ x: 0, y: 0 }); // free drag offset, so the photo follows the mouse at any zoom
+  const [hover, setHover] = useState(null); // eraser brush outline under the pointer
+  const brush = (opts.eraseSize ?? 40) * Math.max(W, H) / 1000; // eraser brush width in image px
 
   // Visible area: whole turned image while cropping, otherwise the crop rect.
   const area = cropping ? { x: 0, y: 0, w: W, h: H } : doc.crop;
@@ -106,6 +108,7 @@ export default function Canvas({ canvas, version, doc, W, H, tool, sel, setSel, 
     const cur = doc.objects.find((o) => o.id === sel);
     if (handle && cur) { drag.current = { kind: "resize", h: handle, p, o: cur, b: bounds(cur) }; return; }
 
+    if (tool === "eraser") { setDraft({ type: "erase", pts: [p.x, p.y], width: brush }); drag.current = { kind: "draw" }; return; }
     if (tool === "draw") {
       const o = { type: "draw", pts: [p.x, p.y], color: opts.drawColor, width: opts.drawWidth / zoom * (opts.drawScale ?? 1), marker: opts.marker };
       o.width = opts.drawWidth * Math.max(W, H) / 1000;
@@ -128,6 +131,7 @@ export default function Canvas({ canvas, version, doc, W, H, tool, sel, setSel, 
 
   function move(e) {
     if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (tool === "eraser" && e.pointerType !== "touch") setHover(toImg(e));
     const d = drag.current;
     if (!d) return;
     if (d.kind === "pinch") {
@@ -199,6 +203,7 @@ export default function Canvas({ canvas, version, doc, W, H, tool, sel, setSel, 
     wrapRef.current?.classList.remove("panning");
     if (!d) return;
     if (d.kind === "crop" && cropDraft) { const c = cropDraft; setCropDraft(null); commit((doc) => ({ ...doc, crop: c })); return; }
+    if (d.kind === "draw" && draft?.type === "erase") { const o = draft; setDraft(null); setStrokes?.((s) => [...s, o]); return; }
     if ((d.kind === "draw" || d.kind === "create") && draft) {
       const o = draft; setDraft(null);
       const tiny = o.type !== "draw" && Math.hypot(o.w, o.h) < 6 / zoom;
@@ -223,12 +228,16 @@ export default function Canvas({ canvas, version, doc, W, H, tool, sel, setSel, 
   const sc = (W * z) / cw; // canvas pixels -> CSS pixels
 
   return (
-    <div ref={wrapRef} className={`ie-wrap tool-${tool}${cropping ? " cropping" : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+    <div ref={wrapRef} className={`ie-wrap tool-${tool}${cropping ? " cropping" : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => setHover(null)}>
       <div className="ie-pad" style={pan.x || pan.y ? { transform: `translate(${pan.x}px, ${pan.y}px)` } : undefined}>
         <div ref={boxRef} className={`ie-box${doc.cutout && !doc.bg ? " ie-checker" : ""}`} style={box}>
           <canvas ref={viewRef} className="ie-canvas" style={{ width: W * z, height: H * z, transform: `translate(${-area.x * z}px, ${-area.y * z}px)` }} aria-label={`Your photo, ${Math.round(doc.crop.w)} by ${Math.round(doc.crop.h)} pixels, with ${doc.objects.length} added item${doc.objects.length === 1 ? "" : "s"}`} role="img" />
           <svg className="ie-over" width={box.width} height={box.height} viewBox={`${area.x} ${area.y} ${area.w} ${area.h}`} preserveAspectRatio="none">
-            {live && <LiveShape o={live} z={z} />}
+            {tool === "eraser" && (strokes?.length > 0 || live) && (
+              <g className="ie-mask" opacity=".5" aria-hidden="true">{[...(strokes ?? []), ...(live ? [live] : [])].map((o, i) => <LiveShape key={i} o={o} z={z} />)}</g>
+            )}
+            {live && live.type !== "erase" && <LiveShape o={live} z={z} />}
+            {tool === "eraser" && hover && <circle className="ie-brush" cx={hover.x} cy={hover.y} r={brush / 2} strokeWidth={1.5 / z} />}
             {cropping && <CropUi c={crop} W={W} H={H} z={z} />}
             {selObj && <SelUi o={selObj} z={z} />}
           </svg>
@@ -242,6 +251,10 @@ export default function Canvas({ canvas, version, doc, W, H, tool, sel, setSel, 
 
 function LiveShape({ o, z }) {
   const sw = 1.5 / z;
+  if (o.type === "erase") {
+    const d = o.pts.reduce((s, v, i) => s + (i % 2 ? `${v} ` : `${i ? "L" : "M"}${v},`), "") + (o.pts.length === 2 ? `L${o.pts[0] + 0.01},${o.pts[1]}` : "");
+    return <path d={d} fill="none" stroke="#3FA7C9" strokeWidth={o.width} strokeLinecap="round" strokeLinejoin="round" />;
+  }
   if (o.type === "draw") {
     const d = o.pts.reduce((s, v, i) => s + (i % 2 ? `${v} ` : `${i ? "L" : "M"}${v},`), "");
     return <path d={d} fill="none" stroke={o.color} strokeWidth={o.width} strokeLinecap="round" strokeLinejoin="round" opacity={o.marker ? 0.45 : 1} />;

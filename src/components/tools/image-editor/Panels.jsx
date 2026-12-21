@@ -1,5 +1,5 @@
 // Picmend editor: left panel contents for each tool, and the right panel (layers, history, selected item).
-import { AlignCenter, AlignLeft, AlignRight, ArrowUpRight, Bold, ChevronDown, ChevronUp, Circle, Copy, Eye, FlipHorizontal2, ScanFace, FlipVertical2, Highlighter, Minus, Pencil, RotateCcw, RotateCw, Sparkles, Square, Trash2 } from "lucide-react";
+import { AlignCenter, AlignLeft, AlignRight, ArrowUpRight, Bold, ChevronDown, ChevronUp, Circle, Copy, Eye, FlipHorizontal2, ScanFace, FlipVertical2, Highlighter, Minus, Pencil, RotateCcw, RotateCw, Scaling, Sparkles, Square, Trash2, WandSparkles } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { ADJUST_KEYS, LABELS, PRESETS } from "../../../lib/image/editor/adjust.js";
 import { AI_MODELS } from "../../../lib/image/editor/ai.js";
@@ -206,7 +206,7 @@ export function ShapesPanel({ opts, setOpts, obj, update, api }) {
   );
 }
 
-export function RedactPanel({ opts, setOpts, obj, update, api }) {
+export function RedactPanel({ opts, setOpts, obj, update, api, ai }) {
   const set = (p) => { setOpts(p); if (obj?.type === "redact") update(obj.id, { ...(p.redactMode ? { mode: p.redactMode } : {}), ...(p.redactAmount ? { amount: p.redactAmount } : {}) }, "redact"); };
   return (
     <>
@@ -215,11 +215,13 @@ export function RedactPanel({ opts, setOpts, obj, update, api }) {
       {opts.redactMode !== "solid" && <div className="ie-gap" />}
       {opts.redactMode !== "solid" && <Range label="Strength" min={10} max={100} value={opts.redactAmount} reset={60} fmt={(v) => v} onChange={(redactAmount) => set({ redactAmount })} onDone={api.seal} />}
       <p className="ie-note">Drag a box over faces, number plates, names or anything private. Saved images contain only the hidden version.</p>
-      <button type="button" className="ie-teaser" onClick={() => api.aiInfo("faces")}>
-        <span className="ie-teaser-ic"><ScanFace aria-hidden="true" /></span>
-        <span className="ie-teaser-t"><b>Hide faces automatically</b><small>On-device AI finds and blurs every face</small></span>
-        <span className="ie-teaser-tag">Soon</span>
-      </button>
+      {ai.running ? <div className="ie-gap"><AiProgress p={ai.progress} /></div> : (
+        <button type="button" className="ie-teaser" onClick={() => api.aiStart("faces")}>
+          <span className="ie-teaser-ic"><ScanFace aria-hidden="true" /></span>
+          <span className="ie-teaser-t"><b>Hide faces automatically</b><small>On-device AI finds and blurs every face</small></span>
+        </button>
+      )}
+      <AiResult ai={ai} id="faces" />
     </>
   );
 }
@@ -239,20 +241,75 @@ export function CutoutPanel({ doc, commit, api, ai }) {
           <button type="button" className="ie-link" onClick={() => commit((d) => ({ ...d, cutout: false, bg: null }))}>Bring the background back</button>
         </>
       )}
-      {ai.error && <p className="ie-err" role="alert">{ai.error}</p>}
+      <AiResult ai={ai} id="remove-bg" />
       <AiChip label="How this AI works" onClick={() => api.aiInfo("remove-bg")} />
     </>
   );
 }
 
-export function AiSoonPanel({ id, api }) {
-  const m = AI_MODELS[id];
+/** Result or error line from the last AI run of this tool. */
+function AiResult({ ai, id }) {
+  if (ai.running || ai.tool !== id) return null;
+  if (ai.error) return <p className="ie-err" role="alert">{ai.error}</p>;
+  return ai.msg ? <p className="ie-note ok" role="status">{ai.msg}</p> : null;
+}
+
+export function FacesPanel({ opts, setOpts, api, ai }) {
+  if (ai.running) return <AiProgress p={ai.progress} />;
   return (
     <>
-      <p className="ie-lead">{m.does}</p>
-      <p className="ie-soon-tag">Coming soon</p>
-      <p className="ie-note">When it arrives it will run on your device like everything else here: about {m.size.wasm} MB downloaded once, your photo never uploaded.</p>
-      <AiChip label="What it will use" onClick={() => api.aiInfo(id)} />
+      <p className="ie-lead">{AI_MODELS.faces.does}</p>
+      <button type="button" className="ie-auto" onClick={() => api.aiStart("faces")}><ScanFace aria-hidden="true" />Find and blur faces</button>
+      <AiResult ai={ai} id="faces" />
+      <Sub>Style</Sub>
+      <Chips label="Style" value={opts.redactMode} onChange={(redactMode) => setOpts({ redactMode })}
+        items={[{ id: "blur", label: "Blur" }, { id: "pixelate", label: "Pixelate" }, { id: "solid", label: "Solid box" }]} />
+      {opts.redactMode !== "solid" && <div className="ie-gap" />}
+      {opts.redactMode !== "solid" && <Range label="Strength" min={10} max={100} value={opts.redactAmount} reset={60} fmt={(v) => v} onChange={(redactAmount) => setOpts({ redactAmount })} />}
+      <p className="ie-note">Each face gets its own blur box that you can move, resize or delete. Small, side-on or covered faces can be missed, so always check.</p>
+      <AiChip label="How this AI works" onClick={() => api.aiInfo("faces")} />
+    </>
+  );
+}
+
+export function EraserPanel({ opts, setOpts, api, ai, strokes, setStrokes }) {
+  if (ai.running) return <AiProgress p={ai.progress} />;
+  return (
+    <>
+      <p className="ie-lead">{AI_MODELS.eraser.does}</p>
+      <Range label="Brush size" min={5} max={150} value={opts.eraseSize} reset={40} fmt={(v) => v} onChange={(eraseSize) => setOpts({ eraseSize })} />
+      <button type="button" className="ie-auto" disabled={!strokes.length} onClick={() => api.aiStart("eraser")}><WandSparkles aria-hidden="true" />Erase</button>
+      {strokes.length > 0 && <button type="button" className="ie-link" onClick={() => setStrokes([])}>Clear what I painted</button>}
+      <AiResult ai={ai} id="eraser" />
+      <p className="ie-note">Paint over what you want gone, a little past its edges, then press Erase. Only the painted area changes.</p>
+      <AiChip label="How this AI works" onClick={() => api.aiInfo("eraser")} />
+    </>
+  );
+}
+
+export const UPSCALE_MAX = 2048; // longest side the upscaler accepts (result at most 4096)
+
+export function UpscalePanel({ doc, api, ai }) {
+  if (ai.running) return <AiProgress p={ai.progress} onCancel={ai.tool === "upscale" && !ai.progress?.saving ? api.aiCancel : undefined} />;
+  const big = Math.max(doc.w, doc.h) > UPSCALE_MAX;
+  const cw = Math.round(doc.crop.w), ch = Math.round(doc.crop.h);
+  // Runs on the processor: about 6 seconds per 256 px part (measured), parts step 224 px.
+  const n = (v) => (v <= 256 ? 1 : Math.ceil((v - 256) / 224) + 1), secs = n(doc.w) * n(doc.h) * 6;
+  const time = secs < 60 ? "under a minute" : secs < 90 ? "about a minute" : `about ${Math.round(secs / 60)} minutes`;
+  return (
+    <>
+      <p className="ie-lead">{AI_MODELS.upscale.does}</p>
+      {big ? (
+        <p className="ie-note warn">This photo is already large ({doc.w} × {doc.h} px in full). Upscale works on photos up to {UPSCALE_MAX} px on the longest side.</p>
+      ) : (
+        <>
+          <p className="ie-note">{cw} × {ch} px now, {cw * 2} × {ch * 2} px after.</p>
+          <button type="button" className="ie-auto" onClick={() => api.aiStart("upscale")}><Scaling aria-hidden="true" />Upscale 2x</button>
+          <p className="ie-note">It runs on your processor and takes {time} for this photo. You can cancel at any time.</p>
+        </>
+      )}
+      <AiResult ai={ai} id="upscale" />
+      <AiChip label="How this AI works" onClick={() => api.aiInfo("upscale")} />
     </>
   );
 }

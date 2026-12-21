@@ -1,0 +1,129 @@
+---
+title: "How to remove an object or person from a photo, free"
+description: "Paint over a stranger, a bin or a wire and AI fills the gap, on your own device. Free, no upload, no watermark and no sign up. What works and what doesn't."
+date: 2026-12-21
+tags: ["Tools", "Image", "AI", "Guide"]
+product: picmend
+draft: false
+ads: true
+faq:
+  - q: "How do I remove an object from a photo for free?"
+    a: "Open Picmend's remove object tool, drop your photo, paint over the object a little past its edges and press Erase. The AI fills the area with what should be behind it. Then press Save and download. It's free, with no app or sign up."
+  - q: "Is my photo uploaded?"
+    a: "No. The AI model runs in your browser on your own device. Only the AI model and its runtime are downloaded, once."
+  - q: "Can I remove a person from a photo?"
+    a: "Yes, if they're small or medium sized in the frame, such as a stranger in the background. A person who fills a large part of the photo leaves a big gap, and the fill can look smudged."
+  - q: "Can I undo an erase?"
+    a: "Yes. Every erase is a step in your history, so Undo brings the original back. Your edits are also kept on this device if you close the tab."
+  - q: "Why does the first erase take longer?"
+    a: "The first time, your browser downloads the eraser model, about 27 MB, and keeps it. After that it starts straight away and usually works offline."
+  - q: "Does the saved photo keep my location data?"
+    a: "No. Saved images are fresh files, so GPS location and camera details from the original are not copied across."
+---
+import LinemendCallout from "../../components/article/LinemendCallout.astro";
+
+To remove an object or a person from a photo for free, open Picmend's [remove object tool](/tools/image/remove-object-from-photo), drop your photo, paint over what you want gone and press **Erase**. An AI model fills the area with what should be behind it. It runs on your own device, so the photo is never uploaded, and there's no watermark or sign up. It works best on small and medium objects, such as a stranger in the background, a bin, a wire or a mark on a wall.
+
+<LinemendCallout brand="picmend" slugs={["remove-object-from-photo", "image-editor", "blur-face"]} />
+
+## Quick steps
+
+1. Open [Remove object from photo](/tools/image/remove-object-from-photo). The **Eraser** is already selected.
+2. Drop, paste or choose your photo. JPG, PNG, WebP and iPhone HEIC all work.
+3. Set the **Brush size**, then paint over the object, a little past its edges.
+4. Press **Erase**. The first time, the editor asks before it downloads the model.
+5. Check the result. Paint again over anything left behind, or press **Undo**.
+6. Press **Save**, pick a format and download.
+
+<img src="/picmend/shots/ed-erase-paint.webp" width="912" height="612" alt="Picmend editor with the Magic eraser panel open and two people walking on a beach painted over in see-through blue, ready to erase" loading="lazy" decoding="async" />
+
+## What the eraser is good at
+
+The eraser, sometimes called a magic eraser or object remover, looks at the pixels around the area you painted and fills the gap with something that fits. It does best when the background behind the object is simple or repeats:
+
+- **People in the background** of a holiday or street photo.
+- **Wires, poles and signs** against the sky.
+- **Bins, cones and litter** on grass, pavement or sand.
+- **Spots, marks and small blemishes** on walls, tables and skin.
+- **Small logos or stickers** on a plain surface.
+
+Sky, sea, grass, sand, walls and floors are the easiest backgrounds to fill. The AI only has to continue a texture, and it does that well.
+
+## Where it struggles
+
+Being honest about the limits helps you pick the right photos:
+
+- **Large areas.** If the object covers a big part of the photo, there's not much around it to borrow from, and the fill can look smudged or blurry.
+- **Busy or detailed backgrounds.** A crowd, a bookshelf or a patterned carpet behind the object is hard to rebuild convincingly.
+- **Straight lines and edges.** Door frames, tiles and horizons running behind the object can come out bent or broken.
+- **Text and faces behind the object.** The AI can't know what a hidden sign said or what a hidden face looked like. It makes something plausible, not something true.
+- **Shadows and reflections.** Remove a person and their shadow or reflection stays unless you paint over that too.
+
+If a big object doesn't come out well, try erasing it in smaller pieces, one part at a time. Or crop it out with the [crop tool](/tools/image/crop-image) if it's near the edge.
+
+## Steps in the Picmend editor
+
+### 1. Open the photo
+
+Go to [Remove object from photo](/tools/image/remove-object-from-photo) and drop in a photo, or choose one. On a phone you can pick straight from your camera roll. You can also open the full [photo editor](/tools/image/image-editor) and pick **Eraser** from the tools.
+
+### 2. Paint over the object
+
+Drag over the object to paint it. The painted area shows as a see-through overlay, so you can still see what's underneath. Use the **Brush size** slider to match the object: a small brush for a wire, a large one for a person. Zoom in for fine work.
+
+Paint a little past the edges, including any shadow. The fill blends better when it starts from clean background rather than half an outline. If you went wrong, press **Clear what I painted** and start again.
+
+### 3. Press Erase
+
+Press **Erase**. The first time, the editor shows a card with the model's name, maker, licence and download size, and waits for you to agree before it downloads anything. After that, erasing starts straight away.
+
+Only the area you painted changes. Every other pixel in your photo stays exactly as it was.
+
+<img src="/picmend/shots/ed-erase-pair.webp" width="912" height="339" alt="The same beach photo before and after Erase: the two people walking along the shore have been removed and the sand and waves filled in" loading="lazy" decoding="async" />
+
+### 4. Check, repeat and save
+
+Zoom in on the filled area. If a bit of the object is left, paint over it and press **Erase** again. Each erase is a separate step, so **Undo** takes you back one at a time.
+
+When it looks right, press **Save**, choose JPG for photos or PNG for no compression, and download. Your original file isn't changed. You get a new copy.
+
+## Tips for a cleaner result
+
+1. **Paint generously.** A few pixels past the edge is better than a thin outline left behind.
+2. **Get the shadow too.** A shadow with nothing casting it is a giveaway.
+3. **Work in small pieces.** For a long object, like a fence or a row of people, erase one section at a time.
+4. **Erase twice if needed.** A second pass over a soft patch often cleans it up.
+5. **Crop first if you can.** If the object is at the edge of the frame, cropping is quicker and leaves no trace.
+
+## Is it private?
+
+Many online object removers upload your photo to a server to run the AI there. Picmend works differently. The eraser model, MI-GAN by Picsart AI Research, published under the MIT licence, is downloaded to your browser once, about 27 MB, and runs on your own phone or computer. It runs on your processor and usually takes about a second. Your photo is never sent anywhere.
+
+That matters for the photos people most often want to tidy: family pictures, a house you're selling, a room with private things in the background. You can see and delete the stored model in the editor's AI settings, and saved images don't include GPS location or camera details. The [How Picmend AI works](/tools/image/ai-privacy) page lists every model, with sources and licences.
+
+## Remove, blur or cover?
+
+Removing an object makes a photo look as if it was never there. That's right for a tidy holiday shot. It's not the right tool for hiding private details:
+
+- **To hide a face or number plate**, blur it or cover it instead with the [blur tool](/tools/image/blur-face). A blur box makes it clear something was hidden on purpose.
+- **To hide text or numbers**, use a solid box. See [how to blur faces or number plates](/articles/blur-faces-in-photo).
+- **To cut a subject out completely**, use [Remove background](/tools/image/remove-background).
+
+And a fair warning: an edited photo is no longer a record of what happened. Don't use object removal on photos for insurance claims, listings that must show a real condition, or anything official.
+
+## Common problems
+
+**"The filled area looks smudged."** The area was probably too big. Undo, then erase the object in smaller pieces.
+
+**"There's a ghost outline left."** Paint a little wider than the object and erase again.
+
+**"It's slow."** An erase usually takes about a second. Older phones can take longer, especially the first time while the model loads. Erasing a smaller area helps, because only the part of the photo around your painting is processed.
+
+**"The model download failed."** Check your connection and try again. The model comes from Hugging Face, so some work or school networks may block it.
+
+## Related guides
+
+- [How to blur faces or number plates in a photo](/articles/blur-faces-in-photo)
+- [How to upscale an image for free](/articles/upscale-image-free)
+- [How to remove the background from a photo for free](/articles/remove-background-from-photo-free)
+- [Best free image editor: what to look for, and our pick](/articles/best-free-image-editor)

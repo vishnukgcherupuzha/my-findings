@@ -244,32 +244,34 @@ export const VARIANTS = [
       ["Can I undo a crop?", "Yes. Every step can be undone, even after you've moved on to other tools."],
       ["Can I crop to an exact pixel size?", "The crop tool works in ratios. For exact pixel sizes, such as 1080 × 1350, use Resize image and choose Crop."],
     ],
-    siblings: ["instagram-image-size", "blur-face", "add-text-to-photo"],
+    siblings: ["instagram-image-size", "blur-face", "remove-object-from-photo"],
     article: "remove-background-from-photo-free",
     keywords: ["crop image", "crop photo online", "crop picture", "crop image free", "crop image to square"],
     preset: { tool: "crop" },
   },
   {
     slug: "blur-face", tool: "image-editor", name: "Blur faces",
-    title: "Blur faces and number plates in a photo, free",
-    description: "Hide faces, number plates and private details in a photo. Blur, pixelate or cover with a solid box, then save. Runs in your browser, nothing uploaded.",
-    h1: "Blur faces and number plates in a photo",
-    sub: "Open a photo with the blur tool ready. Draw over faces, plates or addresses and choose blur, pixelate or a solid box.",
+    title: "Blur faces in a photo automatically, free",
+    description: "Find and blur every face in a photo with AI that runs on your device, then hide number plates and names with a box. Blur, pixelate or solid. No upload.",
+    h1: "Blur faces in a photo automatically",
+    sub: "Open a photo with the blur tool ready. Press Hide faces automatically, then box over plates, names or anything it missed.",
     intro: [
       "Before you post a photo of a school event, a street or a car, it's worth hiding the things that identify people: children's faces, number plates, house numbers, names on lanyards, or the barcode on a ticket. This page opens the Picmend editor with the blur tool already selected.",
-      "Drag a box over anything you want hidden. Choose blur for a soft look, pixelate for the classic mosaic, or a solid block when the content must be completely unreadable. For text, numbers and codes, the solid block is the safest choice, because it leaves nothing behind to recover. Each box can be moved, resized or deleted until you save.",
-      "The editor runs on your device, so the original, unblurred photo never leaves it. Saved images also don't include GPS location or camera details.",
+      "Press Hide faces automatically and the AI finds the faces in your photo and puts a blur box over each one. Every box can be moved, resized or deleted, and you can switch between blur, pixelate and a solid box. Small, side-on or covered faces can be missed, so always check the whole picture.",
+      "For number plates, addresses, names and codes, drag a box over them yourself. The solid box is the safest choice for text, because it leaves nothing behind to recover.",
+      "The face finder runs on your device. The first time, your browser downloads it once and keeps it. The original, unblurred photo never leaves your device, and saved images don't include GPS location or camera details.",
     ],
-    steps: ["Drop or choose a photo. The blur tool opens automatically.", "Drag a box over each face, number plate or private detail. Pick blur, pixelate or block.", "Check the whole picture, then press Save and download."],
+    steps: ["Drop or choose a photo. The blur tool opens automatically.", "Press Hide faces automatically. The first time, the face finder downloads once. Each face gets its own blur box.", "Drag a box over any face it missed and over number plates or names, then press Save and download."],
     faq: [
+      ["Can I blur faces automatically?", "Yes. Press Hide faces automatically in the blur tool, or Find and blur faces in the Faces tool. It adds a blur box over each face it finds. Small or side-on faces can be missed, so check the photo and draw a box over any it skipped."],
+      ["Is my photo uploaded to find the faces?", "No. The face finder runs in your browser on your own device. Only the AI model is downloaded, once, and your photo stays with you."],
       ["Which is safest: blur, pixelate or a solid box?", "A solid box. Light blur and large-block pixelation on text can sometimes be partly reversed. For faces, a strong blur or pixelation is usually enough."],
-      ["Can I blur a face automatically?", "Not yet. Automatic face finding is coming soon. For now, draw a box over each face, which only takes a second."],
       ["Does it keep the photo's location?", "No. The saved image doesn't include GPS location or camera details."],
       ["Can someone undo the blur on my saved photo?", "No. The blur is baked into the pixels of the saved image. Only you can undo it, inside the editor, before saving."],
     ],
-    siblings: ["crop-image", "add-text-to-photo", "compress-image-to-100kb"],
+    siblings: ["remove-object-from-photo", "crop-image", "add-text-to-photo"],
     article: "blur-faces-in-photo",
-    keywords: ["blur face in photo", "blur number plate", "pixelate face", "blur part of image", "hide face in photo"],
+    keywords: ["blur face in photo", "blur faces automatically", "blur number plate", "pixelate face", "hide face in photo", "blur part of image"],
     preset: { tool: "redact" },
   },
   {
@@ -296,6 +298,56 @@ export const VARIANTS = [
     preset: { tool: "text" },
   },
   {
+    slug: "remove-object-from-photo", tool: "image-editor", name: "Remove object from photo",
+    title: "Remove objects from a photo, free, no upload",
+    description: "Paint over a person, wire or blemish and AI fills the gap with what should be behind it. Runs on your device, so your photo is never uploaded. Free, no sign up.",
+    h1: "Remove an object from a photo",
+    sub: "Open a photo with the eraser ready. Paint over what you want gone, press Erase, and the gap is filled in.",
+    intro: [
+      "A stranger in the background, a bin, a power line or a spot on someone's chin can spoil an otherwise good photo. This page opens the Picmend editor with the eraser already selected, so you can paint it out straight away.",
+      "Paint over the thing you want gone, a little past its edges, then press Erase. The AI looks at the pixels around it and fills the gap with what should be behind it. Only the area you painted changes. If the first try isn't quite right, undo it and paint a slightly bigger area, or erase it in two smaller parts.",
+      "It works best on small and medium objects against a fairly plain or repeating background, such as sky, grass, a wall or sand. Large areas, or objects in front of detailed things like faces and text, can come out smudged.",
+      "The AI runs on your own device. The first time, your browser downloads the model once (about 27 MB) and keeps it, so later edits start quickly. Your photo is never uploaded, there's no watermark, and you can undo an erase like any other edit.",
+    ],
+    steps: ["Drop or choose a photo. The eraser opens automatically.", "Set the brush size and paint over the object, a little past its edges.", "Press Erase. The first time, the AI model downloads once. Check the result, then press Save and download."],
+    faq: [
+      ["What can I remove from a photo?", "People in the background, cars, bins, wires, signs, stray hairs, spots and small marks. It works best on small and medium objects. Large areas can look smudged."],
+      ["Is my photo uploaded?", "No. The AI runs in your browser on your own device. Only the AI model and its runtime are downloaded, once, and kept for next time."],
+      ["Why does the filled area look blurry?", "The AI guesses what was behind the object from the pixels around it. On busy or detailed backgrounds the guess can be soft. Paint a little past the edges, or erase a big object in smaller parts."],
+      ["Can I undo an erase?", "Yes. Each erase is a normal step you can undo, and your edited photo is kept on this device if you close the tab."],
+      ["Does it add a watermark?", "No. Picmend never adds a watermark, and the saved image doesn't include GPS location or camera details."],
+    ],
+    siblings: ["blur-face", "upscale-image", "crop-image"],
+    article: "remove-object-from-photo-free",
+    keywords: ["remove object from photo", "magic eraser", "remove person from photo", "erase object from image", "remove unwanted objects from photo free"],
+    preset: { tool: "eraser" },
+  },
+  {
+    slug: "upscale-image", tool: "image-editor", name: "Upscale image",
+    title: "Upscale an image 2x online, free, no upload",
+    description: "Double the width and height of a small or soft photo with AI that runs in your browser. For photos up to 2048 px. Free, no watermark, nothing uploaded.",
+    h1: "Upscale an image",
+    sub: "Open a photo with Upscale ready. Press Upscale 2x to make it twice as wide and twice as tall.",
+    intro: [
+      "A small photo looks blocky when you print it or show it full screen. Upscaling makes it bigger and restores some of the sharpness that plain stretching loses. This page opens the Picmend editor with Upscale already selected.",
+      "Press Upscale 2x and the AI doubles the width and height, so a 1000 × 750 photo becomes 2000 × 1500. It works on photos up to 2048 px on the longest side, so the result is at most 4096 px. It sharpens edges and textures, but it can't invent detail that was never there, and faces can come out a little smooth.",
+      "The AI runs on your own device's processor. A small photo takes under a minute, and a large one can take several minutes. The editor shows an estimate before you start, and you can cancel at any time.",
+      "The first time, your browser downloads the model once (about 8 MB) and keeps it. Your photo is never uploaded, and you can undo the upscale like any other edit.",
+    ],
+    steps: ["Drop or choose a photo up to 2048 px on the longest side. Upscale opens automatically.", "Press Upscale 2x. The first time, the AI model downloads once. Wait for it to finish, or cancel.", "Check the result, then press Save, pick a format and download."],
+    faq: [
+      ["How much bigger does it make my photo?", "Twice as wide and twice as tall, so four times as many pixels. A 1024 × 768 photo becomes 2048 × 1536."],
+      ["Can it make a blurry photo sharp?", "Partly. It restores sharp edges and some texture, but it can't recover detail that was never captured. A badly out-of-focus photo will still look soft."],
+      ["How long does it take?", "The AI runs on your processor. A small photo takes under a minute, and a large one, such as 1920 × 1389, can take about 6 minutes. The editor tells you roughly how long before you start, and you can cancel at any time."],
+      ["Is there a size limit?", "Yes. It works on photos up to 2048 px on the longest side. For a bigger photo, make it smaller first with Resize image."],
+      ["Is my photo uploaded?", "No. The AI runs in your browser on your own device. Only the AI model and its runtime are downloaded, once."],
+    ],
+    siblings: ["remove-object-from-photo", "crop-image", "compress-image-to-100kb"],
+    article: "upscale-image-free",
+    keywords: ["upscale image", "ai image upscaler", "increase image resolution", "enlarge photo", "upscale image free"],
+    preset: { tool: "upscale" },
+  },
+  {
     slug: "white-background", tool: "remove-background", name: "White background",
     title: "Make a photo background white, free",
     description: "Make a photo's background pure white in one step. AI finds the subject on your device and fills the rest with white. Great for product photos. No upload.",
@@ -314,7 +366,7 @@ export const VARIANTS = [
       ["Can I choose a different colour?", "Yes. Pick black, light grey or any colour with the colour picker, or choose Transparent for a PNG cut-out."],
       ["Is there a limit on how many photos I can do?", "No. It's free with no credits and no sign up."],
     ],
-    siblings: ["instagram-image-size", "compress-image-to-100kb", "crop-image"],
+    siblings: ["remove-object-from-photo", "compress-image-to-100kb", "crop-image"],
     article: "white-background-product-photo",
     keywords: ["white background", "make background white", "white background photo", "product photo white background", "change background to white"],
     preset: { bg: { type: "color", color: "#ffffff" } },
@@ -338,7 +390,7 @@ export const variantAbs = (/** @type {string} */ slug) => `${SITE.url}${variantU
  * @type {Record<string, string[]>}
  */
 export const TOOL_GUIDES = {
-  "image-editor": ["blur-faces-in-photo", "private-photo-editor-alternative", "best-free-image-editor", "remove-location-from-photos"],
+  "image-editor": ["blur-faces-in-photo", "remove-object-from-photo-free", "upscale-image-free", "private-photo-editor-alternative", "best-free-image-editor", "remove-location-from-photos"],
   "remove-background": ["remove-background-from-photo-free", "white-background-product-photo", "remove-bg-alternative", "how-browser-ai-background-removal-works"],
   "compress-image": ["compress-image-to-100kb", "tinypng-alternative", "jpg-vs-png-vs-webp-vs-avif"],
   "resize-image": ["uk-passport-photo-size", "social-media-image-sizes", "compress-image-to-100kb"],
@@ -404,7 +456,7 @@ export function variantSeo(/** @type {string} */ slug) {
 
 /**
  * Real before/after screenshots of each Picmend tool (public/picmend/shots, captured from the live tools with
- * Unsplash-licensed sample photos).
+ * Unsplash-licensed or public-domain Wikimedia Commons sample photos).
  * @type {Record<string, { src: string, w: number, h: number, alt: string }>}
  */
 export const TOOL_SHOTS = {
@@ -416,7 +468,9 @@ export const TOOL_SHOTS = {
 };
 /** Variant pages can show their own shot. */
 export const VARIANT_SHOTS = {
-  "blur-face": { src: "/picmend/shots/ed-blur.webp", w: 912, h: 910, alt: "A blur box drawn over a woman's face in the Picmend editor" },
+  "blur-face": { src: "/picmend/shots/ed-faces.webp", w: 912, h: 612, alt: "The 1927 Solvay conference group photo after Hide faces automatically: 27 faces blurred, two at the back still to cover by hand" },
+  "remove-object-from-photo": { src: "/picmend/shots/ed-erase-pair.webp", w: 912, h: 339, alt: "A beach photo before and after the Eraser: the two people walking along the shore are gone and the sand and waves filled in" },
+  "upscale-image": { src: "/picmend/shots/ed-upscale-compare.webp", w: 912, h: 340, alt: "The same small beach photo made twice as big, zoomed in on the surfers: plain resizing on the left looks soft, Upscale 2x on the right has crisper edges" },
   "white-background": { src: "/picmend/shots/bg-white.webp", w: 912, h: 765, alt: "Headphones photo with the yellow background replaced by pure white, before and after" },
   "passport-photo-size": { src: "/picmend/shots/passport.webp", w: 912, h: 355, alt: "Resize tool on the Passport UK/EU 35×45 mm preset with a portrait photo cropped to 827×1063 pixels" },
 };

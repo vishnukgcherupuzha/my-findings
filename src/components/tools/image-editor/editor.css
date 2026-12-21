@@ -433,3 +433,11 @@ body:has(.ie) > .site-foot { display: none; }
 .ie-btn.danger { background: linear-gradient(180deg, #F0656A, #E5484D); color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset, 0 6px 20px -6px rgba(229, 72, 77, .5); }
 .ie-btn.danger:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(255,255,255,.2) inset, 0 8px 28px -6px rgba(229, 72, 77, .65); }
 [data-theme="light"] .ie-replace-ico { color: #C42B30; }
+
+/* On-device AI tools: result line, disabled run button, eraser brush and painted mask. */
+.ie-note.ok { color: var(--sky-2); font-weight: 600; }
+.ie-auto:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.ie-auto:disabled::after { display: none; }
+.ie-wrap.tool-eraser { cursor: crosshair; }
+.ie-over .ie-mask { pointer-events: none; }
+.ie-over .ie-brush { fill: rgba(63, 167, 201, .12); stroke: #fff; pointer-events: none; }
