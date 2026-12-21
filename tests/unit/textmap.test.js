@@ -1,7 +1,7 @@
 // textmap: text with positions from a real (tiny) PDF made with pdf-lib. Fake data only.
 import { describe, it, expect } from "vitest";
 import { PDFDocument, StandardFonts, degrees } from "pdf-lib";
-import { loadPdfText, rectsFor, highlightRectsFor, mapItems, isTextless } from "../../src/lib/pdf/textmap.js";
+import { loadPdfText, rectsFor, highlightRectsFor, mapItems, addAnnotations, isTextless } from "../../src/lib/pdf/textmap.js";
 
 // Node can't use the browser worker URL, so open with PDF.js's legacy build (it runs its worker in-process).
 const open = async (data, password) => {
@@ -165,5 +165,41 @@ describe("mapItems", () => {
   it("offsets by the page box origin", () => {
     const { items } = mapItems([run("X", 110, 120, 6)], [100, 100, 300, 300]);
     expect(items[0].rect.x).toBeCloseTo(10 - 2); // minus the margin (0.2 em)
+  });
+});
+
+describe("annotations and form fields", () => {
+  it("adds comment text, authors, field values and link URLs as their own items", async () => {
+    const { PDFName, PDFString } = await import("pdf-lib");
+    const d = await PDFDocument.create();
+    const font = await d.embedFont(StandardFonts.Helvetica);
+    const page = d.addPage([400, 300]);
+    page.drawText("Body text", { x: 40, y: 250, size: 12, font });
+    const form = d.getForm();
+    const field = form.createTextField("email");
+    field.setText("jo.bloggs@example.com");
+    field.addToPage(page, { x: 40, y: 150, width: 200, height: 20, font });
+    const ctx = d.context;
+    const note = ctx.register(ctx.obj({ Type: "Annot", Subtype: "Text", Rect: [300, 200, 320, 220], Contents: PDFString.of("Call 07700 900123"), T: PDFString.of("Fake Reviewer") }));
+    const link = ctx.register(ctx.obj({ Type: "Annot", Subtype: "Link", Rect: [40, 60, 200, 80], Border: [0, 0, 0], A: { S: "URI", URI: PDFString.of("https://example.com/?token=fake123") } }));
+    page.node.lookup(PDFName.of("Annots")).push(note);
+    page.node.lookup(PDFName.of("Annots")).push(link);
+    const { pages: [p] } = await loadPdfText(await d.save(), { open });
+    expect(p.text.startsWith("Body text\n")).toBe(true);
+    expect(p.text).toContain("[Form field] jo.bloggs@example.com");
+    expect(p.text).toContain("[Comment] Call 07700 900123");
+    expect(p.text).toContain("[Comment] Fake Reviewer");
+    expect(p.text).toContain("[Link] https://example.com/?token=fake123");
+    const s = p.text.indexOf("07700");
+    const [r] = rectsFor(p, s, s + 5);
+    expect(contains(r, { x: 300, y: 200, w: 20, h: 20 })).toBe(true);
+    const e = p.text.indexOf("jo.bloggs");
+    expect(contains(rectsFor(p, e, e + 3)[0], { x: 40, y: 150, w: 200, h: 20 })).toBe(true);
+    expect(isTextless(p)).toBe(false);
+    for (const it of p.items) expect(p.text.slice(it.start, it.end)).toBe(it.str);
+  });
+  it("a scan with only a form field still counts as textless", () => {
+    const { text, items } = addAnnotations({ text: "", items: [] }, [{ subtype: "Widget", rect: [0, 0, 10, 10], fieldValue: "Jane" }], [0, 0, 100, 100]);
+    expect(isTextless({ text, items })).toBe(true);
   });
 });

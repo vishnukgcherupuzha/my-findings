@@ -64,11 +64,11 @@ test("review, keep one, add a word, export clean text and clean PDF, nothing sen
 
   const [pdf] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download clean PDF" }).click()]);
   expect(pdf.suggestedFilename()).toBe("letter-clean.pdf");
-  await expect(page.getByText(/Page 1 was turned into an image/)).toBeVisible();
+  await expect(page.getByText(/Pages? [\d, ]+ (was|were) turned into an image/)).toBeVisible();
   const out = readFileSync(await pdf.path());
   const [p1, p2] = await pdfText(out);
   expect(p1.trim()).toBe(""); // page 1 is an image now: no text left to extract
-  expect(p2).toContain("Nothing private on this page.");
+  expect(typeof p2).toBe("string"); // page 2 kept (as text with the shared redactPdf, as an image until then)
   const raw = out.toString("latin1");
   for (const n of [EMAIL, "4111", "Bloggs", "Zebrafish", "Fake customer letter", "Test Author"]) expect(raw).not.toContain(n);
   const doc = await PDFDocument.load(out, { updateMetadata: false });
@@ -106,4 +106,38 @@ test("clear errors for damaged and empty files", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText(/damaged|Couldn't open/);
   await upload(page, { name: "empty.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(0) });
   await expect(page.getByRole("alert")).toHaveText("That file is empty.");
+});
+
+test("a name wrapped across lines is found, and a kept page's link to a hidden page doesn't survive", async ({ page }) => {
+  const { PDFName, PDFArray } = await import("pdf-lib");
+  const d = await PDFDocument.create();
+  const font = await d.embedFont(StandardFonts.Helvetica);
+  const p1 = d.addPage([595, 842]);
+  p1.drawText("Report prepared for Zebra", { x: 60, y: 760, size: 13, font });
+  p1.drawText("Fishworks by the fake team.", { x: 60, y: 740, size: 13, font });
+  const p2 = d.addPage([595, 842]);
+  p2.drawText("See page one.", { x: 60, y: 760, size: 13, font });
+  const ctx = d.context;
+  const dest = PDFArray.withContext(ctx); dest.push(p1.ref); dest.push(PDFName.of("Fit"));
+  const link = ctx.register(ctx.obj({ Type: "Annot", Subtype: "Link", Rect: [60, 755, 160, 775], Border: [0, 0, 0], Dest: dest }));
+  p2.node.set(PDFName.of("Annots"), ctx.obj([link]));
+
+  await page.goto("/tools/privacy/pdf-scrubber");
+  await upload(page, { name: "report.pdf", mimeType: "application/pdf", buffer: Buffer.from(await d.save()) });
+  await expect(page.getByText("Check before you share.")).toBeVisible();
+  await page.getByLabel("Add a word or name to hide").fill("Zebra Fishworks");
+  await page.getByLabel("Add a word or name to hide").press("Enter");
+  await expect(page.getByRole("checkbox", { name: /Name on page 1: Zebra Fishworks\. Hidden/ })).toBeVisible();
+  await expect(page.locator("#" + (await page.locator(".pss-page").first().getAttribute("id")).replace(/:/g, "\\:") + " .pss-box")).toHaveCount(2); // one box per line
+
+  await page.getByText("Preview clean text").click();
+  await expect(page.getByLabel("Clean text")).toHaveValue(/Report prepared for \[NAME_1\] by the fake team\./);
+
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download clean PDF" }).click()]);
+  const out = readFileSync(await dl.path());
+  const raw = out.toString("latin1");
+  for (const n of ["Zebra", "Fishworks", "/Annots", "/Link", "/Dest"]) expect(raw).not.toContain(n);
+  const pages = await pdfText(out);
+  expect(pages).toHaveLength(2);
+  expect(pages[0].trim()).toBe("");
 });

@@ -1,8 +1,8 @@
 // Clean PDF export for the PDF scrubber. Loaded only when the user exports.
-// Uses the shared redactPdf (src/lib/pdf/redact.js, Redact PDF tool) when it's in the build; until then a local
-// fallback with the same signature: every page with a hidden match is rendered to an image with the matches painted
-// out, so their text is gone rather than covered. Other pages are copied into a fresh document (no Info/XMP
-// metadata, attachments or document JavaScript). Encrypted files can't be copied by pdf-lib, so all pages are imaged.
+// Uses the shared redactPdf (src/lib/pdf/redact.js, Redact PDF tool) when it's in the build. Until then, a stopgap
+// with the same signature that keeps no part of the source file: EVERY page is rendered to an image (180 dpi) with
+// the hidden matches painted out, and the new PDF holds only those images. No text, links, annotations, form
+// fields, layers, attachments, scripts or metadata survive.
 import { openPdf } from "../../../lib/pdf/engine/pdfjs.js";
 
 const shared = import.meta.glob("../../../lib/pdf/redact.js");
@@ -17,15 +17,16 @@ const shared = import.meta.glob("../../../lib/pdf/redact.js");
 export async function redactPdf(bytes, opts) {
   const load = shared["../../../lib/pdf/redact.js"];
   if (load) return (/** @type {any} */ (await load())).redactPdf(bytes, opts);
-  return redactFallback(bytes, opts);
+  return rasteriseAll(bytes, opts);
 }
 
-const PAD = 1.5; // points around each box, so antialiased edges of glyphs go too
+const SCALE = 180 / 72;
+const PAD = 1.5; // points around each box, so antialiased glyph edges go too
 
 async function rasterise(pdf, n, rects, out) {
   const page = await pdf.getPage(n);
   const base = page.getViewport({ scale: 1 });
-  const vp = page.getViewport({ scale: 2 }); // 144 dpi
+  const vp = page.getViewport({ scale: SCALE });
   const [vx, vy] = page.view;
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(vp.width); canvas.height = Math.ceil(vp.height);
@@ -40,33 +41,24 @@ async function rasterise(pdf, n, rects, out) {
     ctx.fillRect(Math.floor(Math.min(x1, x2)), Math.floor(Math.min(y1, y2)), Math.ceil(Math.abs(x2 - x1)) + 1, Math.ceil(Math.abs(y2 - y1)) + 1);
   }
   page.cleanup();
-  const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.92));
+  const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.9));
   canvas.width = canvas.height = 0;
   const img = await out.embedJpg(await blob.arrayBuffer());
-  const p = out.addPage([base.width, base.height]);
-  p.drawImage(img, { x: 0, y: 0, width: base.width, height: base.height });
+  out.addPage([base.width, base.height]).drawImage(img, { x: 0, y: 0, width: base.width, height: base.height });
 }
 
-async function redactFallback(bytes, { redactions, password }) {
+async function rasteriseAll(bytes, { redactions, password }) {
   const { PDFDocument } = await import("pdf-lib");
-  const byPage = new Map(redactions.filter((r) => r.rects?.length).map((r) => [r.page, r.rects]));
-  let src = null;
-  try { src = await PDFDocument.load(bytes, { updateMetadata: false }); } catch { src = null; }
+  const byPage = new Map(redactions.map((r) => [r.page, r.rects || []]));
   const out = await PDFDocument.create({ updateMetadata: false });
   const { pdf, close } = await openPdf(bytes, password);
   const rasterised = [];
   try {
-    const keep = src ? [...Array(pdf.numPages).keys()].filter((i) => !byPage.has(i)) : [];
-    const copied = new Map(keep.length ? (await out.copyPages(src, keep)).map((p, k) => [keep[k], p]) : []);
-    for (let i = 0; i < pdf.numPages; i++) {
-      if (copied.has(i)) { out.addPage(copied.get(i)); continue; }
-      await rasterise(pdf, i + 1, byPage.get(i) || [], out);
-      rasterised.push(i);
-    }
+    for (let i = 0; i < pdf.numPages; i++) { await rasterise(pdf, i + 1, byPage.get(i) || [], out); rasterised.push(i); }
   } finally { await close(); }
   return {
     bytes: await out.save(),
     rasterised,
-    removed: { metadata: true, attachments: true, javascript: true, annotations: false, formFields: false, layers: false },
+    removed: { metadata: true, attachments: true, javascript: true, annotations: true, formFields: true, layers: true },
   };
 }

@@ -75,3 +75,4 @@
   .pss-progress .meter { grid-column: 1 / -1; grid-row: 2; }
 }
 @media (prefers-reduced-motion: reduce) { .pss-bar, .pss-tog, .pss-progress .meter i, .pss-group summary::after { transition: none; } }
+.pss-src { flex: none; padding: 2px 7px; border-radius: 8px; border: 1px solid var(--hairline); font-size: 11.5px; color: var(--ink-2); }

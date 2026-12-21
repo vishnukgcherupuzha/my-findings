@@ -9,7 +9,7 @@
  * @typedef {{ x: number, y: number, w: number, h: number }} Rect
  * @typedef {{ ox: number, oy: number, ax: number, ay: number, ux: number, uy: number, size: number, adv: number,
  *   vertical: boolean, whole: boolean, located: boolean, family: string }} RunBox
- * @typedef {{ str: string, start: number, end: number, rect: Rect, box: RunBox }} TextItem
+ * @typedef {{ str: string, start: number, end: number, rect: Rect, box: RunBox | null, annot?: string }} TextItem
  * @typedef {{ index: number, width: number, height: number, rotate: number, text: string, items: TextItem[] }} PageText
  */
 
@@ -83,20 +83,56 @@ export function mapItems(raw, view = [0, 0, 0, 0], styles = {}) {
   return { text: text.replace(/\n$/, ""), items };
 }
 
+const KIND = { Widget: "Form field", Link: "Link" };
+
+/**
+ * Append annotation text (comment contents and authors, form field values, link URLs) after the page text, one
+ * labelled line each, so it's checked like everything else. Each value is an item whose rect is the annotation's
+ * whole rectangle (plus a margin), tagged with `annot` (its kind). Labels aren't items, so they're never redacted.
+ * @param {{ text: string, items: TextItem[] }} mapped
+ * @param {any[]} annots `page.getAnnotations()`
+ * @param {number[]} view
+ */
+export function addAnnotations({ text, items }, annots, view) {
+  const [vx, vy] = view;
+  const out = [...items];
+  for (const a of annots || []) {
+    const fv = a.fieldValue;
+    const values = [a.contentsObj?.str, a.titleObj?.str, ...(Array.isArray(fv) ? fv : [fv]), a.url]
+      .filter((v) => typeof v === "string" && v.trim());
+    if (!values.length) continue;
+    const [x1, y1, x2, y2] = (a.rect || []).map(Number);
+    const located = [x1, y1, x2, y2].every(ok);
+    const rect = located
+      ? { x: Math.min(x1, x2) - vx - 2, y: Math.min(y1, y2) - vy - 2, w: Math.abs(x2 - x1) + 4, h: Math.abs(y2 - y1) + 4 }
+      : { x: 0, y: 0, w: view[2] - view[0], h: view[3] - view[1] };
+    const kind = KIND[a.subtype] || "Comment";
+    for (const v of [...new Set(values)]) {
+      text += `${text ? "\n" : ""}[${kind}] `;
+      const start = text.length;
+      text += v;
+      out.push({ str: v, start, end: text.length, rect, box: null, annot: kind });
+    }
+  }
+  return { text, items: out };
+}
+
 /**
  * Read the text of an already opened PDF.js document, one page at a time.
  * @param {import("pdfjs-dist").PDFDocumentProxy} pdf
- * @param {{ onPage?: (page: PageText, done: number, total: number) => void, signal?: AbortSignal }} [opts]
+ * @param {{ onPage?: (page: PageText, done: number, total: number) => void, signal?: AbortSignal, annotations?: boolean }} [opts]
+ *   annotations (default true): also read comments, form field values and link URLs (see addAnnotations)
  * @returns {Promise<{ pages: PageText[] }>}
  */
-export async function extractText(pdf, { onPage, signal } = {}) {
+export async function extractText(pdf, { onPage, signal, annotations = true } = {}) {
   const pages = [];
   for (let n = 1; n <= pdf.numPages; n++) {
     if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
     const page = await pdf.getPage(n);
     const content = await page.getTextContent();
     const view = page.view;
-    const { text, items } = mapItems(content.items, view, content.styles);
+    const mapped = mapItems(content.items, view, content.styles);
+    const { text, items } = annotations ? addAnnotations(mapped, await page.getAnnotations().catch(() => []), view) : mapped;
     const p = { index: n - 1, width: view[2] - view[0], height: view[3] - view[1], rotate: page.rotate || 0, text, items };
     pages.push(p);
     page.cleanup();
@@ -161,4 +197,4 @@ export function highlightRectsFor(page, start, end) {
 }
 
 /** True when a page has (almost) no extractable text, e.g. a scan. */
-export const isTextless = (page) => page.text.replace(/\s/g, "").length < 3;
+export const isTextless = (page) => page.items.filter((i) => !i.annot).reduce((n, i) => n + i.str.replace(/\s/g, "").length, 0) < 3;

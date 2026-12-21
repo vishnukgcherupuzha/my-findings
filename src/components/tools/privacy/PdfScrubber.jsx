@@ -16,6 +16,25 @@ const SEV_LABEL = { high: "High", medium: "Medium", low: "Low" };
 const STEP = 100; // matches shown per group before "Show more"
 const tone = (f) => (f.type === "NAME" ? "name" : f.severity === "high" ? "hi" : "mid");
 const idOf = (f) => `${f.page}:${f.start}:${f.end}`;
+// Until Redact PDF's shared module is in the build, the clean PDF is made of page images only (pdfScrubberExport.js).
+const SHARED_REDACT = Object.keys(import.meta.glob("../../../lib/pdf/redact.js")).length > 0;
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const annotAt = (page, pos) => page?.items.find((i) => i.annot && i.start <= pos && pos < i.end)?.annot;
+
+/** Your own words, matched case-insensitively as whole words, across line breaks and any spacing. */
+function findCustom(text, words) {
+  if (!words.length) return [];
+  const pats = words.map((w) => w.trim().split(/\s+/).map(esc).join("\\s+")).sort((a, b) => b.length - a.length);
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${pats.join("|")})(?![\\p{L}\\p{N}])`, "giu");
+  return [...text.matchAll(re)].map((m) => ({ type: "NAME", label: "Name", start: m.index, end: m.index + m[0].length, value: m[0].replace(/\s+/g, " "), severity: "medium", group: "personal", rule: "custom" }));
+}
+
+/** Engine findings plus your words; your words win where they overlap. */
+function findAll(text, words) {
+  const mine = findCustom(text, words);
+  const rest = detect(text).filter((f) => !mine.some((m) => f.start < m.end && m.start < f.end));
+  return [...mine, ...rest].sort((a, b) => a.start - b.start);
+}
 const pageList = (ns) => ns.map((n) => n + 1).join(", ");
 
 function snippet(text, start, end, pad = 32) {
@@ -112,7 +131,7 @@ function Workspace({ doc, drag, input, onAnother, onReset }) {
   }, [doc]);
 
   const custom = useMemo(() => words.filter((w) => w.length >= 2), [words]);
-  const found = useMemo(() => pages.flatMap((p) => detect(p.text, { custom }).map((f) => ({ ...f, page: p.index }))), [pages, custom]);
+  const found = useMemo(() => pages.flatMap((p) => findAll(p.text, custom).map((f) => ({ ...f, page: p.index }))), [pages, custom]);
   const hidden = useMemo(() => found.filter((f) => !kept.has(idOf(f))), [found, kept]);
   const byPage = useMemo(() => { const m = new Map(); for (const f of found) { if (!m.has(f.page)) m.set(f.page, []); m.get(f.page).push(f); } return m; }, [found]);
   const groups = useMemo(() => {
@@ -240,7 +259,10 @@ function Workspace({ doc, drag, input, onAnother, onReset }) {
               <textarea readOnly value={clean} aria-label="Clean text" rows={10} />
             </details>
             <h3 className="pss-sub">Clean PDF</h3>
-            <p className="hint">Pages where you hide something are turned into images with those details painted out, so the text is removed, not just covered. Each painted area covers the whole run of text around a detail, so a little more than the highlight may go. Those pages can't be searched or selected. Document details like title and author are removed.</p>
+            <p className="hint">{SHARED_REDACT
+              ? "Pages where you hide something are turned into images with those details painted out, so the text is removed, not just covered. Those pages can't be searched or selected."
+              : "Every page is turned into an image with the hidden details painted out, so the text is removed, not just covered. The pages can't be searched or selected."}{" "}
+              Each painted area covers the whole run of text around a detail, so a little more than the highlight may go. Links, comments, form fields and document details like title and author are removed.</p>
             <button type="button" className="btn primary" disabled={reading || !!exp?.busy} onClick={savePdf}>{exp?.busy ? "Making clean PDF…" : "Download clean PDF"}</button>
             <div aria-live="polite">
               {exp?.done && (
@@ -278,11 +300,13 @@ function Group({ g, kept, toggle, pages, show }) {
       <ul>
         {g.list.slice(0, limit).map((f) => {
           const id = idOf(f), hide = !kept.has(id);
+          const src = annotAt(pages[f.page], f.start);
           const [a, m, b] = snippet(pages[f.page]?.text || "", f.start, f.end);
           return (
             <li key={id} className={`pss-item${hide ? "" : " is-kept"}`}>
               <button type="button" role="checkbox" aria-checked={hide} className={`pss-tog t-${tone(f)}`} onClick={() => toggle([id])}
-                aria-label={`${g.label} on page ${f.page + 1}: ${f.value}. ${hide ? "Hidden" : "Kept"}`}>
+                aria-label={`${g.label} on page ${f.page + 1}${src ? ` (${src.toLowerCase()})` : ""}: ${f.value}. ${hide ? "Hidden" : "Kept"}`}>
+                {src && <span className="pss-src">{src}</span>}
                 <span className="pss-ctx"><span>{a}</span><mark>{m}</mark><span>{b}</span></span>
                 <span className="pss-state">{hide ? "Hidden" : "Kept"}</span>
               </button>
