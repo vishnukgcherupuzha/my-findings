@@ -1,20 +1,81 @@
 ---
-import Page from "../layouts/Page.astro";
+import Legal from "../layouts/Legal.astro";
 import { SITE } from "../site.js";
 ---
-<Page title="Privacy Policy" description={`How ${SITE.name} handles your data, cookies, analytics and advertising.`} updated="20 Dec 2026">
-  <p>This policy explains what data {SITE.name} ({SITE.url}) collects and why. Questions: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
-  <h2>What we collect</h2>
-  <ul>
-    <li><strong>Analytics:</strong> Cloudflare Web Analytics, which is cookie-free and does not track you across sites.</li>
-    <li><strong>Newsletter:</strong> if you subscribe, your email address, stored in our database until you unsubscribe.</li>
-    <li><strong>Feedback and view counts:</strong> anonymous counts per page. If you send feedback or a tool request, we store your message, the page you sent it from and your email only if you give one, so we can reply. Messages are also forwarded to our inbox via {SITE.feedbackEmail}.</li>
-    <li><strong>Preferences:</strong> your light/dark theme choice and whether you hid the feedback buttons or the post-download feedback popup, stored only in your browser (localStorage). It stays until you clear your browser's site data.</li>
-  </ul>
-  <h2>Advertising</h2>
-  <p>Some article pages show ads from Google AdSense. Google and its partners use cookies to serve ads based on your visits to this and other sites. You can opt out of personalised advertising at <a href="https://adssettings.google.com" target="_blank" rel="noopener">Google Ad Settings</a>. Visitors in the EEA, UK and Switzerland are asked for consent before personalised ads or cookies are used. See <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">how Google uses data from partner sites</a>.</p>
-  <h2>Interactive tools</h2>
-  <p>Choices you make in the calculators and quizzes are processed in your browser and are not sent to us.</p>
-  <h2>Your rights</h2>
-  <p>You can ask us to access, correct or delete your data at any time by emailing <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
-</Page>
+<Legal
+  title="Privacy"
+  description={`How ${SITE.name} handles your data: files you open in the tools, feedback, the newsletter, analytics and ads.`}
+  lede="Your files never leave your device. The little we do collect is listed here, in plain English."
+  updated="21 Dec 2026"
+  toc={[["short", "The short version"], ["files", "Your files"], ["collect", "What we collect"], ["device", "Stored on your device"], ["ads", "Advertising"], ["rights", "Your rights"]]}
+>
+  <section id="short" aria-label="The short version">
+    <ul class="lg-short">
+      <li>PDFs, photos and text you open in the tools are processed in your browser and never uploaded.</li>
+      <li>No accounts, no sign up, and no tracking cookies of our own.</li>
+      <li>We only keep what you choose to send: feedback, or your email if you subscribe.</li>
+      <li>Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a> and we'll show, fix or delete anything we hold about you.</li>
+    </ul>
+  </section>
+
+  <section id="files">
+    <h2>Your files</h2>
+    <p>Every tool runs inside your browser. Files you open are read and changed on your device, and the result is saved straight back to it. Nothing is sent to our server, and we can't see your documents.</p>
+    <p>The PDF editor keeps your latest PDF in your browser's storage so a refresh doesn't lose your work. It stays on this device until you download it, open another file or clear your browser data.</p>
+  </section>
+
+  <section id="collect">
+    <h2>What we collect</h2>
+    <dl class="lg-data">
+      <div>
+        <dt>Feedback</dt>
+        <dd>
+          <p>When you send feedback or a tool request: your message, the page you sent it from, whether the tool worked for you, and your browser and device type (for example "Chrome 131 on macOS") to help fix bugs. Your name, country and email only if you type them. If you leave country blank, we record the country your connection comes from.</p>
+          <p>Messages are also forwarded to our inbox at {SITE.feedbackEmail}.</p>
+          <span class="keep">Kept until you ask us to delete it.</span>
+        </dd>
+      </div>
+      <div>
+        <dt>Newsletter</dt>
+        <dd>
+          <p>Your email address and where you signed up, only if you subscribe.</p>
+          <span class="keep">Kept until you unsubscribe.</span>
+        </dd>
+      </div>
+      <div>
+        <dt>Page counts</dt>
+        <dd>
+          <p>A running total of views for each page. It's a single number per page, with nothing about who viewed it.</p>
+        </dd>
+      </div>
+      <div>
+        <dt>Analytics</dt>
+        <dd>
+          <p>Cloudflare Web Analytics, which uses no cookies and doesn't follow you to other sites.</p>
+        </dd>
+      </div>
+      <div>
+        <dt>Spam protection</dt>
+        <dd>
+          <p>Forms may use Cloudflare Turnstile to check you're not a bot. Cloudflare handles that check under <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener">its own privacy policy</a>.</p>
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section id="device">
+    <h2>Stored on your device</h2>
+    <p>A few settings are saved in your browser so the site remembers them: light or dark theme, whether you hid the share and feedback buttons or the after-download box, colours you recently picked in the PDF editor, and your progress in the interactive findings. They never leave your browser and stay until you clear its site data.</p>
+  </section>
+
+  <section id="ads">
+    <h2>Advertising</h2>
+    <p>Some article pages show ads from Google AdSense. Google and its partners use cookies to show ads based on your visits to this and other sites. Visitors in the EEA, UK and Switzerland are asked for consent first.</p>
+    <p>You can turn off personalised ads in <a href="https://adssettings.google.com" target="_blank" rel="noopener">Google Ad Settings</a>, and read <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">how Google uses data from partner sites</a>. The tools never show ads.</p>
+  </section>
+
+  <section id="rights">
+    <h2>Your rights</h2>
+    <p>You can ask to see, correct or delete anything we hold about you at any time. Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a> and we'll reply within 30 days. If you're in the UK or EU, you can also complain to your data protection authority, such as the ICO in the UK.</p>
+  </section>
+</Legal>

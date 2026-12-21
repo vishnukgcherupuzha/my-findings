@@ -1,12 +1,50 @@
 ---
-import Page from "../layouts/Page.astro";
+import Legal from "../layouts/Legal.astro";
 import { SITE } from "../site.js";
+import { PROFILE } from "../profile.js";
+const routes = [
+  { to: SITE.feedbackEmail, title: "Tool feedback", body: "Bugs, ideas, or a tool you wish existed.", subject: "Tool feedback" },
+  { to: SITE.email, title: "Questions and privacy", body: "Corrections, general questions, or a request to see or delete your data.", subject: "Question" },
+  { to: SITE.adminEmail, title: "Sponsorships and business", body: "Include your brand, the product and the dates you have in mind. Sponsored content is always labelled.", subject: "Sponsorship" },
+];
 ---
-<Page title="Contact" description={`Get in touch with ${SITE.author} about ${SITE.name}: corrections, collaborations and sponsorships.`}>
-  <ul>
-    <li><strong>General questions, corrections and privacy requests:</strong> <a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
-    <li><strong>Tool feedback, bugs and new tool requests:</strong> <a href={`mailto:${SITE.feedbackEmail}`}>{SITE.feedbackEmail}</a></li>
-    <li><strong>Sponsorships, business and legal:</strong> <a href={`mailto:${SITE.adminEmail}`}>{SITE.adminEmail}</a></li>
+<Legal
+  title="Contact"
+  description={`Get in touch with ${SITE.author} about ${SITE.name}: tool feedback, corrections, privacy requests and sponsorships.`}
+  lede="One person reads every message. Pick the address that fits and you'll hear back, usually within a few days."
+>
+  <ul class="ct-list">
+    {routes.map((r) => (
+      <li>
+        <a class="ct-card" href={`mailto:${r.to}?subject=${encodeURIComponent(r.subject)}`}>
+          <span class="ct-title">{r.title}</span>
+          <span class="ct-body">{r.body}</span>
+          <span class="ct-addr">{r.to}</span>
+        </a>
+        <button type="button" class="ct-copy" data-copy={r.to} aria-label={`Copy ${r.to}`}>Copy</button>
+      </li>
+    ))}
   </ul>
-  <p>For sponsorships and promotions, please include your brand, the product and the dates you have in mind. Sponsored content is always clearly labelled.</p>
-</Page>
+  <p class="ct-alt">Using a tool right now? The <b>Feedback</b> button at the bottom of every tool page is the quickest way to reach me.</p>
+  <p class="ct-alt">Or find me on {PROFILE.socials.map((l, i) => <>{i > 0 && (i === PROFILE.socials.length - 1 ? " and " : ", ")}<a href={l.url} target="_blank" rel="noopener me">{l.name}</a></>)}.</p>
+</Legal>
+<script>
+  document.querySelectorAll<HTMLButtonElement>(".ct-copy").forEach((b) => b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy"), 1600); }
+    catch { b.textContent = "Press Ctrl+C"; }
+  }));
+</script>
+<style is:global>
+  .ct-list { list-style: none; margin: 0 0 32px; padding: 0; display: grid; gap: 12px; }
+  .ct-list li { position: relative; }
+  .ct-card { display: grid; gap: 6px; padding: 24px 104px 24px 24px; border-radius: 20px; border: 1px solid var(--hairline); background: var(--surface); text-decoration: none !important; color: var(--ink-2) !important; transition: border-color .15s, transform .15s; }
+  .ct-card:hover { border-color: var(--lime-deep); }
+  .ct-title { font-size: 20px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
+  .ct-body { font-size: 16px; line-height: 1.5; }
+  .ct-addr { margin-top: 6px; font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 600; font-size: clamp(19px, 2.2vw, 24px); color: var(--ink); word-break: break-word; text-decoration: underline; text-decoration-color: var(--lime-deep); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  .ct-copy { position: absolute; top: 20px; right: 20px; font: inherit; font-size: 14px; font-weight: 600; padding: 7px 14px; border-radius: 99px; border: 1px solid var(--hairline); background: var(--paper); color: var(--ink); cursor: pointer; }
+  .ct-copy:hover { border-color: var(--ink-3); }
+  .ct-alt { font-size: 16px; }
+  @media (max-width: 520px) { .ct-card { padding: 20px 20px 64px; } .ct-copy { top: auto; bottom: 16px; right: auto; left: 20px; } }
+  @media (prefers-reduced-motion: reduce) { .ct-card { transition: none; } }
+</style>

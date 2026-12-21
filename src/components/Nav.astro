@@ -9,7 +9,8 @@ import { getCategory } from "../tools.js";
 
 // Which part of the site we're in, so the brand label and nav reflect it.
 const path = Astro.url.pathname;
-const current = path.startsWith("/tools") ? "tools" : path.startsWith("/articles") || path.startsWith("/tags") ? "articles" : path === "/about" || path === "/contact" || path === "/privacy" || path === "/terms" ? null : "findings";
+const bare = path.replace(/\.html$/, "").replace(/\/$/, "") || "/";
+const current = bare.startsWith("/tools") ? "tools" : bare.startsWith("/articles") || bare.startsWith("/tags") ? "articles" : ["/about", "/contact", "/privacy", "/terms", "/404"].includes(bare) ? null : "findings";
 // PDF tools (/tools/pdf*) get their own Linemend header showing only PDF tools.
 const lm = isLinemendPath(path.replace(/\.html$/, ""));
 const pdfTools = lm ? getCategory("pdf").tools : [];
@@ -41,7 +42,7 @@ const brandLabel = current === "tools" ? "tools" : current === "articles" ? "art
     {SECTIONS.map((x) => (
       <a href={x.href} class:list={["nav-link", { on: current === x.id && path !== "/" }]} aria-current={current === x.id && path !== "/" ? "page" : undefined}>{x.name}</a>
     ))}
-    <a href="/about" class:list={["nav-link", { on: path === "/about" }]} aria-current={path === "/about" ? "page" : undefined}>About</a>
+    <a href="/about" class:list={["nav-link", { on: bare === "/about" }]} aria-current={bare === "/about" ? "page" : undefined}>About</a>
     {PROFILE.socials.filter((s) => s.name !== "GitHub").map((s) => (
       <a href={s.url} target="_blank" rel="noreferrer" class="nav-soc" title={`${s.name} ${s.handle}`} aria-label={s.name}>
         <Icon name={s.name} size={17} />

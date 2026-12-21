@@ -1,17 +1,52 @@
 ---
-import Page from "../layouts/Page.astro";
+import Legal from "../layouts/Legal.astro";
 import { SITE } from "../site.js";
 ---
-<Page title="Terms of Use" description={`Terms for using ${SITE.name}, its articles and interactive tools.`} updated="20 Dec 2026">
-  <p>{SITE.name} is published for education and entertainment. Nothing here is financial, career, legal or medical advice.</p>
-  <h2>Accuracy</h2>
-  <p>Figures combine published research with our own estimates. We cite sources and correct errors, but we cannot guarantee completeness or accuracy.</p>
-  <h2>Content</h2>
-  <p>Text, graphics and code on this site are © {SITE.author} unless stated otherwise. You may quote short excerpts with a link back.</p>
-  <h2>Sponsored content</h2>
-  <p>Paid promotions are labelled "Sponsored" and their links are marked as such.</p>
-  <h2>Third-party links</h2>
-  <p>We are not responsible for the content of external sites we link to.</p>
-  <h2>Contact</h2>
-  <p>Questions about these terms: <a href={`mailto:${SITE.adminEmail}`}>{SITE.adminEmail}</a>. General support: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
-</Page>
+<Legal
+  title="Terms"
+  description={`Terms for using ${SITE.name}: the free browser tools, articles and interactive findings.`}
+  lede="Use the tools freely, check important results yourself, and link back if you quote us."
+  updated="21 Dec 2026"
+  toc={[["short", "The short version"], ["tools", "Using the tools"], ["accuracy", "Accuracy"], ["content", "Our content"], ["sponsored", "Sponsored content"], ["links", "Other sites"], ["contact", "Questions"]]}
+>
+  <section id="short" aria-label="The short version">
+    <ul class="lg-short">
+      <li>The tools are free, with no sign up, watermark or usage limit.</li>
+      <li>Nothing here is financial, career, legal or medical advice.</li>
+      <li>Keep a copy of important files before you change them.</li>
+      <li>Quote short excerpts with a link back. Ask before copying more.</li>
+    </ul>
+  </section>
+
+  <section id="tools">
+    <h2>Using the tools</h2>
+    <p>The tools run in your browser and are provided as they are, free of charge. We test them carefully, but software can get things wrong, so check the result before you rely on it, especially for contracts, forms and anything official.</p>
+    <p>Keep the original of any file you change. We never receive your files, so we can't recover them for you.</p>
+    <p>Only use the tools on files you have the right to change. For example, use Unlock PDF only on documents you're allowed to open.</p>
+  </section>
+
+  <section id="accuracy">
+    <h2>Accuracy</h2>
+    <p>{SITE.name} is published for education and entertainment. Articles and findings combine published research with our own estimates. We cite sources and fix mistakes when we find them, but we can't promise everything is complete or current.</p>
+  </section>
+
+  <section id="content">
+    <h2>Our content</h2>
+    <p>Text, graphics and code on this site are © {SITE.author} unless stated otherwise. You're welcome to quote short excerpts with a link back to the page. For anything more, email <a href={`mailto:${SITE.adminEmail}`}>{SITE.adminEmail}</a>.</p>
+  </section>
+
+  <section id="sponsored">
+    <h2>Sponsored content</h2>
+    <p>Paid promotions are labelled "Sponsored", and their links are marked as sponsored.</p>
+  </section>
+
+  <section id="links">
+    <h2>Other sites</h2>
+    <p>We link to sources and other sites we find useful. We don't control them and aren't responsible for what they publish.</p>
+  </section>
+
+  <section id="contact">
+    <h2>Questions</h2>
+    <p>About these terms: <a href={`mailto:${SITE.adminEmail}`}>{SITE.adminEmail}</a>. Anything else: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
+  </section>
+</Legal>

@@ -48,3 +48,19 @@
 .article-list p { margin: 0; color: var(--ink-2); font-size: 15px; }
 .article-list .label { font-size: 12px; color: var(--ink-3); }
 
+/* Narrow phones (≤400px): the links + theme switch don't fit beside the wordmark, so tighten them and drop the duplicate Home link. */
+@media (max-width: 400px) {
+  .nav { gap: 8px; }
+  .nav .brand { flex: none; }
+  .nav-right { min-width: 0; }
+  .nav-right .nav-link { padding: 6px 4px; font-size: 12.5px; }
+  /* The wordmark already links home. */
+  .nav-right .nav-link[href="/"] { display: none; }
+  .brand .wm { font-size: 19px; }
+}
+@media (max-width: 340px) {
+  .nav { padding-left: 12px; padding-right: 12px; }
+  .brand .wm { font-size: 17px; }
+  .nav-right .theme-btn { margin-left: 2px; }
+  .nav-right .nav-link { padding: 6px 3px; font-size: 12px; }
+}
