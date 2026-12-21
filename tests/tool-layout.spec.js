@@ -75,3 +75,27 @@ test("editor layers list truncates long text with an ellipsis", async ({ page })
   expect(r.over).toBeLessThanOrEqual(0);
   for (const s of r.spans) { expect(s.right).toBeLessThanOrEqual(r.edge + 0.5); expect(s.ov).toBe("ellipsis"); }
 });
+
+test("editor icon rail shows the tool name on hover", async ({ page }) => {
+  const { fixture, upload } = await import("./helpers.js");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/tools/pdf/pdf-editor");
+  await upload(page, fixture("one-page.pdf"));
+  const link = page.locator('nav.tool-nav a[href="/tools/pdf/merge-pdf"]');
+  await expect(link.locator(".tn-name")).toBeHidden();
+  await link.hover();
+  const tip = page.locator(".tn-tip");
+  await expect(tip).toBeVisible();
+  await expect(tip).toHaveText("Merge PDF");
+  const [l, t] = await Promise.all([link.boundingBox(), tip.boundingBox()]);
+  expect(t.x).toBeGreaterThan(l.x + l.width); // sits to the right of the rail, not clipped
+  await page.mouse.move(700, 500);
+  await expect(tip).toBeHidden();
+});
+
+test("no tooltip when names are already visible", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/tools/pdf/merge-pdf");
+  await page.locator('nav.tool-nav a[href="/tools/pdf/split-pdf"]').hover();
+  await expect(page.locator(".tn-tip")).toBeHidden();
+});
