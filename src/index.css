@@ -285,6 +285,8 @@ a { color: inherit; }
 .tcard h3, .acard h3 { margin: 0; font-size: 21px; letter-spacing: -.02em; line-height: 1.2; }
 .tcard p, .acard p { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; flex: 1; }
 .t-ic { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; background: var(--lime); color: var(--on-lime); margin-bottom: 4px; }
+.t-ic.t-ic-x { width: 56px; height: 56px; background: none; border-radius: 0; }
+.t-ic-x .tool-icon { width: 100%; height: 100%; display: block; }
 .t-go { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; margin-top: 6px; }
 .acard { padding: 14px 14px 20px; }
 .acard > :not(.a-pv) { padding: 0 6px; }
@@ -310,3 +312,6 @@ a { color: inherit; }
 .lm-feature h2 { margin: 0 0 6px; font-size: clamp(24px, 3vw, 34px); letter-spacing: -.03em; line-height: 1.1; }
 .lm-feature p { margin: 0; color: var(--ink-2); line-height: 1.5; }
 .lm-f-cta { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Small custom tool icons: hide the ground shadow, it reads as a smudge under 40px. */
+.tool-icon.ti-flat .ti-shadow { display: none; }

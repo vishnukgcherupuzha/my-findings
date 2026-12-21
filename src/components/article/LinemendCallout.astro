@@ -1,6 +1,6 @@
 ---
 // Prominent "open the tool" link near the top of PDF guides, pointing at the matching Linemend tool(s).
-import Icon from "../LucideIcon.jsx";
+import ToolIcon from "../ToolIcon.astro";
 import { getTool } from "../../tools.js";
 interface Props { slugs: string[]; lead?: string }
 const { slugs, lead = "Do it now in Linemend, free and private:" } = Astro.props;
@@ -9,7 +9,7 @@ const tools = slugs.map(getTool);
 <aside class="lm-callout not-prose" aria-label="Open in Linemend">
   <p><b>Linemend</b> <span>by vshnoooooo</span> · {lead}</p>
   <div class="lm-links">
-    {tools.map((t, i) => <a class:list={["lm-go", { primary: i === 0 }]} href={t.url}><Icon name={t.icon} size={16} /> {t.name}</a>)}
+    {tools.map((t, i) => <a class:list={["lm-go", { primary: i === 0 }]} href={t.url}><span class="lm-ic"><ToolIcon slug={t.slug} fallback={t.icon} flat /></span> {t.name}</a>)}
   </div>
 </aside>
 <style>
@@ -19,6 +19,8 @@ const tools = slugs.map(getTool);
   .lm-callout p span { font: 500 11px "JetBrains Mono", monospace; color: var(--ink-3); }
   .lm-links { display: flex; flex-wrap: wrap; gap: 8px; }
   .lm-go { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 99px; background: var(--surface); color: var(--ink); font-weight: 700; font-size: 14.5px; text-decoration: none; border: 1px solid var(--hairline); }
+  .lm-ic { width: 22px; height: 22px; flex: none; display: grid; place-items: center; }
+  .lm-ic :global(.tool-icon) { width: 100%; height: 100%; display: block; }
   .lm-go.primary { background: var(--lime); color: var(--on-lime); border-color: var(--lime); }
   .lm-go:hover { transform: translateY(-1px); }
   .lm-go:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }

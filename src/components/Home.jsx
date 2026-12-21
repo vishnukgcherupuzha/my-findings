@@ -1,4 +1,5 @@
 import LucideIcon from "./LucideIcon.jsx";
+import { toolIconSvg } from "../lib/toolIcon.js";
 import { useEffect, useRef, useState } from "react";
 import { TOPICS } from "../topics/index.js";
 import { PROFILE } from "../profile.js";
@@ -122,7 +123,7 @@ export default function Home({ articles = [] }) {
       <Row id="tools" label="01 · Tools" title={<>Free <span className="it">tools</span></>} total={TOOLS.length} more="/tools" moreLabel="More tools">
         {HOME_TOOLS.map((t) => (
           <a key={t.slug} href={t.url} className="tcard">
-            <span className="t-ic"><LucideIcon name={t.icon} size={24} /></span>
+            {toolIconSvg(t.slug) ? <span className="t-ic t-ic-x" dangerouslySetInnerHTML={{ __html: toolIconSvg(t.slug, "ti-flat") }} /> : <span className="t-ic"><LucideIcon name={t.icon} size={24} /></span>}
             <h3>{t.name}</h3>
             <p>{t.blurb}</p>
             <span className="t-go">Open tool <Line name="arrow" size={16} /></span>

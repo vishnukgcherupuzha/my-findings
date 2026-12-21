@@ -3,7 +3,7 @@
 // Desktop: sticky sidebar (collapses to an icon rail when a tool is in full-screen app mode).
 // Under 900px: a horizontal row of pills above the tool.
 import { toolGroups } from "../tools.js";
-import Icon from "./LucideIcon.jsx";
+import ToolIcon from "./ToolIcon.astro";
 interface Props { current: string }
 const { current } = Astro.props;
 // Linemend (PDF) pages list only the PDF tools; other tool pages keep every group.
@@ -21,7 +21,7 @@ const uniform = new Set(groups.flatMap((g) => g.tools.map(shortTag))).size === 1
         {g.tools.map((t) => (
           <li>
             <a href={t.url} aria-current={t.slug === current ? "page" : undefined} title={t.name}>
-              <span class="tn-ico"><Icon name={t.icon} size={18} /></span>
+              <span class="tn-ico"><ToolIcon slug={t.slug} fallback={t.icon} flat /></span>
               <span class="tn-name">{t.name}</span>
               {t.tag && !uniform && <span class="tn-tag">{shortTag(t)}</span>}
             </a>
@@ -49,6 +49,7 @@ const uniform = new Set(groups.flatMap((g) => g.tools.map(shortTag))).size === 1
   .tool-nav a[aria-current="page"] { background: var(--sage-soft); color: var(--ink); }
   .tool-nav a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .tn-ico { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: var(--surface); border: 1px solid var(--hairline); color: var(--ink); }
+  .tn-ico :global(.tool-icon) { width: 26px; height: 26px; display: block; }
   .tool-nav a[aria-current="page"] .tn-ico { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
   .tn-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tn-tag { flex: none; font: 600 10px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .06em; padding: 3px 7px; border-radius: 99px; background: var(--paper-2); color: var(--ink-3); }

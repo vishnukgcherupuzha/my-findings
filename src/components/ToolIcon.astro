@@ -2,32 +2,12 @@
 // Illustrated 3D tool icon, inlined as SVG and keyed by tool slug.
 // Adding a tool: drop `src/assets/tool-icons/<slug>.svg` (96x96 viewBox) and add the slug to src/tools.js. Nothing else.
 // The first <ellipse> in each SVG is the ground shadow; it gets the `ti-shadow` class for the hover animation.
+// `flat` hides the ground shadow, for small sizes (nav, chips).
 import LucideIcon from "./LucideIcon.jsx";
+import { toolIconSvg } from "../lib/toolIcon.js";
 
-interface Props { slug: string; fallback?: string; class?: string }
-const { slug, fallback, class: cls = "" } = Astro.props;
-
-const files = import.meta.glob("../assets/tool-icons/*.svg", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
-const raw = files[`../assets/tool-icons/${slug}.svg`];
-
-// Unique per render, so the same icon can appear more than once on a page without id clashes.
-const g = globalThis as { __toolIconSeq?: number };
-const uid = `ti-${slug}-${(g.__toolIconSeq = (g.__toolIconSeq ?? 0) + 1)}`;
-
-let svg = "";
-if (raw) {
-  const ids = [...raw.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
-  svg = raw.replace(/<\?xml[^>]*>/, "").replace(/<!--[\s\S]*?-->/g, "").trim();
-  for (const id of ids) {
-    const esc = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    svg = svg
-      .replace(new RegExp(`\\bid="${esc}"`, "g"), `id="${uid}-${id}"`)
-      .replace(new RegExp(`url\\(#${esc}\\)`, "g"), `url(#${uid}-${id})`)
-      .replace(new RegExp(`(xlink:)?href="#${esc}"`, "g"), (_m, x) => `${x ?? ""}href="#${uid}-${id}"`);
-  }
-  svg = svg
-    .replace(/<ellipse\b/, '<ellipse class="ti-shadow"')
-    .replace(/<svg\b([^>]*)>/, (_m, attrs) => `<svg${attrs.replace(/\s(width|height|class|aria-hidden|focusable)="[^"]*"/g, "")} class="tool-icon ${cls}" aria-hidden="true" focusable="false">`);
-}
+interface Props { slug: string; fallback?: string; class?: string; flat?: boolean }
+const { slug, fallback, class: cls = "", flat = false } = Astro.props;
+const svg = toolIconSvg(slug, `${cls}${flat ? " ti-flat" : ""}`);
 ---
 {svg ? <Fragment set:html={svg} /> : fallback && <span class={`tool-icon tool-icon-fallback ${cls}`} aria-hidden="true"><LucideIcon name={fallback} size={40} /></span>}
