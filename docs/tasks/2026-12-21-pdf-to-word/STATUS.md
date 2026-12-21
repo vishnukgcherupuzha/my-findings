@@ -1,1 +1,1 @@
-Stages 1-6 done. Awaiting permission to commit and push branch topic/pdf-to-word.
+Stage 7: committed 96bd23c and pushed topic/pdf-to-word (not merged to main, so no deploy). Merge to main after 14:00 to deploy.
