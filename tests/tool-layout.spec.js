@@ -113,3 +113,29 @@ test("no tooltip when names are already visible", async ({ page }) => {
   await page.locator('nav.tool-nav a[href="/tools/pdf/split-pdf"]').hover();
   await expect(page.locator(".tn-tip")).toBeHidden();
 });
+
+// Each piece of content has one visible home: no section shown twice on the same screen.
+for (const w of [1280, 1600]) {
+  for (const slug of ["protect-pdf", "merge-pdf", "pdf-editor"]) {
+    test(`no repeated sections on ${slug} at ${w}px`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: 900 });
+      await page.goto(`/tools/pdf/${slug}`);
+      const seen = await page.evaluate(() => {
+        const vis = (el) => !!el.offsetParent || getComputedStyle(el).position === "fixed";
+        const steps = [...document.querySelectorAll(".ta-steps, .howto")].filter(vis).length;
+        const related = [...document.querySelectorAll(".ta-rel, .tool-about .related")].filter(vis).length;
+        const faqQs = [...document.querySelectorAll(".tool-about dt, .tool-aside summary")].filter(vis).map((e) => e.textContent.trim());
+        const feats = [...document.querySelectorAll(".ta-feat li, .tool-about .feat li")].filter(vis).map((e) => e.textContent.trim());
+        return { steps, related, faqQs, feats };
+      });
+      expect(seen.steps).toBe(1);
+      expect(seen.related).toBeLessThanOrEqual(1);
+      expect(new Set(seen.faqQs).size).toBe(seen.faqQs.length);
+      expect(new Set(seen.feats).size).toBe(seen.feats.length);
+      // The privacy promise lives in the "Stays on your device" badge, not repeated as a feature bullet.
+      for (const f of seen.feats) expect(f).not.toMatch(/never leaves? your device|nothing is uploaded/i);
+      // Only one privacy question in the FAQ.
+      expect(seen.faqQs.filter((q) => /uploaded|sent anywhere/i.test(q)).length).toBeLessThanOrEqual(1);
+    });
+  }
+}

@@ -1,16 +1,15 @@
 ---
-// Right-hand panel on wide screens (>=1440px): quick how-to, key points, related tools and top FAQs,
-// so the essentials are visible next to the tool without scrolling. Hidden below 1440px, where
-// ToolAbout (under the tool) already carries the same content.
-import { getTool, toolFaq, relatedTools } from "../tools.js";
+// Right-hand panel on wide screens (>=1440px): quick help next to the tool (video, how it works, key points).
+// Each piece of content has one home: tools in the left list, quick help here, detail and FAQ under the tool.
+// ToolAbout hides its How to use / features / related blocks while this panel is visible (see .ta-dup).
+import { getTool, toolFeatures } from "../tools.js";
 import ToolIcon from "./ToolIcon.astro";
 import { TUTORIALS, thumb, tutorialUrl } from "../tutorials.js";
 interface Props { slug: string }
 const t = getTool(Astro.props.slug);
 // The PDF editor gets its video tutorial at the top of the panel.
 const video = t.slug === "pdf-editor" ? TUTORIALS[0] : null;
-const faq = toolFaq(t).slice(0, 3);
-const related = relatedTools(t.slug, 4);
+const feats = toolFeatures(t).slice(0, 4);
 ---
 <aside class="tool-aside" aria-label={`About ${t.name}`}>
   {video && (
@@ -29,27 +28,10 @@ const related = relatedTools(t.slug, 4);
     <h2 class="label">How it works</h2>
     <ol class="ta-steps">{t.steps.map((s) => <li>{s}</li>)}</ol>
   </section>
-  {t.features?.length > 0 && (
+  {feats.length > 0 && (
     <section>
       <h2 class="label">Why Linemend</h2>
-      <ul class="ta-feat">{t.features.slice(0, 4).map((f) => <li>{f}</li>)}</ul>
-    </section>
-  )}
-  {related.length > 0 && (
-    <section>
-      <h2 class="label">Related tools</h2>
-      <ul class="ta-rel">
-        {related.map((r) => (
-          <li><a href={r.url}><span class="ta-ic"><ToolIcon slug={r.slug} fallback={r.icon} flat /></span>{r.name}</a></li>
-        ))}
-      </ul>
-    </section>
-  )}
-  {faq.length > 0 && (
-    <section>
-      <h2 class="label">Quick answers</h2>
-      {faq.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}
-      <a class="ta-more" href="#tool-howto-h">All questions</a>
+      <ul class="ta-feat">{feats.map((f) => <li>{f}</li>)}</ul>
     </section>
   )}
 </aside>

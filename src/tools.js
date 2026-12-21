@@ -630,13 +630,19 @@ export function toolSeo(slug) {
 /** @param {Tool} t @returns {[string, string][]} */
 export function toolFaq(t) {
   if (t.faqOnly) return t.faq || [];
+  // Skip the generic privacy question when the tool already answers its own version of it.
+  const ownPrivacy = t.faq?.some(([q]) => /upload|saved|sent anywhere|leave/i.test(q));
   return [
     ...(t.faq || []),
     [`Is ${t.name} free?`, `Yes. ${t.name} is free to use with no sign up, no watermark and no limits on how often you use it.`],
-    ...(t.faq?.some(([q]) => /uploaded|saved/i.test(q)) ? [] : [["Is anything uploaded?", "No. Everything runs inside your browser, so nothing you add ever leaves your device or is stored on a server."]]),
+    ...(ownPrivacy ? [] : [["Is anything uploaded?", "No. Everything runs inside your browser, so nothing you add ever leaves your device or is stored on a server."]]),
     ["Does it work on phone and Mac/Windows?", "Yes. It works in any modern browser on Windows, Mac, Linux, Android and iOS. Nothing to install."],
   ];
 }
+
+/** Features minus "never leaves your device" lines: the "Stays on your device" badge already says that on every page.
+ * @param {Tool} t @returns {string[]} */
+export const toolFeatures = (t) => (t.features || []).filter((f) => !/never leaves? your device|stays? on your device|nothing is uploaded/i.test(f));
 
 /** Live tools grouped by category for the tool sidebar. */
 export const toolGroups = () => CATEGORIES.map((c) => ({ name: c.short, id: c.id, url: c.url, tools: c.tools }));
