@@ -4,18 +4,14 @@
 // of the text for the line view. The original text lives in a ref, only to build the redacted copy on request.
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { Copy, Download, FileUp, Info, OctagonAlert, Pencil, RotateCcw, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Copy, Download, FileUp, OctagonAlert, Pencil, RotateCcw, ShieldCheck } from "lucide-react";
 import { Button } from "../../ui/Button.jsx";
-import { redactText } from "./secretsAdapter.js";
+import { redactText } from "../../../lib/detect/index.js";
 import { MAX_BYTES, SAMPLE, looksBinary, redactedName, summarise } from "./secretChecker.model.js";
+import "../veilmend.css";
 import "./secret-checker.css";
 
-
-const SEV = {
-  high: { Icon: OctagonAlert, text: "High" },
-  medium: { Icon: TriangleAlert, text: "Medium" },
-  low: { Icon: Info, text: "Low" },
-};
+const SEV_TEXT = { high: "High", medium: "Medium", low: "Low" };
 const ROW = 24; // px, one line in the view
 const LINE_LIMIT = 2000; // characters drawn per line; long minified lines show a window around the selected finding
 const LIST_STEP = 200;
@@ -47,9 +43,10 @@ function readText(file, onProgress) {
   });
 }
 
+/** Shared Veilmend chip: shape icon (::before) + text, never colour alone. */
 function SevBadge({ severity }) {
-  const { Icon, text } = SEV[severity] || SEV.medium;
-  return <span className={`scx-sev sev-${severity}`}><Icon size={15} aria-hidden="true" />{text}</span>;
+  const sev = SEV_TEXT[severity] ? severity : "medium";
+  return <span className={`vm-sev ${sev}`}>{SEV_TEXT[sev]}</span>;
 }
 
 /** First finding whose display range ends after `pos` (findings are sorted and never overlap). */
@@ -69,7 +66,17 @@ export function LineView({ result, selected, onSelect, label }) {
   useEffect(() => {
     if (!sel) return;
     v.scrollToIndex(sel.line - 1, { align: "center" });
-    const t = setTimeout(() => ref.current?.querySelector(".scx-mk.is-sel")?.scrollIntoView({ block: "nearest", inline: "center" }), 60);
+    const t = setTimeout(() => {
+      const box = ref.current;
+      if (!box) return;
+      const r = box.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > innerHeight) box.scrollIntoView({ block: "nearest" }); // stacked layout on phones
+      const mk = box.querySelector(".scx-mk.is-sel");
+      if (mk) { // horizontal only: bring a mark on a long line into view, keeping the line start when it fits
+        const gutter = box.querySelector(".scx-ln")?.offsetWidth || 0, left = mk.offsetLeft, right = left + mk.offsetWidth;
+        if (right > box.scrollLeft + box.clientWidth || left < box.scrollLeft + gutter) box.scrollLeft = right <= box.clientWidth ? 0 : left - gutter - 24;
+      }
+    }, 60);
     return () => clearTimeout(t);
   }, [sel, v]);
 
@@ -142,7 +149,7 @@ export function Results({ result, source, onCopy, onDownload, copied, onAgain, o
         </div>
       </section>
 
-      <p className="scx-review" role="note"><TriangleAlert size={18} aria-hidden="true" /><span><b>Check the result yourself.</b> Detection is never perfect: it can miss unusual keys and flag harmless strings. Secrets are shown masked, and the redacted copy replaces only what's listed here.</span></p>
+      <p className="vm-review" role="note"><span><b>Check the result yourself.</b> Detection is never perfect: it can miss unusual keys and flag harmless strings. Secrets are shown masked, and the redacted copy replaces only what's listed here.</span></p>
 
       {c.total === 0 ? (
         <p className="scx-none"><ShieldCheck size={20} aria-hidden="true" /><span>Nothing matched our key, token and private key patterns. That doesn't prove the text is clean, so read it through before you share it.</span></p>
@@ -154,8 +161,8 @@ export function Results({ result, source, onCopy, onDownload, copied, onAgain, o
               {findings.slice(0, shown).map((f, k) => (
                 <li key={f.id}>
                   <button type="button" className={`scx-item${k === selected ? " is-sel" : ""}`} aria-pressed={k === selected} onClick={() => setSelected(k)}>
-                    <span className="scx-item-top"><SevBadge severity={f.severity} /><span className="scx-rule">{f.rule}</span></span>
-                    <span className="scx-item-bot"><span className="scx-pos">Line {f.line.toLocaleString("en-GB")}, col {f.column}</span><code className="scx-masked">{f.masked}</code></span>
+                    <span className="scx-item-top"><SevBadge severity={f.severity} /><span className="scx-rule">{f.label}</span></span>
+                    <span className="scx-item-bot"><span className="scx-pos"><span className="scx-rid">{f.rule}</span> · Line {f.line.toLocaleString("en-GB")}, col {f.column}</span><code className="scx-masked">{f.masked}</code></span>
                   </button>
                 </li>
               ))}
@@ -165,7 +172,7 @@ export function Results({ result, source, onCopy, onDownload, copied, onAgain, o
           <section className="scx-ctx" aria-labelledby={`${uid}-ctx`}>
             <h3 id={`${uid}-ctx`}>Your text <span>Secrets masked, read-only</span></h3>
             <LineView result={result} selected={selected} onSelect={setSelected} label="Your text with secrets masked" />
-            <p className="ui-sr-only" aria-live="polite">{sel ? `Line ${sel.line}: ${sel.rule}, shown masked` : ""}</p>
+            <p className="ui-sr-only" aria-live="polite">{sel ? `Line ${sel.line}: ${sel.label}, shown masked` : ""}</p>
           </section>
         </div>
       )}
@@ -238,7 +245,8 @@ export default function SecretChecker() {
   };
 
   const again = () => { textRef.current = ""; setResult(null); setSource({}); setHasText(false); setCopied(false); setStage("input"); };
-  const redacted = () => redactText(textRef.current, result.findings, { style: "placeholder" });
+  // Values are taken from the original text only here, on request, and never kept.
+  const redacted = () => { const t = textRef.current; return redactText(t, result.findings.map((f) => ({ type: f.type, start: f.start, end: f.end, value: t.slice(f.start, f.end) })), { style: "placeholder" }); };
   const copy = async () => {
     try { await navigator.clipboard.writeText(redacted()); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { setCopied(false); }
   };
@@ -256,7 +264,7 @@ export default function SecretChecker() {
   };
 
   return (
-    <div className={`scx tk${drag ? " drag" : ""}`} {...dropProps}>
+    <div className={`scx vmx tk${drag ? " drag" : ""}`} {...dropProps}>
       <p className="scx-mem"><ShieldCheck size={18} aria-hidden="true" /><span><b>Nothing is stored or sent.</b> Your text is checked in this tab only. Refresh and it's gone.</span></p>
 
       {error && <p className="tk-alert danger" role="alert"><OctagonAlert size={18} aria-hidden="true" /><span><b>Can't check that.</b> {error}</span></p>}

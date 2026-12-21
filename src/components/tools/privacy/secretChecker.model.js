@@ -1,7 +1,8 @@
 // Secret checker view model. Pure, no I/O, used by the worker (and by tests).
 // Guarantee: nothing this returns contains a full secret. Findings carry only a masked preview, and the display text
 // has every finding swapped for its masked form, with line breaks kept so line numbers still match the original.
-import { detectSecrets, mask, lineStarts, position } from "./secretsAdapter.js";
+import { detectSecrets, mask } from "../../../lib/detect/index.js";
+import { PEM_MARKER, PEM_PREVIEW, guardMask, lineStarts, position, unionOverlaps } from "./secretSafety.js";
 
 // Fake keys only. PEM markers are built at runtime so this file never contains a key-shaped block.
 const PEM = (kind) => `-----${kind} RSA PRIVATE KEY-----`;
@@ -38,22 +39,37 @@ export function looksBinary(bytes) {
   return odd / n > 0.1;
 }
 
-/** What a finding looks like in the line view: single-line values use mask(); multi-line ones keep header/footer lines and dot out the rest. */
+/** Preview for the findings list: whatever mask() returns, but never the full value. */
+export function safeMask(value) {
+  const v = String(value ?? "");
+  if (v.includes("\n")) { // a multi-line value: accept only the exact private key preview shape, else header marker only
+    const m = mask(v);
+    if (PEM_PREVIEW.test(m) && guardMask(m, v) === m) return m;
+    const head = v.split("\n", 1)[0].trim();
+    return PEM_MARKER.test(head) && head.startsWith("-----BEGIN ") ? `${head} … (hidden)` : "•••• (hidden)";
+  }
+  return guardMask(mask(v), v);
+}
+
+/**
+ * What a finding looks like in the line view. Single-line values use safeMask(); multi-line ones (private keys) keep
+ * only exact PEM armour lines ("-----BEGIN RSA PRIVATE KEY-----") and dot out everything else, line breaks kept.
+ */
 export function maskInPlace(value) {
-  if (!value.includes("\n")) return mask(value);
-  const lines = value.split("\n");
-  return lines.map((l, i) => ((i === 0 || i === lines.length - 1) && /^-----(?:BEGIN|END) /.test(l.trim()) ? l : l ? "•".repeat(Math.min(l.length, 12)) : l)).join("\n");
+  if (!value.includes("\n")) return safeMask(value);
+  return value.split("\n").map((l) => (PEM_MARKER.test(l.trim()) ? l : l ? "•".repeat(Math.min(l.length, 12)) : l)).join("\n");
 }
 
 /**
  * Scan `text` in overlapping chunks so progress can be reported on big files.
  * @param {string} text
  * @param {(done: number, total: number) => void} [onProgress]
+ * @param {(text: string) => { start: number, end: number, type: string, label: string, rule: string, severity: string }[]} [detect] the detector (tests pass a fake one)
  * @returns {{ findings: { id: number, type: string, label: string, rule: string, severity: string, line: number, column: number, endLine: number, masked: string, start: number, end: number, dStart: number, dEnd: number }[],
  *   display: string, starts: number[], lines: number }}
  *   start/end index the original text (for redaction); dStart/dEnd index `display` (for highlighting).
  */
-export function scan(text, onProgress) {
+export function scan(text, onProgress, detect = detectSecrets) {
   const raw = [];
   const total = text.length;
   // Chunks start on a line start so no match is cut at its left edge; each chunk reads OVERLAP further so a key
@@ -63,18 +79,19 @@ export function scan(text, onProgress) {
     let to = Math.min(total, from + CHUNK);
     if (to < total) { const nl = text.indexOf("\n", to); to = nl === -1 ? total : nl + 1; }
     const chunk = text.slice(from, Math.min(total, to + OVERLAP));
-    for (const f of detectSecrets(chunk)) {
+    for (const f of detect(chunk)) {
       const start = from + f.start;
       if (start >= to) continue; // the next chunk owns it
-      if (raw.length && start < raw[raw.length - 1].end) continue;
-      raw.push({ ...f, start, end: from + f.end });
+      raw.push({ type: f.type, label: f.label, rule: f.rule, severity: f.severity, start, end: from + f.end });
     }
     onProgress?.(to, total);
     from = to;
   } while (from < total);
+  // Whatever the detector returned: merge overlaps (also across chunks) and take values from the text itself.
+  const merged = unionOverlaps(raw, text);
   const origStarts = lineStarts(text);
   let display = "", last = 0;
-  const findings = raw.map((f, id) => {
+  const findings = merged.map((f, id) => {
     const shown = maskInPlace(f.value);
     display += text.slice(last, f.start);
     const dStart = display.length;
@@ -82,7 +99,7 @@ export function scan(text, onProgress) {
     last = f.end;
     const p = position(origStarts, f.start);
     return { id, type: f.type, label: f.label, rule: f.rule, severity: f.severity, line: p.line, column: p.column,
-      endLine: position(origStarts, Math.max(f.start, f.end - 1)).line, masked: f.masked || mask(f.value), start: f.start, end: f.end, dStart, dEnd: dStart + shown.length };
+      endLine: position(origStarts, Math.max(f.start, f.end - 1)).line, masked: safeMask(f.value), start: f.start, end: f.end, dStart, dEnd: dStart + shown.length };
   });
   display += text.slice(last);
   const starts = lineStarts(display);
