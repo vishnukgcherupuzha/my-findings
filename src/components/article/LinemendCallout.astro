@@ -1,12 +1,13 @@
 ---
-// Prominent "open the tool" link near the top of guides, pointing at the matching Linemend (PDF) or Picmend (image) tool(s).
+// Prominent "open the tool" link near the top of guides, pointing at the matching Linemend (PDF), Picmend (image)
+// or Veilmend (privacy) tool(s).
 // brand="picmend" also accepts Picmend variant slugs (e.g. "heic-to-jpg"), which link to /tools/image/<slug>.
 import ToolIcon from "../ToolIcon.astro";
 import { getTool } from "../../tools.js";
 import { VARIANTS, variantUrl } from "../../picmendVariants.js";
-interface Props { slugs: string[]; lead?: string; brand?: "linemend" | "picmend" }
+interface Props { slugs: string[]; lead?: string; brand?: "linemend" | "picmend" | "veilmend" }
 const { slugs, brand = "linemend" } = Astro.props;
-const brandName = brand === "picmend" ? "Picmend" : "Linemend";
+const brandName = brand === "picmend" ? "Picmend" : brand === "veilmend" ? "Veilmend" : "Linemend";
 const lead = Astro.props.lead ?? `Do it now in ${brandName}, free and private:`;
 const resolve = (slug: string) => {
   const v = brand === "picmend" ? VARIANTS.find((x) => x.slug === slug) : undefined;

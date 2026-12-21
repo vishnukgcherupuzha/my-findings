@@ -8,6 +8,8 @@ import { CATEGORIES, breadcrumbLd, faqLd } from "../../tools.js";
 import { SITE } from "../../site.js";
 import { VARIANTS, variantUrl, TOOL_GUIDES, TOOL_SHOTS, VARIANT_SHOTS } from "../../picmendVariants.js";
 import { getArticles } from "../../lib/content.js";
+// TODO(lead): mount package C's Veilmend hub extras once merged (see the isPriv slot below).
+// import VeilmendHub from "../../components/VeilmendHub.astro";
 
 export function getStaticPaths() {
   return CATEGORIES.map((c) => ({ params: { category: c.id }, props: { c } }));
@@ -16,6 +18,8 @@ const { c } = Astro.props;
 const crumbs: [string, string][] = [["Tools", "/tools"], [c.name, c.url]];
 // Picmend hub extras: the AI privacy page is part of the list, plus popular presets and published guides.
 const isImg = c.id === "image";
+// Veilmend (privacy) hub: brand alt text and pitch here; the landing extras come from VeilmendHub (package C).
+const isPriv = c.id === "privacy";
 const listed = [...c.tools.map((t) => ({ name: t.name, url: t.url })), ...(isImg ? [{ name: "How Picmend AI works", url: "/tools/image/ai-privacy" }, { name: "Photo metadata remover", url: "/tools/privacy/remove-photo-metadata" }] : [])];
 const guideIds = new Set(Object.values(TOOL_GUIDES).flat());
 const guides = isImg ? (await getArticles()).filter((a) => guideIds.has(a.id)) : [];
@@ -25,7 +29,7 @@ const jsonLd = [
   faqLd(c.faq),
 ];
 ---
-<Base title={c.title} shareTitle={isImg ? c.h1 : c.name} description={c.description} image={`/og/tools-${c.id}.png`} imageAlt={isImg ? "Picmend: free online image editor and AI background remover that runs in your browser" : undefined} jsonLd={jsonLd}>
+<Base title={c.title} shareTitle={isImg ? c.h1 : c.name} description={c.description} image={`/og/tools-${c.id}.png`} imageAlt={isImg ? "Picmend: free online image editor and AI background remover that runs in your browser" : isPriv ? "Veilmend: free privacy tools that remove personal details from photos, PDFs and text in your browser" : undefined} jsonLd={jsonLd}>
   <main class="cat-page">
     <Breadcrumbs items={crumbs} />
     <h1>{c.h1 ?? c.name}</h1>
@@ -44,6 +48,13 @@ const jsonLd = [
         <li><b>AI on your device.</b> Background removal runs in your browser.</li>
         <li><b>Nothing uploaded.</b> Photos never leave your device.</li>
         <li><b>No watermark.</b> No credits, no sign up.</li>
+      </ul>
+    )}
+    {isPriv && (
+      <ul class="pitch">
+        <li><b>Nothing uploaded.</b> Photos, PDFs and text are checked on your device.</li>
+        <li><b>You review every match.</b> Detection is never perfect, so check before you share.</li>
+        <li><b>No account.</b> No sign up, no watermark.</li>
       </ul>
     )}
     <DeviceBadge />
@@ -83,6 +94,11 @@ const jsonLd = [
             <ul>{guides.map((g) => <li><a href={`/articles/${g.id}`}>{g.data.title}</a></li>)}</ul>
           </section>
         )}
+      </>
+    )}
+    {isPriv && (
+      <>
+        {/* TODO(lead): Veilmend hub extras (package C) go here: <VeilmendHub c={c} /> */}
       </>
     )}
     <section class="faq" aria-labelledby="cat-faq">

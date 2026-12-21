@@ -38,7 +38,7 @@ const hasDemo = !!t.demo && existsSync(new URL(`../../public${t.demo.src}`, impo
   {feats.length > 0 && <ul class="feat ta-dup">{feats.map((f) => <li>{f}</li>)}</ul>}
   {t.limits && (
     <>
-      <h2>What Linemend can't do yet</h2>
+      <h2>What {t.category === "privacy" ? "Veilmend" : "Linemend"} can't do yet</h2>
       <ul class="limits">{t.limits.map((l) => <li>{l}</li>)}</ul>
     </>
   )}

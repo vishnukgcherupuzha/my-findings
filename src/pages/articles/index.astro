@@ -5,7 +5,7 @@ import Base from "../../layouts/Base.astro";
 import ComingSoon from "../../components/ComingSoon.astro";
 import { getAllEntries, fmtDate, tagSlug, PRODUCTS } from "../../lib/content.js";
 const entries = (await getAllEntries()).filter((e) => e.kind === "article");
-// Grouped Linemend, Picmend, Other. Empty groups are skipped.
+// Grouped Linemend, Picmend, Veilmend, Other. Empty groups are skipped.
 const groups = PRODUCTS.map((p) => ({ ...p, items: entries.filter((e) => e.product === p.id) })).filter((g) => g.items.length);
 const counts = new Map<string, number>();
 for (const e of entries) for (const t of e.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
@@ -14,11 +14,11 @@ const tags = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
 {entries.length === 0 ? (
   <ComingSoon id="articles" />
 ) : (
-<Base title="Articles: Linemend PDF guides, Picmend image guides and more" shareTitle="Articles" description="How-to guides for Linemend (PDF) and Picmend (image) tools, plus plain-English explainers on AI, jobs, money and the future of work.">
+<Base title="Articles: Linemend PDF, Picmend image and Veilmend privacy guides" shareTitle="Articles" description="How-to guides for Linemend (PDF), Picmend (image) and Veilmend (privacy) tools, plus plain-English explainers on AI, jobs and money.">
   <main class="lib">
     <header class="lib-head">
       <h1>Articles</h1>
-      <p class="lede">How-to guides for <a href="/tools/pdf">Linemend</a> (PDFs) and <a href="/tools/image">Picmend</a> (images), plus plain-English explainers. Looking for something to play with? Try the <a href="/findings">findings</a>.</p>
+      <p class="lede">How-to guides for <a href="/tools/pdf">Linemend</a> (PDFs), <a href="/tools/image">Picmend</a> (images) and <a href="/tools/privacy">Veilmend</a> (privacy), plus plain-English explainers. Looking for something to play with? Try the <a href="/findings">findings</a>.</p>
     </header>
 
     <div class="filters" data-filters>

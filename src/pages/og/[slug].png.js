@@ -1,6 +1,6 @@
 // Build-time 1200x630 social preview images (Open Graph / Twitter / LinkedIn / WhatsApp).
 // One image per page: /og/default.png (home), /og/page-<name>.png (static pages), /og/tag-<tag>.png,
-// /og/tools.png, /og/tools-<category>.png, /og/tool-<slug>.png and /og/<slug>.png for every topic and article.
+// /og/tools.png, /og/tools-<category>.png (Linemend, Picmend and Veilmend hubs get their brand mark), /og/tool-<slug>.png and /og/<slug>.png for every topic and article.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createElement } from "react";
@@ -43,13 +43,15 @@ export async function getStaticPaths() {
     { params: { slug: "default" }, props: { title: "Tools, articles and findings.", kicker: SITE.description, label: "By Vishnu", icon: "sparkles", chips: ["Free tools", "Articles", "Findings"] } },
     ...STATIC_PAGES.map((p) => ({ params: { slug: `page-${p.id}` }, props: p })),
     ...tags.map((t) => ({ params: { slug: `tag-${tagSlug(t)}` }, props: { title: t, kicker: `Research articles, explainers and interactive tools about ${t}.`, brand: "articles", label: "Topic", icon: "newspaper", chips: [`${all.filter((e) => e.tags.includes(t)).length} pieces`] } })),
-    { params: { slug: "tools" }, props: { title: "Free tools", kicker: "Linemend PDF tools, Picmend image tools and more, all in your browser. Nothing is uploaded.", label: "Free tools", icon: "wrench", chips: TOOL_PERKS, brand: "tools" } },
+    { params: { slug: "tools" }, props: { title: "Free tools", kicker: "Linemend PDF tools, Picmend image tools, Veilmend privacy tools and more, all in your browser. Nothing is uploaded.", label: "Free tools", icon: "wrench", chips: TOOL_PERKS, brand: "tools" } },
     ...CATEGORIES.map((c) => ({ params: { slug: `tools-${c.id}` }, props: c.id === "pdf"
       ? { title: "Private PDF tools in your browser", kicker: `Edit any line of a PDF, merge, split and compress. ${c.tools.length} free tools, nothing uploaded.`, label: "PDF tools", icon: c.icon, chips: TOOL_PERKS, linemend: true }
       : c.id === "image"
       ? { title: "Private image tools in your browser", kicker: `Edit photos, remove backgrounds with on-device AI, compress, resize and convert. ${c.tools.length} free tools, nothing uploaded.`, label: "Image tools", icon: c.icon, chips: TOOL_PERKS, picmend: true }
+      : c.id === "privacy"
+      ? { title: "Hide personal details before you share", kicker: `Strip hidden photo data and hide personal details before you share or paste into AI. ${c.tools.length} free tools, nothing uploaded.`, label: "Privacy tools", icon: c.icon, chips: TOOL_PERKS, veilmend: true }
       : { title: c.name, kicker: `${c.tagline} ${c.tools.length} free tools that run in your browser.`, label: "Free tools", icon: c.icon, chips: TOOL_PERKS, brand: "tools" } })),
-    ...TOOLS.map((t) => ({ params: { slug: `tool-${t.slug}` }, props: { title: t.name, kicker: t.promise || t.blurb, label: `Free tool · ${cat(t.category)?.short ?? ""}`, icon: t.icon, toolSlug: t.slug, chips: TOOL_PERKS, brand: "tools", linemend: t.category === "pdf", picmend: t.category === "image" } })),
+    ...TOOLS.map((t) => ({ params: { slug: `tool-${t.slug}` }, props: { title: t.name, kicker: t.promise || t.blurb, label: `Free tool · ${cat(t.category)?.short ?? ""}`, icon: t.icon, toolSlug: t.slug, chips: TOOL_PERKS, brand: "tools", linemend: t.category === "pdf", picmend: t.category === "image", veilmend: t.category === "privacy" } })),
     ...all.map((e) => ({ params: { slug: e.url.split("/").pop() }, props: { title: e.title, kicker: e.description, brand: e.kind === "article" ? "articles" : "findings", label: e.kind === "article" ? "Article" : "Interactive finding", icon: e.kind === "article" ? "newspaper" : "flask", chips: [fmtDate(e.date), ...e.tags.slice(0, 2)] } })),
   ];
 }
@@ -58,7 +60,7 @@ const h = (type, style, children, extra = {}) => ({ type, props: { style: { disp
 const clip = (s, n) => (s.length > n ? s.slice(0, s.lastIndexOf(" ", n - 1)).replace(/[,.;:]$/, "") + "…" : s);
 
 export async function GET({ props }) {
-  const { title, kicker, label, icon, toolSlug, chips = [], brand, linemend, picmend } = props;
+  const { title, kicker, label, icon, toolSlug, chips = [], brand, linemend, picmend, veilmend } = props;
   const pic = art(toolSlug, icon);
   const size = title.length > 56 ? 50 : title.length > 32 ? 60 : 78;
 
@@ -87,6 +89,15 @@ export async function GET({ props }) {
             h("div", { position: "absolute", left: 9, top: 27, width: 26, height: 5, borderRadius: 4, background: C.onLime }, []),
           ]),
           h("div", { fontSize: 30, fontWeight: 800, letterSpacing: -1 }, "Picmend"),
+          h("div", { fontSize: 24, fontWeight: 400, color: C.sage }, `by ${SITE.name}`),
+        ]) : veilmend ? h("div", { alignItems: "center", gap: 14 }, [
+          // Veilmend mark: a line of text with the line below it blacked out (redacted).
+          h("div", { width: 44, height: 44, borderRadius: 12, background: C.lime, position: "relative" }, [
+            h("div", { position: "absolute", left: 11, top: 11, width: 22, height: 4, borderRadius: 4, background: C.onLime }, []),
+            h("div", { position: "absolute", left: 11, top: 19, width: 22, height: 9, borderRadius: 3, background: C.onLime }, []),
+            h("div", { position: "absolute", left: 11, top: 32, width: 13, height: 4, borderRadius: 4, background: C.onLime }, []),
+          ]),
+          h("div", { fontSize: 30, fontWeight: 800, letterSpacing: -1 }, "Veilmend"),
           h("div", { fontSize: 24, fontWeight: 400, color: C.sage }, `by ${SITE.name}`),
         ]) : h("div", { alignItems: "center", gap: 14 }, [
           h("div", { width: 44, height: 44, borderRadius: 12, background: C.lime, alignItems: "center", justifyContent: "center", color: C.onLime, fontSize: 26, fontWeight: 800, fontFamily: "Fraunces", fontStyle: "italic" }, "v"),
