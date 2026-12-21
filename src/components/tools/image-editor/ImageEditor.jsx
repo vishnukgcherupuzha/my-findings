@@ -50,7 +50,8 @@ const DEFAULT_OPTS = {
   text: { font: "Inter Variable", color: "#FFFFFF", bgColor: null, bold: false, stroke: false, shadow: true, align: "left" },
 };
 
-export default function ImageEditor() {
+/** @param {{ preset?: { tool?: string } }} props  preset.tool: tool selected when a photo opens */
+export default function ImageEditor({ preset = {} } = {}) {
   const [hist, dispatch] = useReducer(history, null);
   const [src, setSrc] = useState(null); // { bmp, blob, mask?, maskBlob? }
   const [load, setLoad] = useState({ status: "checking" });
@@ -117,7 +118,7 @@ export default function ImageEditor() {
   const resolvePending = (go) => { const p = pending; setPending(null); if (go && p) p.file ? open(p.file) : pickNow(); };
 
   if (!hist?.doc || !src) return <Empty load={load} drag={drag} picker={picker} pick={pick} />;
-  return <Workspace key={src.id} pending={pending} resolvePending={resolvePending} hist={hist} dispatch={dispatch} src={src} setSrc={setSrc} picker={picker} pick={pick} drag={drag} restored={load.restored} onClose={() => { clearSession(); setSrc(null); dispatch({ type: "load", doc: null }); setLoad({ status: "idle" }); }} />;
+  return <Workspace key={src.id} startTool={preset.tool} pending={pending} resolvePending={resolvePending} hist={hist} dispatch={dispatch} src={src} setSrc={setSrc} picker={picker} pick={pick} drag={drag} restored={load.restored} onClose={() => { clearSession(); setSrc(null); dispatch({ type: "load", doc: null }); setLoad({ status: "idle" }); }} />;
 }
 
 /* ---------------- empty state ---------------- */
@@ -134,7 +135,7 @@ function Empty({ load, drag, picker, pick }) {
         <span className="ie-demo-sl"><i style={{ "--w": "68%" }} /><i style={{ "--w": "40%" }} /><i style={{ "--w": "82%" }} /></span>
       </div>
       <div className="copy">
-        <h2>{drag ? "Drop it. Nothing leaves your device." : busy ? (load.status === "checking" ? "Getting ready…" : "Opening your photo…") : "Drop a photo to start editing"}</h2>
+        <p className="ie-drop-t">{drag ? "Drop it. Nothing leaves your device." : busy ? (load.status === "checking" ? "Getting ready…" : "Opening your photo…") : "Drop a photo to start editing"}</p>
         {!busy && (
           <div className="ie-stage-acts">
             <button type="button" className="btn primary pick" onClick={pick}><ImagePlus aria-hidden="true" />Choose a photo</button>
@@ -160,9 +161,9 @@ function useMedia(q) {
   return m;
 }
 
-function Workspace({ pending, resolvePending, hist, dispatch, src, setSrc, picker, pick, drag, onClose, restored }) {
+function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, setSrc, picker, pick, drag, onClose, restored }) {
   const doc = hist.doc;
-  const [tool, setToolRaw] = useState("adjust");
+  const [tool, setToolRaw] = useState(startTool || "adjust");
   const [sel, setSel] = useState(null);
   const [zoom, setZoom] = useState(1);
   const [opts, setOptsRaw] = useState(DEFAULT_OPTS);
@@ -426,7 +427,7 @@ function Workspace({ pending, resolvePending, hist, dispatch, src, setSrc, picke
       <section className="ie-left" aria-label={`${t.name} options`}>
         <div className="ie-ph">
           <div className="ie-ph-t">
-            <h2>{t.ai ? AI_MODELS[t.ai].tool : t.name}</h2>
+            <p className="ie-ph-h">{t.ai ? AI_MODELS[t.ai].tool : t.name}</p>
             <p>{t.sub}</p>
           </div>
           <button type="button" className="ie-ib ie-sheet-x" onClick={() => setDrawer(null)} aria-label="Close options"><X /></button>

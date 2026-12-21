@@ -7,7 +7,8 @@ const { tool: t, level = 2 } = Astro.props;
 const H = level === 4 ? "h4" : level === 3 ? "h3" : "h2";
 ---
 <a class="tcard-x" href={t.url}>
-  {t.tag && <span class="tag">{t.tag}</span>}
+  {/* Decorative badge: hidden from the link's accessible name ("Image editor", not "NEW Image editor"). */}
+  {t.tag && <span class="tag" aria-hidden="true">{t.tag}</span>}
   <span class="icon-wrap"><ToolIcon slug={t.slug} fallback={t.icon} /></span>
   <H class="tc-name">{t.name}</H>
   <p>{t.blurb}</p>

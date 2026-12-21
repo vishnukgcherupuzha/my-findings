@@ -1,0 +1,142 @@
+---
+title: "TinyPNG alternative: compress images without uploading"
+description: "A free TinyPNG alternative that compresses JPG, PNG and WebP in your browser. Hit an exact size like 100 KB, batch to ZIP, and never upload a photo."
+date: 2026-12-21
+tags: ["Tools", "Image", "Comparison"]
+product: picmend
+draft: false
+ads: true
+faq:
+  - q: "Is there a TinyPNG alternative that doesn't upload images?"
+    a: "Yes. Picmend's image compressor runs in your browser, so photos never leave your device. It handles JPG, PNG and WebP with a batch ZIP download."
+  - q: "Does Picmend compress PNGs as small as TinyPNG?"
+    a: "Usually not for PNG. TinyPNG reduces the number of colours in a PNG, which makes graphics much smaller. Picmend keeps PNGs lossless. For photos, saving as JPG or WebP in Picmend gives far smaller files."
+  - q: "Can I compress to an exact size like 100 KB?"
+    a: "Yes. Choose Target size and type the number. Picmend finds the best quality that fits and shrinks the dimensions if needed."
+  - q: "Is there a file limit?"
+    a: "No fixed limit on how many photos you compress. Very large images depend on your device's memory."
+  - q: "Does compressing remove location data?"
+    a: "Yes. Picmend re-encodes the image, which drops EXIF data, including GPS location."
+---
+import LinemendCallout from "../../components/article/LinemendCallout.astro";
+
+For a TinyPNG alternative that never uploads your images, try Picmend's [image compressor](/tools/image/compress-image). It shrinks JPG, PNG and WebP in your browser, can hit an exact target like 100 KB, batches to a ZIP, and drops GPS location as it goes. TinyPNG is excellent at shrinking PNG graphics, which Picmend doesn't try to match. For photos and size targets, Picmend is a strong, private choice.
+
+<LinemendCallout brand="picmend" slugs={["compress-image", "compress-image-to-100kb", "convert-image"]} />
+
+## Why look for an alternative?
+
+TinyPNG has been a favourite for years, and for good reason: drop a file, get a smaller one. People look elsewhere for a few common reasons:
+
+- **Upload limits.** Free online compressors usually cap the file size and the number of images per go.
+- **Privacy.** Your images are sent to a server to be processed. For client work, personal photos or anything confidential, you might not want that.
+- **Exact size targets.** Forms ask for "under 100 KB". Most compressors give you "smaller", not "under a number".
+- **Format control.** Sometimes you want to switch to WebP at the same time.
+
+{/* VERIFY: TinyPNG's current free limits (max file size, images per batch, monthly limits) on tinypng.com before adding any numbers. */}
+
+## How they compare
+
+| | Picmend | TinyPNG |
+| --- | --- | --- |
+| Where it runs | Your browser | TinyPNG's servers |
+| Price | Free | Free web tool with limits, paid Pro and API |
+| Formats in | JPG, PNG, WebP, AVIF, HEIC | JPG, PNG, WebP, AVIF |
+| Exact size target (KB) | Yes | No |
+| Change format while compressing | Yes | Convert option available |
+| PNG approach | Lossless re-save | Reduces colours (lossy), very small |
+| Batch + ZIP | Yes, no fixed count | Yes, within limits |
+| Removes GPS/EXIF | Yes | Strips most metadata |
+| Account | No | Optional |
+
+{/* VERIFY: TinyPNG formats in, convert option, metadata behaviour and pricing against tinypng.com. */}
+
+## The honest difference: PNG graphics
+
+TinyPNG's speciality is what's called **colour quantisation**. A PNG can hold millions of colours. Most logos, icons and screenshots use far fewer. TinyPNG cleverly reduces the palette to a few hundred colours, which can cut a PNG's size dramatically with little visible change.
+
+Picmend doesn't do that. It keeps PNGs **lossless**, so they look exactly the same, but the files don't shrink as much. If you're optimising a folder of PNG icons for a website, TinyPNG is likely to give smaller files.
+
+For **photos**, though, PNG is the wrong format anyway. A photo saved as JPG or WebP is usually many times smaller than the same photo as a PNG. Picmend makes that switch easy: choose JPG or WebP as the output and compress in one go.
+
+## What Picmend does well
+
+### Exact size targets
+
+Choose **Target size**, type a number like 100, and drop your photos. Picmend tries quality levels until each file fits, and shrinks the dimensions only if it has to. There are ready-made pages for the most common limits: [100 KB](/tools/image/compress-image-to-100kb), [50 KB](/tools/image/compress-image-to-50kb) and [20 KB](/tools/image/compress-image-to-20kb). Our guide to [compressing an image to 100 KB](/articles/compress-image-to-100kb) explains the details.
+
+### Batches without limits
+
+Drop a whole folder. Each image is compressed on your device, and you can download them one by one or as a ZIP. There's no queue and no upload time, which can make large batches faster on a slow connection.
+
+### Privacy
+
+Your images never leave your device. Re-encoding also drops EXIF data, including GPS location, which is worth knowing if you're posting photos taken at home.
+
+### Optional resize
+
+Set **Max side** to shrink huge photos at the same time. A 4,000-pixel phone photo is far bigger than any website needs.
+
+{/* TODO screenshot: Picmend compressor with 6 photos in a batch, target set to 200 KB, savings shown per photo and Download all as ZIP visible. Alt: "Picmend compressing six photos to 200 KB each with a ZIP download" */}
+
+## Step by step
+
+1. Open the [image compressor](/tools/image/compress-image).
+2. Choose **Target size** (for example 200 KB) or **Quality** (for example 80%).
+3. Pick the output format: keep the original, or switch photos to JPG or WebP.
+4. Optionally set **Max side**, such as 1920 px for a website.
+5. Drop your images and download, or press **Download all** for a ZIP.
+
+## Getting the best results
+
+### For photos
+
+- **Switch to JPG or WebP.** If a photo arrived as a PNG, for example a screenshot of a photo or an export from another app, saving it as JPG or WebP is the single biggest saving.
+- **Cap the size.** A Max side of 1920 px is plenty for most websites and emails. 1280 px is fine for blog images shown in a narrow column.
+- **Start at around 75 to 80% quality.** Drop further only if you need to, and check faces and skies, which show compression first.
+
+### For screenshots and graphics
+
+- **Keep PNG if there's text.** JPG can blur small lettering. A PNG of a screenshot is usually small anyway, because most of it is flat colour.
+- **Try WebP for transparent graphics.** WebP keeps transparency and is often smaller than PNG.
+- **For heavy PNG optimisation,** a quantising tool like TinyPNG will go further than Picmend.
+
+### For upload forms
+
+- **Use a size target, not a quality.** Forms care about KB. Set the exact number they ask for, or a little under it.
+- **Check the format they accept.** Most forms want JPG. Some don't accept WebP yet.
+
+## Common problems
+
+**"The file got bigger."** That happens when you re-save an already well-compressed JPG at a higher quality, or convert a photo to PNG. Use a lower quality or a size target, and pick JPG or WebP for photos.
+
+**"It still won't fit the limit."** Lower the target a little (some sites count a kilobyte as 1,000 bytes, not 1,024), or set Max side to shrink the dimensions.
+
+**"Text in my screenshot looks fuzzy."** Save as PNG instead of JPG.
+
+**"My transparent background turned white."** JPG can't store transparency. Choose PNG or WebP.
+
+## A quick word on privacy
+
+Online compressors upload each image to a server, process it there and send it back. Reputable services delete files after a short time, but the image still leaves your device. For client photos under an NDA, product shots before a launch, or personal photos, you may prefer a tool where that never happens. With Picmend, compression runs in your browser and nothing is uploaded, and the re-encoded files don't carry GPS location or camera details either. {/* VERIFY: TinyPNG's stated file retention period, if mentioning it */}
+
+## Which should you use?
+
+- **Shrinking PNG logos, icons and UI screenshots for a website:** TinyPNG.
+- **Getting photos under a form's KB limit:** Picmend.
+- **Compressing private or client photos:** Picmend, because nothing is uploaded.
+- **Automating compression in a build pipeline:** TinyPNG's API is made for that.
+- **Big batches of phone photos:** Picmend, switching to JPG or WebP with a Max side of 1920 px.
+
+Not sure which format to pick? See [JPG vs PNG vs WebP vs AVIF](/articles/jpg-vs-png-vs-webp-vs-avif).
+
+## Bottom line
+
+Use the right tool for the file. TinyPNG is brilliant for squeezing PNG graphics. Picmend is built for photos, size limits and privacy: drop a folder, pick a target, download a ZIP, and nothing ever leaves your device.
+
+## Related guides
+
+- [How to compress an image to 100 KB, 50 KB or 20 KB](/articles/compress-image-to-100kb)
+- [JPG vs PNG vs WebP vs AVIF: which format should you use?](/articles/jpg-vs-png-vs-webp-vs-avif)
+- [How to convert HEIC to JPG on any device](/articles/convert-heic-to-jpg)
+- From Linemend: shrinking a PDF instead? See [how to compress a PDF](/articles/how-to-compress-a-pdf)

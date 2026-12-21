@@ -15,8 +15,11 @@ import pmRaw from "../assets/brand/picmend-logo.svg?raw";
 // Brand logos for the category cards: drop the ground shadow, crop to the tile, give gradients unique ids.
 const tile = (raw: string, id: string) => raw.replace(/<ellipse class="lm-shadow"[^>]*\/>/, "").replace('viewBox="0 0 120 120"', 'viewBox="16 16 90 90" aria-hidden="true" focusable="false"').replace(/id="sh"/g, `id="${id}"`).replace(/url\(#sh\)/g, `url(#${id})`);
 const LOGOS: Record<string, string> = { pdf: tile(lmRaw, "cat-lm-sh"), image: tile(pmRaw, "cat-pm-sh") };
-const branded = CATEGORIES.filter((c) => c.brand);
-const others = CATEGORIES.filter((c) => !c.brand);
+// Picmend first on this page (more general searches), then Linemend, then the small helpers.
+const ORDER = ["image", "pdf"];
+const cats = [...CATEGORIES].sort((a, b) => (ORDER.indexOf(a.id) + 1 || 99) - (ORDER.indexOf(b.id) + 1 || 99));
+const branded = cats.filter((c) => c.brand);
+const others = cats.filter((c) => !c.brand);
 const jsonLd = [
   { "@context": "https://schema.org", "@type": "ItemList", name: "Free browser tools", itemListElement: TOOLS.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: `${SITE.url}${t.url}` })) },
   breadcrumbLd([["Home", ""], ["Tools", "/tools"]]),
@@ -27,11 +30,11 @@ const count = (n: number) => `${n} tool${n === 1 ? "" : "s"}`;
   <main class="tools-page">
     <span class="label">Tools</span>
     <h1>Tools</h1>
-    <p class="lede"><b>Linemend</b> for PDFs, <b>Picmend</b> for images, plus a few small helpers. All free, all in your browser. No sign up, and your files and text never leave your device.</p>
+    <p class="lede"><b>Picmend</b> for images, <b>Linemend</b> for PDFs, plus a few small helpers. All free, all in your browser. No sign up, and your files and text never leave your device.</p>
     <DeviceBadge />
 
     <ul class="cats" aria-label="Tool categories">
-      {CATEGORIES.map((c) => (
+      {cats.map((c) => (
         <li>
           <a class="cat" href={c.url}>
             {LOGOS[c.id] ? <span class="c-ic c-logo" set:html={LOGOS[c.id]} /> : <span class="c-ic"><Icon name={c.icon} size={26} /></span>}

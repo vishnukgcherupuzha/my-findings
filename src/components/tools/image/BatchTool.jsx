@@ -102,7 +102,7 @@ export default function BatchTool({ opts, process, options, hero, zipName, verb 
           {picker}
           <div className="sheet pm-sheet" aria-hidden="true"><span className="corner" />{hero.art ?? <span className="pm-photo"><i /></span>}</div>
           <div className="copy">
-            <h2>{drag ? "Drop them. Nothing leaves your device." : hero.title}</h2>
+            <p className="p2h-t">{drag ? "Drop them. Nothing leaves your device." : hero.title}</p>
             <button type="button" className="btn primary pick" onClick={() => inputRef.current?.click()}>Choose photos</button>
             <ul className="facts">{hero.facts.map(([b, t]) => <li key={b}><b>{b}</b> {t}</li>)}</ul>
           </div>

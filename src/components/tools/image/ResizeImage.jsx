@@ -18,14 +18,17 @@ async function process(src, file, o) {
   return { blob, w: lay.w, h: lay.h, outName: outName(file.name, EXT[mime], `-${lay.w}x${lay.h}`) };
 }
 
-export default function ResizeImage() {
-  const [o, set] = useState({ unit: "px", w: 1080, h: 1080, lock: false, pct: 50, fit: "crop", bg: "#ffffff", format: "same", preset: "ig-square" });
+/** @param {{ preset?: { preset?: string, only?: string[] } }} props  preset: start preset id; only: limit the preset list */
+export default function ResizeImage({ preset: pv = {} } = {}) {
+  const start = PRESETS.find((p) => p.id === pv.preset) || PRESETS[0];
+  const list = pv.only ? PRESETS.filter((p) => pv.only.includes(p.id)) : PRESETS;
+  const [o, set] = useState({ unit: "px", w: start.w, h: start.h, lock: false, pct: 50, fit: start.mode, bg: "#ffffff", format: "same", preset: start.id });
   const up = (p) => set((s) => ({ ...s, preset: "", ...p }));
   const options = (
     <>
       <Group label="Preset" grow>
         <Select label="Preset" className="pm-sel pm-sel-wide" value={o.preset || "custom"} onChange={(id) => { const p = PRESETS.find((x) => x.id === id); if (p) set((s) => ({ ...s, unit: "px", lock: false, w: p.w, h: p.h, fit: p.mode, preset: p.id })); }}
-          options={[...PRESETS.map((p) => ({ value: p.id, label: `${p.label} · ${p.w}×${p.h}` })), { value: "custom", label: "Custom size" }]} />
+          options={[...list.map((p) => ({ value: p.id, label: `${p.label} · ${p.w}×${p.h}` })), { value: "custom", label: "Custom size" }]} />
       </Group>
       <Group label="Size">
         <Seg label="Unit" value={o.unit} onChange={(unit) => up({ unit })} options={[["px", "px"], ["percent", "%"]]} />

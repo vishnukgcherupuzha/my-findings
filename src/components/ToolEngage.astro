@@ -38,7 +38,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   </header>
 <section id="share" class="tool-engage" data-slug={t.slug} data-url={url} data-title={t.name} data-text={text}>
   <div class="card share">
-    <h2>Share this tool</h2>
+    <p class="te-h">Share this tool</p>
     <p>Free, and your friend's files stay on their device too.</p>
     <div class="row te-links">
       <button type="button" class="te-chip js-native" hidden><Icon name="share" size={16} /> Share…</button>
@@ -49,7 +49,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 
   <form class="card feedback js-fb" novalidate>
     <div class="te-head">
-      <h2>Feedback</h2>
+      <p class="te-h">Feedback</p>
       <div class="row votes" role="group" aria-label="Did this tool work for you?">
         <span>Did it work for you?</span>
         <button type="button" class="te-chip js-vote" data-v="true" aria-pressed="false"><Icon name="thumbs-up" size={15} /> Yes</button>
@@ -81,7 +81,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 <dialog class="te-done" aria-labelledby="te-done-h">
   <button type="button" class="te-close js-done-close" aria-label="Close"><Icon name="x" size={18} /></button>
   <form class="js-done-form" novalidate>
-    <h2 id="te-done-h">Done! Your file has been downloaded.</h2>
+    <p class="te-h" id="te-done-h">Done! Your file has been downloaded.</p>
     <p class="te-where js-done-where" hidden></p>
     <p>Got a second? Tell me how it went, or which tool I should build next.</p>
     <div class="row votes" role="group" aria-label="Did this tool work for you?">
@@ -320,7 +320,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .te-dialog[data-tab="share"] .feedback, .te-dialog[data-tab="feedback"] .share { display: none; }
   .te-dialog .tool-engage { display: block; max-width: none; margin: 0; padding: 12px 16px 16px; }
   .te-dialog .card { padding: 0; border: 0; border-radius: 0; background: transparent; gap: 14px; }
-  .te-dialog .card h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .te-dialog .card .te-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .te-dialog .card p { font-size: 14px; }
 
   /* Share: link field with Copy, then app tiles. */
@@ -361,7 +361,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .te-done { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 24px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); }
   .te-done::backdrop { background: rgba(20, 22, 15, .45); backdrop-filter: blur(2px); }
   .te-done form { display: flex; flex-direction: column; gap: 10px; padding: 28px 24px 20px; }
-  .te-done h2 { margin: 0 40px 0 0; font-size: 22px; letter-spacing: -.02em; }
+  .te-done .te-h { font-weight: 700; margin: 0 40px 0 0; font-size: 22px; letter-spacing: -.02em; }
   .te-done p { margin: 0; color: var(--ink-2); line-height: 1.5; }
   .te-done .te-where { padding: 10px 12px; border-radius: 12px; background: var(--paper-2, rgba(127,127,127,.12)); font-size: 14px; }
   .te-done .te-where .te-file { color: var(--ink); word-break: break-all; }
@@ -375,7 +375,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .te-close:hover { background: var(--paper); color: var(--ink); }
   .tool-engage { max-width: 1320px; margin: 32px auto 0; padding: 0 clamp(16px, 4vw, 48px); display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
   .card { padding: 24px; border-radius: 20px; border: 1px solid var(--hairline); background: var(--paper); display: flex; flex-direction: column; gap: 10px; }
-  .card h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; color: var(--ink); }
+  .card .te-h { font-weight: 700; margin: 0; font-size: 22px; letter-spacing: -.02em; color: var(--ink); }
   .card p { margin: 0; color: var(--ink-2); line-height: 1.5; }
   .card .row { margin: 0; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

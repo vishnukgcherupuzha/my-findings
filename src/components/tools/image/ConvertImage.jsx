@@ -8,8 +8,9 @@ async function process(src, file, o) {
   return { blob, w: src.width, h: src.height, outName: outName(file.name, EXT[o.format]) };
 }
 
-export default function ConvertImage() {
-  const [o, set] = useState({ format: "image/jpeg", quality: 92 });
+/** @param {{ preset?: { format?: string, quality?: number } }} props */
+export default function ConvertImage({ preset = {} } = {}) {
+  const [o, set] = useState({ format: "image/jpeg", quality: 92, ...preset });
   const [avif, setAvif] = useState(false);
   useEffect(() => { canEncodeAvif().then(setAvif); }, []);
   const fmts = [["image/jpeg", "JPG"], ["image/png", "PNG"], ["image/webp", "WebP"], ...(avif ? [["image/avif", "AVIF"]] : [])];

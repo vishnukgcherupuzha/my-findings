@@ -1,0 +1,127 @@
+---
+title: "JPG vs PNG vs WebP vs AVIF: which image format to use?"
+description: "JPG, PNG, WebP or AVIF? A plain guide to which image format to use for photos, logos, screenshots and websites, with sizes compared and free converters."
+date: 2026-12-21
+tags: ["Tools", "Image", "Explainer"]
+product: picmend
+draft: false
+ads: true
+sources:
+  - title: "MDN: Image file type and format guide"
+    url: "https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Image_types"
+  - title: "web.dev: Choose the right image format"
+    url: "https://web.dev/articles/choose-the-right-image-format"
+faq:
+  - q: "Which image format is best for photos?"
+    a: "JPG is the safe choice that works everywhere. WebP or AVIF give smaller files at similar quality and are great for websites."
+  - q: "When should I use PNG?"
+    a: "For screenshots, logos, text and anything needing a transparent background. PNG is lossless, so hard edges stay sharp."
+  - q: "Is WebP better than JPG?"
+    a: "WebP files are usually smaller than JPG at similar quality, and WebP supports transparency. JPG still has wider support in older software and on upload forms."
+  - q: "Should I use AVIF?"
+    a: "For websites, AVIF often gives the smallest files. All major current browsers can show it, but some apps and upload forms still don't accept it."
+  - q: "What about HEIC?"
+    a: "HEIC is the iPhone camera format. It's efficient but not widely supported outside Apple devices, so convert it to JPG when sharing."
+---
+import LinemendCallout from "../../components/article/LinemendCallout.astro";
+
+**Short answer:** use **JPG** for photos you share or upload, **PNG** for screenshots, logos and anything that needs a transparent background, and **WebP** or **AVIF** for images on a website, where smaller files load faster. If a form or app rejects a file, JPG is the format almost everything accepts. Picmend's free [image converter](/tools/image/convert-image) switches between all four in your browser.
+
+<LinemendCallout brand="picmend" slugs={["convert-image", "compress-image", "heic-to-jpg"]} />
+
+## The four formats at a glance
+
+| | JPG | PNG | WebP | AVIF |
+| --- | --- | --- | --- | --- |
+| Compression | Lossy | Lossless | Lossy or lossless | Lossy or lossless |
+| Transparency | No | Yes | Yes | Yes |
+| Animation | No | APNG only | Yes | Yes |
+| Typical photo size | Medium | Large | Smaller than JPG | Often smallest |
+| Works in browsers | Everywhere | Everywhere | All modern browsers | All current major browsers |
+| Works in apps and forms | Everywhere | Everywhere | Most | Fewer |
+| Best for | Photos to share or upload | Screenshots, logos, text | Websites | Websites, if supported |
+
+Sizes vary a lot with the photo and the quality setting. The pattern, though, is consistent: for the same visual quality, AVIF and WebP files are usually smaller than JPG, and PNG photos are much larger. Google's web.dev guidance and MDN's format guide both describe this pattern.
+
+## JPG: the safe default for photos
+
+JPG (or JPEG) has been around since the early 1990s and opens everywhere: every phone, every computer, every upload form.
+
+It's **lossy**, which means it throws away detail your eye is unlikely to notice to make files small. You control how much with a quality setting. Around 80 to 90% looks the same as the original to most people on a normal photo.
+
+**Use JPG for:** photos you're emailing, uploading to a form, posting, or printing.
+
+**Avoid JPG for:** screenshots, logos and text, where it can leave fuzzy "halos" around sharp edges. It also can't do transparency, so transparent areas turn white.
+
+## PNG: sharp edges and transparency
+
+PNG is **lossless**: what you save is exactly what you get back. That makes it perfect for things with sharp edges and flat colours, such as screenshots, diagrams, logos and text. It also supports **transparency**, so a logo can sit on any background.
+
+The catch is size. A photo saved as PNG is typically several times larger than the same photo as JPG, because PNG keeps every tiny variation in colour.
+
+**Use PNG for:** screenshots, logos, icons, cut-outs with a transparent background, and anything with text.
+
+**Avoid PNG for:** ordinary photos, unless you need them lossless for further editing.
+
+## WebP: smaller files for the web
+
+WebP was created by Google for the web. It can be lossy (like JPG) or lossless (like PNG), and supports transparency and animation. For photos, WebP files are typically noticeably smaller than JPGs at similar quality.
+
+All modern browsers can show WebP. Support in other software is good but not universal, and some upload forms still only accept JPG and PNG.
+
+**Use WebP for:** images on websites and blogs, and transparent images where PNG would be too big.
+
+**Avoid WebP for:** files you're sending to someone who might open them in older software, and uploads to forms that don't list it.
+
+## AVIF: the newest, often smallest
+
+AVIF is based on the AV1 video format. It often produces the smallest files of the four at a similar quality, and supports transparency, animation and high dynamic range.
+
+All current major browsers can display AVIF. Saving it is less common: some browsers can't create AVIF files, so Picmend only shows the AVIF option when your browser can save it. Encoding AVIF is also slower than the other formats. {/* VERIFY: which current browsers support saving (encoding) AVIF via canvas */}
+
+**Use AVIF for:** websites where every kilobyte counts, especially with large photos.
+
+**Avoid AVIF for:** sharing files with people, and upload forms. It's still the least widely accepted outside browsers.
+
+## What about HEIC?
+
+HEIC is the format iPhones save photos in by default. It's efficient, roughly half the size of a JPG of similar quality, but it isn't widely supported outside Apple devices. When you need to share or upload an iPhone photo, convert it to JPG. Our guide on [converting HEIC to JPG](/articles/convert-heic-to-jpg) walks through it.
+
+## Which format for which job?
+
+| Job | Best format |
+| --- | --- |
+| Uploading a photo to a job, exam or council form | JPG |
+| Emailing photos to family | JPG |
+| Screenshot with text for a document | PNG |
+| Logo with a transparent background | PNG (or WebP for the web) |
+| Product cut-out on transparent background | PNG |
+| Photos on your website or blog | WebP or AVIF |
+| Getting under a size limit like 100 KB | JPG |
+| Printing | JPG at high quality, or PNG |
+
+## Converting between formats
+
+Use Picmend's [image converter](/tools/image/convert-image) to switch formats in your browser:
+
+1. Drop your images. HEIC from iPhones works too.
+2. Pick the output: JPG, PNG, WebP or AVIF (if your browser can save it).
+3. Adjust quality for JPG and WebP if you like.
+4. Download one by one or as a ZIP.
+
+There are shortcut pages for the most common conversions: [HEIC to JPG](/tools/image/heic-to-jpg), [WebP to JPG](/tools/image/webp-to-jpg) and [PNG to JPG](/tools/image/png-to-jpg). If you need a specific file size, use the [image compressor](/tools/image/compress-image) instead, which also lets you pick the format.
+
+A few things to remember:
+
+- **Converting can't add quality.** A blurry JPG turned into PNG is a bigger blurry file.
+- **Going from PNG to JPG loses transparency.** Transparent areas become white.
+- **Keep your originals.** Re-saving a lossy file again and again slowly reduces quality.
+
+Everything runs on your device, so nothing is uploaded, and converted files don't include GPS location.
+
+## Related guides
+
+- [How to convert HEIC to JPG on any device](/articles/convert-heic-to-jpg)
+- [TinyPNG alternative: compress images without uploading](/articles/tinypng-alternative)
+- [How to compress an image to 100 KB](/articles/compress-image-to-100kb)
+- From Linemend: turning images into a single document? See [how to convert images to PDF](/articles/how-to-convert-images-to-pdf)

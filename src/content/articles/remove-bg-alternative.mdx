@@ -1,0 +1,127 @@
+---
+title: "Free remove.bg alternative with no upload or credits"
+description: "Looking for a free remove.bg alternative? Compare background removers on price, resolution, watermarks and privacy, and try one that runs on your own device."
+date: 2026-12-21
+tags: ["Tools", "Image", "Comparison"]
+product: picmend
+draft: false
+ads: true
+faq:
+  - q: "Is there a free remove.bg alternative with full resolution?"
+    a: "Yes. Picmend's background remover gives you a full resolution transparent PNG for free, with no credits, no watermark and no sign up."
+  - q: "Does Picmend upload my photos?"
+    a: "No. The AI model runs in your browser, so your photos stay on your device. The model itself is downloaded once and kept by your browser."
+  - q: "Is Picmend as accurate as remove.bg?"
+    a: "For clear subjects such as people, products and pets, results are good. Very fine hair, fur and glass can come out softer than a large server-side model. Try both on your own photos."
+  - q: "Can I put a colour behind the cut-out?"
+    a: "Yes. Choose white, black or any colour, or keep it transparent."
+  - q: "Does it work on a phone?"
+    a: "Yes, in a modern mobile browser. The first run downloads the model, so use Wi-Fi if you can."
+---
+import LinemendCallout from "../../components/article/LinemendCallout.astro";
+
+If you want a free remove.bg alternative, Picmend's [background remover](/tools/image/remove-background) gives you a full resolution transparent PNG with no credits, no watermark and no sign up. The difference is where it runs: the AI works inside your browser, so your photo is never uploaded. remove.bg is a polished, accurate service, so the right choice depends on what you need. This guide compares them fairly.
+
+<LinemendCallout brand="picmend" slugs={["remove-background", "white-background", "image-editor"]} />
+
+## What people want from a background remover
+
+Most searches for an alternative come down to one of these:
+
+1. **Full resolution without paying.** Many services give a small preview free and charge for the full size.
+2. **No credits to run out.** Handy if you have a batch of product photos.
+3. **Privacy.** Some photos are of people, children or private items, and you'd rather not send them to a server.
+4. **No account.** Just drop, download and go.
+5. **Good edges.** Hair, fur and product outlines that look clean.
+
+No tool wins all five every time, so here's an honest look.
+
+## How the options compare
+
+| | Picmend | remove.bg | Built into your phone or computer |
+| --- | --- | --- | --- |
+| Price | Free | Free previews, paid credits or subscription for full size | Free |
+| Full resolution free | Yes | Previews only | Yes |
+| Watermark | No | No | No |
+| Sign up | No | Needed for credits | No |
+| Where the AI runs | On your device | On remove.bg's servers | On your device |
+| Batch | One photo at a time in the browser | Yes, with paid plans, apps and API | Usually one at a time |
+| Edge quality on hair | Good, can be soft | Very good | Varies |
+| Works offline after first use | Yes | No | Yes |
+
+{/* VERIFY: remove.bg free tier (preview resolution limit, credit pricing, whether sign up is needed) against remove.bg's current pricing page. */}
+
+**Built-in tools** are worth knowing about too. Recent versions of iOS and macOS let you lift a subject out of a photo, and Windows' Photos app and Paint have background removal features. If you're on one of those and only need a quick cut-out, they're a fine first try. {/* VERIFY: current names and availability of OS-level background removal on iOS/macOS and Windows Photos/Paint */}
+
+## When remove.bg is the better pick
+
+- **Lots of photos, every week.** Its batch apps and API are built for volume, and paying for credits saves time.
+- **Tricky edges matter.** Fine hair, fur and semi-transparent things are where large server-side models tend to do best.
+- **You're on an old or low-powered device.** Running AI on your own device needs a reasonably modern browser and some memory. A server does the work for you instead.
+
+## When Picmend is the better pick
+
+- **You want the full resolution file free**, without credits.
+- **The photo is private**: a family picture, a child, an ID-like photo, or something from work.
+- **You're editing anyway.** The background remover is also built into the [Picmend editor](/tools/image/image-editor), so you can crop, adjust, add text and blur in the same place.
+- **You need a white background for a shop.** The [white background](/tools/image/white-background) page does it in one step, with pure #FFFFFF.
+
+## How Picmend's on-device AI works
+
+Picmend uses an open-licence segmentation model called **ORMBG**, based on ISNet, published under the Apache-2.0 licence. It runs in your browser through ONNX Runtime Web, using your graphics card through WebGPU where available, or your processor otherwise.
+
+The first time you use it, your browser downloads the model once (roughly 44 to 88 MB, depending on which version your device can run) and keeps it. After that, removing a background takes a few seconds and works offline. You can see and delete the stored model from the editor's AI settings. Our explainer, [how browser AI background removal works](/articles/how-browser-ai-background-removal-works), goes into more detail.
+
+## Step by step in Picmend
+
+1. Open the [background remover](/tools/image/remove-background).
+2. Drop a photo. JPG, PNG, WebP and iPhone HEIC all work.
+3. Wait a few seconds. On the first run, the model downloads once.
+4. Check the edges with the **before and after slider**.
+5. Download a **transparent PNG**, or pick a background colour first.
+
+{/* TODO screenshot: Picmend background remover with a portrait photo, before and after slider in the middle, transparent checkerboard visible. Alt: "Picmend background remover showing a portrait before and after removing the background" */}
+
+## Getting better cut-outs with any tool
+
+- **Contrast helps.** A dark subject on a light wall, or the other way round, gives cleaner edges.
+- **Keep it sharp.** Motion blur and portrait-mode blur confuse every background remover.
+- **One clear subject.** Crowds and cluttered scenes may lose people at the edges.
+- **Check thin bits.** Glasses arms, straps, bike spokes and stray hairs are where errors hide.
+
+## Common problems
+
+**"The edges look rough or soft."** Fine hair, fur and glass are the hardest parts for any background remover. A photo with more contrast between the subject and what's behind it gives cleaner edges. Try again with a plainer background if you can.
+
+**"Part of the subject disappeared."** This usually happens when something is a similar colour to the background, or when there are several subjects. Crop to one subject first with the [crop tool](/tools/image/crop-image), then remove the background.
+
+**"The first run is slow."** Your browser is downloading the model once. After that it's stored, and each photo takes a few seconds. On a phone, use Wi-Fi the first time.
+
+**"It says my device ran out of memory."** Very large photos on older phones can be too much. Resize the photo first with the [resize tool](/tools/image/resize-image), for example to 2000 pixels on the long side.
+
+**"I need a white background, not transparent."** Pick white before downloading, or use the [white background](/tools/image/white-background) page, which has white selected already.
+
+## Which output should you download?
+
+- **Transparent PNG** for logos, stickers, designs, or anything you'll place on another background later.
+- **White JPG** for marketplace listings and catalogues. JPG files are smaller.
+- **Colour background** for profile pictures and social posts. Pick a colour that suits your brand.
+
+## Privacy and your photos
+
+Background removal is often used on personal photos: portraits, family pictures, a child's school photo cut out for a card. With a server-based service, those photos are uploaded and processed on someone else's computer. Established services publish privacy policies and delete files after a while, and that may be fine for you. If you'd rather your photos never leave your device, on-device AI is the simplest answer. Picmend shows you exactly which model it will download, its size and licence before anything happens, and you can delete the stored model at any time.
+
+## The verdict
+
+remove.bg is a strong, well-known service, especially for high volumes and tricky hair. If you'd like a free, full resolution, no-account option that never uploads your photos, Picmend is worth a try. The easiest way to decide is to run the same photo through both and compare.
+
+## Bottom line
+
+If you only need a handful of cut-outs and want them free, full size and private, start with Picmend. If you process large volumes every week or need an API, a paid server-based service will save you time.
+
+## Related guides
+
+- [How to remove the background from a photo for free](/articles/remove-background-from-photo-free)
+- [How to make a white background product photo](/articles/white-background-product-photo)
+- [How browser AI background removal works](/articles/how-browser-ai-background-removal-works)
+- From Linemend: need a free PDF tool too? See our [Smallpdf alternative](/articles/smallpdf-alternative)

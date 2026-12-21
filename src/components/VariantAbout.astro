@@ -1,0 +1,53 @@
+---
+// Visible copy for a Picmend landing page (src/picmendVariants.js): intro, steps, FAQ (same list as the JSON-LD),
+// official sources, guide link, the parent tool and sibling presets. Mirrors ToolAbout's look.
+import { getCollection } from "astro:content";
+import { getVariant, variantFaq, variantUrl, VARIANTS } from "../picmendVariants.js";
+import { getTool } from "../tools.js";
+interface Props { slug: string }
+const v = getVariant(Astro.props.slug);
+const t = getTool(v.tool);
+const faq = variantFaq(v);
+const live = new Set((await getCollection("articles", ({ id, data }) => !data.draft && !id.startsWith("_"))).map((a) => a.id));
+const guide = v.article && live.has(v.article) ? (await getCollection("articles")).find((a) => a.id === v.article) : null;
+const siblings = v.siblings.map((s) => VARIANTS.find((x) => x.slug === s)).filter(Boolean);
+---
+<section class="tool-about va" aria-labelledby="va-about-h">
+  <h2 id="va-about-h">About this {v.name.toLowerCase().includes("size") ? "size" : "tool"}</h2>
+  {v.intro.map((p) => <p>{p}</p>)}
+  <h2>How to use it</h2>
+  <ol class="howto">{v.steps.map((s) => <li>{s}</li>)}</ol>
+  {guide && <p class="guide-link">Full guide: <a href={`/articles/${guide.id}`}>{guide.data.title}</a></p>}
+  <h2 id="tool-faq-h">Frequently asked questions</h2>
+  <dl>{faq.map(([q, a]) => <><dt>{q}</dt><dd>{a}</dd></>)}</dl>
+  {v.sources && (
+    <>
+      <h2>Official sources</h2>
+      <ul class="srcs">{v.sources.map((s) => <li><a href={s.url} rel="noopener" target="_blank">{s.title}</a></li>)}</ul>
+    </>
+  )}
+  <h2>More from Picmend</h2>
+  <ul class="va-links">
+    <li><a href={t.url}><b>{t.name}</b><small>All the options of the full tool</small></a></li>
+    {siblings.map((s) => <li><a href={variantUrl(s!.slug)}><b>{s!.h1}</b><small>{s!.sub}</small></a></li>)}
+    <li><a href="/tools/image"><b>All Picmend tools</b><small>Edit, remove backgrounds, compress, resize, convert</small></a></li>
+  </ul>
+</section>
+
+<style>
+  .tool-about { max-width: 820px; margin: 24px 0 48px; color: var(--ink-2); line-height: 1.6; }
+  .tool-about h2 { color: var(--ink); font-size: 22px; letter-spacing: -.02em; margin: 32px 0 8px; }
+  .tool-about dt { color: var(--ink); font-weight: 700; margin-top: 12px; }
+  .tool-about dd { margin: 2px 0 0; }
+  .howto { counter-reset: step; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .howto li { counter-increment: step; display: flex; gap: 12px; align-items: baseline; }
+  .howto li::before { content: counter(step); flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 99px; background: var(--lime); color: var(--on-lime); font-weight: 800; font-size: 14px; }
+  .guide-link a, .srcs a { color: var(--ink); font-weight: 700; }
+  .srcs { padding-left: 20px; }
+  .va-links { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+  .va-links a { display: block; padding: 14px; border-radius: 16px; border: 1px solid var(--hairline); color: inherit; text-decoration: none; height: 100%; box-sizing: border-box; }
+  .va-links a:hover { border-color: var(--lime-deep); }
+  .va-links a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .va-links b { display: block; color: var(--ink); }
+  .va-links small { display: block; font-size: 13.5px; line-height: 1.45; }
+</style>

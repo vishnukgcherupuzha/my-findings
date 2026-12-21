@@ -23,9 +23,10 @@ function compose(orig, cut, bg) {
   return c;
 }
 
-export default function BgRemover() {
+/** @param {{ preset?: { bg?: { type: string, color: string } } }} props */
+export default function BgRemover({ preset = {} } = {}) {
   const [st, setSt] = useState({ status: "idle" });
-  const [bg, setBg] = useState({ type: "none", color: "#ffffff" });
+  const [bg, setBg] = useState(preset.bg || { type: "none", color: "#ffffff" });
   const [kind, setKind] = useState("best");
   const [split, setSplit] = useState(50);
   const inputRef = useRef(null);
@@ -119,7 +120,7 @@ export default function BgRemover() {
         {picker}
         <div className="sheet pm-sheet" aria-hidden="true"><span className="corner" /><span className="pm-cutout"><i /></span></div>
         <div className="copy">
-          <h2>{drag ? "Drop it. Nothing leaves your device." : working ? st.text : "Drop a photo to remove its background"}</h2>
+          <p className="p2h-t">{drag ? "Drop it. Nothing leaves your device." : working ? st.text : "Drop a photo to remove its background"}</p>
           {working && st.pct !== undefined && <progress className="pm-progress" value={st.pct} max="1" />}
           {!working && <button type="button" className="btn primary pick" onClick={() => inputRef.current?.click()}>Choose photo</button>}
           {st.status === "error" && <div className="tk-alert warn" role="alert">{st.msg} <button type="button" className="btn ghost" onClick={reset}>Try again</button></div>}

@@ -17,6 +17,8 @@ const articles = defineCollection({
     ads: z.boolean().default(true),
     // Paid promotion: shows a "Sponsored" label and should use rel="sponsored" links.
     sponsored: z.string().optional(),
+    // Optional visible FAQ. When set, [slug].astro emits matching FAQPage JSON-LD. Keep it identical to the FAQ in the body.
+    faq: z.array(z.object({ q: z.string(), a: z.string() })).optional(),
     sources: z.array(z.object({ title: z.string(), url: z.string().url() })).default([]),
   }),
 });

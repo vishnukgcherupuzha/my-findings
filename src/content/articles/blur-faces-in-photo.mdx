@@ -1,0 +1,113 @@
+---
+title: "How to blur faces or number plates in a photo, free"
+description: "Hide faces, number plates and private details before you share a photo. Blur, pixelate or cover with a solid box in your browser. Free, no upload, no app."
+date: 2026-12-21
+tags: ["Tools", "Image", "Privacy", "Guide"]
+product: picmend
+draft: false
+ads: true
+faq:
+  - q: "How do I blur a face in a photo for free?"
+    a: "Open Picmend's blur tool, drop your photo, drag a box over the face and choose Blur or Pixelate. Then press Save and download. It's free, with no app or sign up."
+  - q: "Is blur or pixelate safer?"
+    a: "For faces, a strong blur or pixelation is usually enough. For text, numbers and codes, use a solid box, because light blur and large-block pixelation on text can sometimes be partly reversed."
+  - q: "Can someone unblur my photo?"
+    a: "Not once it's saved. The blur is baked into the pixels of the downloaded image. But weak blur over short text can sometimes be guessed, so use a solid box for anything like a number plate or card number."
+  - q: "Can Picmend blur faces automatically?"
+    a: "Not yet. Automatic face detection is listed as coming soon. For now you draw a box over each face, which takes a second or two each."
+  - q: "Is my photo uploaded when I blur it?"
+    a: "No. The editor runs in your browser, so the original, unblurred photo never leaves your device."
+---
+import LinemendCallout from "../../components/article/LinemendCallout.astro";
+
+To blur a face or number plate, open Picmend's [blur tool](/tools/image/blur-face), drop your photo, drag a box over what you want hidden, and choose **Blur**, **Pixelate** or **Solid box**. Press **Save** and download. Use a solid box for text and numbers, because it leaves nothing behind to recover. The editor runs in your browser, so the unblurred original never leaves your device.
+
+<LinemendCallout brand="picmend" slugs={["blur-face", "crop-image", "image-editor"]} />
+
+## Quick steps
+
+1. Open the [blur faces and number plates tool](/tools/image/blur-face).
+2. Drop, paste or choose your photo. The blur tool is already selected.
+3. Pick a style: **Blur**, **Pixelate** or **Solid box**. Adjust **Strength** for blur and pixelate.
+4. Drag a box over each face, plate or private detail.
+5. Check the whole picture, then press **Save**, pick a format and download.
+
+## When you should blur something
+
+Most photos are fine to share as they are. It's worth a second look when a picture includes:
+
+- **Children who aren't yours.** School plays, sports days and birthday parties often include other people's children. Many schools and clubs ask parents not to post them. Blurring their faces is the polite default.
+- **Number plates.** A plate links a car to an address through official records, and can show where someone lives or works when combined with the background.
+- **Strangers in public.** Someone in the background of a holiday photo didn't agree to be on your feed.
+- **Documents and screens.** Boarding passes, tickets and parcels carry names, booking references and barcodes. A barcode can contain more than the printed text.
+- **Your own home.** House numbers, street signs and the view from a window can pinpoint where you live.
+- **Work.** Whiteboards, monitors and lanyards in the background of an office photo can show private information.
+
+A useful habit: before posting, zoom in on the edges of the photo. That's where details hide.
+
+## Steps in the Picmend editor
+
+### 1. Open the photo
+
+Go to the [blur tool](/tools/image/blur-face) and drop in a photo, or press **Choose a photo**. On a phone you can pick straight from your camera roll. HEIC photos from iPhones work too.
+
+### 2. Choose a style
+
+The **Blur** panel has three styles:
+
+- **Blur** softens the area. It looks natural on faces and keeps the photo pleasant to look at.
+- **Pixelate** turns the area into large squares, the classic TV-news look.
+- **Solid box** covers the area completely.
+
+For blur and pixelate there's a **Strength** slider. Higher is safer. Start around the default and go up if you can still make out features.
+
+### 3. Draw over each detail
+
+Drag a box over each face or object. Each box is its own object, so you can move it, resize it from the corners or delete it if you got it wrong. Zoom in on small faces in the background to make sure you've covered the whole head, including ears and hair, which can be recognisable.
+
+{/* TODO screenshot: Picmend editor with a street photo, two blur boxes over faces and one solid box over a number plate, Blur panel open showing Blur / Pixelate / Solid box. Use a staged photo with consenting people and a fake plate. Alt: "Picmend editor with blurred faces and a solid box covering a number plate" */}
+
+### 4. Check and save
+
+Zoom out and look at the whole picture. Then press **Save**, choose JPG for photos (or PNG if you want no compression), and download. Your original file isn't changed: you get a new copy with the details hidden.
+
+Changed your mind? Every step can be undone until you save, and your edits are kept on this device if you close the tab by mistake.
+
+## Blur vs pixelate vs solid box
+
+| Style | Looks | Best for | Safe for text? |
+| --- | --- | --- | --- |
+| Blur | Soft, natural | Faces, backgrounds | Only at high strength, and not for short codes |
+| Pixelate | Blocky, obvious | Faces, logos | Not reliable for short text |
+| Solid box | Clear "hidden" block | Number plates, card numbers, names, barcodes, QR codes | Yes |
+
+Why the difference? Light blur and pixelation keep a rough average of the original pixels. For a face, that's not enough to recognise anyone. For short text with a known format, such as a number plate or a card number, there are only so many possibilities, and researchers have shown that weak blur and pixelation of text can sometimes be matched back to the original. {/* VERIFY: optionally cite a published research example of depixelation of text */} A solid box keeps nothing, so there's nothing to match.
+
+**Rule of thumb:** faces get a strong blur, anything with letters or numbers gets a solid box.
+
+{/* TODO screenshot: three crops of the same fake number plate, one blurred lightly, one pixelated, one with a solid box. Alt: "The same number plate hidden three ways: light blur, pixelation and a solid box" */}
+
+## Also remove the location data
+
+Blurring the street sign doesn't help if the photo file itself contains GPS coordinates. Phones usually store where a photo was taken in hidden metadata called EXIF.
+
+Picmend's editor saves a brand new image, and saved images don't include GPS location or camera details. If you want to clean a photo without editing it, use the [photo metadata remover](/tools/privacy/remove-photo-metadata), which strips location, camera and date data without re-compressing the picture. Our guide to [removing location data from photos](/articles/remove-location-from-photos) explains what EXIF reveals and how to turn location off on your phone.
+
+## Common problems
+
+**"The blur looks too weak."** Raise the **Strength** slider, or switch to **Solid box** for anything sensitive.
+
+**"I can still see an ear or the edge of the face."** Make the box bigger. Hair, ears and clothing can identify someone too.
+
+**"The face is reflected in a window or mirror."** Look for reflections, especially in car windows and shop fronts, and cover those too.
+
+**"I need to hide lots of faces in a crowd."** There's no automatic face detection yet. It's listed as coming soon. For now, draw a box over each one. For very large crowds, consider cropping the photo instead with the [crop tool](/tools/image/crop-image).
+
+**"The text on my blurred area still looks readable."** Use a solid box. That's exactly the case it's for.
+
+## Related guides
+
+- [How to remove location data (EXIF) from photos before sharing](/articles/remove-location-from-photos)
+- [How to remove the background from a photo for free](/articles/remove-background-from-photo-free)
+- [Photopea and Canva alternative for quick, private photo edits](/articles/private-photo-editor-alternative)
+- From Linemend: need to hide text in a PDF instead? See [how to edit a PDF](/articles/how-to-edit-a-pdf)
