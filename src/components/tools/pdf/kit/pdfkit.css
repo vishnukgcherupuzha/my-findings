@@ -145,3 +145,12 @@
   .pk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .pk-grid.org .pk-pactions { flex-wrap: wrap; }
 }
+
+/* Page numbers / Watermark: options beside a live preview of one page. */
+.pk-stampwrap { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(0, 460px); gap: 24px; align-items: start; }
+.pk-preview { margin: 0; display: grid; gap: 10px; justify-items: center; }
+.pk-preview-page { width: 100%; display: grid; place-items: center; padding: 16px; border-radius: 18px; background: var(--paper-2); border: 1px solid var(--hairline); }
+.pk-preview-page canvas { display: block; max-width: 100%; height: auto; box-shadow: var(--shadow); background: #fff; transition: opacity .15s; }
+.pk-preview-page.busy canvas { opacity: .85; }
+.pk-preview figcaption { align-items: center; gap: 12px; font-size: 14px; color: var(--ink-2); }
+@media (max-width: 760px) { .pk-stampwrap { grid-template-columns: 1fr; } }

@@ -1,6 +1,6 @@
 // Page numbers and Watermark tools: one component, two modes. pdf-lib draws on top of each page in the browser.
 // Nothing is uploaded.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DropStage } from "./kit/Stage.jsx";
 import { usePdfInput } from "./kit/usePdfInput.jsx";
 import { baseName, isPdfFile, MAX_BYTES } from "../../../lib/pdf/engine/client.js";
@@ -22,6 +22,7 @@ export default function StampPdf({ mode }) {
   const [text, setText] = useState("CONFIDENTIAL");
   const [opacity, setOpacity] = useState(25);
   const [diagonal, setDiagonal] = useState(true);
+  const [bytes, setBytes] = useState(/** @type {ArrayBuffer | null} */ (null));
 
   async function open([f]) {
     if (!f) return;
@@ -31,8 +32,9 @@ export default function StampPdf({ mode }) {
     setBusy(`Opening ${f.name}`);
     try {
       const { PDFDocument } = await import("pdf-lib");
-      const doc = await PDFDocument.load(await f.arrayBuffer(), { updateMetadata: false });
-      setPages(doc.getPageCount()); setFile(f);
+      const buf = await f.arrayBuffer();
+      const doc = await PDFDocument.load(buf, { updateMetadata: false });
+      setPages(doc.getPageCount()); setBytes(buf); setFile(f);
     } catch (e) {
       setError(/encrypt/i.test(String(e?.message)) ? `"${f.name}" is password-protected. Save a copy without the password, then add that.` : `"${f.name}" couldn't be opened.`);
     } finally { setBusy(null); }
@@ -52,6 +54,9 @@ export default function StampPdf({ mode }) {
     );
   }
 
+  const opts = isNum
+    ? { kind: "numbers", position, format, start: Number(start), skipFirst }
+    : { kind: "watermark", text, opacity: opacity / 100, diagonal };
   const startN = Number(start);
   const startErr = isNum && (!Number.isInteger(startN) || startN < 0) ? "Enter a whole number, like 1." : "";
   const textErr = !isNum && !text.trim() ? "Type the watermark text." : "";
@@ -61,10 +66,8 @@ export default function StampPdf({ mode }) {
     setBusy(isNum ? "Adding page numbers…" : "Adding watermark…"); setError("");
     try {
       const { stampPdf } = await import("../../../lib/pdf/stamp.js");
-      const bytes = await stampPdf(await file.arrayBuffer(), isNum
-        ? { kind: "numbers", position: /** @type {any} */ (position), format: /** @type {any} */ (format), start: startN, skipFirst }
-        : { kind: "watermark", text, opacity: opacity / 100, diagonal });
-      downloadBlob(pdfBlob(bytes), `${baseName(file.name)}_${isNum ? "numbered" : "watermarked"}.pdf`);
+      const out = await stampPdf(await file.arrayBuffer(), /** @type {any} */ (opts));
+      downloadBlob(pdfBlob(out), `${baseName(file.name)}_${isNum ? "numbered" : "watermarked"}.pdf`);
     } catch (e) { setError(`Couldn't finish: ${e?.message || e}`); }
     finally { setBusy(null); }
   }
@@ -76,6 +79,7 @@ export default function StampPdf({ mode }) {
         <p className="pk-stat"><b title={file.name}>{file.name}</b> · {plural(pages, "page")}</p>
         <button type="button" className="pk-btn" onClick={pick}>Open another PDF</button>
       </div>
+      <div className="pk-stampwrap">
       <div className="pk-opts">
         {isNum ? (
           <>
@@ -104,6 +108,8 @@ export default function StampPdf({ mode }) {
           </>
         )}
       </div>
+      {bytes && <StampPreview bytes={bytes} pages={pages} opts={opts} invalid={!!startErr || !!textErr} />}
+      </div>
       <div className="pk-out">
         <button type="button" className="btn primary pk-go" onClick={run} disabled={!!busy || !!startErr || !!textErr}>
           {busy || (isNum ? "Add page numbers and download" : "Add watermark and download")}
@@ -111,5 +117,78 @@ export default function StampPdf({ mode }) {
       </div>
       {error && <p className="pk-alert danger" role="alert">{error}</p>}
     </div>
+  );
+}
+
+/**
+ * Live preview: copy one page into a tiny PDF (once per page), stamp it with the current options and render it
+ * with PDF.js. Uses the same stampPdf as the download, so what you see is exactly what you get.
+ * @param {{ bytes: ArrayBuffer, pages: number, opts: any, invalid: boolean }} p
+ */
+function StampPreview({ bytes, pages, opts, invalid }) {
+  const [page, setPage] = useState(0);
+  const canvas = useRef(/** @type {HTMLCanvasElement | null} */ (null));
+  const single = useRef(/** @type {Map<number, Promise<Uint8Array>>} */ (new Map()));
+  const [busy, setBusy] = useState(true);
+  const key = JSON.stringify(opts);
+
+  useEffect(() => {
+    if (invalid) return;
+    let dead = false;
+    const t = setTimeout(async () => {
+      setBusy(true);
+      try {
+        const [{ PDFDocument }, { stampPdf }, { openPdf }] = await Promise.all([import("pdf-lib"), import("../../../lib/pdf/stamp.js"), import("../../../lib/pdf/engine/pdfjs.js")]);
+        if (!single.current.has(page)) {
+          single.current.set(page, (async () => {
+            const src = await PDFDocument.load(bytes, { updateMetadata: false });
+            const out = await PDFDocument.create();
+            const [cp] = await out.copyPages(src, [page]);
+            out.addPage(cp);
+            return out.save();
+          })());
+        }
+        // Numbering depends on the real page number, so shift "start" to match the page shown.
+        const o = opts.kind === "numbers"
+          ? (opts.skipFirst && page === 0 ? null : { ...opts, skipFirst: false, start: opts.start + page - (opts.skipFirst ? 1 : 0) })
+          : opts;
+        const one = await single.current.get(page);
+        const stamped = o ? await stampPdf(one, o) : one;
+        if (dead) return;
+        const { pdf, close } = await openPdf(stamped);
+        try {
+          const pg = await pdf.getPage(1);
+          const c = canvas.current;
+          if (!c || dead) return;
+          const base = pg.getViewport({ scale: 1 });
+          const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+          const vp = pg.getViewport({ scale: (Math.min(460, c.parentElement?.clientWidth || 460) * dpr) / base.width });
+          const off = document.createElement("canvas");
+          off.width = Math.ceil(vp.width); off.height = Math.ceil(vp.height);
+          const ctx = /** @type {CanvasRenderingContext2D} */ (off.getContext("2d"));
+          ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, off.width, off.height);
+          await pg.render({ canvas: off, canvasContext: ctx, viewport: vp }).promise;
+          if (dead) return;
+          // Swap in one go, so the preview never flashes blank while dragging the slider.
+          c.width = off.width; c.height = off.height;
+          /** @type {CanvasRenderingContext2D} */ (c.getContext("2d")).drawImage(off, 0, 0);
+        } finally { close(); }
+      } catch { /* preview is best effort; the download still works */ }
+      finally { if (!dead) setBusy(false); }
+    }, 120);
+    return () => { dead = true; clearTimeout(t); };
+  }, [bytes, page, key, invalid]);
+
+  return (
+    <figure className="pk-preview" aria-label={`Preview of page ${page + 1}`}>
+      <div className={`pk-preview-page${busy ? " busy" : ""}`}><canvas ref={canvas} /></div>
+      {pages > 1 && (
+        <figcaption className="pk-row">
+          <button type="button" className="pk-btn" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label="Previous page">‹</button>
+          <span>Page {page + 1} of {pages}</span>
+          <button type="button" className="pk-btn" disabled={page >= pages - 1} onClick={() => setPage(page + 1)} aria-label="Next page">›</button>
+        </figcaption>
+      )}
+    </figure>
   );
 }
