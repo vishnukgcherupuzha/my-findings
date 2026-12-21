@@ -647,7 +647,7 @@ export const ALL_TOOLS = [
   {
     slug: "secret-checker", category: "privacy", status: "live",
     related: ["text-scrubber", "remove-photo-metadata"],
-    icon: "lock", // LOCAL ONLY (pkg H): "key-round" is not in LucideIcon.jsx yet, so the OG build fails without a tool icon
+    icon: "key-round",
     name: "Secret checker",
     title: "Check Code and Logs for Leaked API Keys Free",
     description: "Paste code, logs or a .env file, or drop a text file, to find API keys, tokens, passwords and private keys. Secrets are shown masked. Copy a redacted version. Runs in your browser.",
