@@ -30,7 +30,7 @@ const feats = toolFeatures(t).slice(0, 4);
   </section>
   {feats.length > 0 && (
     <section>
-      <p class="label">{t.category === "image" ? "Why Picmend" : t.category === "pdf" ? "Why Linemend" : "Why use it"}</p>
+      <p class="label">{t.category === "image" ? "Why Picmend" : t.category === "pdf" ? "Why Linemend" : t.category === "privacy" ? "Why Veilmend" : "Why use it"}</p>
       <ul class="ta-feat">{feats.map((f) => <li>{f}</li>)}</ul>
     </section>
   )}

@@ -21,8 +21,10 @@ for (const t of TOOLS) {
   test(`tool nav on ${t.slug}`, async ({ page }) => {
     await page.goto(t.url);
     const nav = page.locator("nav.tool-nav");
-    // Linemend (PDF) and Picmend (image) pages list only their own tools; other tool pages list every tool.
-    const listed = t.category === "pdf" || t.category === "image" ? TOOLS.filter((o) => o.category === t.category) : TOOLS;
+    // Linemend (PDF), Picmend (image) and Veilmend (privacy) pages list only their own tools (Veilmend also lists
+    // Redact PDF once it is live); other tool pages list every tool.
+    const listed = t.category === "pdf" || t.category === "image" ? TOOLS.filter((o) => o.category === t.category)
+      : t.category === "privacy" ? TOOLS.filter((o) => o.category === "privacy" || o.slug === "redact-pdf") : TOOLS;
     for (const o of TOOLS.filter((o) => !listed.includes(o))) await expect(nav.locator(`a[href="${o.url}"]`)).toHaveCount(0);
     for (const o of listed) await expect(nav.locator(`a[href="${o.url}"]`)).toHaveCount(1);
     await expect(nav.locator('[aria-current="page"]')).toHaveAttribute("href", t.url);

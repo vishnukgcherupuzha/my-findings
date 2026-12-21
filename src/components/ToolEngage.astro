@@ -23,7 +23,7 @@ const links = [
 ];
 const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 ---
-<div class="te-fab" role="group" aria-label="Share or send feedback">
+<div class="te-fab" role="group" aria-label="Share or send feedback" data-dodge={t.category === "privacy" ? "" : undefined}>
   {app && <button type="button" class="te-install js-lm-install" hidden title={installTitle}><Icon name="download" size={16} /> Install</button>}
   <button type="button" class="js-open te-share" data-focus="share"><Icon name="share" size={16} /> Share</button>
   <button type="button" class="js-open" data-focus="feedback"><Icon name="message" size={16} /> Feedback</button>
@@ -143,6 +143,26 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     if (localStorage.getItem("te-min")) setMin(true);
     fab.querySelector(".js-min")!.addEventListener("click", () => setMin(true));
     mini.addEventListener("click", () => setMin(false));
+    // Veilmend tools: step the pill aside while it sits over one of the tool's own controls (Download, Copy safe text),
+    // so it never hides them. Other tools keep the pill as it is.
+    if (fab.hasAttribute("data-dodge")) {
+      let raf = 0;
+      const near = (a: DOMRect, b: DOMRect) => b.width > 0 && b.left < a.right + 8 && b.right > a.left - 8 && b.top < a.bottom + 8 && b.bottom > a.top - 8;
+      const check = () => {
+        raf = 0;
+        if (fab.hidden) return;
+        const r = fab.getBoundingClientRect();
+        const hit = [...document.querySelectorAll<HTMLElement>(".tool-main :is(button, a[href], textarea, input, select, [role=button])")]
+          .some((el) => !el.closest(".tool-after, .intro, .tool-engage, .te-fab, dialog") && near(r, el.getBoundingClientRect()));
+        fab.classList.toggle("te-away", hit);
+      };
+      const later = () => { if (!raf) raf = requestAnimationFrame(check); };
+      addEventListener("scroll", later, { passive: true });
+      addEventListener("resize", later);
+      const main = document.querySelector(".tool-main");
+      if (main) new MutationObserver(later).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
+      later();
+    }
     dialog.querySelector(".js-close")!.addEventListener("click", () => dialog.close());
     dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
   }
@@ -287,6 +307,8 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .te-lm-ios[hidden] { display: none; }
   .te-fab[hidden], .te-mini[hidden], .btn-main[hidden], .te-chip[hidden] { display: none; }
   .te-fab, .te-mini { transition: opacity .2s, transform .2s; }
+  /* Veilmend tools: hidden (and out of the tab order) while it would cover a tool control; see data-dodge. */
+  .te-fab.te-away { opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .2s, transform .2s, visibility 0s .2s; }
   /* Room under the footer so the floating pill never covers its links. */
   :global(body:has(.te-fab:not([hidden])) .site-foot), :global(body:has(.te-mini:not([hidden])) .site-foot) { padding-bottom: 88px; }
 

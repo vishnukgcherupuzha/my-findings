@@ -1,0 +1,98 @@
+---
+title: "How to remove personal info from a PDF before using AI"
+description: "Want ChatGPT, Claude or Gemini to read a PDF without your personal details? Find names, emails and numbers, review each one, then share clean text. Free, no upload."
+date: 2026-12-21
+tags: ["Tools", "Privacy", "AI", "Guide"]
+# LEAD: switch to "veilmend" once package D adds it to the content.config.ts enum.
+product: other
+# LEAD: set to false once /tools/privacy/pdf-scrubber is live (the callout below needs the live tool).
+draft: true
+ads: true
+faq:
+  - q: "Is it safe to upload a PDF to ChatGPT?"
+    a: "It depends on what's in it and on the service's settings. AI services may store what you send, and some may use it to improve their models unless you opt out. The simplest way to stay safe is to remove the personal details first, so there is nothing sensitive to store."
+  - q: "How do I remove personal information from a PDF for free?"
+    a: "Open Veilmend's PDF scrubber, drop in the PDF, review each detail it finds, then copy the clean text or download a clean PDF. It runs in your browser, so the PDF is never uploaded."
+  - q: "Does the PDF scrubber find every personal detail?"
+    a: "No tool can promise that. It finds common patterns such as emails, phone numbers, card numbers and postcodes, but names and addresses are harder. Review every match, add anything it missed, and read the result before you share it."
+  - q: "Should I share clean text or a clean PDF with the AI?"
+    a: "Clean text is usually better. It is smaller, the AI reads it reliably, and placeholders like [NAME_1] keep people apart. Use a clean PDF when you need the layout, for example to send the document to a person."
+  - q: "Does it work with scanned PDFs?"
+    a: "Not yet. A scan is a picture with no text layer, so there is nothing to search. Use Redact PDF to draw boxes over the details by hand."
+---
+import LinemendCallout from "../../components/article/LinemendCallout.astro";
+
+To remove personal info from a PDF before you use AI, open Veilmend's free [PDF scrubber](/tools/privacy/pdf-scrubber), drop in the file and let it find names, emails, phone numbers, card numbers and other details. Check each match, keep what isn't private, then copy the clean text into ChatGPT, Claude or Gemini. The PDF is read in your browser, so it is never uploaded.
+
+<LinemendCallout brand="veilmend" slugs={["pdf-scrubber", "text-scrubber", "redact-pdf"]} />
+
+## Quick steps
+
+1. Open the [PDF scrubber](/tools/privacy/pdf-scrubber).
+2. Drop in your PDF. If it has a password, type it in. The password is only used in your browser. {/* VERIFY: password prompt in PdfScrubber */}
+3. Go through the list of matches. Keep anything that isn't private and add any word it missed, such as a company name.
+4. Choose **Clean text** to copy or download text with placeholders, or **Clean PDF** to download a cleaned copy. {/* VERIFY: exact button labels */}
+5. Read the result before you paste it anywhere.
+
+{/* TODO screenshot: PDF scrubber with a made-up payslip open, the match list on the side showing an email, a phone number and an NI number, each with a keep or hide toggle. Alt: "Veilmend PDF scrubber listing personal details found in a sample payslip, ready to review" */}
+
+## Why clean a PDF before giving it to AI
+
+AI chatbots are good at summarising a contract, explaining a letter or pulling figures out of a bank statement. Those are also the documents most full of personal details.
+
+When you upload a PDF or paste its text, it goes to the AI provider's servers. Depending on the service and your settings, it may be stored in your chat history, read by staff for safety checks, or used to improve future models. Each provider explains this in its own privacy policy and settings, and the details change over time. {/* VERIFY: keep this general; do not name a provider's current retention or training policy without checking it. */}
+
+Most questions don't need the personal parts anyway. "Explain clause 7 of this tenancy agreement" works just as well with `[NAME_1]` in place of your landlord's name and `[POSTCODE_1]` in place of the address.
+
+## What the PDF scrubber looks for
+
+It uses the same detection as the [text scrubber for AI](/tools/privacy/text-scrubber), so it spots:
+
+- **Contact details:** emails, phone numbers (UK and international), and street addresses.
+- **Names:** common name patterns, plus any you add yourself.
+- **Places:** UK postcodes.
+- **Money:** card numbers (checked with the Luhn checksum to cut false alarms), IBANs, sort codes and account numbers.
+- **ID numbers:** UK National Insurance numbers.
+- **Tech details:** IP addresses, links with tokens in them, API keys and private keys.
+
+{/* VERIFY: final list of types in src/lib/detect against this list, and whether addresses are detected outside the UK. */}
+
+Names and addresses are the hardest. There is no fixed pattern for a name, so the tool will miss some and flag some words that aren't names. That's why every match goes through you before anything is exported.
+
+## Clean text or clean PDF?
+
+You get two ways out. Pick the one that suits what you're doing next.
+
+**Clean text** is the PDF's text with each detail swapped for a numbered placeholder such as `[EMAIL_1]` or `[PHONE_2]`. The same value always gets the same placeholder, so the AI can still tell people apart. This is the best choice for pasting into a chatbot: it's small, it's plain, and there is no hidden layer for anything to slip through.
+
+**Clean PDF** keeps the look of the document. Each page with a hidden detail is rebuilt as an image with the details blacked out, so the original text on that page is no longer in the file. Pages without any hidden details keep their normal text. The catch: text on the rebuilt pages can't be selected or searched, and the file may get bigger. {/* VERIFY: clean PDF output matches redactPdf() rasterising behaviour and metadata cleanup */}
+
+If all you need is an answer from the AI, use clean text. If you need to send the document itself to someone, use a clean PDF, or [Redact PDF](/tools/pdf/redact-pdf) if you want to mark areas by hand.
+
+## Check the result
+
+Detection is never perfect, so give the output a quick read before you share it. Look out for:
+
+- **Names in unusual places:** signatures, headers, footers and email sign-offs.
+- **Reference numbers:** policy, claim, patient or customer numbers that identify you but follow no common pattern. Add them as custom words.
+- **Details split across lines:** an address broken over two lines can be caught in part only.
+- **Tables:** numbers in columns are sometimes read in an odd order.
+
+If something slipped through, mark it and export again. It only takes a few seconds.
+
+## Common problems
+
+**"No text was found."** The PDF is probably a scan, which is a picture of a page with no text layer. The scrubber can't read it yet. Use [Redact PDF](/tools/pdf/redact-pdf) to draw boxes over the details instead. {/* VERIFY: no OCR in the PDF scrubber */}
+
+**"It flagged something that isn't personal."** Keep it. Product codes and dates can look like phone or account numbers.
+
+**"The AI's answer has placeholders in it."** That's expected. Paste the answer into step 2 of the [text scrubber](/tools/privacy/text-scrubber) to put the real values back, or just read it with the placeholders in mind. {/* VERIFY: whether the PDF scrubber offers its own restore step or shares the text scrubber's mapping */}
+
+**"The clean PDF is much bigger."** Rebuilt pages are images, which take more space than text. Try [Compress PDF](/tools/pdf/compress-pdf) afterwards.
+
+## Related guides
+
+- [How to redact a PDF properly](/articles/how-to-redact-a-pdf-properly)
+- [How to check code and logs for leaked API keys](/articles/check-code-for-leaked-api-keys)
+- [How to redact a screenshot before sharing it](/articles/redact-screenshot-before-sharing)
+- All [Veilmend privacy tools](/tools/privacy)

@@ -1,0 +1,23 @@
+{
+  "id": "/tools/privacy/text-scrubber",
+  "name": "Veilmend",
+  "short_name": "Veilmend",
+  "description": "Private privacy tools by vshnoooooo. Remove photo metadata, scrub personal details from text, PDFs and screenshots, and check for leaked secrets in your browser. Nothing is uploaded.",
+  "start_url": "/tools/privacy/text-scrubber",
+  "scope": "/tools/privacy/",
+  "display": "standalone",
+  "theme_color": "#14160F",
+  "background_color": "#14160F",
+  "lang": "en-GB",
+  "categories": ["security", "utilities"],
+  "icons": [
+    { "src": "/veilmend/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/veilmend/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/veilmend/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Scrub text for AI", "url": "/tools/privacy/text-scrubber" },
+    { "name": "Remove photo metadata", "url": "/tools/privacy/remove-photo-metadata" },
+    { "name": "Check for secrets", "url": "/tools/privacy/secret-checker" }
+  ]
+}

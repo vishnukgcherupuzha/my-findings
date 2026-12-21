@@ -3,7 +3,7 @@ title: "How to remove location data (EXIF) from photos"
 description: "Photos can hide your GPS location, phone model and the time you took them. See what EXIF reveals and how to strip it before sharing, free and with no upload."
 date: 2026-12-21
 tags: ["Tools", "Image", "Privacy", "Guide"]
-product: picmend
+product: veilmend
 draft: false
 ads: true
 faq:
@@ -25,9 +25,9 @@ sources:
 ---
 import LinemendCallout from "../../components/article/LinemendCallout.astro";
 
-To remove location data from a photo, drop it into Picmend's free [photo metadata remover](/tools/privacy/remove-photo-metadata), check what it was giving away, then download the clean copy. It strips GPS, camera, date and other hidden details without touching the picture itself. It runs in your browser, so the photo is never uploaded.
+To remove location data from a photo, drop it into Veilmend's free [photo metadata remover](/tools/privacy/remove-photo-metadata), check what it was giving away, then download the clean copy. It strips GPS, camera, date and other hidden details without touching the picture itself. It runs in your browser, so the photo is never uploaded.
 
-<LinemendCallout brand="picmend" slugs={["remove-photo-metadata", "heic-to-jpg", "compress-image"]} />
+<LinemendCallout brand="veilmend" slugs={["remove-photo-metadata", "text-scrubber"]} />
 
 ## Quick steps
 
@@ -37,7 +37,7 @@ To remove location data from a photo, drop it into Picmend's free [photo metadat
 4. Download the clean copies one by one, or all together as a ZIP.
 5. Share the clean copies, not the originals.
 
-<img src="/picmend/shots/metadata.webp" width="912" height="426" alt="Picmend photo metadata remover with a sample photo of Trafalgar Square loaded: a red warning shows the location 51.51, −0.13, with the camera (Apple iPhone 15 Pro), date taken and software listed below, and a note that the EXIF was removed" loading="lazy" decoding="async" />
+<img src="/picmend/shots/metadata.webp" width="912" height="426" alt="Photo metadata remover with a sample photo of Trafalgar Square loaded: a red warning shows the location 51.51, −0.13, with the camera (Apple iPhone 15 Pro), date taken and software listed below, and a note that the EXIF was removed" loading="lazy" decoding="async" />
 
 ## What EXIF is and what it reveals
 
@@ -57,11 +57,11 @@ Most of this is harmless or even useful in your own library. The problem is the 
 
 The places where EXIF most often survives are the ones that send the original file: email attachments, cloud storage links (Google Drive, Dropbox, OneDrive), marketplace and classified listings, forums, and messaging apps when you send a photo "as a file" or "as a document".
 
-## Does Picmend keep your photo's metadata?
+## Do Veilmend and Picmend keep your photo's metadata?
 
 It depends which tool you use, and we'd rather be precise than vague here.
 
-**The Photo metadata remover** is built for this job. It removes EXIF (GPS, camera, date, software), XMP, IPTC and comments. It keeps two things on purpose: the colour profile, so colours look the same, and the orientation tag, so portrait photos don't turn sideways. The picture data itself is copied byte for byte, so there's no quality loss. It works with JPEG, PNG and WebP, and handles batches with a ZIP download.
+**The Photo metadata remover**, part of Veilmend, our privacy tools, is built for this job. It removes EXIF (GPS, camera, date, software), XMP, IPTC and comments. It keeps two things on purpose: the colour profile, so colours look the same, and the orientation tag, so portrait photos don't turn sideways. The picture data itself is copied byte for byte, so there's no quality loss. It works with JPEG, PNG and WebP, and handles batches with a ZIP download.
 
 **Picmend's other image tools** don't copy metadata either, but for a different reason. When you save from the [image editor](/tools/image/image-editor), or create a new file with [compress image](/tools/image/compress-image), [resize image](/tools/image/resize-image) or [convert image](/tools/image/convert-image), the picture is redrawn and re-encoded in your browser. The new file is fresh, so GPS location and camera details from the original are not carried across. The trade-off is that the image is re-compressed, which is fine for most sharing but not "lossless".
 
@@ -108,6 +108,8 @@ If you're not sure, assume the metadata travels with the file. Cleaning it yours
 
 **"The file is still big."** Removing metadata only saves a few kilobytes. If a form needs a smaller file, use [compress image](/tools/image/compress-image) and set a target size, which also strips the location.
 
+**"I need to hide something in the picture itself."** Removing metadata doesn't change what the photo shows. For screenshots, the [screenshot scrubber](/tools/privacy/screenshot-scrubber) suggests boxes over personal details and faces. For photos, use the [blur tool](/tools/image/blur-face).
+
 **"My photo still shows a location in my gallery app."** Your gallery may remember where the photo was taken in its own database, separate from the file. Check the downloaded copy, not the one in your library.
 
 **"Colours look different."** They shouldn't with the metadata remover, because it keeps the colour profile. If you've re-encoded through another app, that app may have dropped the profile.
@@ -118,5 +120,6 @@ If you're not sure, assume the metadata travels with the file. Cleaning it yours
 
 - [How to convert HEIC to JPG on any device](/articles/convert-heic-to-jpg)
 - [How to blur faces in a photo](/articles/blur-faces-in-photo)
+- [How to redact a screenshot before sharing it](/articles/redact-screenshot-before-sharing)
 - [How to compress an image to 100 KB](/articles/compress-image-to-100kb)
 - Making a PDF from photos? See [how to convert images to PDF](/articles/how-to-convert-images-to-pdf).
