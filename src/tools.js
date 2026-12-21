@@ -640,7 +640,26 @@ export const ALL_TOOLS = [
   // Veilmend tools being built (topic/veilmend). Each owner flips its own entry to "live" and fills the copy.
   { slug: "pdf-scrubber", category: "privacy", status: "coming-soon", icon: "file-lock", name: "PDF scrubber for AI" },
   { slug: "screenshot-scrubber", category: "privacy", status: "coming-soon", icon: "scan-eye", name: "Screenshot scrubber" },
-  { slug: "secret-checker", category: "privacy", status: "coming-soon", icon: "key-round", name: "Secret checker" },
+  {
+    slug: "secret-checker", category: "privacy", status: "live",
+    related: ["text-scrubber", "remove-photo-metadata"],
+    icon: "lock", // LOCAL ONLY (pkg H): "key-round" is not in LucideIcon.jsx yet, so the OG build fails without a tool icon
+    name: "Secret checker",
+    title: "Check Code and Logs for Leaked API Keys Free",
+    description: "Paste code, logs or a .env file, or drop a text file, to find API keys, tokens, passwords and private keys. Secrets are shown masked. Copy a redacted version. Runs in your browser.",
+    blurb: "Find API keys, tokens and private keys in code, logs and config files, then copy a redacted version.",
+    promise: "Paste code or logs, or drop a file. See every key and token by line, masked, then copy a redacted version.",
+    tag: "New",
+    keywords: ["check code for api keys", "find leaked secrets", "secret scanner online", "detect api keys in logs", "redact api keys"],
+    features: ["API keys and tokens: OpenAI, Anthropic, AWS, GitHub, GitLab, Google, Slack, Stripe", "Private key blocks, JWTs and keys in links", "Passwords and secrets in config files", "Type, severity, line and column for each", "Secrets always shown masked", "Copy or download a redacted version"],
+    steps: ["Paste code, logs or config, or drop a text file up to 10 MB.", "Check each finding: select it to see the line, with the secret masked.", "Copy or download the redacted version, then rotate any real key that was exposed."],
+    faq: [
+      ["Is my text uploaded?", "No. The check runs in your browser, in this tab. Nothing is stored or sent, and refreshing the page clears it."],
+      ["Does it find every secret?", "No tool can. It looks for common key and token formats and for values named like secrets in config files. It can miss unusual keys and flag harmless strings, so always read the result."],
+      ["Why are the secrets masked?", "So the results never show a full key on screen, in a screenshot or in a screen share. You see enough of the start and end to recognise it."],
+      ["I found a real key. Is redacting enough?", "No. Rotate or revoke the key with the provider. If it was ever committed, shared or logged, it's still in history and copies, so treat it as exposed."],
+    ],
+  },
   { slug: "redact-pdf", category: "pdf", status: "coming-soon", icon: "square-dashed", name: "Redact PDF" },
   {
     slug: "qr-code-generator", category: "everyday", status: "live",
