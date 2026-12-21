@@ -11,9 +11,9 @@ import { SITE } from "./site.js";
  *   title?: string, description?: string, intro?: string, faq?: [string, string][] }} CategoryDef
  * @typedef {{ slug: string, category: string, status: "live" | "coming-soon", icon: string, name: string, oldSlug?: string, aliases?: string[], related?: string[],
  *   title?: string, description?: string, blurb?: string, promise?: string, tag?: string, keywords?: string[],
- *   features?: string[], steps?: string[], faq?: [string, string][], faqOnly?: boolean, h1?: string, productName?: string, guide?: string,
+ *   features?: string[], steps?: string[], faq?: [string, string][], faqOnly?: boolean, h1?: string, productName?: string, guide?: string, navName?: string,
  *   limits?: string[], startTool?: "select" | "text" | "rect" | "highlight" | "whiteout" | "image", demo?: { src: string, poster: string, width: number, height: number, alt: string } }} ToolDef
- * @typedef {Required<Omit<ToolDef, "oldSlug" | "aliases" | "related" | "faq" | "tag" | "faqOnly" | "h1" | "productName" | "limits" | "demo" | "startTool" | "guide">> & Pick<ToolDef, "faqOnly" | "h1" | "productName" | "limits" | "demo" | "startTool" | "guide"> & { oldSlug?: string, aliases?: string[], related?: string[], faq?: [string, string][], tag?: string, url: string }} Tool
+ * @typedef {Required<Omit<ToolDef, "oldSlug" | "aliases" | "related" | "faq" | "tag" | "faqOnly" | "h1" | "productName" | "limits" | "demo" | "startTool" | "guide" | "navName">> & Pick<ToolDef, "faqOnly" | "h1" | "productName" | "limits" | "demo" | "startTool" | "guide" | "navName"> & { oldSlug?: string, aliases?: string[], related?: string[], faq?: [string, string][], tag?: string, url: string }} Tool
  * @typedef {Required<Omit<CategoryDef, "status" | "h1">> & Pick<CategoryDef, "h1"> & { url: string, tools: Tool[] }} Category
  */
 
@@ -58,7 +58,20 @@ export const ALL_CATEGORIES = [
     ],
   },
   { id: "video", name: "Video tools", short: "Video", icon: "film", tagline: "Trim, shrink and convert video.", status: "coming-soon" },
-  { id: "image", name: "Image tools", short: "Image", icon: "image", tagline: "Convert and fix images.", status: "coming-soon" },
+  {
+    id: "image", name: "Image tools", short: "Image", icon: "image",
+    tagline: "Remove backgrounds, compress, resize and convert.",
+    title: "Free Image Tools, No Upload",
+    h1: "Picmend — private image tools in your browser",
+    description: "Picmend: free image tools in your browser. Remove backgrounds with AI, compress, resize and convert HEIC, PNG, JPG and WebP. No upload, no watermark, no sign up.",
+    intro: "Picmend fixes pictures without sending them anywhere. Remove a background with AI that runs on your own device, shrink photos for email, resize for Instagram or a passport form, and turn iPhone HEIC photos into JPG.",
+    faq: [
+      ["Are my photos uploaded?", "No. Every Picmend tool runs in your browser, including the AI background remover. Your photos never leave your device."],
+      ["Is it really free?", "Yes. No watermark, no credits, no sign up and no limit on how many images you process."],
+      ["What is Picmend?", "Picmend is the name of the free image tools on vshnoooooo.uk, the sibling of Linemend, our PDF tools."],
+      ["Is there a remove.bg alternative here?", "Yes. Remove background gives you a transparent PNG for free, with the AI running on your device instead of a server."],
+    ],
+  },
   { id: "creator", name: "Creator tools", short: "Creator", icon: "clapperboard", tagline: "Get posts right first time.", status: "coming-soon" },
 ];
 
@@ -640,11 +653,79 @@ export const ALL_TOOLS = [
       ["Why does it warn me about colours?", "Scanners need strong contrast. Dark on light works best, and very similar colours may not scan."],
     ],
   },
+  {
+    slug: "remove-background", category: "image", status: "live", icon: "eraser",
+    name: "Remove background", navName: "Remove background",
+    title: "Remove background from image free: AI, no upload, no watermark",
+    description: "Remove the background from any photo with AI that runs in your browser. Download a transparent PNG or swap in a colour. Free remove.bg alternative, no upload, no sign up.",
+    blurb: "Cut out people, products and pets with AI on your device. Transparent PNG or a new background colour.",
+    promise: "Drop a photo, get a clean cut-out. The AI runs on your device, so nothing is uploaded and there's no watermark.",
+    tag: "New",
+    keywords: ["remove background", "background remover", "remove bg", "remove.bg alternative", "transparent background", "remove background from image free"],
+    features: ["AI runs on your device", "Transparent PNG at full resolution", "Swap in white, black or any colour", "Before and after slider", "No watermark, no credits"],
+    steps: ["Drop a photo (JPG, PNG, WebP or HEIC).", "Wait a few seconds while the AI finds the subject. The first run downloads the model once.", "Download a transparent PNG, or pick a background colour first."],
+    faq: [
+      ["Is this a free remove.bg alternative?", "Yes. remove.bg closed in December 2026. This works the same way but the AI runs in your browser, so it's free, unlimited and private."],
+      ["Why is the first run slower?", "Your browser downloads the AI model once (44 MB, or 25 MB for the people-only Quick model) and keeps it, so later photos are quick, even offline."],
+      ["What works best?", "People, pets and products with a clear subject. Very busy scenes or fine hair on a similar-coloured background can leave rough edges."],
+      ["Is the output full size?", "Yes. The cut-out keeps your photo's original width and height."],
+    ],
+  },
+  {
+    slug: "compress-image", category: "image", status: "live", icon: "image-minus",
+    name: "Compress image", navName: "Compress",
+    title: "Compress image to KB online: JPG, PNG, WebP, free",
+    description: "Shrink JPG, PNG and WebP photos to a target size like 100 KB or 200 KB, or pick a quality. Batch compress with ZIP download. Runs in your browser, nothing uploaded.",
+    blurb: "Shrink photos to a size like 100 KB for forms and email. Batch with ZIP download.",
+    promise: "Make photos small enough for forms, email and websites. Pick a target size in KB or a quality level.",
+    tag: "New",
+    keywords: ["compress image", "compress jpg", "reduce image size", "compress image to 100kb", "image compressor"],
+    features: ["Target size in KB, or a quality slider", "JPG, PNG and WebP", "Optional max width to shrink further", "Batch with ZIP download", "Shows the saving per photo"],
+    steps: ["Drop one or more photos.", "Choose a target size like 100 KB, or a quality.", "Download each photo or all of them as a ZIP."],
+    faq: [
+      ["How do I get a photo under 100 KB?", "Choose Target size, type 100 and drop your photo. We try qualities until it fits, and shrink the dimensions too if that's not enough."],
+      ["Does it remove location data?", "Yes. Re-encoding drops EXIF, including GPS location."],
+      ["What about transparent PNGs?", "Choose WebP or PNG to keep transparency. JPG fills transparent areas with white."],
+    ],
+  },
+  {
+    slug: "resize-image", category: "image", status: "live", icon: "scaling",
+    name: "Resize image", navName: "Resize",
+    title: "Resize image online: pixels, percent, Instagram, passport, free",
+    description: "Resize photos to exact pixels or a percentage, or use presets for Instagram, YouTube thumbnails, LinkedIn and passport photos. Crop to fit or pad. No upload.",
+    blurb: "Exact pixels, a percentage, or presets for Instagram, YouTube and passport photos.",
+    promise: "Get the exact size a site or form asks for. Type pixels, pick a percentage or tap a preset.",
+    tag: "New",
+    keywords: ["resize image", "resize photo", "image resizer", "resize image to 1080x1080", "passport photo size"],
+    features: ["Pixels or percentage, lock aspect ratio", "Presets: Instagram, YouTube, LinkedIn, passport", "Fit, crop to fill or pad with colour", "JPG, PNG or WebP output", "Batch with ZIP download"],
+    steps: ["Drop one or more photos.", "Type a size or tap a preset, then choose fit, crop or pad.", "Download the resized photos."],
+    faq: [
+      ["What's the difference between crop and pad?", "Crop fills the whole size and trims the edges. Pad keeps the whole photo and fills the gaps with a colour."],
+      ["What size is a UK passport photo?", "35 × 45 mm. The preset makes it 827 × 1063 pixels, which is 600 dpi."],
+    ],
+  },
+  {
+    slug: "convert-image", category: "image", status: "live", icon: "refresh",
+    name: "Convert image", navName: "Convert",
+    aliases: ["/tools/image/heic-to-jpg", "/heic-to-jpg"],
+    title: "HEIC to JPG and image converter: PNG, JPG, WebP, AVIF, free",
+    description: "Convert iPhone HEIC photos to JPG, and switch between PNG, JPG, WebP and AVIF. Batch convert with ZIP download. Runs in your browser, nothing uploaded.",
+    blurb: "Turn iPhone HEIC photos into JPG, or convert between PNG, JPG, WebP and AVIF.",
+    promise: "Open iPhone HEIC photos anywhere by turning them into JPG, or switch between PNG, JPG, WebP and AVIF.",
+    tag: "New",
+    keywords: ["heic to jpg", "convert heic to jpg", "png to jpg", "webp to png", "jpg to png", "image converter"],
+    features: ["HEIC and HEIF from iPhone", "PNG, JPG, WebP and AVIF out", "Keeps full resolution", "Quality control for JPG and WebP", "Batch with ZIP download"],
+    steps: ["Drop your photos, including iPhone HEIC.", "Pick the format you need.", "Download one by one or as a ZIP."],
+    faq: [
+      ["Why can't I open HEIC photos?", "iPhones save photos as HEIC to save space, but many Windows apps and websites can't open them. JPG works everywhere."],
+      ["Will I lose quality?", "At the default 92% quality the difference is invisible. Choose PNG if you need it lossless."],
+      ["Why is AVIF missing?", "Some browsers can't save AVIF yet. If yours can't, the option is hidden."],
+    ],
+  },
   // Coming soon: listed for later sessions, never rendered or listed.
   { slug: "video-to-gif", category: "video", status: "coming-soon", icon: "film", name: "Video to GIF" },
   { slug: "trim-video", category: "video", status: "coming-soon", icon: "scissors", name: "Trim video" },
   { slug: "compress-video", category: "video", status: "coming-soon", icon: "file-archive", name: "Compress video" },
-  { slug: "heic-to-jpg", category: "image", status: "coming-soon", icon: "image", name: "HEIC to JPG" },
   { slug: "reels-safe-zone-checker", category: "creator", status: "coming-soon", icon: "smartphone", name: "Reels safe-zone checker" },
 ];
 
@@ -665,6 +746,9 @@ export const REDIRECTS = [
   { from: "/pdf/edit", to: "/tools/pdf/pdf-editor" },
   { from: "/pdf/tutorials", to: "/tools/pdf/tutorials" },
   // robots.txt points at sitemap-index.xml, but people and some crawlers still try the usual name.
+  // Picmend short URLs.
+  { from: "/image", to: "/tools/image" },
+  { from: "/remove-bg", to: "/tools/image/remove-background" },
   { from: "/sitemap.xml", to: "/sitemap-index.xml" },
 ];
 

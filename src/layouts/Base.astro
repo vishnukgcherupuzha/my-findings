@@ -12,6 +12,7 @@ import { SITE } from "../site.js";
 import { PROFILE } from "../profile.js";
 import { pageImage } from "../lib/og.js";
 import { isLinemendPath, linemendTitle, LINEMEND } from "../linemend.js";
+import { isPicmendPath, picmendTitle, PICMEND } from "../picmend.js";
 
 interface Props {
   title: string;
@@ -35,9 +36,10 @@ const image = imageProp ?? pageImage(path) ?? "/og/default.png";
 const canonical = new URL(path, SITE.url).href;
 // PDF tools are branded Linemend: "{keyword phrase} · Linemend" and og:site_name "Linemend".
 const lm = isLinemendPath(path);
-const siteName = lm ? LINEMEND.name : siteNameProp;
-const fullTitle = lm ? linemendTitle(title) : path === "/" ? `${SITE.name} · ${SITE.author}: tools, articles and findings` : `${title} · ${SITE.name}`;
-const shareTitle = lm ? fullTitle : shareProp;
+const pm = isPicmendPath(path);
+const siteName = lm ? LINEMEND.name : pm ? PICMEND.name : siteNameProp;
+const fullTitle = lm ? linemendTitle(title) : pm ? picmendTitle(title) : path === "/" ? `${SITE.name} · ${SITE.author}: tools, articles and findings` : `${title} · ${SITE.name}`;
+const shareTitle = lm || pm ? fullTitle : shareProp;
 // Versioned per build so Facebook, LinkedIn, X and WhatsApp re-fetch the card after each deploy instead of showing a cached one.
 const OG_VERSION = (globalThis as { __ogV?: string }).__ogV ??= Date.now().toString(36);
 const img = new URL(image, SITE.url).href + (image.startsWith("/og/") ? `?v=${OG_VERSION}` : "");
@@ -53,7 +55,7 @@ const schema = [
 const loadAds = ads && SITE.adsenseClient;
 ---
 <!doctype html>
-<html lang={SITE.locale}>
+<html lang={SITE.locale} data-brand={pm ? "picmend" : lm ? "linemend" : undefined}>
   <head>
     <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-PWKXBCTW"></script>
     <script is:inline>
@@ -91,13 +93,13 @@ const loadAds = ads && SITE.adsenseClient;
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={img} />
     <meta name="twitter:image:alt" content={imageAlt ?? (shareTitle ?? title)} />
-    <link rel="icon" type="image/svg+xml" href={lm ? "/linemend/favicon.svg" : "/favicon.svg"} />
+    <link rel="icon" type="image/svg+xml" href={lm ? "/linemend/favicon.svg" : pm ? "/picmend/favicon.svg" : "/favicon.svg"} />
     {lm ? <>
       <link rel="manifest" href="/tools/pdf/manifest.webmanifest" />
       <link rel="apple-touch-icon" href="/linemend/apple-touch-icon.png" />
       <meta name="apple-mobile-web-app-title" content="Linemend" />
       <meta name="mobile-web-app-capable" content="yes" />
-    </> : <link rel="apple-touch-icon" href="/apple-touch-icon.png" />}
+    </> : <link rel="apple-touch-icon" href={pm ? "/picmend/apple-touch-icon.png" : "/apple-touch-icon.png"} />}
     <link rel="alternate" type="application/rss+xml" title={SITE.name} href="/rss.xml" />
     <meta name="theme-color" content="#14160F" />
     <script is:inline>
