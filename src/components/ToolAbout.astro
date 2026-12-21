@@ -9,15 +9,13 @@ const t = getTool(Astro.props.slug);
 const faq = toolFaq(t);
 const related = relatedTools(t.slug, Math.max(4, t.related?.length ?? 0));
 // TODO(demo): record the editor demo and save it as public/linemend/pdf-editor-demo.webm (1280x720) with a poster frame
-// public/linemend/pdf-editor-demo.webp. Until the file exists a same-size placeholder is shown, so nothing shifts.
+// public/linemend/pdf-editor-demo.webp. Until the file exists nothing is shown (no empty placeholder box).
 const hasDemo = !!t.demo && existsSync(new URL(`../../public${t.demo.src}`, import.meta.url));
 ---
 <section class="tool-about" aria-labelledby="tool-howto-h">
-  {t.demo && (
+  {t.demo && hasDemo && (
     <figure class="demo">
-      {hasDemo
-        ? <video class="demo-box" src={t.demo.src} poster={t.demo.poster} width={t.demo.width} height={t.demo.height} autoplay muted loop playsinline preload="none" aria-label={t.demo.alt} />
-        : <div class="demo-box" style={`aspect-ratio:${t.demo.width}/${t.demo.height}`} role="img" aria-label={t.demo.alt}><span>Demo coming soon</span></div>}
+      <video class="demo-box" src={t.demo.src} poster={t.demo.poster} width={t.demo.width} height={t.demo.height} autoplay muted loop playsinline preload="none" aria-label={t.demo.alt} />
       <figcaption>{t.demo.alt}</figcaption>
     </figure>
   )}
