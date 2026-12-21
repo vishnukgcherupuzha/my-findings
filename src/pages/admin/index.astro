@@ -87,7 +87,7 @@ import Base from "../../layouts/Base.astro";
     bars($("sources"), d.bySource.map((r: any) => ({ label: r.source, n: r.n })), "No signups yet.");
     bars($("views"), d.topViews.map((r: any) => ({ label: r.slug, n: r.views })), "No views counted yet.");
     $("feedback").innerHTML = d.recentFeedback.length ? d.recentFeedback.map((f: any) => `
-      <li><span class="fb-top">${f.helpful === 1 ? "Helpful" : f.helpful === 0 ? "Not helpful" : "Message"} · <b>${esc(f.slug)}</b> <small>${date(f.created_at)}</small>${f.email ? ` <a href="mailto:${esc(f.email)}">${esc(f.email)}</a>` : ""}</span>${f.message ? `<p>${esc(f.message)}</p>` : ""}</li>`).join("") : `<li class="empty">No feedback yet.</li>`;
+      <li><span class="fb-top">${f.helpful === 1 ? "Helpful" : f.helpful === 0 ? "Not helpful" : "Message"} · <b>${esc(f.slug)}</b> <small>${date(f.created_at)}</small>${f.name ? ` ${esc(f.name)}` : ""}${f.email ? ` <a href="mailto:${esc(f.email)}">${esc(f.email)}</a>` : ""}</span>${f.country || f.browser ? `<small class="fb-meta">${[f.country, f.browser].filter(Boolean).map(esc).join(", ")}</small>` : ""}${f.message ? `<p>${esc(f.message)}</p>` : ""}</li>`).join("") : `<li class="empty">No feedback yet.</li>`;
   }
 
   (async () => {

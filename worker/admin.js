@@ -13,7 +13,7 @@ export const stats = requireRole("admin", async ({ env }) => {
     env.DB.prepare("SELECT COALESCE(SUM(views),0) AS n FROM page_views").first(),
     all(env, "SELECT COALESCE(NULLIF(source,''),'(unknown)') AS source, COUNT(*) AS n FROM subscribers WHERE unsubscribed_at IS NULL GROUP BY 1 ORDER BY n DESC LIMIT 10"),
     all(env, "SELECT slug, views FROM page_views ORDER BY views DESC LIMIT 10"),
-    all(env, "SELECT slug, helpful, message, email, created_at FROM feedback ORDER BY id DESC LIMIT 20"),
+    all(env, "SELECT slug, helpful, message, email, name, country, browser, created_at FROM feedback ORDER BY id DESC LIMIT 20"),
   ]);
   return json({
     ok: true,

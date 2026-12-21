@@ -52,6 +52,10 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     <textarea id={`done-fb-${t.slug}`} name="message" rows="2" maxlength="4000" placeholder="Bug, idea, missing feature? (optional)"></textarea>
     <label for={`done-req-${t.slug}`}>Request a new tool</label>
     <textarea id={`done-req-${t.slug}`} name="request" rows="2" maxlength="4000" placeholder="What tool would save you time? (optional)"></textarea>
+    <div class="te-pair">
+      <input name="name" type="text" autocomplete="name" maxlength="80" aria-label="Your name (optional)" placeholder="Name (optional)" />
+      <input class="js-country" name="country" type="text" autocomplete="country-name" maxlength="60" aria-label="Your country (optional)" placeholder="Country (optional)" />
+    </div>
     <input name="email" type="email" autocomplete="email" aria-label="Your email (optional)" placeholder="Your email, if you'd like a reply (optional)" />
     <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
     {sitekey && <div class="cf-turnstile" data-sitekey={sitekey}></div>}
@@ -92,8 +96,13 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
       <button type="submit" class="btn-main"><Icon name="send" size={16} /> Send<span class="te-lbl-long">feedback</span></button>
     </div>
     <div class="te-more">
+      <label class="sr" for={`fb-name-${t.slug}`}>Your name (optional)</label>
+      <input id={`fb-name-${t.slug}`} class="te-half" name="name" type="text" autocomplete="name" maxlength="80" placeholder="Name (optional)" />
+      <label class="sr" for={`fb-country-${t.slug}`}>Your country (optional)</label>
+      <input id={`fb-country-${t.slug}`} class="te-half js-country" name="country" type="text" autocomplete="country-name" maxlength="60" placeholder="Country (optional)" />
       <label class="sr" for={`fb-mail-${t.slug}`}>Your email (optional)</label>
-      <input id={`fb-mail-${t.slug}`} name="email" type="email" autocomplete="email" placeholder="Your email, if you'd like a reply (optional)" />
+      <input id={`fb-mail-${t.slug}`} name="email" type="email" autocomplete="email" placeholder="Email, if you'd like a reply (optional)" />
+      <p class="te-fine">Your browser and device type are sent with feedback to help fix bugs.</p>
       <a class="alt" href={`mailto:${SITE.feedbackEmail}?subject=${e(`Feedback: ${t.name}`)}`}>or email me directly</a>
     </div>
     <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
@@ -204,7 +213,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
       if (!message && !request) { status.textContent = "Write some feedback or a tool request first."; return; }
       const btn = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
       btn.disabled = true; status.textContent = "Sending…";
-      const base = { email: fd.get("email"), website: fd.get("website"), "cf-turnstile-response": fd.get("cf-turnstile-response") };
+      const base = { email: fd.get("email"), name: fd.get("name"), country: fd.get("country"), website: fd.get("website"), "cf-turnstile-response": fd.get("cf-turnstile-response") };
       try {
         const msg = [message && `Feedback: ${message}`, request && `New tool request: ${request}`].filter(Boolean).join("\n\n");
         const res = await post({ ...base, helpful, message: msg, kind: request ? "tool-request" : "feedback" });
@@ -216,6 +225,16 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
       } finally { btn.disabled = false; }
     });
   }
+  // Best guess at the visitor's country from the browser language (en-GB -> United Kingdom). Editable, never required.
+  const guessCountry = () => {
+    try {
+      const region = [...(navigator.languages || []), navigator.language].map((l) => l && new Intl.Locale(l).maximize().region).find(Boolean);
+      return region ? new Intl.DisplayNames(["en"], { type: "region" }).of(region) || "" : "";
+    } catch { return ""; }
+  };
+  const fillCountry = () => { const c = guessCountry(); document.querySelectorAll<HTMLInputElement>(".js-country").forEach((i) => { if (!i.value) i.value = c; }); };
+  fillCountry();
+  document.addEventListener("reset", () => setTimeout(fillCountry), true);
   document.querySelectorAll<HTMLElement>(".tool-engage").forEach((root) => {
     const { slug, url, title, text } = root.dataset as Record<string, string>;
     const copy = root.querySelector<HTMLButtonElement>(".js-copy")!;
@@ -251,7 +270,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
       const btn = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
       btn.disabled = true; status.textContent = "Sending…";
       try {
-        const res = await post({ message, email: fd.get("email"), website: fd.get("website"), helpful, "cf-turnstile-response": fd.get("cf-turnstile-response") });
+        const res = await post({ message, email: fd.get("email"), name: fd.get("name"), country: fd.get("country"), website: fd.get("website"), helpful, "cf-turnstile-response": fd.get("cf-turnstile-response") });
         if (!res.ok) throw new Error(res.error || "failed");
         form.reset(); status.textContent = "Thanks! Your feedback was sent.";
       } catch (err) {
@@ -300,6 +319,9 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .te-band .te-lbl-long { display: none; }
   .te-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
   .te-more input { flex: 1 1 240px; }
+  .te-more .te-half { flex: 1 1 140px; }
+  .te-fine { flex-basis: 100%; margin: 0; font-size: 12px !important; color: var(--ink-3) !important; }
+  .te-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .te-band .te-more { display: none; }
   .te-band .js-fb:focus-within .te-more, .te-band .js-fb:has(textarea:not(:placeholder-shown)) .te-more { display: flex; }
   .te-band .status:empty { display: none; }

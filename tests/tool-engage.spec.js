@@ -50,3 +50,21 @@ test("dialog switches between Share and Feedback", async ({ page }) => {
   await expect(page.locator(".te-band .js-copy")).toBeVisible();
   await expect(page.locator(".te-band textarea")).toBeVisible();
 });
+
+test("feedback sends optional name and country (country prefilled from the browser)", async ({ browser }) => {
+  const ctx = await browser.newContext({ locale: "en-GB" });
+  const page = await ctx.newPage();
+  let sent;
+  await page.route("**/api/feedback", async (r) => { sent = r.request().postDataJSON(); await r.fulfill({ json: { ok: true } }); });
+  await page.goto("/tools/pdf/merge-pdf");
+  const fb = page.locator(".te-band .js-fb");
+  await fb.locator("textarea").fill("Pages came out in the wrong order");
+  await expect(fb.locator("input[name=country]")).toHaveValue("United Kingdom");
+  await fb.locator("input[name=name]").fill("Asha");
+  await fb.locator("input[name=country]").fill("India");
+  await fb.getByRole("button", { name: /Send/ }).click();
+  await expect(fb.locator(".status")).toHaveText(/Thanks/);
+  expect(sent).toMatchObject({ slug: "merge-pdf", message: "Pages came out in the wrong order", name: "Asha", country: "India" });
+  await expect(fb.locator("input[name=country]")).toHaveValue("United Kingdom"); // refilled after reset
+  await ctx.close();
+});

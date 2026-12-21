@@ -1,6 +1,8 @@
 import { json, readBody, SLUG_RE, verifyTurnstile } from "./lib.js";
+import { describeUA } from "./ua.js";
 
-// POST /api/feedback  { slug, kind?: "feedback"|"tool-request", helpful?: true|false, message?, email?, page?, website? (honeypot) }
+// POST /api/feedback  { slug, kind?: "feedback"|"tool-request", helpful?: true|false, message?, email?, name?, country?, page?, website? (honeypot) }
+// Browser/OS comes from the User-Agent header; if country is left blank, Cloudflare's detected country is used.
 // Saved to D1 always. If the FEEDBACK_MAIL send_email binding is configured (see wrangler.toml),
 // messages are also emailed to the site owner.
 export async function onRequestPost({ request, env, ctx }) {
@@ -13,11 +15,15 @@ export async function onRequestPost({ request, env, ctx }) {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ ok: false, error: "That email doesn't look right." }, 400);
   const kind = body.kind === "tool-request" ? "tool-request" : "feedback";
   const page = String(body.page || "").slice(0, 300) || null;
+  const oneLine = (v, n) => String(v || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, n) || null;
+  const name = oneLine(body.name, 80);
+  const country = oneLine(body.country, 60) || request.cf?.country || null;
+  const browser = describeUA(request.headers.get("User-Agent"));
   if (message && !(await verifyTurnstile(env, body["cf-turnstile-response"], request.headers.get("CF-Connecting-IP"))))
     return json({ ok: false, error: "Bot check failed." }, 403);
   const helpful = body.helpful === true || body.helpful === "true" ? 1 : body.helpful === false || body.helpful === "false" ? 0 : null;
-  await env.DB.prepare("INSERT INTO feedback (slug, helpful, message, email, page) VALUES (?1, ?2, ?3, ?4, ?5)").bind(slug, helpful, message, email, page).run();
-  if (message && env.FEEDBACK_MAIL) ctx?.waitUntil?.(mailOwner(env, { slug, helpful, message, email, page, kind }).catch((e) => console.error("feedback mail", e)));
+  await env.DB.prepare("INSERT INTO feedback (slug, helpful, message, email, page, name, country, browser) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)").bind(slug, helpful, message, email, page, name, country, browser).run();
+  if (message && env.FEEDBACK_MAIL) ctx?.waitUntil?.(mailOwner(env, { slug, helpful, message, email, page, kind, name, country, browser }).catch((e) => console.error("feedback mail", e)));
   return json({ ok: true });
 }
 
@@ -29,7 +35,9 @@ async function mailOwner(env, f) {
   const text = [
     `Tool: ${f.slug}`,
     f.helpful === null ? null : `Liked it: ${f.helpful ? "yes" : "no"}`,
-    `From: ${f.email || "(no email given)"}`,
+    `From: ${[f.name, f.email].filter(Boolean).join(" ") || "(no name or email given)"}`,
+    f.country ? `Country: ${f.country}` : null,
+    f.browser ? `Browser: ${f.browser}` : null,
     f.page ? `Page: ${f.page}` : null,
     "",
     f.message,
