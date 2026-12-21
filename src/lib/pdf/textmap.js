@@ -198,3 +198,17 @@ export function highlightRectsFor(page, start, end) {
 
 /** True when a page has (almost) no extractable text, e.g. a scan. */
 export const isTextless = (page) => page.items.filter((i) => !i.annot).reduce((n, i) => n + i.str.replace(/\s/g, "").length, 0) < 3;
+
+/**
+ * rectsFor() boxes are relative to the page's view box (its origin subtracted). Redaction code that paints in PDF
+ * user space (redact.js) needs them absolute: add each page's view origin back. Pages whose CropBox starts at 0,0
+ * are unchanged.
+ * @param {{ getPage: (n: number) => Promise<{ view: number[] }> }} pdf PDF.js document
+ * @param {{ page: number, rects: { x: number, y: number, w: number, h: number }[] }[]} redactions page is 0-based
+ */
+export async function toUserSpace(pdf, redactions) {
+  return Promise.all(redactions.map(async (r) => {
+    const [vx, vy] = (await pdf.getPage(r.page + 1)).view;
+    return { ...r, rects: r.rects.map((q) => ({ ...q, x: q.x + vx, y: q.y + vy })) };
+  }));
+}
