@@ -1,0 +1,10 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import StampPdf from "../../../components/tools/pdf/StampPdf.jsx";
+import "../../../components/tools/pdf/stage.css";
+import "../../../components/tools/kit.css";
+import "../../../components/tools/pdf/kit/pdfkit.css";
+---
+<ToolLayout slug="add-page-numbers">
+  <StampPdf mode="numbers" client:only="react" />
+</ToolLayout>
