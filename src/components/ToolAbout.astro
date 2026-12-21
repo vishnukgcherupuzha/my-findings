@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
 interface Props { slug: string }
 const t = getTool(Astro.props.slug);
 const faq = toolFaq(t);
-const related = relatedTools(t.slug);
+const related = relatedTools(t.slug, Math.max(4, t.related?.length ?? 0));
 // TODO(demo): record the editor demo and save it as public/linemend/pdf-editor-demo.webm (1280x720) with a poster frame
 // public/linemend/pdf-editor-demo.webp. Until the file exists a same-size placeholder is shown, so nothing shifts.
 const hasDemo = !!t.demo && existsSync(new URL(`../../public${t.demo.src}`, import.meta.url));

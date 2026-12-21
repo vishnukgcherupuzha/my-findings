@@ -31,18 +31,19 @@ const PROPS_ICON = <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17
 let editorStore = null;
 const getStore = () => (editorStore ??= createEditorStore());
 
-export default function PdfEditor() {
+/** @param {{ startTool?: "select" | "text" | "rect" | "highlight" | "whiteout" | "image" }} props  Tool selected when a PDF opens (intent pages). */
+export default function PdfEditor({ startTool = "select" }) {
   const { store, persistor } = getStore();
   return (
     <Provider store={store}>
       <PersistGate persistor={persistor} loading={<div className="pe-restoring" role="status">Checking for your last session…</div>}>
-        <Editor />
+        <Editor startTool={startTool} />
       </PersistGate>
     </Provider>
   );
 }
 
-function Editor() {
+function Editor({ startTool }) {
   const [state, api, live] = useEditorStore();
   const [load, setLoad] = useState({ status: "idle" });
   const inputRef = useRef(null);
@@ -107,7 +108,7 @@ function Editor() {
   const picker = <input ref={inputRef} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => { onFile(e.target.files[0]); e.target.value = ""; }} />;
 
   if (!doc) return <Stage load={load} drag={drag} picker={picker} pick={() => inputRef.current?.click()} />;
-  return <Workspace state={state} api={api} live={live} drag={drag} picker={picker} pick={() => inputRef.current?.click()} busy={load.status === "working" ? load : null} />;
+  return <Workspace startTool={startTool} state={state} api={api} live={live} drag={drag} picker={picker} pick={() => inputRef.current?.click()} busy={load.status === "working" ? load : null} />;
 }
 
 /* ---------------- Upload stage ---------------- */
@@ -154,9 +155,9 @@ function Stage({ load, drag, picker, pick }) {
 
 /* ---------------- Editor workspace ---------------- */
 
-function Workspace({ state, api, live, drag, picker, pick, busy }) {
+function Workspace({ startTool = "select", state, api, live, drag, picker, pick, busy }) {
   const { doc, sel, editing, past, future } = state;
-  const [tool, setTool] = useState("select");
+  const [tool, setTool] = useState(startTool);
   const [zoom, setZoom] = useState(1);
   const [view, setView] = useState(0);
   const [palette, setPalette] = useState(false);
@@ -174,6 +175,11 @@ function Workspace({ state, api, live, drag, picker, pick, busy }) {
 
   const toastT = useRef(0);
   const say = useCallback((msg) => { setToast(msg); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToast(null), 1800); }, []);
+  // Intent pages: one hint on open about the tool they came for. (File pickers can't open without a click.)
+  useEffect(() => {
+    const hint = { image: "Image selected: click the page where it should go", highlight: "Highlighter selected: drag over text", whiteout: "Eraser selected: drag to cover content", text: "Text selected: click the page to type" }[startTool];
+    if (hint) say(hint);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const onView = useCallback((i) => setView(i), []);
 
   // Fit width on open.

@@ -3,7 +3,7 @@
 import {
   FilePen, FileImage, Images, FileArchive, FileCode, FlaskConical, Newspaper, Wrench,
   Share2, Link, Check, ThumbsUp, ThumbsDown, MessageSquare, X, Send, Mail, ArrowRight,
-  Shield, ShieldCheck, Sparkles, MapPinOff, EyeOff, QrCode, Film, Image, Clapperboard, Scissors, Smartphone, Combine, Split, LayoutGrid,
+  Shield, ShieldCheck, Sparkles, MapPinOff, EyeOff, QrCode, Film, Image, Clapperboard, Scissors, Smartphone, Combine, Split, LayoutGrid, Type, ImagePlus, Highlighter, Eraser,
 } from "lucide-react";
 
 const ICONS = {
@@ -14,6 +14,7 @@ const ICONS = {
   shield: Shield, "shield-check": ShieldCheck, sparkles: Sparkles, "map-pin-off": MapPinOff, "eye-off": EyeOff, "qr-code": QrCode,
   film: Film, image: Image, clapperboard: Clapperboard, scissors: Scissors, smartphone: Smartphone,
   combine: Combine, split: Split, "layout-grid": LayoutGrid,
+  type: Type, "image-plus": ImagePlus, highlighter: Highlighter, eraser: Eraser,
 };
 
 /** @param {{ name: string, size?: number, strokeWidth?: number, className?: string }} props */

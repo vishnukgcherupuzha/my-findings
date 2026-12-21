@@ -12,8 +12,8 @@ import { SITE } from "./site.js";
  * @typedef {{ slug: string, category: string, status: "live" | "coming-soon", icon: string, name: string, oldSlug?: string, aliases?: string[], related?: string[],
  *   title?: string, description?: string, blurb?: string, promise?: string, tag?: string, keywords?: string[],
  *   features?: string[], steps?: string[], faq?: [string, string][], faqOnly?: boolean, h1?: string, productName?: string,
- *   limits?: string[], demo?: { src: string, poster: string, width: number, height: number, alt: string } }} ToolDef
- * @typedef {Required<Omit<ToolDef, "oldSlug" | "aliases" | "related" | "faq" | "tag" | "faqOnly" | "h1" | "productName" | "limits" | "demo">> & Pick<ToolDef, "faqOnly" | "h1" | "productName" | "limits" | "demo"> & { oldSlug?: string, aliases?: string[], related?: string[], faq?: [string, string][], tag?: string, url: string }} Tool
+ *   limits?: string[], startTool?: "select" | "text" | "rect" | "highlight" | "whiteout" | "image", demo?: { src: string, poster: string, width: number, height: number, alt: string } }} ToolDef
+ * @typedef {Required<Omit<ToolDef, "oldSlug" | "aliases" | "related" | "faq" | "tag" | "faqOnly" | "h1" | "productName" | "limits" | "demo" | "startTool">> & Pick<ToolDef, "faqOnly" | "h1" | "productName" | "limits" | "demo" | "startTool"> & { oldSlug?: string, aliases?: string[], related?: string[], faq?: [string, string][], tag?: string, url: string }} Tool
  * @typedef {Required<Omit<CategoryDef, "status">> & { url: string, tools: Tool[] }} Category
  */
 
@@ -63,7 +63,7 @@ export const ALL_CATEGORIES = [
 export const ALL_TOOLS = [
   {
     slug: "pdf-editor", oldSlug: "pdf-editor", category: "pdf", status: "live",
-    related: ["merge-pdf", "split-pdf", "organise-pdf", "compress-pdf", "image-to-pdf"],
+    related: ["add-text-to-pdf", "add-image-to-pdf", "highlight-pdf", "whiteout-pdf", "merge-pdf", "compress-pdf"],
     icon: "file-pen",
     name: "PDF editor",
     productName: "Linemend PDF Editor",
@@ -111,6 +111,111 @@ export const ALL_TOOLS = [
       ["Is anything uploaded?", "No. The PDF is read and edited by code running in your browser. Nothing you open, type or add is sent anywhere."],
       ["How do I save the edited PDF?", "Choose Save as PDF (Ctrl or Cmd P). Your browser's print dialog opens; pick \"Save as PDF\" as the destination. You can also download the result as an HTML file."],
       ["Which browsers are supported?", "Current versions of Chrome, Edge, Firefox and Safari on Windows, Mac, Linux, Android and iOS. JavaScript must be turned on."],
+    ],
+  },
+  // Intent pages: the same editor, opened with the matching tool selected (startTool). Each has its own copy and FAQ.
+  {
+    slug: "add-text-to-pdf", category: "pdf", status: "live", startTool: "text", faqOnly: true,
+    related: ["pdf-editor", "add-image-to-pdf", "highlight-pdf", "whiteout-pdf"],
+    icon: "type",
+    name: "Add text to PDF",
+    title: "Add Text to a PDF Online, Free",
+    h1: "Add text to a PDF",
+    promise: "Type anywhere on the page: fill in a form by hand, add a note or a date. Free, nothing uploaded.",
+    description: "Add text anywhere on a PDF: type onto flat forms, add notes, dates and headings, pick a font and colour. Free, no upload, no sign-up, in your browser.",
+    blurb: "Type anywhere on a PDF page. Fill in a flat form, add a note, a date or a heading.",
+    tag: "Editor",
+    keywords: [],
+    features: ["Click anywhere to type", "Headings and wrapping paragraph boxes", "Seven fonts, bold, italic, size and colour", "Type into table cells drawn in the PDF", "Paste text straight from your clipboard"],
+    steps: [
+      "Open the PDF. The text tool is already selected.",
+      "Click where the words should go and start typing. Drag the box to line it up with the form's lines.",
+      "Save as PDF from your browser's print dialog.",
+    ],
+    faq: [
+      ["Can I fill in a PDF form that has no fields?", "Yes. Many forms are just printed lines. Click above a line and type, then drag the text so it sits on the line. Linemend doesn't fill interactive form fields, so this is for flat forms."],
+      ["Can I type inside a table in the PDF?", "Yes. When the text tool is on, Linemend spots the cell under your click from the table's lines and places your text inside it, so it lines up."],
+      ["Which fonts can I use?", "Inter, Fraunces, Helvetica or Arial, Georgia, Times, Courier and JetBrains Mono, with bold, italic, size and colour. When you change an existing line you can also keep the font from the PDF."],
+      ["How do I add a paragraph that wraps?", "Press Ctrl or Cmd K and choose Paragraph box. Text wraps inside the box and you can drag its edge to make it wider or narrower."],
+      ["Can I paste text?", "Yes. Copy text from anywhere and paste it with Ctrl or Cmd V. Long text comes in as a wrapping box."],
+    ],
+  },
+  {
+    slug: "add-image-to-pdf", category: "pdf", status: "live", startTool: "image", faqOnly: true,
+    related: ["pdf-editor", "add-text-to-pdf", "image-to-pdf", "whiteout-pdf"],
+    icon: "image-plus",
+    name: "Add image to PDF",
+    title: "Add an Image or Logo to a PDF, Free",
+    h1: "Add an image to a PDF",
+    promise: "Put a photo, logo or picture of your signature on any page and size it to fit. Your files stay on your device.",
+    description: "Add a JPG or PNG to any PDF page: place a logo, photo or picture of your signature, then move and resize it. Free, nothing uploaded, no sign-up.",
+    blurb: "Place a logo, photo or picture of your signature on any page, then move and resize it.",
+    tag: "Editor",
+    keywords: [],
+    features: ["JPG, PNG and other images your browser can open", "Pick, drag and drop, or paste an image", "Move, resize and layer images", "Images stay on your device"],
+    steps: [
+      "Open the PDF. The image tool is already selected.",
+      "Click the spot on the page where the picture should go and choose an image, or drop one onto the page.",
+      "Drag the corners to size it, then save as PDF.",
+    ],
+    faq: [
+      ["Which image formats work?", "Anything your browser can open, which covers JPG, PNG, WebP and GIF. HEIC photos from an iPhone usually work in Safari; elsewhere, export them as JPG first."],
+      ["Can I add a signature?", "You can add a picture of your signature: sign on white paper, take a photo, and place it on the page. This is a visual signature, not a certified digital signature."],
+      ["Can I paste a screenshot?", "Yes. Copy an image or take a screenshot to your clipboard, then press Ctrl or Cmd V while the PDF is open."],
+      ["Can I put the image behind the text?", "Yes. Select it and choose Send to back (Ctrl or Cmd [). Bring to front works the other way."],
+      ["Will a big photo make the PDF huge?", "It can, because the image is kept at the quality you added. If the saved file is too large, run it through Compress PDF afterwards."],
+    ],
+  },
+  {
+    slug: "highlight-pdf", category: "pdf", status: "live", startTool: "highlight", faqOnly: true,
+    related: ["pdf-editor", "add-text-to-pdf", "whiteout-pdf", "pdf-to-images"],
+    icon: "highlighter",
+    name: "Highlight PDF",
+    title: "Highlight a PDF Online, Free",
+    h1: "Highlight a PDF",
+    promise: "Mark the lines that matter in a highlighter colour, then save a copy to share. Nothing is uploaded.",
+    description: "Highlight text in a PDF in your browser: drag over any line, pick a colour, add a note beside it, then save as PDF. Free, no upload, no sign-up.",
+    blurb: "Drag over the lines that matter, pick a colour, then save a highlighted copy.",
+    tag: "Editor",
+    keywords: [],
+    features: ["Drag to highlight", "Several highlighter colours", "See-through, so the text stays readable", "Add notes and boxes beside highlights"],
+    steps: [
+      "Open the PDF. The highlighter is already selected.",
+      "Drag across the words you want to mark. Change the colour in the side panel.",
+      "Add a note with the text tool if you like, then save as PDF.",
+    ],
+    faq: [
+      ["Can I change the highlight colour?", "Yes. Select a highlight and pick another colour in the side panel. Highlights blend with the page, so the text underneath stays readable."],
+      ["Does it highlight word by word?", "No. You drag a highlight band over the area you want, like a real highlighter pen. You can resize it afterwards to fit the words exactly."],
+      ["Can I add a comment to a highlight?", "You can add a text note or a box next to it. These become part of the page, not pop-up PDF comments."],
+      ["Can I remove a highlight?", "Yes. Click it and press Delete, or undo with Ctrl or Cmd Z."],
+      ["Is this good for revision notes and contracts?", "Yes. Highlight the key clauses or definitions and save a copy to share, without sending the file to an online service."],
+    ],
+  },
+  {
+    slug: "whiteout-pdf", category: "pdf", status: "live", startTool: "whiteout", faqOnly: true,
+    related: ["pdf-editor", "add-text-to-pdf", "highlight-pdf", "add-image-to-pdf"],
+    icon: "eraser",
+    name: "Whiteout PDF",
+    title: "White Out or Replace Text in a PDF, Free",
+    h1: "White out or replace text in a PDF",
+    promise: "Cover a mistake with a white patch, or retype the line itself. Free, and the file never leaves your device.",
+    description: "White out parts of a PDF or replace the wording: cover areas with a white patch, or click a line and retype it. Free, no upload. Not for redaction.",
+    blurb: "Cover a mistake with a white patch, or click the line and retype it.",
+    tag: "Editor",
+    keywords: [],
+    features: ["Drag to draw a white patch", "Change the patch colour to match a tinted page", "Retype existing lines instead of covering them", "Add new text on top of a patch"],
+    steps: [
+      "Open the PDF. The eraser is already selected.",
+      "Drag over what you want to hide. To change wording instead, click the line and retype it.",
+      "Type the replacement on top if needed, then save as PDF.",
+    ],
+    faq: [
+      ["Should I white out or retype?", "If the PDF has real text, retyping is cleaner: click the line and change it, and the old words are replaced. Use a white patch for pictures, logos, stamps, or scanned pages with no text layer."],
+      ["Is whiting out the same as redacting?", "No. A white patch hides content on screen and in print, but anything underneath it, such as an image or a scanned page, can still be in the saved file. For sensitive information use a proper redaction tool."],
+      ["What if the page isn't white?", "Select the patch and change its fill colour in the side panel. The colour picker can sample a colour straight from the page."],
+      ["Can I white out text on a scanned PDF?", "Yes. Drag a patch over the area, then add new text on top. The scan underneath is not changed."],
+      ["Can I undo a patch?", "Yes. Select it and press Delete, or undo with Ctrl or Cmd Z, any time before you save."],
     ],
   },
   {

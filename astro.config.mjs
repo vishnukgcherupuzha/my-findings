@@ -2,7 +2,8 @@ import mdx from "@astrojs/mdx";
 import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 import { defineConfig } from "astro/config";
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { SITE } from "./src/site.js";
 import { REDIRECTS } from "./src/tools.js";
 
@@ -18,13 +19,26 @@ const toolRedirects = {
   },
 };
 
+// <lastmod> for the sitemap: last git commit touching the page's source (page file or article/topic content).
+// Falls back to no lastmod when the source can't be found, rather than guessing.
+const lastmodFor = (url) => {
+  const path = new URL(url).pathname.replace(/\/$/, "") || "/index";
+  const slug = path.split("/").pop();
+  const candidates = [`src/pages${path}.astro`, `src/content/articles/${slug}.mdx`, `src/content/articles/${slug}.md`, `src/topics/${slug}`];
+  const file = candidates.find((f) => existsSync(f));
+  if (!file) return undefined;
+  // Tool pages take their copy from src/tools.js, so its changes count too.
+  const files = path.startsWith("/tools") ? [file, "src/tools.js", "src/components/ToolAbout.astro"] : [file];
+  try { return execFileSync("git", ["log", "-1", "--format=%cI", "--", ...files], { encoding: "utf8" }).trim() || undefined; } catch { return undefined; }
+};
+
 // Fully static output: every route is pre-rendered HTML that crawlers can read without JS.
 // Interactive parts are React islands that hydrate on the client.
 export default defineConfig({
   site: SITE.url,
   trailingSlash: "never",
   build: { format: "file" },
-  integrations: [toolRedirects, react(), mdx(), sitemap({ filter: (page) => !page.includes("/admin") })],
+  integrations: [toolRedirects, react(), mdx(), sitemap({ filter: (page) => !page.includes("/admin"), serialize: (item) => ({ ...item, lastmod: lastmodFor(item.url) ?? item.lastmod }) })],
   // In `astro dev`, send /api/* to the local Worker (`npm run dev:api`, port 8787) so login, admin and subscribe work.
   // optimizeDeps: pre-bundle the lazily imported tool libraries at dev startup, so the first drop doesn't hit
   // Vite's "504 Outdated Optimize Dep" and fail.
