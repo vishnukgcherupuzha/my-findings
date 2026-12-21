@@ -45,3 +45,13 @@
 .stp .stp-logo-meta b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stp .stp-logo-meta small { font-size: 12px; color: var(--ink-3); }
 .stp .stp-logo .ghost { width: auto; padding: 7px 12px; font-size: 13px; }
+
+/* Protect / Unlock */
+.pw .warn.ok { background: color-mix(in srgb, var(--lime) 45%, transparent); color: var(--ink); }
+.pw .pw-note { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-3); }
+.pw .opts .get { margin-top: 4px; }
+.pw .pv-page > img { display: block; width: 100%; height: 100%; }
+.p2h .viewer.pw-locked { display: grid; place-items: center; padding: 24px; }
+.pw-card { display: grid; justify-items: center; gap: 6px; max-width: 340px; padding: 36px 32px; text-align: center; border-radius: 28px; background: var(--paper); border: 1px solid var(--hairline); box-shadow: var(--shadow); }
+.pw-card h2 { margin: 8px 0 0; font-size: 24px; letter-spacing: -.03em; font-weight: 800; }
+.pw-card p { margin: 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.5; }
