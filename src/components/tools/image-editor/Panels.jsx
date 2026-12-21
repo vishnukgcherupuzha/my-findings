@@ -1,5 +1,5 @@
 // Picmend editor: left panel contents for each tool, and the right panel (layers, history, selected item).
-import { AlignCenter, AlignLeft, AlignRight, ArrowUpRight, Bold, ChevronDown, ChevronUp, Circle, Copy, Eye, FlipHorizontal2, FlipVertical2, Highlighter, Minus, Pencil, RotateCcw, RotateCw, Sparkles, Square, Trash2 } from "lucide-react";
+import { AlignCenter, AlignLeft, AlignRight, ArrowUpRight, Bold, ChevronDown, ChevronUp, Circle, Copy, Eye, FlipHorizontal2, ScanFace, FlipVertical2, Highlighter, Minus, Pencil, RotateCcw, RotateCw, Sparkles, Square, Trash2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { ADJUST_KEYS, LABELS, PRESETS } from "../../../lib/image/editor/adjust.js";
 import { AI_MODELS } from "../../../lib/image/editor/ai.js";
@@ -212,9 +212,14 @@ export function RedactPanel({ opts, setOpts, obj, update, api }) {
     <>
       <Chips label="Style" value={opts.redactMode} onChange={(redactMode) => set({ redactMode })}
         items={[{ id: "blur", label: "Blur" }, { id: "pixelate", label: "Pixelate" }, { id: "solid", label: "Solid box" }]} />
+      {opts.redactMode !== "solid" && <div className="ie-gap" />}
       {opts.redactMode !== "solid" && <Range label="Strength" min={10} max={100} value={opts.redactAmount} reset={60} fmt={(v) => v} onChange={(redactAmount) => set({ redactAmount })} onDone={api.seal} />}
       <p className="ie-note">Drag a box over faces, number plates, names or anything private. Saved images contain only the hidden version.</p>
-      <div className="ie-soon"><AiChip label="Hide faces automatically" onClick={() => api.aiInfo("faces")} /><span>Coming soon</span></div>
+      <button type="button" className="ie-teaser" onClick={() => api.aiInfo("faces")}>
+        <span className="ie-teaser-ic"><ScanFace aria-hidden="true" /></span>
+        <span className="ie-teaser-t"><b>Hide faces automatically</b><small>On-device AI finds and blurs every face</small></span>
+        <span className="ie-teaser-tag">Soon</span>
+      </button>
     </>
   );
 }

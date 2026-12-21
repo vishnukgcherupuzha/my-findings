@@ -192,6 +192,16 @@ body:has(.ie) > .site-foot { display: none; }
 .ie-aichip svg.lucide { width: 13px; height: 13px; }
 .ie-aichip.static { margin: 0; height: 24px; font-size: 11px; cursor: default; flex: none; }
 .ie-ph .ie-aichip.static { margin-left: auto; margin-top: 2px; }
+.ie-gap { height: 14px; }
+.ie-chips + .ie-range { margin-top: 14px; }
+.ie-teaser { width: 100%; margin-top: 18px; display: flex; align-items: center; gap: 12px; padding: 12px; text-align: left; border-radius: 14px; border: 1px dashed var(--line-2); background: var(--panel-2); color: var(--text); transition: border-color .15s, background .15s; }
+.ie-teaser:hover { border-color: var(--sky); border-style: solid; background: var(--sky-soft); }
+.ie-teaser-ic { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--sky-soft); color: var(--sky-2); }
+.ie-teaser-ic svg.lucide { width: 19px; height: 19px; }
+.ie-teaser-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ie-teaser-t b { font-size: 13px; font-weight: 650; }
+.ie-teaser-t small { font-size: 11.5px; color: var(--text-3); line-height: 1.35; }
+.ie-teaser-tag { flex: none; align-self: flex-start; font-size: 10px; font-weight: 700; letter-spacing: .03em; padding: 3px 7px; border-radius: 6px; background: var(--panel-3); color: var(--text-2); }
 .ie-soon { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 .ie-soon .ie-aichip { margin: 0; }
 .ie-soon > span { font-size: 11.5px; color: var(--text-3); }

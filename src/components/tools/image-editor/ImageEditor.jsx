@@ -1,6 +1,6 @@
 // Picmend Image Editor: three panels (tools | photo | layers), adapts to tablet (floating tool card, layers drawer)
 // and phone (bottom tool bar + options sheet). Everything happens in this tab; nothing is uploaded.
-import { ArrowLeft, Crop, Cpu, Download, Eraser, Expand, Layers as LayersIcon, Lock, Maximize, Pencil, Redo2, ScanFace, Scaling, Shapes, Shrink, SlidersHorizontal, SquareSplitHorizontal, Sparkles, Type, Undo2, WandSparkles, X, Grid3x3, MousePointer2, ImagePlus, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeft, Crop, Cpu, Download, Eraser, Expand, Layers as LayersIcon, Lock, Maximize, Pencil, Redo2, ScanFace, Scaling, Shapes, Shrink, SlidersHorizontal, SquareSplitHorizontal, Sparkles, Type, Undo2, WandSparkles, X, MousePointer2, ImagePlus, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { decode, EXT, MIME, canEncodeAvif, kb, outName, save, toBlob } from "../../../lib/image/core.js";
 import { applyAdjust, autoEnhance, combine, PRESETS } from "../../../lib/image/editor/adjust.js";
@@ -14,6 +14,17 @@ import { AiCard } from "./Ai.jsx";
 import Canvas from "./Canvas.jsx";
 import { AdjustPanel, AiSoonPanel, CropPanel, CutoutPanel, DrawPanel, FiltersPanel, Layers, RedactPanel, ShapesPanel, TextPanel } from "./Panels.jsx";
 
+/** Blur: a soft dot dissolving into fading rings (lucide has no blur icon). Matches lucide sizing/stroke. */
+function BlurIcon(props) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="lucide" {...props}>
+      <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="6.2" opacity=".55" strokeDasharray="2 2.4" />
+      <circle cx="12" cy="12" r="9.4" opacity=".28" strokeDasharray="1.4 3" />
+    </svg>
+  );
+}
+
 const TOOLS = [
   { id: "select", name: "Move", sub: "Select, move and resize", icon: MousePointer2, key: "v" },
   { id: "crop", name: "Crop", sub: "Frame, straighten, rotate", icon: Crop, key: "c" },
@@ -22,7 +33,7 @@ const TOOLS = [
   { id: "text", name: "Text", sub: "Titles, captions, labels", icon: Type, key: "t" },
   { id: "draw", name: "Draw", sub: "Pen and highlighter", icon: Pencil, key: "d" },
   { id: "shapes", name: "Shapes", sub: "Arrows, boxes, circles", icon: Shapes, key: "s" },
-  { id: "redact", name: "Blur", sub: "Hide private details", icon: Grid3x3, key: "b" },
+  { id: "redact", name: "Blur", sub: "Hide private details", icon: BlurIcon, key: "b" },
   { group: "On-device AI" },
   { id: "cutout", name: "Remove BG", sub: "Runs on your device", icon: Eraser, ai: "remove-bg" },
   { id: "eraser", name: "Eraser", sub: "Coming soon", icon: WandSparkles, ai: "eraser", soon: true },
