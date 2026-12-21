@@ -44,8 +44,8 @@ describe("Picmend brand", () => {
     expect(isPicmendPath("/tools/images")).toBe(false);
     expect(picmendTitle("X")).toBe("X · Picmend");
   });
-  it("image category is live with 4 tools and heic redirect", () => {
-    expect(getCategory("image").tools.map((t) => t.slug)).toEqual(["remove-background", "compress-image", "resize-image", "convert-image"]);
+  it("image category is live with the editor, 4 tools and heic redirect", () => {
+    expect(getCategory("image").tools.map((t) => t.slug)).toEqual(["image-editor", "remove-background", "compress-image", "resize-image", "convert-image"]);
     expect(REDIRECTS).toContainEqual({ from: "/tools/image/heic-to-jpg", to: "/tools/image/convert-image" });
   });
 });

@@ -9,7 +9,7 @@ const { current } = Astro.props;
 // Branded products get their own sidebar: Linemend (PDF) and Picmend (image) list only their own tools,
 // Picmend split into task sections. Other tool pages keep every group.
 const cat = toolGroups().find((g) => g.tools.some((t) => t.slug === current))?.id;
-const PICMEND_SECTIONS: [string, string[]][] = [["AI", ["remove-background"]], ["Optimise", ["compress-image", "resize-image"]], ["Convert", ["convert-image"]]];
+const PICMEND_SECTIONS: [string, string[]][] = [["Edit", ["image-editor"]], ["AI", ["remove-background"]], ["Optimise", ["compress-image", "resize-image"]], ["Convert", ["convert-image"]]];
 const groups = cat === "image"
   ? (() => { const g = toolGroups().find((x) => x.id === "image")!; const placed = PICMEND_SECTIONS.flatMap(([, s]) => s);
       const secs = PICMEND_SECTIONS.map(([name, slugs]) => ({ ...g, name, label: name, tools: g.tools.filter((t) => slugs.includes(t.slug)) }));
