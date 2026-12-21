@@ -211,3 +211,85 @@ describe("performance", () => {
     expect(performance.now() - t).toBeLessThan(1500);
   });
 });
+
+describe("security review round 2", () => {
+  describe("code-reference skips apply only to unquoted values", () => {
+    it.each([
+      ['password = "svc.Kx9.Prod"', "svc.Kx9.Prod"],
+      ["password = 'Prod.Db9.Pass7'", "Prod.Db9.Pass7"],
+      ['api_key: "$FAKE_KEY_VALUE9"', "$FAKE_KEY_VALUE9"],
+    ])("flags quoted %s", (line, value) => expect(one(line)[0]).toMatchObject({ rule: "generic-assignment", value }));
+    it("flags a dotted bearer token", () => {
+      const t = "Fake9a.Token8b.Value7c" + r("Qx", 10);
+      expect(one(`Authorization: Bearer ${t}`)[0]).toMatchObject({ rule: "bearer-token", value: t });
+    });
+    it.each([
+      "password = settings.database.password",
+      "api_key = config.API_KEY",
+      "secret = $SECRET_VALUE",
+    ])("still skips unquoted code reference %s", (line) => expect(one(line)).toEqual([]));
+    it.each([
+      ["token = app.Fk9Q2xLm7Zr4Tb8W.sig", "random-looking segment"],
+      ["token = cfg.a1b2c3d4.value", "digit-heavy segment"],
+      [`token = cfg.${r("abcdefghij", 40)}x9.value`, "over-long segment"],
+    ])("does not treat %s as code (%s)", (line) => expect(one(line)).toHaveLength(1));
+    it.each(["hvs", "hvb", "hvr"])("HashiCorp Vault %s. token", (p) => {
+      const t = `${p}.${r("FAKEvault0_", 90)}`;
+      expect(one(`VAULT_TOKEN=${t}`)[0]).toMatchObject({ rule: "vault", value: t, severity: "high" });
+    });
+  });
+
+  describe("assignment value length and delimiters", () => {
+    it("takes a quoted value longer than 256 characters", () => {
+      const v = r("Fake9Long!", 3000);
+      expect(one(`password = "${v}"`)[0].value).toBe(v);
+    });
+    it("extends an unquoted value past the 8192 cap to the end of the run", () => {
+      const v = r("Fake9Long!", 10_000);
+      expect(one(`password=${v} next`)[0].value).toBe(v);
+    });
+    it("keeps & inside a value unless a name= parameter follows", () => {
+      expect(one("password=Fake1&Pass2&3x end")[0].value).toBe("Fake1&Pass2&3x");
+      expect(one("?password=Fake1Pass9&user=bob")[0].value).toBe("Fake1Pass9");
+    });
+    it("handles an unclosed quote", () => {
+      expect(one('password = "Fake9Unclosed!x')[0].value).toBe("Fake9Unclosed!x");
+    });
+  });
+
+  describe("private key tails", () => {
+    const lines = Array.from({ length: 4 }, (_, i) => r(`FAKEKEY${i}`, 64));
+    it.each([["> "], ["+"], ["# "], ["| "], ["-"]])("prefixed lines %j", (p) => {
+      const text = [`${p}-----BEGIN RSA PRIVATE KEY-----`, ...lines.map((l) => p + l), `${p}AB12==`, "", "Thanks, Sam"].join("\n");
+      const f = one(text)[0];
+      expect(f.type).toBe("PRIVATE_KEY");
+      expect(f.value.endsWith("AB12==")).toBe(true);
+      expect(f.value).not.toContain("Thanks");
+    });
+    it("escaped \\r\\n line breaks", () => {
+      const text = `{"k":"-----BEGIN PRIVATE KEY-----\\r\\n${lines.join("\\r\\n")}\\r\\nQ9x="}`;
+      expect(one(text)[0].value.endsWith("Q9x=")).toBe(true);
+    });
+    it("does not take a short prose line as base64", () => {
+      const f = one(`-----BEGIN PRIVATE KEY-----\n${lines.join("\n")}\nThanks`)[0];
+      expect(f.value.endsWith(lines[3])).toBe(true);
+    });
+    it("redacts through an END marker more than 64 KB away", () => {
+      const body = Array.from({ length: 1200 }, () => r("FAKEbody9", 64)).join("\n");
+      const block = `-----BEGIN PGP PRIVATE KEY BLOCK-----\n${body}\n-----END PGP PRIVATE KEY BLOCK-----`;
+      expect(block.length).toBeGreaterThan(65536);
+      expect(one(`x\n${block}\ny`)[0].value).toBe(block);
+    });
+  });
+
+  it.each([
+    ["long unquoted runs", "password=" + "a&".repeat(200_000)],
+    ["repeated keyword runs", "password=".repeat(100_000)],
+    ["quote storms", 'password="'.repeat(100_000)],
+    ["prefixed key lines", "-----BEGIN PRIVATE KEY-----\n" + "> ".repeat(8) + "\n".repeat(50_000)],
+  ])("adversarial %s stays fast", (_n, s) => {
+    const t = performance.now();
+    detectSecrets(s);
+    expect(performance.now() - t).toBeLessThan(1000);
+  });
+});

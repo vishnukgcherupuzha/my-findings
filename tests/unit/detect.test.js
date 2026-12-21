@@ -225,3 +225,15 @@ describe("performance and backtracking", () => {
     ["names", "Dear Jane Jane Jane ".repeat(20_000)],
   ])("adversarial %s stays fast", (_n, s) => expect(time(s)).toBeLessThan(1000));
 });
+
+describe("custom phrases across whitespace", () => {
+  it("match when wrapped across lines or spaced with NBSP and repeated spaces, sharing one placeholder", () => {
+    const text = "Ask Priya\nShah, then Priya\u00A0Shah, then Priya   Shah, then priya shah.";
+    const f = detect(text, { custom: ["Priya Shah"] });
+    expect(f.filter((x) => x.type === "NAME").map((x) => x.value)).toEqual(["Priya\nShah", "Priya\u00A0Shah", "Priya   Shah", "priya shah"]);
+    expect(redactText(text, f)).toBe("Ask [NAME_1], then [NAME_1], then [NAME_1], then [NAME_1].");
+  });
+  it("matches a narrow no-break space too", () => {
+    expect(types("Dr\u202FJane Okafor", { custom: ["Jane  Okafor", "Dr Jane"] })[0]).toBe("NAME:Dr\u202FJane");
+  });
+});
