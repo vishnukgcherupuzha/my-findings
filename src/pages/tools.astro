@@ -10,6 +10,11 @@ import { SITE } from "../site.js";
 import LinemendMark from "../components/LinemendMark.astro";
 import PicmendMark from "../components/PicmendMark.astro";
 // Branded products first (Linemend, Picmend), then everything else under one "Other tools" heading.
+import lmRaw from "../assets/brand/linemend-logo.svg?raw";
+import pmRaw from "../assets/brand/picmend-logo.svg?raw";
+// Brand logos for the category cards: drop the ground shadow, crop to the tile, give gradients unique ids.
+const tile = (raw: string, id: string) => raw.replace(/<ellipse class="lm-shadow"[^>]*\/>/, "").replace('viewBox="0 0 120 120"', 'viewBox="16 16 90 90" aria-hidden="true" focusable="false"').replace(/id="sh"/g, `id="${id}"`).replace(/url\(#sh\)/g, `url(#${id})`);
+const LOGOS: Record<string, string> = { pdf: tile(lmRaw, "cat-lm-sh"), image: tile(pmRaw, "cat-pm-sh") };
 const branded = CATEGORIES.filter((c) => c.brand);
 const others = CATEGORIES.filter((c) => !c.brand);
 const jsonLd = [
@@ -29,7 +34,7 @@ const count = (n: number) => `${n} tool${n === 1 ? "" : "s"}`;
       {CATEGORIES.map((c) => (
         <li>
           <a class="cat" href={c.url}>
-            <span class="c-ic"><Icon name={c.icon} size={26} /></span>
+            {LOGOS[c.id] ? <span class="c-ic c-logo" set:html={LOGOS[c.id]} /> : <span class="c-ic"><Icon name={c.icon} size={26} /></span>}
             <span class="c-txt">{c.brand ? <b>{c.brand} <small>{c.name}</small></b> : <b>{c.name}</b>}<span>{c.tagline}</span></span>
             <span class="c-n">{count(c.tools.length)}</span>
           </a>
@@ -71,6 +76,8 @@ const count = (n: number) => `${n} tool${n === 1 ? "" : "s"}`;
   .cat:hover { border-color: var(--lime-deep); }
   .cat:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .c-ic { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 16px; background: var(--lime); color: var(--on-lime); }
+  .c-logo { background: none; border-radius: 0; }
+  .c-logo :global(svg) { display: block; width: 100%; height: 100%; }
   .c-txt { flex: 1; display: grid; gap: 2px; min-width: 0; }
   .c-txt b { font-size: 18px; letter-spacing: -.01em; }
   .c-txt span { color: var(--ink-2); font-size: 14.5px; }
