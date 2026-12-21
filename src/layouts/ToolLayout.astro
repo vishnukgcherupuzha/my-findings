@@ -11,7 +11,7 @@ import { getTool, toolSeo, toolCrumbs } from "../tools.js";
 interface Props { slug: string; title?: string; sub?: string }
 const { slug } = Astro.props;
 const t = getTool(slug);
-const title = Astro.props.title ?? t.name;
+const title = Astro.props.title ?? t.h1 ?? t.name;
 const sub = Astro.props.sub ?? t.promise;
 ---
 <Base {...toolSeo(slug)} >

@@ -11,8 +11,9 @@ import { SITE } from "./site.js";
  *   title?: string, description?: string, intro?: string, faq?: [string, string][] }} CategoryDef
  * @typedef {{ slug: string, category: string, status: "live" | "coming-soon", icon: string, name: string, oldSlug?: string, aliases?: string[], related?: string[],
  *   title?: string, description?: string, blurb?: string, promise?: string, tag?: string, keywords?: string[],
- *   features?: string[], steps?: string[], faq?: [string, string][] }} ToolDef
- * @typedef {Required<Omit<ToolDef, "oldSlug" | "aliases" | "related" | "faq" | "tag">> & { oldSlug?: string, aliases?: string[], related?: string[], faq?: [string, string][], tag?: string, url: string }} Tool
+ *   features?: string[], steps?: string[], faq?: [string, string][], faqOnly?: boolean, h1?: string, productName?: string,
+ *   limits?: string[], demo?: { src: string, poster: string, width: number, height: number, alt: string } }} ToolDef
+ * @typedef {Required<Omit<ToolDef, "oldSlug" | "aliases" | "related" | "faq" | "tag" | "faqOnly" | "h1" | "productName" | "limits" | "demo">> & Pick<ToolDef, "faqOnly" | "h1" | "productName" | "limits" | "demo"> & { oldSlug?: string, aliases?: string[], related?: string[], faq?: [string, string][], tag?: string, url: string }} Tool
  * @typedef {Required<Omit<CategoryDef, "status">> & { url: string, tools: Tool[] }} Category
  */
 
@@ -65,14 +66,52 @@ export const ALL_TOOLS = [
     related: ["merge-pdf", "split-pdf", "organise-pdf", "compress-pdf", "image-to-pdf"],
     icon: "file-pen",
     name: "PDF editor",
-    title: "Free PDF Editor, Edit Text in Place",
-    description: "Edit a PDF in your browser like a design file: change any line of text, add text, boxes, highlights and images, then save as PDF. No upload, no sign up.",
-    blurb: "Edit a PDF like a design file. Change any line of text, add text, boxes, highlights and images, then save it as a PDF.",
-    promise: "Open a PDF and edit it in place. Change any line, move things around, add text, highlights and images, then save it as a PDF again.",
+    productName: "Linemend PDF Editor",
+    title: "Edit PDF Text Online Free, No Upload",
+    h1: "Edit PDF text online",
+    promise: "Change any line and keep the layout. Free, and your file never leaves your device.",
+    description: "Edit existing text in a PDF and keep the layout: click any line, retype it and save. Free, no upload, no sign-up, no watermark. Works in your browser.",
+    blurb: "Click any line of a PDF to change it and keep the layout. Add text, boxes, highlights and images, then save as a PDF.",
     tag: "New · Beta",
     keywords: ["pdf editor", "edit pdf online", "edit pdf text", "free pdf editor", "add image to pdf"],
-    features: ["Change any existing line of text", "Add text, boxes, highlights and images", "Move, resize and delete elements", "Save the result as a normal PDF"],
-    steps: ["Drop a PDF on the page, or start a new one.", "Click any text to change it, or add text, boxes, highlights and images.", "Save it as a PDF."],
+    features: [
+      "Edit existing lines of text in place, using the PDF's own embedded fonts",
+      "Add text, headings, paragraph boxes and simple tables",
+      "Add boxes, highlights and white eraser patches",
+      "Add images and logos by picking, dropping or pasting them",
+      "Move, resize, duplicate, delete and layer anything on the page",
+      "Add, duplicate and delete pages",
+      "Undo and redo, and a command palette (Ctrl or Cmd K)",
+      "Opens password-protected PDFs",
+      "Save as PDF through your browser's print dialog, or download as HTML",
+      "Runs in your browser: nothing is uploaded",
+    ],
+    steps: [
+      "Drop a PDF on the page or choose one. It opens in your browser; nothing is uploaded.",
+      "Click any line to change its wording, or add text, boxes, highlights and images and drag them into place.",
+      "Choose Save as PDF and pick \"Save as PDF\" in your browser's print dialog.",
+    ],
+    limits: [
+      "Scanned PDFs have no text layer, so there is nothing to edit in place. You can still cover areas and add new text and images on top.",
+      "PDFs often embed only the letters they use, so a character the original font never had may show in a fallback font.",
+      "Eraser patches cover content visually. They are not secure redaction, so don't rely on them to hide sensitive information.",
+      "Saving goes through the print dialog, so form fields, bookmarks and other interactive parts of the original are not kept in the saved PDF.",
+      "Files up to 50 MB.",
+    ],
+    demo: { src: "/linemend/pdf-editor-demo.webm", poster: "/linemend/pdf-editor-demo.webp", width: 1280, height: 720, alt: "Clicking a line in a PDF, retyping it, and the rest of the page staying in place" },
+    faqOnly: true,
+    faq: [
+      ["Can I edit existing text in a PDF?", "Yes. Open the PDF, click any line and type. Linemend edits the original line in place rather than putting a new text box on top, so the rest of the page stays where it was."],
+      ["Will the fonts and layout change?", "Lines keep their position, size and colour, and use the font embedded in the PDF. PDFs often include only the letters they use, so a character the original never had may appear in a fallback font. You can pick a different font for any line."],
+      ["Can I edit a scanned PDF?", "Not the text itself. A scan is a picture of a page with no text layer, so there are no lines to change. You can still cover parts of it with an eraser patch and add new text, boxes and images on top."],
+      ["How do I white out or replace text?", "To change wording, click the line and retype it. To hide something, use the eraser (E) to draw a white patch over it, then add new text on top if you need to. Patches only cover content, so they are not a secure way to redact."],
+      ["Does it work on iPhone and Android?", "Yes. It runs in Safari, Chrome and other modern mobile browsers. Tools sit in a bottom bar, and side panels open as sheets. A computer is more comfortable for long documents."],
+      ["Is it safe for bank statements, payslips and contracts?", "Your file is opened and edited inside your browser and is never uploaded to a server, which is safer than editors that upload your document. The latest file is kept in this browser so you can pick up where you left off, until you clear it with \"Close and clear from this browser\"."],
+      ["Is it really free, with no watermark?", "Yes. No sign up, no watermark, no page limits and no trial."],
+      ["Is anything uploaded?", "No. The PDF is read and edited by code running in your browser. Nothing you open, type or add is sent anywhere."],
+      ["How do I save the edited PDF?", "Choose Save as PDF (Ctrl or Cmd P). Your browser's print dialog opens; pick \"Save as PDF\" as the destination. You can also download the result as an HTML file."],
+      ["Which browsers are supported?", "Current versions of Chrome, Edge, Firefox and Safari on Windows, Mac, Linux, Android and iOS. JavaScript must be turned on."],
+    ],
   },
   {
     slug: "merge-pdf", category: "pdf", status: "live",
@@ -331,18 +370,19 @@ export function toolSeo(slug) {
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
-        name: t.name,
+        name: t.productName ?? (t.category === "pdf" ? `Linemend ${t.name}` : t.name),
         url,
         description: t.description,
         image: new URL(image, SITE.url).href,
         applicationCategory: "UtilitiesApplication",
-        operatingSystem: "Any (runs in the browser)",
+        operatingSystem: "Any",
         browserRequirements: "Requires JavaScript",
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: "0", priceCurrency: "GBP" },
         featureList: t.features,
         keywords: t.keywords.join(", "),
-        author: { "@type": "Person", name: SITE.author, url: `${SITE.url}/about` },
+        author: { "@type": "Person", name: SITE.name, url: `${SITE.url}/about` },
+        publisher: { "@type": "Person", name: SITE.name, url: SITE.url },
       },
       breadcrumbLd([["Home", ""], ...toolCrumbs(slug)]),
       faqLd(toolFaq(t)),
@@ -352,6 +392,7 @@ export function toolSeo(slug) {
 
 /** @param {Tool} t @returns {[string, string][]} */
 export function toolFaq(t) {
+  if (t.faqOnly) return t.faq || [];
   return [
     ...(t.faq || []),
     [`Is ${t.name} free?`, `Yes. ${t.name} is free to use with no sign up, no watermark and no limits on how often you use it.`],
