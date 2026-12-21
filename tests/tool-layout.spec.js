@@ -32,3 +32,20 @@ for (const url of PAGES) {
     });
   }
 }
+
+test("PDF editor right panel shows the video tutorial and hides the text link", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto("/tools/pdf/pdf-editor");
+  const video = page.locator(".tool-aside .ta-video");
+  await expect(video).toBeVisible();
+  await expect(page.locator(".tut-link")).toBeHidden();
+  await expect(video.locator("iframe")).toHaveCount(0); // nothing loads from YouTube until play
+  await video.locator("[data-play]").click();
+  await expect(video.locator("iframe")).toHaveAttribute("src", /youtube-nocookie\.com\/embed\//);
+});
+
+test("text tutorial link stays below 1440px", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.goto("/tools/pdf/pdf-editor");
+  await expect(page.locator(".tut-link")).toBeVisible();
+});

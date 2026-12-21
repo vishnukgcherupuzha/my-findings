@@ -4,12 +4,27 @@
 // ToolAbout (under the tool) already carries the same content.
 import { getTool, toolFaq, relatedTools } from "../tools.js";
 import ToolIcon from "./ToolIcon.astro";
+import { TUTORIALS, thumb, tutorialUrl } from "../tutorials.js";
 interface Props { slug: string }
 const t = getTool(Astro.props.slug);
+// The PDF editor gets its video tutorial at the top of the panel.
+const video = t.slug === "pdf-editor" ? TUTORIALS[0] : null;
 const faq = toolFaq(t).slice(0, 3);
 const related = relatedTools(t.slug, 4);
 ---
 <aside class="tool-aside" aria-label={`About ${t.name}`}>
+  {video && (
+    <section class="ta-video" data-video={video.id}>
+      <h2 class="label">Video tutorial</h2>
+      <div class="ta-player">
+        <button type="button" class="ta-poster" data-play aria-label={`Play video: ${video.name}`}>
+          <img src={thumb(video.id)} alt="" width="480" height="360" loading="lazy" />
+          <span class="ta-play" aria-hidden="true">▶</span>
+        </button>
+      </div>
+      <p class="ta-note">Loads from YouTube when you press play. <a href={tutorialUrl(video)}>Chapters and shortcuts</a></p>
+    </section>
+  )}
   <section>
     <h2 class="label">How it works</h2>
     <ol class="ta-steps">{t.steps.map((s) => <li>{s}</li>)}</ol>
@@ -38,6 +53,18 @@ const related = relatedTools(t.slug, 4);
     </section>
   )}
 </aside>
+<script>
+  document.querySelectorAll<HTMLElement>(".ta-video").forEach((box) => {
+    box.querySelector("[data-play]")?.addEventListener("click", () => {
+      const f = document.createElement("iframe");
+      f.src = `https://www.youtube-nocookie.com/embed/${box.dataset.video}?rel=0&autoplay=1`;
+      f.title = "Linemend video tutorial";
+      f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+      f.allowFullscreen = true;
+      box.querySelector(".ta-player")?.replaceChildren(f);
+    });
+  });
+</script>
 
 <style is:global>
   .tool-aside { display: none; }
@@ -64,4 +91,14 @@ const related = relatedTools(t.slug, 4);
   .tool-aside summary { cursor: pointer; color: var(--ink); font-weight: 600; min-height: 28px; }
   .tool-aside details p { margin: 6px 0 0; }
   .ta-more { color: var(--ink); font-weight: 700; }
+  .ta-player { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
+  .ta-player iframe, .ta-poster { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; cursor: pointer; background: #000; }
+  .ta-poster img { width: 100%; height: 100%; object-fit: cover; opacity: .85; }
+  .ta-play { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 56px; height: 40px; border-radius: 10px; background: #e00; color: #fff; font-size: 18px; display: grid; place-items: center; }
+  .ta-poster:hover .ta-play, .ta-poster:focus-visible .ta-play { background: #f22; }
+  .ta-poster:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .ta-note { margin: 0; font-size: 12.5px; color: var(--ink-3); }
+  .ta-note a { color: var(--ink); font-weight: 600; }
+  /* The right panel shows the video, so drop the text link under the tool. */
+  @media (min-width: 1440px) { .tool:has(.ta-video) .tut-link { display: none; } }
 </style>
