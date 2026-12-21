@@ -421,3 +421,11 @@ body:has(.ie) > .site-foot { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .ie *, .ie-scrim, .ie-card { animation: none !important; transition: none !important; }
 }
+
+/* ---------- replace-photo warning ---------- */
+.ie-replace-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: rgba(229, 72, 77, .14); color: #FF8A8E; }
+.ie-replace-ico svg.lucide { width: 22px; height: 22px; }
+.ie-replace .ie-card-lead b { color: var(--text); font-weight: 650; }
+.ie-btn.danger { background: linear-gradient(180deg, #F0656A, #E5484D); color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset, 0 6px 20px -6px rgba(229, 72, 77, .5); }
+.ie-btn.danger:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(255,255,255,.2) inset, 0 8px 28px -6px rgba(229, 72, 77, .65); }
+[data-theme="light"] .ie-replace-ico { color: #C42B30; }

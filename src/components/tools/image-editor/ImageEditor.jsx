@@ -107,12 +107,17 @@ export default function ImageEditor() {
     return () => removeEventListener("paste", onPaste);
   }, [hist?.doc, open]);
 
-  const drag = useFileDrop((f) => open(f));
+  // Opening another photo replaces the current edit, so ask first when there is work to lose.
+  const [pending, setPending] = useState(null); // { file } | { pick: true }
+  const dirty = !!hist?.doc && (hist.past.length > 0 || !!load.restored);
+  const drag = useFileDrop((f) => (dirty ? setPending({ file: f }) : open(f)));
   const picker = <input ref={inputRef} type="file" accept="image/*,.heic,.heif" hidden onChange={(e) => { open(e.target.files[0]); e.target.value = ""; }} />;
-  const pick = () => inputRef.current?.click();
+  const pickNow = () => inputRef.current?.click();
+  const pick = () => (dirty ? setPending({ pick: true }) : pickNow());
+  const resolvePending = (go) => { const p = pending; setPending(null); if (go && p) p.file ? open(p.file) : pickNow(); };
 
   if (!hist?.doc || !src) return <Empty load={load} drag={drag} picker={picker} pick={pick} />;
-  return <Workspace key={src.id} hist={hist} dispatch={dispatch} src={src} setSrc={setSrc} picker={picker} pick={pick} drag={drag} restored={load.restored} onClose={() => { clearSession(); setSrc(null); dispatch({ type: "load", doc: null }); setLoad({ status: "idle" }); }} />;
+  return <Workspace key={src.id} pending={pending} resolvePending={resolvePending} hist={hist} dispatch={dispatch} src={src} setSrc={setSrc} picker={picker} pick={pick} drag={drag} restored={load.restored} onClose={() => { clearSession(); setSrc(null); dispatch({ type: "load", doc: null }); setLoad({ status: "idle" }); }} />;
 }
 
 /* ---------------- empty state ---------------- */
@@ -155,7 +160,7 @@ function useMedia(q) {
   return m;
 }
 
-function Workspace({ hist, dispatch, src, setSrc, picker, pick, drag, onClose, restored }) {
+function Workspace({ pending, resolvePending, hist, dispatch, src, setSrc, picker, pick, drag, onClose, restored }) {
   const doc = hist.doc;
   const [tool, setToolRaw] = useState("adjust");
   const [sel, setSel] = useState(null);
@@ -460,6 +465,7 @@ function Workspace({ hist, dispatch, src, setSrc, picker, pick, drag, onClose, r
         ))}
       </nav>
 
+      {pending && <ReplaceDialog file={pending.file} name={doc.name} onCancel={() => resolvePending(false)} onSave={() => { resolvePending(false); setExportOpen(true); }} onReplace={() => resolvePending(true)} />}
       {exportOpen && <ExportDialog src={src} doc={doc} source={source} onClose={() => setExportOpen(false)} />}
       {settings && <Settings cached={cached} onClose={() => setSettings(false)} onDelete={async (repo) => { await deleteModel(repo); setCached(await cachedModels()); }} onNew={() => { setSettings(false); onClose(); }} />}
       {aiCard && (
@@ -467,6 +473,28 @@ function Workspace({ hist, dispatch, src, setSrc, picker, pick, drag, onClose, r
           goLabel={aiCard.soon ? "Got it" : aiCard.info ? "Got it" : aiCard.start ? undefined : "Continue"}
           onGo={() => (aiCard.start ? aiStart(aiCard.id) : (markAiSeen(aiCard.id), setAiCard(null)))} />
       )}
+    </div>
+  );
+}
+
+/* ---------------- replace warning ---------------- */
+
+function ReplaceDialog({ file, name, onCancel, onSave, onReplace }) {
+  const go = useRef(null);
+  useEffect(() => { go.current?.focus(); const e = (ev) => ev.key === "Escape" && onCancel(); addEventListener("keydown", e); return () => removeEventListener("keydown", e); }, [onCancel]);
+  return (
+    <div className="ie-scrim" role="presentation" onPointerDown={(e) => e.target === e.currentTarget && onCancel()}>
+      <div className="ie-card ie-replace" role="alertdialog" aria-modal="true" aria-labelledby="ie-rep-t" aria-describedby="ie-rep-d">
+        <button type="button" className="ie-ib ie-card-x" onClick={onCancel} aria-label="Cancel"><X /></button>
+        <span className="ie-replace-ico" aria-hidden="true"><ImagePlus /></span>
+        <h2 id="ie-rep-t">{file ? `Open “${file.name}”?` : "Open another photo?"}</h2>
+        <p id="ie-rep-d" className="ie-card-lead">Your edits to <b>{name || "this photo"}</b> will be closed and can't be undone. Save a copy first if you want to keep them.</p>
+        <div className="ie-card-acts">
+          <button type="button" className="ie-btn ghost" onClick={onCancel}>Keep editing</button>
+          <button type="button" className="ie-btn ghost" onClick={onSave}><Download aria-hidden="true" />Save first</button>
+          <button ref={go} type="button" className="ie-btn danger" onClick={onReplace}>{file ? "Discard and open" : "Discard and choose"}</button>
+        </div>
+      </div>
     </div>
   );
 }
