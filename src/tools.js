@@ -639,7 +639,25 @@ export const ALL_TOOLS = [
   },
   // Veilmend tools being built (topic/veilmend). Each owner flips its own entry to "live" and fills the copy.
   { slug: "pdf-scrubber", category: "privacy", status: "coming-soon", icon: "file-lock", name: "PDF scrubber for AI" },
-  { slug: "screenshot-scrubber", category: "privacy", status: "coming-soon", icon: "scan-eye", name: "Screenshot scrubber" },
+  {
+    slug: "screenshot-scrubber", category: "privacy", status: "live",
+    icon: "eye-off", // lead: "scan-eye" isn't in LucideIcon.jsx yet (OG build fails); A's illustrated icon replaces it
+    name: "Screenshot scrubber",
+    title: "Hide Personal Info in Screenshots Free",
+    description: "Cover emails, phone numbers, card numbers and other personal details in a screenshot before you share it. Text is found on your device, you check every box, and the saved copy has no hidden metadata.",
+    blurb: "Find and cover emails, phone numbers and card numbers in a screenshot, check each box, then save a clean copy.",
+    promise: "Drop a screenshot. Personal details are found on your device and covered with solid boxes. Check them, add your own, save a clean copy.",
+    tag: "New",
+    keywords: ["hide personal info in screenshot", "redact screenshot", "blur text in screenshot", "remove personal details from image", "screenshot redaction tool"],
+    features: ["Reads text on your device, nothing uploaded", "Emails, phone numbers, cards, IBANs, NI numbers, postcodes, keys", "Solid boxes for text, blur or pixelate if you choose", "Draw, move, resize and delete boxes", "Saved copy has no location, camera or other metadata"],
+    steps: ["Drop, paste or choose a screenshot or photo.", "Check each suggested box, turn off any you don't need and draw boxes over anything that was missed.", "Download the clean copy as PNG or JPEG."],
+    faq: [
+      ["Is my screenshot uploaded?", "No. The picture is read and covered in your browser. The text reader is downloaded from this site the first time you use it, and nothing you open is sent anywhere."],
+      ["Why solid boxes instead of blur?", "Blurred or pixelated text can sometimes be worked out again, especially short things like numbers. A solid box replaces the pixels completely, so it's the default for text. Blur is fine for faces and backgrounds."],
+      ["Does it find everything?", "No tool can promise that. Small, faint, stylised or handwritten text can be misread, and names are hard to spot automatically. Add names in the words box, look over the whole picture and draw boxes over anything that was missed."],
+      ["What happens to the photo's metadata?", "The clean copy is drawn again from scratch, so location, camera, date and other hidden data in the original are not carried over. The file is checked for leftover metadata before it's saved."],
+    ],
+  },
   { slug: "secret-checker", category: "privacy", status: "coming-soon", icon: "key-round", name: "Secret checker" },
   { slug: "redact-pdf", category: "pdf", status: "coming-soon", icon: "square-dashed", name: "Redact PDF" },
   {
