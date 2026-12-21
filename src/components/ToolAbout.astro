@@ -4,7 +4,7 @@
 import { getTool, toolFaq, toolFeatures, relatedTools } from "../tools.js";
 import ToolIcon from "./ToolIcon.astro";
 import { existsSync } from "node:fs";
-import { variantsForTool, variantUrl, TOOL_GUIDES } from "../picmendVariants.js";
+import { variantsForTool, variantUrl, TOOL_GUIDES, TOOL_SHOTS } from "../picmendVariants.js";
 import { getArticles } from "../lib/content.js";
 interface Props { slug: string }
 const t = getTool(Astro.props.slug);
@@ -15,6 +15,7 @@ const related = relatedTools(t.slug, Math.max(4, t.related?.length ?? 0));
 // public/linemend/pdf-editor-demo.webp. Until the file exists nothing is shown (no empty placeholder box).
 // Picmend: preset landing pages and published guides for this tool (unpublished guide slugs are skipped).
 const presets = variantsForTool(t.slug);
+const shot = TOOL_SHOTS[t.slug];
 const guideIds = TOOL_GUIDES[t.slug] || [];
 const guides = guideIds.length ? (await getArticles()).filter((a) => guideIds.includes(a.id)).sort((a, b) => guideIds.indexOf(a.id) - guideIds.indexOf(b.id)) : [];
 const hasDemo = !!t.demo && existsSync(new URL(`../../public${t.demo.src}`, import.meta.url));
@@ -33,6 +34,7 @@ const hasDemo = !!t.demo && existsSync(new URL(`../../public${t.demo.src}`, impo
   {t.guide && <p class="guide-link">Step-by-step guide with screenshots: <a href={t.guide}>{t.guide.includes("free-pdf-tools") ? "Free PDF tools guide" : "Read the guide"}</a></p>}
   <h2>About {t.name}</h2>
   <p>{t.description}</p>
+  {shot && <figure class="pm-shot"><img src={shot.src} width={shot.w} height={shot.h} alt={shot.alt} loading="lazy" decoding="async" /><figcaption>{shot.alt}.</figcaption></figure>}
   {feats.length > 0 && <ul class="feat ta-dup">{feats.map((f) => <li>{f}</li>)}</ul>}
   {t.limits && (
     <>
@@ -84,6 +86,9 @@ const hasDemo = !!t.demo && existsSync(new URL(`../../public${t.demo.src}`, impo
   .pm-chips a:hover { border-color: var(--lime-deep); }
   .pm-guides { padding-left: 20px; }
   .pm-guides a { color: var(--ink); font-weight: 600; }
+  .pm-shot { margin: 16px 0 0; }
+  .pm-shot img { width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--hairline); }
+  .pm-shot figcaption { font-size: 13.5px; color: var(--ink-3); margin-top: 6px; }
   .guide-link a { color: var(--ink); font-weight: 700; }
   .limits { padding-left: 20px; display: grid; gap: 6px; }
   .related { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
