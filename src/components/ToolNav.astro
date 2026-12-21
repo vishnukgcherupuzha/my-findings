@@ -48,7 +48,7 @@ const uniform = new Set(groups.flatMap((g) => g.tools.map(shortTag))).size === 1
     const r = a.getBoundingClientRect();
     tip.textContent = name.textContent;
     tip.hidden = false;
-    tip.style.left = `${r.right + 10}px`;
+    tip.style.left = `${r.right + 8}px`;
     tip.style.top = `${r.top + r.height / 2}px`;
     a.setAttribute("aria-label", name.textContent ?? ""); // keep an accessible name once the native title is gone
     a.removeAttribute("title");
@@ -71,13 +71,15 @@ const uniform = new Set(groups.flatMap((g) => g.tools.map(shortTag))).size === 1
   @media (min-width: 900px) { .tool-nav { overflow-x: hidden; } }
   /* Narrower desktops: the tag is the first thing to go so names stay readable. */
   @media (min-width: 900px) and (max-width: 1199px) { .tool-nav .tn-tag { display: none; } }
-  .tn-tip {
-    position: fixed; z-index: 1000; transform: translateY(-50%); pointer-events: none; white-space: nowrap;
-    padding: 6px 10px; border-radius: 8px; background: var(--ink); color: var(--paper);
-    font: 600 13px "Inter Variable", Inter, system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  /* Same look as the editor's toolbar tooltips (.ui-tip). width:auto beats the body > div stretch rule in index.css. */
+  body > .tn-tip {
+    position: fixed; z-index: 1000; width: auto; max-width: 240px; transform: translateY(-50%); pointer-events: none; white-space: nowrap;
+    padding: 6px 9px; border-radius: 8px; background: var(--solid); color: var(--on-solid);
+    font: 600 12px/1 "Inter Variable", Inter, sans-serif; box-shadow: var(--shadow-sm); animation: tn-tip-in .1s ease-out;
   }
-  .tn-tip::before { content: ""; position: absolute; left: -4px; top: 50%; width: 8px; height: 8px; background: inherit; transform: translateY(-50%) rotate(45deg); }
-  .tn-tip[hidden] { display: none; }
+  body > .tn-tip[hidden] { display: none; }
+  @keyframes tn-tip-in { from { opacity: 0; transform: translate(-4px, -50%); } }
+  @media (prefers-reduced-motion: reduce) { body > .tn-tip { animation: none; } }
   .tool-nav .tn-label { text-decoration: none; }
   .tool-nav .tn-label:hover { color: var(--ink); }
   .tool-nav a:not(.tn-label) {

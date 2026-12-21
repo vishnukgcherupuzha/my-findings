@@ -89,6 +89,20 @@ test("editor icon rail shows the tool name on hover", async ({ page }) => {
   await expect(tip).toHaveText("Merge PDF");
   const [l, t] = await Promise.all([link.boundingBox(), tip.boundingBox()]);
   expect(t.x).toBeGreaterThan(l.x + l.width); // sits to the right of the rail, not clipped
+  expect(t.width).toBeLessThan(200); // a small label, not a full-width bar
+  expect(t.height).toBeLessThan(40);
+  // Same colours as the editor's own tooltips (.ui-tip uses --solid / --on-solid).
+  const c = await tip.evaluate((el) => {
+    const probe = document.createElement("span");
+    probe.style.cssText = "background: var(--solid); color: var(--on-solid)";
+    document.body.append(probe);
+    const want = getComputedStyle(probe), got = getComputedStyle(el);
+    const r = { bg: [got.backgroundColor, want.backgroundColor], fg: [got.color, want.color] };
+    probe.remove();
+    return r;
+  });
+  expect(c.bg[0]).toBe(c.bg[1]);
+  expect(c.fg[0]).toBe(c.fg[1]);
   await page.mouse.move(700, 500);
   await expect(tip).toBeHidden();
 });
