@@ -1,10 +1,10 @@
 // Proof that Redact PDF removes content rather than covering it. All personal data here is made up.
 import { describe, it, expect, beforeAll } from "vitest";
-import { PDFDocument, PDFName, PDFString, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, PDFName, PDFString, PDFHexString, StandardFonts, rgb } from "pdf-lib";
 import { inflateSync } from "node:zlib";
 import { createCanvas } from "@napi-rs/canvas";
 import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
-import { redactPdf, stripJpegMetadata } from "../../src/lib/pdf/redact.js";
+import { redactPdf, stripJpegMetadata, safeUrl } from "../../src/lib/pdf/redact.js";
 import { protectPdf } from "../../src/lib/pdf/qpdf.js";
 
 // PDF.js in Node needs the standard font files to render Helvetica.
@@ -195,6 +195,121 @@ describe("redactPdf", () => {
   it("rejects a page that doesn't exist", async () => {
     await expect(run(src, { redactions: [{ page: 9, rects: boxes }] })).rejects.toThrow(/doesn't exist/);
   });
+});
+
+// ---------- Security review regressions ----------
+
+const seg = (m, body) => [0xff, m, 0, body.length + 2, ...body];
+const exifJpeg = () => new Uint8Array([0xff, 0xd8, ...seg(0xe0, [1, 2]), ...seg(0xe1, [...Buffer.from(`Exif ${NAME}`)]), 0xff, 0xda, 0, 2, 9, 9, 0xff, 0xd9]);
+
+/** Raw-built PDF: pages 0 and 1 have NO Resources of their own and inherit them from the page tree.
+ * The inherited dict holds a form XObject with the secret text. `drawOnBoth` makes page 1 draw it too. */
+async function inheritedFixture({ drawOnBoth = false } = {}) {
+  const doc = await PDFDocument.create();
+  const font = doc.context.register(doc.context.obj({ Type: "Font", Subtype: "Type1", BaseFont: "Helvetica" }));
+  const secretForm = doc.context.register(doc.context.flateStream(`BT /F1 14 Tf 0 0 Td (${NAME} ${NI}) Tj ET`, {
+    Type: "XObject", Subtype: "Form", BBox: [0, 0, 400, 40], Resources: { Font: { F1: font } },
+  }));
+  const p0 = doc.addPage([600, 800]), p1 = doc.addPage([600, 800]);
+  const pagesRoot = doc.catalog.Pages();
+  pagesRoot.set(PDFName.of("Resources"), doc.context.obj({ Font: { F1: font }, XObject: { Fx: secretForm } }));
+  for (const p of [p0, p1]) p.node.delete(PDFName.of("Resources"));
+  p0.node.set(PDFName.of("Contents"), doc.context.register(doc.context.flateStream("q 1 0 0 1 50 700 cm /Fx Do Q")));
+  p1.node.set(PDFName.of("Contents"), doc.context.register(doc.context.flateStream(`BT /F1 14 Tf 50 700 Td (Public) Tj ET${drawOnBoth ? " q 1 0 0 1 50 600 cm /Fx Do Q" : ""}`)));
+  return doc.save({ useObjectStreams: false });
+}
+
+describe("redactPdf security", () => {
+  const box = [{ page: 0, rects: [{ x: 40, y: 690, w: 400, h: 40 }] }];
+  const clean = (bytes) => { for (const v of rawViews(bytes)) for (const t of [NAME, NI]) for (const e of variants(t)) expect(v.includes(e), t).toBe(false); };
+
+  it("1. a kept page does not carry inherited resources that only a redacted page uses", async () => {
+    const src = await inheritedFixture();
+    expect(rawViews(src).some((v) => v.includes(NAME))).toBe(true);
+    const r = await run(src, { redactions: box });
+    expect(r.rasterised).toEqual([0]);
+    clean(r.bytes);
+    expect((await pageTexts(r.bytes))[1]).toContain("Public");
+  });
+
+  it("1. a kept page that draws a form also drawn on a redacted page is rasterised too", async () => {
+    const r = await run(await inheritedFixture({ drawOnBoth: true }), { redactions: box });
+    expect(r.reasons).toEqual({ 0: "redaction", 1: "shared" });
+    clean(r.bytes);
+  });
+
+  it("2. link URIs are parsed and written as hex strings, so ) and \\ can't inject objects", async () => {
+    expect(safeUrl("javascript:alert(1)")).toBe("");
+    expect(safeUrl("file:///etc/passwd")).toBe("");
+    expect(safeUrl("not a url")).toBe("");
+    const doc = await PDFDocument.create();
+    const p = doc.addPage([600, 800]);
+    const evil = "https://example.org/a)>>/JS(app.alert(1))/S/JavaScript<<\\x";
+    const mk = (uri) => doc.context.register(doc.context.obj({ Type: "Annot", Subtype: "Link", Rect: [0, 0, 100, 20], A: { S: "URI", URI: PDFHexString.fromText(uri) } }));
+    p.node.set(PDFName.of("Annots"), doc.context.obj([mk(evil), mk("javascript:alert(1)")]));
+    const r = await run(await doc.save());
+    const out = await PDFDocument.load(r.bytes);
+    const annots = out.getPage(0).node.Annots();
+    expect(annots.size()).toBe(1);
+    const a = out.context.lookup(annots.get(0));
+    const act = a.lookup(PDFName.of("A"));
+    expect(act.keys().map((k) => k.decodeText()).sort()).toEqual(["S", "URI"]);
+    expect(act.get(PDFName.of("URI"))).toBeInstanceOf(PDFHexString);
+    expect(act.lookup(PDFName.of("URI")).decodeText()).toBe(new URL(evil).href);
+    expect(rawViews(r.bytes).join("\n")).not.toMatch(/\/JavaScript|\/JS\b/);
+  });
+
+  it("3. page dictionaries are rebuilt from an allowlist, and associated files are counted and removed", async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const p = doc.addPage([600, 800]);
+    p.drawText("Kept", { x: 50, y: 700, size: 14, font });
+    const spec = doc.context.register(doc.context.obj({ Type: "Filespec", F: PDFString.of("a.txt"), EF: { F: doc.context.register(doc.context.flateStream(`${NAME}`)) } }));
+    p.node.set(PDFName.of("AF"), doc.context.obj([spec]));
+    p.node.set(PDFName.of("PieceInfo"), doc.context.obj({ App: { Private: PDFString.of(NAME) } }));
+    p.node.set(PDFName.of("SeparationInfo"), doc.context.obj({ DeviceColorant: PDFString.of(NI) }));
+    const r = await run(await doc.save());
+    expect(r.removed.attachments).toBe(1);
+    const node = (await PDFDocument.load(r.bytes)).getPage(0).node;
+    for (const k of node.keys().map((x) => x.decodeText())) expect(["Type", "Parent", "Resources", "Contents", "MediaBox", "CropBox", "BleedBox", "TrimBox", "ArtBox", "Rotate", "UserUnit", "Group", "Annots"]).toContain(k);
+    clean(r.bytes);
+    expect(rawViews(r.bytes).join("\n")).not.toContain("/AF");
+  });
+
+  it("4. EXIF is stripped from JPEGs behind a filter chain, and pages with images it can't decode are rasterised", async () => {
+    const { deflateSync } = await import("node:zlib");
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const mkImg = (filter, data) => doc.context.register(doc.context.stream(data, { Type: "XObject", Subtype: "Image", Width: 1, Height: 1, ColorSpace: "DeviceGray", BitsPerComponent: 8, Filter: filter, Metadata: doc.context.register(doc.context.stream(`<x>${NAME}</x>`)) }));
+    const chained = mkImg(["FlateDecode", "DCTDecode"], deflateSync(exifJpeg()));
+    const smask = mkImg("DCTDecode", exifJpeg());
+    doc.context.lookup(chained).dict.set(PDFName.of("SMask"), smask);
+    const p0 = doc.addPage([600, 800]);
+    p0.drawText("Photo page", { x: 50, y: 700, size: 14, font });
+    p0.node.normalizedEntries().Resources.set(PDFName.of("XObject"), doc.context.obj({ Im1: chained }));
+    p0.node.addContentStream(doc.context.register(doc.context.flateStream("q 10 0 0 10 50 500 cm /Im1 Do Q")));
+    const p1 = doc.addPage([600, 800]);
+    p1.node.normalizedEntries().Resources.set(PDFName.of("XObject"), doc.context.obj({ Im2: mkImg(["JBIG2Decode", "DCTDecode"], new Uint8Array([1, 2, 3])) }));
+    p1.node.addContentStream(doc.context.register(doc.context.flateStream("q 10 0 0 10 50 500 cm /Im2 Do Q")));
+    const src = await doc.save({ useObjectStreams: false });
+    expect(rawViews(src).some((v) => v.includes(NAME))).toBe(true);
+    const r = await run(src);
+    expect(r.reasons).toEqual({ 1: "unsafe" });
+    clean(r.bytes);
+    expect((await pageTexts(r.bytes))[0]).toContain("Photo page");
+  });
+
+  it("5. invalid boxes fail closed, negative sizes are normalised", async () => {
+    const { bytes: src, boxes } = await fixture();
+    for (const rects of [[{ x: NaN, y: 0, w: 10, h: 10 }], [{ x: 0, y: 0, w: 0, h: 10 }], [{ x: 0, y: 0, w: Infinity, h: 10 }], [{ x: "1", y: 0, w: 10, h: 10 }], [null], []]) {
+      await expect(run(src, { redactions: [{ page: 0, rects }] })).rejects.toMatchObject({ code: "invalid" });
+    }
+    await expect(run(src, { redactions: [{ page: 0.5, rects: boxes }] })).rejects.toMatchObject({ code: "invalid" });
+    const flipped = boxes.map((b) => ({ x: b.x + b.w, y: b.y + b.h, w: -b.w, h: -b.h }));
+    const r = await run(src, { redactions: [{ page: 0, rects: flipped }], forms: "remove" });
+    const t = (await pageTexts(r.bytes)).join(" ");
+    expect(t).not.toContain(NAME);
+  }, 30_000);
 });
 
 describe("stripJpegMetadata", () => {
