@@ -4,6 +4,7 @@
 // the hidden matches painted out, and the new PDF holds only those images. No text, links, annotations, form
 // fields, layers, attachments, scripts or metadata survive.
 import { openPdf } from "../../../lib/pdf/engine/pdfjs.js";
+import { toUserSpace } from "../../../lib/pdf/textmap.js";
 
 const shared = import.meta.glob("../../../lib/pdf/redact.js");
 
@@ -17,8 +18,15 @@ const shared = import.meta.glob("../../../lib/pdf/redact.js");
 export async function redactPdf(bytes, opts) {
   const load = shared["../../../lib/pdf/redact.js"];
   if (load) {
+    // Our rects are relative to each page's view box (textmap subtracts its origin); the shared redactPdf paints in
+    // absolute PDF user space. Add the origin back, or boxes miss on pages whose CropBox doesn't start at 0,0.
+    const { pdf, close } = await openPdf(bytes, opts.password);
+    let redactions;
+    try {
+      redactions = await toUserSpace(pdf, opts.redactions);
+    } finally { await close?.(); }
     // The shared redactPdf flattens every page; report all of them so the UI never says "no page needed changing".
-    const res = await (/** @type {any} */ (await load())).redactPdf(bytes, opts);
+    const res = await (/** @type {any} */ (await load())).redactPdf(bytes, { ...opts, redactions });
     return { ...res, rasterised: res.rasterised ?? Array.from({ length: res.pageCount }, (_, i) => i) };
   }
   return rasteriseAll(bytes, opts);

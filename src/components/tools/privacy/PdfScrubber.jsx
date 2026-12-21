@@ -29,11 +29,20 @@ function findCustom(text, words) {
   return [...text.matchAll(re)].map((m) => ({ type: "NAME", label: "Name", start: m.index, end: m.index + m[0].length, value: m[0].replace(/\s+/g, " "), severity: "medium", group: "personal", rule: "custom" }));
 }
 
-/** Engine findings plus your words; your words win where they overlap. */
+/** Engine findings plus your words. Overlaps are merged into one finding covering both (never dropped), labelled by
+ * the more severe one, so a word you add can't shrink a larger match such as an email. */
 function findAll(text, words) {
-  const mine = findCustom(text, words);
-  const rest = detect(text).filter((f) => !mine.some((m) => f.start < m.end && m.start < f.end));
-  return [...mine, ...rest].sort((a, b) => a.start - b.start);
+  const all = [...findCustom(text, words), ...detect(text)].sort((a, b) => a.start - b.start || b.end - a.end);
+  const out = [];
+  for (const f of all) {
+    const last = out[out.length - 1];
+    if (last && f.start < last.end) {
+      const end = Math.max(last.end, f.end);
+      const keep = (SEV[f.severity] ?? 9) < (SEV[last.severity] ?? 9) ? { ...f, start: last.start } : last; // lower SEV = more severe
+      out[out.length - 1] = { ...keep, end, value: text.slice(keep.start, end).replace(/\s+/g, " ") };
+    } else out.push({ ...f });
+  }
+  return out;
 }
 const nMatches = (n) => `${n} match${n === 1 ? "" : "es"}`;
 const pageList = (ns) => ns.map((n) => n + 1).join(", ");
