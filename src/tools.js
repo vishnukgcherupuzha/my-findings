@@ -424,6 +424,7 @@ export const REDIRECTS = [
   // Linemend short URLs.
   { from: "/pdf", to: "/tools/pdf" },
   { from: "/pdf/edit", to: "/tools/pdf/pdf-editor" },
+  { from: "/pdf/tutorials", to: "/tools/pdf/tutorials" },
 ];
 
 /** @param {string} slug */

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { TOPICS } from "../topics/index.js";
 import { PROFILE } from "../profile.js";
 import { TOOLS } from "../tools.js";
+import { TUTORIALS, TUTORIALS_URL, tutorialUrl, thumb, durationLabel } from "../tutorials.js";
 import { FindingCard } from "./FindingCards.jsx";
 import Icon from "../components/Icon.jsx";
 import { Line } from "../components/Line.jsx";
@@ -140,13 +141,28 @@ export default function Home({ articles = [] }) {
         ))}
       </Row>
 
-      <Row id="findings" label="03 · The lab" title={<>Latest <span className="it">findings</span></>} total={TOPICS.length} more="/findings" moreLabel="More findings">
+      <Row id="tutorials" label="03 · Watch" title={<>Video <span className="it">tutorials</span></>} total={TUTORIALS.length} more={TUTORIALS_URL} moreLabel="More tutorials">
+        {TUTORIALS.slice(0, ROW).map((t) => (
+          <a key={t.slug} href={tutorialUrl(t)} className="acard vcard">
+            <div className="v-pv" aria-hidden="true">
+              <img src={thumb(t.id)} alt="" loading="lazy" width="480" height="360" />
+              <span className="v-play">▶</span>
+              <span className="v-dur">{durationLabel(t.duration)}</span>
+            </div>
+            <span className="label">Linemend</span>
+            <h3>{t.name}</h3>
+            <p>{t.summary}</p>
+          </a>
+        ))}
+      </Row>
+
+      <Row id="findings" label="04 · The lab" title={<>Latest <span className="it">findings</span></>} total={TOPICS.length} more="/findings" moreLabel="More findings">
         {TOPICS.slice(0, ROW).map((t, i) => <FindingCard key={t.slug} t={t} i={i} />)}
       </Row>
 
       <section className="section about">
         <header className="sec-head">
-          <span className="label">04 · Who's behind this</span>
+          <span className="label">05 · Who's behind this</span>
           <h2>About <span className="it">me</span></h2>
         </header>
         <div className="about-grid">

@@ -26,6 +26,7 @@ const brandLabel = current === "tools" ? "tools" : current === "articles" ? "art
     {pdfTools.filter((t) => LM_TOP.includes(t.slug)).map((t) => (
       <a href={t.url} class:list={["nav-link lm-tool", { on: path.replace(/\.html$/, "") === t.url }]} aria-current={path.replace(/\.html$/, "") === t.url ? "page" : undefined}>{t.name.replace(/ PDF$/, "").replace(/^PDF editor$/, "Editor")}</a>
     ))}
+    <a href="/tools/pdf/tutorials" class:list={["nav-link", { on: path.replace(/\.html$/, "").startsWith("/tools/pdf/tutorials") }]} aria-current={path.replace(/\.html$/, "") === "/tools/pdf/tutorials" ? "page" : undefined}>Tutorials</a>
     <a href="/tools/pdf" class:list={["nav-link", { on: path.replace(/\.html$/, "") === "/tools/pdf" }]}>All PDF tools</a>
     <button class="theme-btn" id="theme-btn" aria-label="Toggle light and dark mode" title="Toggle theme">
       <span class="knob"><span class="i-moon"><Line name="moon" size={14} stroke={2.4} /></span><span class="i-sun"><Line name="sun" size={14} stroke={2.4} /></span></span>
