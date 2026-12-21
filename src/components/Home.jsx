@@ -100,6 +100,20 @@ export default function Home({ articles = [] }) {
         </div>
       </section>
 
+      <section className="lm-feature" aria-labelledby="lm-feature-h">
+        <div className="lm-f-txt">
+          <p className="lm-f-kicker"><span className="lm-f-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22"><rect x="1" y="1" width="22" height="22" rx="6" fill="var(--lime)" /><path d="M6 8.5h12M6 15.5h6.5M15.5 12.5v6" stroke="var(--on-lime)" strokeWidth="2.1" strokeLinecap="round" fill="none" /></svg>
+          </span><b>Linemend</b> by vshnoooooo</p>
+          <h2 id="lm-feature-h">Edit any line of a PDF. Nothing uploaded.</h2>
+          <p>Click a line, retype it, and the layout stays put. Plus merge, split, compress and convert, all in your browser.</p>
+        </div>
+        <div className="lm-f-cta">
+          <a href="/tools/pdf/pdf-editor" className="btn primary">Open the PDF editor <Line name="arrow" size={18} /></a>
+          <a href="/tools/pdf" className="btn ghost">All PDF tools</a>
+        </div>
+      </section>
+
       <div className="marquee" aria-hidden="true">
         <div className="track">{[...MARQUEE, ...MARQUEE].map((m, i) => <span key={i}>{m} <i /></span>)}</div>
       </div>

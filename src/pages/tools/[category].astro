@@ -21,8 +21,15 @@ const jsonLd = [
 <Base title={c.title} shareTitle={c.name} description={c.description} image={`/og/tools-${c.id}.png`} jsonLd={jsonLd}>
   <main class="cat-page">
     <Breadcrumbs items={crumbs} />
-    <h1>{c.name}</h1>
+    <h1>{c.h1 ?? c.name}</h1>
     <p class="lede">{c.intro}</p>
+    {c.id === "pdf" && (
+      <ul class="pitch">
+        <li><b>Edit existing text.</b> Click a line, retype it, keep the layout.</li>
+        <li><b>Nothing uploaded.</b> Files are opened and changed on your device.</li>
+        <li><b>Works offline.</b> Install Linemend and use it without a connection.</li>
+      </ul>
+    )}
     <DeviceBadge />
     <div class="grid">{c.tools.map((t) => <ToolCard tool={t} />)}</div>
     <section class="faq" aria-labelledby="cat-faq">
@@ -37,6 +44,8 @@ const jsonLd = [
   .cat-page { max-width: 1320px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 48px) 64px; }
   h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.04em; margin: 12px 0 12px; line-height: 1; font-weight: 800; }
   .lede { font-size: 19px; color: var(--ink-2); max-width: 640px; line-height: 1.5; margin: 0 0 16px; }
+  .pitch { list-style: none; padding: 0; margin: 8px 0 20px; display: flex; flex-wrap: wrap; gap: 8px 24px; color: var(--ink-2); font-size: 15.5px; }
+  .pitch b { color: var(--ink); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 32px; }
   .faq { max-width: 760px; margin-top: 48px; color: var(--ink-2); line-height: 1.6; }
   .faq h2 { color: var(--ink); font-size: 24px; letter-spacing: -.02em; margin: 0 0 8px; }

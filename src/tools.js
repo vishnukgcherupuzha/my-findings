@@ -7,14 +7,14 @@
 import { SITE } from "./site.js";
 
 /**
- * @typedef {{ id: string, name: string, short: string, icon: string, tagline: string, status?: "coming-soon",
+ * @typedef {{ h1?: string, id: string, name: string, short: string, icon: string, tagline: string, status?: "coming-soon",
  *   title?: string, description?: string, intro?: string, faq?: [string, string][] }} CategoryDef
  * @typedef {{ slug: string, category: string, status: "live" | "coming-soon", icon: string, name: string, oldSlug?: string, aliases?: string[], related?: string[],
  *   title?: string, description?: string, blurb?: string, promise?: string, tag?: string, keywords?: string[],
- *   features?: string[], steps?: string[], faq?: [string, string][], faqOnly?: boolean, h1?: string, productName?: string,
+ *   features?: string[], steps?: string[], faq?: [string, string][], faqOnly?: boolean, h1?: string, productName?: string, guide?: string,
  *   limits?: string[], startTool?: "select" | "text" | "rect" | "highlight" | "whiteout" | "image", demo?: { src: string, poster: string, width: number, height: number, alt: string } }} ToolDef
- * @typedef {Required<Omit<ToolDef, "oldSlug" | "aliases" | "related" | "faq" | "tag" | "faqOnly" | "h1" | "productName" | "limits" | "demo" | "startTool">> & Pick<ToolDef, "faqOnly" | "h1" | "productName" | "limits" | "demo" | "startTool"> & { oldSlug?: string, aliases?: string[], related?: string[], faq?: [string, string][], tag?: string, url: string }} Tool
- * @typedef {Required<Omit<CategoryDef, "status">> & { url: string, tools: Tool[] }} Category
+ * @typedef {Required<Omit<ToolDef, "oldSlug" | "aliases" | "related" | "faq" | "tag" | "faqOnly" | "h1" | "productName" | "limits" | "demo" | "startTool" | "guide">> & Pick<ToolDef, "faqOnly" | "h1" | "productName" | "limits" | "demo" | "startTool" | "guide"> & { oldSlug?: string, aliases?: string[], related?: string[], faq?: [string, string][], tag?: string, url: string }} Tool
+ * @typedef {Required<Omit<CategoryDef, "status" | "h1">> & Pick<CategoryDef, "h1"> & { url: string, tools: Tool[] }} Category
  */
 
 /** @type {CategoryDef[]} */
@@ -23,11 +23,14 @@ export const ALL_CATEGORIES = [
     id: "pdf", name: "PDF tools", short: "PDF", icon: "file-pen",
     tagline: "Edit, merge, split, convert and shrink PDFs.",
     title: "Free PDF Tools, No Upload",
+    h1: "Linemend — private PDF tools in your browser",
     description: "Free PDF tools that run in your browser: edit, merge, split and organise PDFs, turn images into a PDF, compress a PDF, and convert pages to images or HTML. No upload.",
-    intro: "Edit, merge, split, organise, convert and shrink PDFs without uploading them anywhere. Every tool here runs in your browser, so your files stay on your device.",
+    intro: "Linemend edits the PDF you already have: click any existing line, retype it, and the layout stays put. Merge, split, organise, compress and convert too. Everything runs in your browser, so nothing is uploaded, and once installed the tools keep working offline.",
     faq: [
       ["Are my PDFs uploaded?", "No. The PDF tools run entirely in your browser. Your files are never sent to a server."],
       ["Do the tools add a watermark?", "No. There's no watermark, no sign up and no limit on how often you use them."],
+      ["What is Linemend?", "Linemend is the name of the free PDF tools on vshnoooooo.uk. The editor's main trick is changing existing lines of text in place, not just adding text boxes on top."],
+      ["Can I use Linemend offline?", "Yes, after your first visit. Install it from the button on any PDF tool page (or Add to Home Screen on iPhone) and the tools open without a connection."],
       ["Do they work with password-protected PDFs?", "Most do: you'll be asked for the password, and it's only used in your browser. Merge, Split and Organise rebuild the file, so they need a copy saved without the password."],
     ],
   },
@@ -63,6 +66,7 @@ export const ALL_CATEGORIES = [
 export const ALL_TOOLS = [
   {
     slug: "pdf-editor", oldSlug: "pdf-editor", category: "pdf", status: "live",
+    guide: "/articles/how-to-edit-a-pdf",
     related: ["add-text-to-pdf", "add-image-to-pdf", "highlight-pdf", "whiteout-pdf", "merge-pdf", "compress-pdf"],
     icon: "file-pen",
     name: "PDF editor",
@@ -116,6 +120,7 @@ export const ALL_TOOLS = [
   // Intent pages: the same editor, opened with the matching tool selected (startTool). Each has its own copy and FAQ.
   {
     slug: "add-text-to-pdf", category: "pdf", status: "live", startTool: "text", faqOnly: true,
+    guide: "/articles/how-to-edit-a-pdf",
     related: ["pdf-editor", "add-image-to-pdf", "highlight-pdf", "whiteout-pdf"],
     icon: "type",
     name: "Add text to PDF",
@@ -142,6 +147,7 @@ export const ALL_TOOLS = [
   },
   {
     slug: "add-image-to-pdf", category: "pdf", status: "live", startTool: "image", faqOnly: true,
+    guide: "/articles/how-to-edit-a-pdf",
     related: ["pdf-editor", "add-text-to-pdf", "image-to-pdf", "whiteout-pdf"],
     icon: "image-plus",
     name: "Add image to PDF",
@@ -168,6 +174,7 @@ export const ALL_TOOLS = [
   },
   {
     slug: "highlight-pdf", category: "pdf", status: "live", startTool: "highlight", faqOnly: true,
+    guide: "/articles/how-to-edit-a-pdf",
     related: ["pdf-editor", "add-text-to-pdf", "whiteout-pdf", "pdf-to-images"],
     icon: "highlighter",
     name: "Highlight PDF",
@@ -194,6 +201,7 @@ export const ALL_TOOLS = [
   },
   {
     slug: "whiteout-pdf", category: "pdf", status: "live", startTool: "whiteout", faqOnly: true,
+    guide: "/articles/how-to-edit-a-pdf",
     related: ["pdf-editor", "add-text-to-pdf", "highlight-pdf", "add-image-to-pdf"],
     icon: "eraser",
     name: "Whiteout PDF",
@@ -220,6 +228,7 @@ export const ALL_TOOLS = [
   },
   {
     slug: "merge-pdf", category: "pdf", status: "live",
+    guide: "/articles/free-pdf-tools-guide",
     related: ["split-pdf", "organise-pdf", "compress-pdf", "pdf-editor", "image-to-pdf"],
     icon: "combine",
     name: "Merge PDF",
@@ -239,6 +248,7 @@ export const ALL_TOOLS = [
   },
   {
     slug: "split-pdf", category: "pdf", status: "live",
+    guide: "/articles/free-pdf-tools-guide",
     related: ["merge-pdf", "organise-pdf", "pdf-to-images", "compress-pdf", "pdf-editor"],
     icon: "split",
     name: "Split PDF",
@@ -258,6 +268,7 @@ export const ALL_TOOLS = [
   },
   {
     slug: "organise-pdf", category: "pdf", status: "live", aliases: ["/tools/pdf/organize-pdf"],
+    guide: "/articles/free-pdf-tools-guide",
     related: ["merge-pdf", "split-pdf", "pdf-editor", "compress-pdf", "pdf-to-images"],
     icon: "layout-grid",
     name: "Organise PDF",
@@ -277,6 +288,7 @@ export const ALL_TOOLS = [
   },
   {
     slug: "image-to-pdf", oldSlug: "image-to-pdf", category: "pdf", status: "live",
+    guide: "/articles/how-to-convert-images-to-pdf",
     related: ["merge-pdf", "organise-pdf", "compress-pdf", "pdf-editor"],
     icon: "file-image",
     name: "Image to PDF",
@@ -291,6 +303,7 @@ export const ALL_TOOLS = [
   },
   {
     slug: "compress-pdf", oldSlug: "compress-pdf", category: "pdf", status: "live",
+    guide: "/articles/how-to-compress-a-pdf",
     related: ["merge-pdf", "split-pdf", "organise-pdf", "pdf-editor"],
     icon: "file-archive",
     name: "Compress PDF",
@@ -305,6 +318,7 @@ export const ALL_TOOLS = [
   },
   {
     slug: "pdf-to-images", oldSlug: "pdf-to-images", category: "pdf", status: "live",
+    guide: "/articles/how-to-convert-pdf-to-images",
     related: ["split-pdf", "organise-pdf", "image-to-pdf", "compress-pdf"],
     icon: "images",
     name: "PDF to images",
@@ -319,6 +333,7 @@ export const ALL_TOOLS = [
   },
   {
     slug: "pdf-to-html", oldSlug: "pdf-to-html", category: "pdf", status: "live",
+    guide: "/articles/how-to-convert-pdf-to-html",
     related: ["pdf-editor", "split-pdf", "merge-pdf", "pdf-to-images"],
     icon: "file-code",
     name: "PDF to HTML",
