@@ -1,0 +1,88 @@
+/* Screenshot scrubber (Veilmend). Empty state reuses .p2h.stage (pdf/stage.css); cards, alerts, tags from kit.css.
+   Rose accent via --vm-* tokens, only on outlines, ticks and the selected box. */
+.ssx { --ssx-accent: var(--vm-rose-deep, var(--lime-deep)); container-type: inline-size; }
+
+/* Empty-state illustration */
+.ssx-sheet { gap: 10px; }
+.ssx-row { display: flex; align-items: center; gap: 8px; }
+.ssx-row i { display: block; flex: 1; height: 18px; border-radius: 4px; background: var(--ink); opacity: .9; }
+.ssx-row i.w2 { flex: .7; }
+.ssx-row code + code { color: var(--ink-2); }
+.ssx-err { max-width: 520px; }
+
+/* Review notice (.vm-review from veilmend.css): always visible. */
+.ssx-review { margin: 0 0 14px; }
+
+/* Narrow tool column (sidebar + aside on desktop, phones): picture on top, panels below. Wide: side by side. */
+.ssx-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.ssx-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.ssx-side .ssx-list { grid-column: 1 / -1; }
+@container (min-width: 1000px) {
+  .ssx-grid { grid-template-columns: minmax(0, 1fr) 360px; }
+  .ssx-side { grid-template-columns: minmax(0, 1fr); }
+}
+.ssx-canvas { padding: 14px; }
+.ssx-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.ssx-tool { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1.5px solid var(--hairline); background: var(--paper); color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 650; cursor: pointer; }
+.ssx-tool:hover:not(:disabled) { border-color: var(--ink-3); }
+.ssx-tool.on { border-color: var(--ssx-accent); box-shadow: inset 0 0 0 1.5px var(--ssx-accent); }
+.ssx-tool:disabled { opacity: .45; cursor: not-allowed; }
+.ssx-dims { margin-left: auto; font: 500 12px "JetBrains Mono", monospace; color: var(--ink-3); }
+
+.ssx-frame { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; line-height: 0; border-radius: 12px; overflow: hidden; background: repeating-conic-gradient(var(--paper-2) 0 25%, var(--paper) 0 50%) 0 0 / 16px 16px; }
+.ssx-img { display: block; width: auto; height: auto; max-width: 100%; max-height: 78vh; }
+.ssx-overlay { position: absolute; inset: 0; touch-action: pan-y pinch-zoom; }
+.ssx-overlay.draw { cursor: crosshair; touch-action: none; }
+.ssx-box { position: absolute; box-sizing: border-box; border: 2px solid var(--ssx-accent); border-radius: 2px; cursor: move; touch-action: none; outline: none; }
+.ssx-box.off { border-style: dashed; border-color: var(--ink-3); background: rgba(255, 255, 255, .08); }
+.ssx-box.sel { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ssx-accent); z-index: 2; }
+.ssx-box:focus-visible { box-shadow: 0 0 0 2px var(--paper), 0 0 0 5px var(--ink); z-index: 2; }
+/* Handles: small dot, bigger invisible hit area (::before) so touch is easy without hiding the text. */
+.ssx-h { --hs: 12px; position: absolute; width: var(--hs); height: var(--hs); border-radius: 99px; background: var(--paper); border: 2px solid var(--ssx-accent); box-sizing: border-box; touch-action: none; }
+.ssx-h::before { content: ""; position: absolute; inset: -10px; border-radius: 99px; }
+.ssx-h.nw { left: calc(var(--hs) / -2); top: calc(var(--hs) / -2); cursor: nwse-resize; } .ssx-h.se { right: calc(var(--hs) / -2); bottom: calc(var(--hs) / -2); cursor: nwse-resize; }
+.ssx-h.ne { right: calc(var(--hs) / -2); top: calc(var(--hs) / -2); cursor: nesw-resize; } .ssx-h.sw { left: calc(var(--hs) / -2); bottom: calc(var(--hs) / -2); cursor: nesw-resize; }
+@media (pointer: coarse) { .ssx-h { --hs: 16px; } .ssx-h::before { inset: -14px; } }
+.ssx-reading { position: absolute; left: 12px; right: 12px; bottom: 12px; display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--surface); color: var(--ink); line-height: 1.3; font-size: 14px; box-shadow: var(--shadow-sm); }
+.ssx-bar { display: block; height: 6px; border-radius: 99px; background: var(--paper-2); overflow: hidden; }
+.ssx-bar i { display: block; height: 100%; background: var(--ssx-accent); transition: width .2s; }
+
+.ssx-list h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 10px; font-size: 18px; letter-spacing: -.01em; }
+.ssx-list h2 span { font-size: 13px; font-weight: 500; color: var(--ink-3); }
+.ssx-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 46vh; overflow: auto; }
+.ssx-item { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 10px; border-radius: 12px; background: var(--paper); border: 1.5px solid transparent; }
+.ssx-item.sel { border-color: var(--ssx-accent); }
+.ssx-item.off .k, .ssx-item.off .v { color: var(--ink-3); text-decoration: line-through; }
+.ssx-check { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; cursor: pointer; }
+.ssx-check input { grid-row: span 2; width: 18px; height: 18px; accent-color: var(--ssx-accent); }
+.ssx-check .k { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; font-weight: 700; }
+.ssx-check .vm-sev { font-size: 11px; padding: 0 7px 0 5px; }
+.ssx-check .v { font: 500 12.5px "JetBrains Mono", monospace; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk.ssx .ssx-item select { width: auto; min-height: 34px; padding: 0 6px; font-size: 13px; border-radius: 10px; }
+.ssx-x { display: grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); cursor: pointer; }
+.ssx-x:hover { background: var(--surface); color: var(--ink); }
+.ssx-x:focus-visible, .ssx-tool:focus-visible, .ssx-modes label:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ssx-more { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 24px; margin-top: 12px; }
+.ssx-more .linkish:disabled { opacity: .5; cursor: not-allowed; }
+.ssx-faces { display: grid; justify-items: start; gap: 2px; }
+.ssx-faces small { font-size: 12.5px; color: var(--ink-3); }
+
+.ssx-tags { margin-bottom: 14px; }
+.ssx-tags input { min-width: 140px; }
+.ssx-modes { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
+.ssx-modes legend { padding: 0; }
+.ssx-modes label { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 99px; border: 1.5px solid var(--hairline); font-size: 14px; cursor: pointer; }
+.ssx-modes label.on { border-color: var(--ssx-accent); font-weight: 700; }
+.ssx-modes input { accent-color: var(--ssx-accent); margin: 0; }
+.ssx-opts .tk-alert { margin-bottom: 0; }
+
+.ssx-out select { margin-bottom: 12px; }
+.ssx-dl { width: 100%; justify-content: center; padding: 13px 22px; }
+.ssx-saved { display: flex; gap: 8px; margin: 12px 0 0; font-size: 14px; color: var(--ink-2); }
+.ssx-saved span { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 99px; background: var(--ssx-accent); color: var(--vm-on-rose, var(--on-lime)); font-weight: 800; font-size: 12px; }
+.ssx-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
+
+.ssx.drag .ssx-canvas { outline: 3px dashed var(--ssx-accent); outline-offset: 4px; }
+@media (max-width: 979px) { .ssx-img { max-height: 64vh; } }
+@container (max-width: 999px) { .ssx-list ul { max-height: none; } }
+@media (prefers-reduced-motion: reduce) { .ssx-bar i { transition: none; } }

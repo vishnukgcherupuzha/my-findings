@@ -1,0 +1,146 @@
+---
+// Veilmend hub extras on /tools/privacy: tools grouped by what you're about to share, how it stays private,
+// the "always review" note, guides and links to the sister brands. Mounted by src/pages/tools/[category].astro.
+// Tools still "coming-soon" in src/tools.js are skipped, so they appear here on their own once they go live.
+import { ScanSearch } from "lucide-react";
+import ToolIcon from "./ToolIcon.astro";
+import { TOOLS } from "../tools.js";
+import { getArticles } from "../lib/content.js";
+
+interface Props { c: { id: string; name: string } }
+const { c } = Astro.props;
+
+type Item = { slug: string; name: string; url: string; note: string; brand?: string; icon?: string };
+const pick = (slug: string, note: string): Item[] => {
+  const t = TOOLS.find((x) => x.slug === slug);
+  if (!t) return [];
+  return [{ slug, name: t.name, url: t.url, note, icon: t.icon, brand: t.category === "pdf" ? "Linemend" : t.category === "image" ? "Picmend" : undefined }];
+};
+
+const groups = [
+  {
+    id: "photo", title: "Before you share a photo",
+    items: [
+      ...pick("remove-photo-metadata", "Strip the GPS location, camera and date hidden inside the file."),
+      ...pick("screenshot-scrubber", "Find personal details in a screenshot and cover them with solid boxes."),
+      // Picmend's blur preset is a variant page of the image editor, so link it while the editor is live.
+      ...(TOOLS.some((t) => t.slug === "image-editor") ? [{ slug: "image-editor", name: "Blur faces", url: "/tools/image/blur-face", note: "Find and blur every face automatically, on your device.", brand: "Picmend", icon: "image" }] : []),
+    ],
+  },
+  {
+    id: "ai", title: "Before you paste into AI",
+    items: [
+      ...pick("text-scrubber", "Swap names, emails and numbers for placeholders, then put them back in the reply."),
+      ...pick("pdf-scrubber", "Find personal details in a PDF, review each one and export a clean copy or clean text."),
+    ],
+  },
+  {
+    id: "pdf", title: "Before you send a PDF",
+    items: [
+      ...pick("redact-pdf", "Remove text, images and hidden data under the boxes you draw, not just cover them."),
+      ...pick("pdf-scrubber", "Check a PDF for emails, phone numbers and card numbers you missed."),
+    ],
+  },
+  {
+    id: "code", title: "Before you commit code",
+    items: [...pick("secret-checker", "Paste code or logs to flag API keys, tokens and private keys, with line numbers.")],
+  },
+].filter((g) => g.items.length > 0);
+
+const has = (slug: string) => TOOLS.some((t) => t.slug === slug);
+const hasRedact = has("redact-pdf");
+const hasBoxes = has("screenshot-scrubber") || has("pdf-scrubber");
+const guides = (await getArticles()).filter((a) => (a.data as { product?: string }).product === "veilmend" || a.data.tags.some((t) => t.toLowerCase() === "privacy"));
+---
+<div class="vm-hub" data-category={c.id}>
+  <section aria-labelledby="vm-what">
+    <h2 id="vm-what">What Veilmend does</h2>
+    <p>Veilmend finds the personal details hiding in what you're about to share, shows you each one and removes the ones you choose. Pick the moment that fits.</p>
+    <div class="vm-groups">
+      {groups.map((g) => (
+        <div class="vm-group" id={`vm-${g.id}`}>
+          <h3>{g.title}</h3>
+          <ul>
+            {g.items.map((t) => (
+              <li>
+                <a href={t.url}>
+                  <span class="vm-ico"><ToolIcon slug={t.slug} fallback={t.icon} flat /></span>
+                  <span class="vm-txt"><b>{t.name}</b>{t.brand && <span class="vm-brand">{t.brand}</span>}<span class="vm-note">{t.note}</span></span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <aside class="vm-review" aria-labelledby="vm-review-h">
+    <ScanSearch size={28} strokeWidth={2} aria-hidden="true" />
+    <div>
+      <h2 id="vm-review-h">Detection is never perfect: always review</h2>
+      <p>Veilmend looks for common patterns such as email addresses, phone numbers, card numbers, postcodes and API keys. It can miss a name it has never seen or a detail written in an unusual way, and it can flag something harmless. Every tool shows you what it found before anything is removed, so read the result before you share it. Add your own words, such as names or a company, where a tool offers it.</p>
+    </div>
+  </aside>
+
+  <section class="vm-prose" aria-labelledby="vm-how">
+    <h2 id="vm-how">How Veilmend stays private</h2>
+    <ul class="vm-points">
+      <li><b>Runs in your browser.</b> Your photos, PDFs, text and code are read and cleaned on your own phone or computer.</li>
+      <li><b>Nothing uploaded.</b> Files and the details found in them are not sent to a server, and nothing is kept once you close the page.</li>
+      <li><b>Models loaded only when used.</b> Tools that need on-device recognition fetch their model from this site the first time you use them, not from a third party, and other pages stay light.</li>
+      <li><b>No account.</b> No sign up, no watermark and no limit on how often you use it.</li>
+    </ul>
+    <p>That's also why it's honest to say what Veilmend can't do. It works on the copy you give it. It can't change a file you've already sent, and the result is only as good as the review you give it.</p>
+
+    <h2>Covering is not removing</h2>
+    <p>A black box drawn on top of a PDF often leaves the words underneath, so anyone can select and copy them. Blur over short text, like a card number, can sometimes be guessed back, so use a solid box for text.{hasBoxes && " Veilmend's tools cover text with solid boxes by default."}{hasRedact && <> <a href="/tools/pdf/redact-pdf">Redact PDF</a> from Linemend removes the content under each box instead of hiding it.</>}</p>
+
+    <h2>Veilmend vs online redaction services</h2>
+    <p>Many online tools upload your file to process it. That can be fine, but it means trusting a company with exactly the details you're trying to protect. Veilmend does the work on your device instead. The trade-off is that large files depend on how fast your device is, and it doesn't replace a legal review where redaction really matters.</p>
+
+    <h2>Part of a family</h2>
+    <p>Veilmend sits beside <a href="/tools/pdf">Linemend</a> for PDFs and <a href="/tools/image">Picmend</a> for images. They follow the same rules: free, private and in your browser.</p>
+  </section>
+
+  {guides.length > 0 && (
+    <section class="vm-prose" aria-labelledby="vm-guides">
+      <h2 id="vm-guides">Veilmend guides</h2>
+      <ul>{guides.map((g) => <li><a href={`/articles/${g.id}`}>{g.data.title}</a></li>)}</ul>
+    </section>
+  )}
+</div>
+
+<style>
+  .vm-hub { max-width: 980px; margin: 48px 0 0; color: var(--ink-2); line-height: 1.6; }
+  .vm-hub h2 { color: var(--ink); font-size: 24px; letter-spacing: -.02em; margin: 32px 0 10px; }
+  .vm-hub section:first-child h2 { margin-top: 0; }
+  .vm-hub p { max-width: 820px; }
+  .vm-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+  .vm-group { border: 1px solid var(--hairline); border-top: 3px solid var(--vm-rose-deep); border-radius: 16px; padding: 16px 18px 12px; }
+  .vm-group h3 { margin: 0 0 8px; color: var(--ink); font-size: 17px; letter-spacing: -.01em; }
+  .vm-group ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+  .vm-group a { display: flex; gap: 12px; align-items: flex-start; padding: 8px; margin: 0 -8px; border-radius: 10px; color: inherit; text-decoration: none; }
+  .vm-group a:hover { background: var(--vm-rose-soft); }
+  .vm-group a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .vm-ico { flex: 0 0 40px; width: 40px; height: 40px; }
+  .vm-ico :global(.tool-icon) { display: block; width: 100%; height: 100%; }
+  .vm-ico :global(.tool-icon-fallback) { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--paper-2); color: var(--ink); }
+  .vm-ico :global(.tool-icon-fallback svg) { width: 22px; height: 22px; }
+  .vm-txt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 15px; line-height: 1.45; }
+  .vm-txt b { color: var(--ink); }
+  .vm-brand { font: 600 11px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
+  .vm-note { flex-basis: 100%; color: var(--ink-2); }
+  .vm-review { display: flex; gap: 16px; align-items: flex-start; max-width: 820px; margin: 32px 0 0; padding: 18px 20px; border-radius: 16px; border: 1px solid var(--hairline); border-left: 4px solid var(--vm-rose-deep); background: var(--vm-rose-soft); }
+  .vm-review > :global(svg) { flex: 0 0 auto; color: var(--vm-rose-deep); margin-top: 2px; }
+  .vm-review h2 { margin: 0 0 6px; font-size: 19px; }
+  .vm-review p { margin: 0; color: var(--ink); }
+  .vm-prose { max-width: 820px; }
+  .vm-prose a { color: var(--ink); font-weight: 600; text-decoration-color: var(--vm-rose-deep); text-underline-offset: 3px; }
+  .vm-prose ul { padding-left: 20px; display: grid; gap: 6px; }
+  .vm-points b { color: var(--ink); }
+  @media (max-width: 640px) {
+    .vm-groups { grid-template-columns: 1fr; }
+    .vm-review { flex-direction: column; gap: 8px; padding: 16px; }
+  }
+</style>

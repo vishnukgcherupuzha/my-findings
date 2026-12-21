@@ -9,14 +9,16 @@ import { CATEGORIES, TOOLS, breadcrumbLd } from "../tools.js";
 import { SITE } from "../site.js";
 import LinemendMark from "../components/LinemendMark.astro";
 import PicmendMark from "../components/PicmendMark.astro";
-// Branded products first (Linemend, Picmend), then everything else under one "Other tools" heading.
+import VeilmendMark from "../components/VeilmendMark.astro";
+// Branded products first (Linemend, Picmend, Veilmend), then everything else under one "Other tools" heading.
 import lmRaw from "../assets/brand/linemend-logo.svg?raw";
 import pmRaw from "../assets/brand/picmend-logo.svg?raw";
+import vmRaw from "../assets/brand/veilmend-logo.svg?raw";
 // Brand logos for the category cards: drop the ground shadow, crop to the tile, give gradients unique ids.
 const tile = (raw: string, id: string) => raw.replace(/<ellipse class="lm-shadow"[^>]*\/>/, "").replace('viewBox="0 0 120 120"', 'viewBox="16 16 90 90" aria-hidden="true" focusable="false"').replace(/id="sh"/g, `id="${id}"`).replace(/url\(#sh\)/g, `url(#${id})`);
-const LOGOS: Record<string, string> = { pdf: tile(lmRaw, "cat-lm-sh"), image: tile(pmRaw, "cat-pm-sh") };
-// Picmend first on this page (more general searches), then Linemend, then the small helpers.
-const ORDER = ["image", "pdf"];
+const LOGOS: Record<string, string> = { pdf: tile(lmRaw, "cat-lm-sh"), image: tile(pmRaw, "cat-pm-sh"), privacy: tile(vmRaw, "cat-vm-sh") };
+// Order on this page: Linemend, Picmend, Veilmend, then the small helpers under "Other tools".
+const ORDER = ["pdf", "image", "privacy"];
 const cats = [...CATEGORIES].sort((a, b) => (ORDER.indexOf(a.id) + 1 || 99) - (ORDER.indexOf(b.id) + 1 || 99));
 const branded = cats.filter((c) => c.brand);
 const others = cats.filter((c) => !c.brand);
@@ -26,11 +28,11 @@ const jsonLd = [
 ];
 const count = (n: number) => `${n} tool${n === 1 ? "" : "s"}`;
 ---
-<Base title="Free online tools: Linemend PDF tools, Picmend image tools, no upload" shareTitle="Free tools" description="Free tools that run in your browser: Linemend PDF editor and converters, Picmend image editor and background remover, privacy tools and a QR code generator. No upload." image="/og/tools.png" jsonLd={jsonLd}>
+<Base title="Free online tools: Linemend PDF, Picmend image, Veilmend privacy" shareTitle="Free tools" description="Free tools that run in your browser: Linemend PDF editor and converters, Picmend image editor and background remover, Veilmend privacy tools and a QR code generator. No upload." image="/og/tools.png" jsonLd={jsonLd}>
   <main class="tools-page">
     <span class="label">Tools</span>
     <h1>Tools</h1>
-    <p class="lede"><b>Picmend</b> for images, <b>Linemend</b> for PDFs, plus a few small helpers. All free, all in your browser. No sign up, and your files and text never leave your device.</p>
+    <p class="lede"><b>Linemend</b> for PDFs, <b>Picmend</b> for images, <b>Veilmend</b> for privacy, plus a few small helpers. All free, all in your browser. No sign up, and your files and text never leave your device.</p>
     <DeviceBadge />
 
     <ul class="cats" aria-label="Tool categories">
@@ -48,7 +50,7 @@ const count = (n: number) => `${n} tool${n === 1 ? "" : "s"}`;
     {branded.map((c) => (
       <section class="group" aria-labelledby={`g-${c.id}`}>
         <div class="g-head">
-          <h2 id={`g-${c.id}`}><a href={c.url}>{c.id === "pdf" ? <LinemendMark size={34} byline={false} /> : <PicmendMark size={34} />} <span class="g-sub">{c.name}</span></a></h2>
+          <h2 id={`g-${c.id}`}><a href={c.url}>{c.id === "pdf" ? <LinemendMark size={34} byline={false} /> : c.id === "privacy" ? <VeilmendMark size={34} /> : <PicmendMark size={34} />} <span class="g-sub">{c.name}</span></a></h2>
           <a class="g-all" href={c.url}>All {c.brand} tools <Icon name="arrow" size={16} /></a>
         </div>
         <div class="grid">{c.tools.map((t) => <ToolCard tool={t} level={3} />)}</div>

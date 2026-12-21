@@ -16,6 +16,10 @@
    tokens, so buttons, pills, badges and highlights follow. Linemend and the rest of the site keep lime. */
 html[data-brand="picmend"] { --ui-accent: #8FE3F5; --accent-rgb: 143, 227, 245; --sage-soft: #1E3138; --lime: #8FE3F5; --lime-deep: #8FE3F5; --on-lime: #10242B; --glow: rgba(143, 227, 245, .14); }
 html[data-brand="picmend"][data-theme="light"] { --ui-accent: #1F7FA0; --accent-rgb: 63, 167, 201; --sage-soft: #D6EEF4; --lime: #8FE3F5; --lime-deep: #1F7FA0; --on-lime: #10242B; --glow: rgba(63, 167, 201, .28); }
+/* Veilmend (privacy tools, /tools/privacy): rose accent. Kept clearly apart from the danger orange (--ui-danger),
+   and used as an accent only, never for large backgrounds. Warnings and errors always carry an icon and text too. */
+html[data-brand="veilmend"] { --ui-accent: #FF8FA8; --accent-rgb: 255, 143, 168; --sage-soft: #33202A; --lime: #FF8FA8; --lime-deep: #FF8FA8; --on-lime: #2A0A12; --glow: rgba(255, 143, 168, .14); --vm-rose: #FF8FA8; --vm-rose-deep: #FF8FA8; --vm-rose-soft: rgba(255, 143, 168, .13); --vm-on-rose: #2A0A12; }
+html[data-brand="veilmend"][data-theme="light"] { --ui-accent: #B0244E; --accent-rgb: 176, 36, 78; --sage-soft: #F6DCE3; --lime: #FF8FA8; --lime-deep: #B0244E; --on-lime: #2A0A12; --glow: rgba(176, 36, 78, .22); --vm-rose: #FF8FA8; --vm-rose-deep: #B0244E; --vm-rose-soft: rgba(176, 36, 78, .1); --vm-on-rose: #2A0A12; }
 [data-theme="light"] {
   --paper: #F3F0E6; --paper-2: #ECE8DB; --surface: #FFFDF8; --bar: #FBF9F2;
   --ink: #1C1F16; --ink-2: #4B5240; --ink-3: #8A8F7C;
@@ -319,3 +323,6 @@ a { color: inherit; }
 
 /* Small custom tool icons: hide the ground shadow, it reads as a smudge under 40px. */
 .tool-icon.ti-flat .ti-shadow { display: none; }
+
+/* Screen-reader-only text, available on every page (not just where modal.css loads). */
+.ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -7,6 +7,8 @@ import LinemendMark from "./LinemendMark.astro";
 import { isLinemendPath } from "../linemend.js";
 import PicmendMark from "./PicmendMark.astro";
 import { isPicmendPath } from "../picmend.js";
+import VeilmendMark from "./VeilmendMark.astro";
+import { isVeilmendPath } from "../veilmend.js";
 import { getCategory } from "../tools.js";
 
 // Which part of the site we're in, so the brand label and nav reflect it.
@@ -16,12 +18,30 @@ const current = bare.startsWith("/tools") ? "tools" : bare.startsWith("/articles
 // PDF tools (/tools/pdf*) get their own Linemend header showing only PDF tools.
 const lm = isLinemendPath(path.replace(/\.html$/, ""));
 const pm = isPicmendPath(path.replace(/\.html$/, ""));
+const vm = isVeilmendPath(path.replace(/\.html$/, ""));
+const privTools = vm ? getCategory("privacy")?.tools ?? [] : [];
 const imgTools = pm ? getCategory("image")?.tools ?? [] : [];
 const pdfTools = lm ? getCategory("pdf").tools : [];
 const LM_TOP = ["pdf-editor", "merge-pdf", "split-pdf", "compress-pdf"];
 const brandLabel = current === "tools" ? "tools" : current === "articles" ? "articles" : current === "findings" && path !== "/" ? "findings" : null;
 ---
-{pm ? (
+{vm ? (
+<nav class="nav lm-nav" aria-label="Veilmend">
+  <div class="lm-left">
+    <a href="/tools/privacy" class="brand lm-home" aria-label="Veilmend privacy tools home"><VeilmendMark /></a>
+    <a href="/" class="lm-by-link" title="Back to vshnoooooo">by vshnoooooo</a>
+  </div>
+  <div class="nav-right">
+    {privTools.slice(0, 4).map((t) => (
+      <a href={t.url} class:list={["nav-link lm-tool", { on: path.replace(/\.html$/, "") === t.url }]} aria-current={path.replace(/\.html$/, "") === t.url ? "page" : undefined}>{t.navName ?? t.name}</a>
+    ))}
+    <a href="/tools/privacy" class:list={["nav-link", { on: path.replace(/\.html$/, "") === "/tools/privacy" }]}>All privacy tools</a>
+    <button class="theme-btn" id="theme-btn" aria-label="Toggle light and dark mode" title="Toggle theme">
+      <span class="knob"><span class="i-moon"><Line name="moon" size={14} stroke={2.4} /></span><span class="i-sun"><Line name="sun" size={14} stroke={2.4} /></span></span>
+    </button>
+  </div>
+</nav>
+) : pm ? (
 <nav class="nav lm-nav" aria-label="Picmend">
   <div class="lm-left">
     <a href="/tools/image" class="brand lm-home" aria-label="Picmend image tools home"><PicmendMark /></a>
@@ -66,6 +86,7 @@ const brandLabel = current === "tools" ? "tools" : current === "articles" ? "art
           <>
             <a href="/tools/image" class="nav-link nav-prod">Image tools</a>
             <a href="/tools/pdf" class="nav-link nav-prod">PDF tools</a>
+            <a href="/tools/privacy" class="nav-link nav-prod">Privacy tools</a>
           </>
         )}
       </>

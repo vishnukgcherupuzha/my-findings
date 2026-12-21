@@ -3,7 +3,7 @@ title: "How to remove location data (EXIF) from photos"
 description: "Photos can hide your GPS location, phone model and the time you took them. See what EXIF reveals and how to strip it before sharing, free and with no upload."
 date: 2026-12-21
 tags: ["Tools", "Image", "Privacy", "Guide"]
-product: picmend
+product: veilmend
 draft: false
 ads: true
 faq:
@@ -25,9 +25,9 @@ sources:
 ---
 import LinemendCallout from "../../components/article/LinemendCallout.astro";
 
-To remove location data from a photo, drop it into Picmend's free [photo metadata remover](/tools/privacy/remove-photo-metadata), check what it was giving away, then download the clean copy. It strips GPS, camera, date and other hidden details without touching the picture itself. It runs in your browser, so the photo is never uploaded.
+To remove location data from a photo, drop it into Veilmend's free [photo metadata remover](/tools/privacy/remove-photo-metadata), check what it was giving away, then download the clean copy. It strips GPS, camera, date and other hidden details without touching the picture itself. It runs in your browser, so the photo is never uploaded.
 
-<LinemendCallout brand="picmend" slugs={["remove-photo-metadata", "heic-to-jpg", "compress-image"]} />
+<LinemendCallout brand="veilmend" slugs={["remove-photo-metadata", "text-scrubber"]} />
 
 ## Quick steps
 
@@ -37,7 +37,7 @@ To remove location data from a photo, drop it into Picmend's free [photo metadat
 4. Download the clean copies one by one, or all together as a ZIP.
 5. Share the clean copies, not the originals.
 
-<img src="/picmend/shots/metadata.webp" width="912" height="426" alt="Picmend photo metadata remover with a sample photo of Trafalgar Square loaded: a red warning shows the location 51.51, −0.13, with the camera (Apple iPhone 15 Pro), date taken and software listed below, and a note that the EXIF was removed" loading="lazy" decoding="async" />
+<img src="/picmend/shots/metadata.webp" width="912" height="426" alt="Photo metadata remover with a sample photo of Trafalgar Square loaded: a red warning shows the location 51.51, −0.13, with the camera (Apple iPhone 15 Pro), date taken and software listed below, and a note that the EXIF was removed" loading="lazy" decoding="async" />
 
 ## What EXIF is and what it reveals
 
@@ -53,15 +53,13 @@ Photos can also carry XMP and IPTC data, which editing apps use for things like 
 
 Most of this is harmless or even useful in your own library. The problem is the location. A photo of your new sofa, a car you're selling or your child's first day at school can quietly carry the exact coordinates of your home or their school. Combine that with the date and time and you've shared more than you meant to.
 
-{/* VERIFY: Many large social networks (for example Facebook, Instagram and X) say they strip EXIF from uploaded images, but behaviour varies and can change. Confirm each platform's current policy before naming them as safe. */}
+EXIF is most likely to survive wherever the original file is sent or stored as is: email attachments, cloud storage links (Google Drive, Dropbox, OneDrive), and messaging apps when you send a photo "as a file" or "as a document". Marketplaces, classified sites and forums vary, so don't count on them removing it.
 
-The places where EXIF most often survives are the ones that send the original file: email attachments, cloud storage links (Google Drive, Dropbox, OneDrive), marketplace and classified listings, forums, and messaging apps when you send a photo "as a file" or "as a document".
-
-## Does Picmend keep your photo's metadata?
+## Do Veilmend and Picmend keep your photo's metadata?
 
 It depends which tool you use, and we'd rather be precise than vague here.
 
-**The Photo metadata remover** is built for this job. It removes EXIF (GPS, camera, date, software), XMP, IPTC and comments. It keeps two things on purpose: the colour profile, so colours look the same, and the orientation tag, so portrait photos don't turn sideways. The picture data itself is copied byte for byte, so there's no quality loss. It works with JPEG, PNG and WebP, and handles batches with a ZIP download.
+**The Photo metadata remover**, part of Veilmend, our privacy tools, is built for this job. It removes EXIF (GPS, camera, date, software), XMP, IPTC and comments. It keeps two things on purpose: the colour profile, so colours look the same, and the orientation tag, so portrait photos don't turn sideways. The picture data itself is copied byte for byte, so there's no quality loss. It works with JPEG, PNG and WebP, and handles batches with a ZIP download.
 
 **Picmend's other image tools** don't copy metadata either, but for a different reason. When you save from the [image editor](/tools/image/image-editor), or create a new file with [compress image](/tools/image/compress-image), [resize image](/tools/image/resize-image) or [convert image](/tools/image/convert-image), the picture is redrawn and re-encoded in your browser. The new file is fresh, so GPS location and camera details from the original are not carried across. The trade-off is that the image is re-compressed, which is fine for most sharing but not "lossless".
 
@@ -80,25 +78,25 @@ You can also stop the problem at the source, or strip location as you share.
 
 ### iPhone
 
-- **Remove location when sharing:** in Photos, select a photo, tap Share, tap **Options** at the top of the share sheet, and turn off **Location**. This applies to that share only. {/* VERIFY: menu labels on current iOS version against Apple Support. */}
-- **Stop saving location in new photos:** go to **Settings > Privacy & Security > Location Services > Camera** and choose **Never**. {/* VERIFY: path on current iOS. */}
-- **Remove location from a photo already taken:** open the photo, swipe up or tap the info button, tap the location, and choose **Remove Location** (or **No Location**). {/* VERIFY: exact wording and iOS version this appeared in (believed iOS 15+). */}
+- **Remove location when sharing:** in Photos, select a photo, tap Share, tap **Options** at the top of the share sheet, and turn off **Location**. This applies to that share only.
+- **Stop saving location in new photos:** go to **Settings > Privacy & Security > Location Services > Camera** and choose **Never**.
+- **Remove location from a photo already taken:** open the photo, swipe up or tap the info button, tap **Adjust** next to the location, and choose **No Location**. Labels can differ slightly between iOS versions.
 
 ### Android
 
 Settings vary by phone maker, so the names might be slightly different on your device.
 
-- **Stop saving location in new photos:** open the Camera app, go to its settings and turn off **Save location** (Pixel) or **Location tags** (Samsung). {/* VERIFY: current label names on Pixel and Samsung camera apps. */}
-- **Google Photos:** Google Photos has a setting to remove geo-location when you share photos by link, and lets you edit or remove the estimated location on a photo. See [Google's help page on location info](https://support.google.com/photos/answer/6153599). {/* VERIFY: whether "Remove geo location" setting still exists and its exact path in Google Photos settings. */}
-- **Samsung Gallery:** when sharing, some Samsung phones offer a **Remove location data** toggle in the share sheet. {/* VERIFY: availability and label on current One UI. */}
+- **Stop saving location in new photos:** open the Camera app, go to its settings and turn off the location option, for example **Save location** on Pixel or **Location tags** on Samsung.
+- **Google Photos:** lets you edit or remove a photo's location, and has offered a setting to hide location from photos you share by link. Menus change between versions, so check [Google's help page on location info](https://support.google.com/photos/answer/6153599).
+- **Samsung Gallery:** some Samsung phones show an option to remove location data when you share from Gallery. Look for it at the top of the share panel.
 
 ## Which apps strip location automatically?
 
 This is where it pays to be cautious. Some apps strip metadata when you share, some keep it, and behaviour can change with updates.
 
-- **Messaging apps** such as WhatsApp generally compress and strip metadata from photos sent normally, but sending a photo as a document or file usually keeps the original, including EXIF. {/* VERIFY: WhatsApp's current behaviour for photos vs documents. */}
-- **Social networks** usually re-process uploads and remove most EXIF from the public version. They may still store location you add yourself, or read it at upload. {/* VERIFY: per-platform policy before naming specific networks. */}
-- **Email, cloud storage and marketplaces** typically send or store the original file, metadata and all. {/* VERIFY: e.g. whether specific marketplaces strip EXIF on listing photos. */}
+- **Messaging apps** often re-compress photos sent the normal way, which usually drops most metadata. Sending a photo as a document or file generally sends the original, EXIF included.
+- **Social networks** usually re-process uploads and remove most EXIF from the public version. They may still keep location you add yourself, or read it when you upload.
+- **Email and cloud storage** usually send or store the original file, metadata and all. Marketplaces and forums vary.
 
 If you're not sure, assume the metadata travels with the file. Cleaning it yourself first takes seconds and means you don't have to trust each app.
 
@@ -107,6 +105,8 @@ If you're not sure, assume the metadata travels with the file. Cleaning it yours
 **"HEIC isn't supported."** The metadata remover doesn't read iPhone HEIC files yet. Use the [HEIC to JPG converter](/tools/image/heic-to-jpg) first. The JPG it creates already has no location, so you can share that directly.
 
 **"The file is still big."** Removing metadata only saves a few kilobytes. If a form needs a smaller file, use [compress image](/tools/image/compress-image) and set a target size, which also strips the location.
+
+**"I need to hide something in the picture itself."** Removing metadata doesn't change what the photo shows. For screenshots, the [screenshot scrubber](/tools/privacy/screenshot-scrubber) suggests boxes over personal details such as emails, phone numbers and card numbers. For photos, use the [blur tool](/tools/image/blur-face).
 
 **"My photo still shows a location in my gallery app."** Your gallery may remember where the photo was taken in its own database, separate from the file. Check the downloaded copy, not the one in your library.
 
@@ -118,5 +118,6 @@ If you're not sure, assume the metadata travels with the file. Cleaning it yours
 
 - [How to convert HEIC to JPG on any device](/articles/convert-heic-to-jpg)
 - [How to blur faces in a photo](/articles/blur-faces-in-photo)
+- [How to redact a screenshot before sharing it](/articles/redact-screenshot-before-sharing)
 - [How to compress an image to 100 KB](/articles/compress-image-to-100kb)
 - Making a PDF from photos? See [how to convert images to PDF](/articles/how-to-convert-images-to-pdf).

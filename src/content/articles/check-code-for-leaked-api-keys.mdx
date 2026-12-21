@@ -1,0 +1,109 @@
+---
+title: "How to check code and logs for leaked API keys"
+description: "Before you paste code or logs into a chat, an issue or an AI, check them for API keys, tokens and private keys. What to look for, and what to do if one leaks."
+date: 2026-12-21
+tags: ["Tools", "Privacy", "Developers", "Guide"]
+product: veilmend
+draft: false
+ads: true
+faq:
+  - q: "How do I check my code for API keys?"
+    a: "Paste the code, config or logs into Veilmend's secret checker, or drop in a file. It lists each key, token or private key it finds with its type, line number and severity, and shows only a masked preview. It runs in your browser, so nothing is uploaded."
+  - q: "Is it safe to paste a secret into an online checker?"
+    a: "Only if the checker runs entirely in your browser. Veilmend's secret checker never sends your text anywhere, and it never shows the full secret in its results. If you're unsure about any online tool, assume what you paste could be stored."
+  - q: "I found a real key in something I already shared. What now?"
+    a: "Revoke or rotate it with the provider straight away, then check the provider's logs for use you don't recognise. Deleting the message or commit is not enough, because copies may already exist."
+  - q: "Does a clean result mean there are no secrets?"
+    a: "No. It means none of the known patterns matched. Custom tokens, passwords in plain words and unusual formats can slip through, so read the text yourself before you share it."
+  - q: "Can I share the redacted version?"
+    a: "That's what it's for. Copy redacted version swaps each finding for a placeholder so the code still makes sense. Read it once before you share it, in case something wasn't flagged."
+sources:
+  - title: "OWASP Secrets Management Cheat Sheet"
+    url: "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+  - title: "GitHub Docs: Secret scanning"
+    url: "https://docs.github.com/en/code-security/concepts/secret-security/secret-scanning"
+---
+import LinemendCallout from "../../components/article/LinemendCallout.astro";
+
+To check code or logs for leaked API keys, paste them into Veilmend's free [secret checker](/tools/privacy/secret-checker), or drop in a file. It flags API keys, access tokens, passwords and private keys with their type, line number and severity, and only ever shows a masked preview. Then press **Copy redacted version** to get a copy that's safe to share. The check runs in your browser, so your code is never uploaded.
+
+<LinemendCallout brand="veilmend" slugs={["secret-checker", "text-scrubber", "pdf-scrubber"]} />
+
+## Quick steps
+
+1. Open the [secret checker](/tools/privacy/secret-checker).
+2. Paste code, a config file, a stack trace or logs, or open or drop a text file such as `.env`, `.js`, `.json`, `.log` or `.pem`, up to 10 MB. Binary files like images, PDFs and archives aren't accepted.
+3. Read the findings. Each one shows the type of secret, the line and column it's on, a severity and a masked preview such as `sk-p…9fQ2`.
+4. Press **Copy redacted version** and share that instead of the original.
+5. If any finding is a real, live key, rotate it now. See below.
+
+<img src="/veilmend/shots/sc-findings.webp" width="912" height="887" alt="Veilmend secret checker with a fake config file checked: 3 possible secrets found, a fake AWS access key ID and a JSON Web Token marked Medium and a private key marked High, each with its line number and a masked preview, next to the text with every secret masked" loading="lazy" decoding="async" />
+
+## Where secrets leak
+
+Keys rarely leak on purpose. They leak because they're sitting in text we copy without thinking:
+
+- **Pasting into AI chatbots** to ask about an error. Stack traces and config dumps often include connection strings and tokens.
+- **Bug reports and issues** with a full log attached.
+- **Chat messages and forums** where a colleague asks "can you send me your config?".
+- **Screenshots** of a terminal, a settings page or an environment file.
+- **Commits** that include a `.env` file or a hard-coded key "just for testing".
+
+Once text is posted, you don't control where copies end up. That's why the check belongs before you share, not after.
+
+## What the secret checker looks for
+
+It looks for the formats that common providers use for their keys and tokens, for example:
+
+- **Cloud and platform keys,** such as AWS access key IDs and Google API keys.
+- **Code hosting tokens,** such as GitHub and GitLab personal access tokens.
+- **Payment keys,** such as Stripe live and test keys.
+- **AI provider keys,** such as OpenAI and Anthropic API keys.
+- **Chat app tokens,** such as Slack tokens.
+- **JSON Web Tokens (JWTs)** used for sign-in sessions.
+- **Private key blocks,** such as `-----BEGIN PRIVATE KEY-----`.
+- **Secrets in links,** such as `?token=` or `?api_key=` parameters, signed links, and passwords inside database connection strings or URLs.
+- **Passwords and secrets in config files,** such as a `password=`, `client_secret:` or `API_KEY=` value that looks random enough to be real.
+
+A long random string on its own, with no known prefix and no name like `token=` in front of it, isn't flagged.
+
+Each finding gets a severity. Private keys, passwords in links and most provider API keys and tokens are high, because they can give direct access. That includes Stripe test secret keys. JSON Web Tokens, bearer tokens, AWS access key IDs and password or secret assignments in config files are medium. Publishable keys that are meant to sit in web pages, such as Stripe `pk_` keys, are low. All of them are worth removing before you share.
+
+## Why it never shows the full secret
+
+A results list is easy to screenshot, screen-share or leave open. If it repeated the whole key, the tool would create one more place for it to leak. So the secret checker shows only the type, the line and a masked preview: enough for you to find it in your file, not enough for anyone else to use it.
+
+## What to do if a key has leaked
+
+If the checker finds a real key in something you've already shared:
+
+1. **Revoke or rotate it** in the provider's dashboard. This is the only step that actually stops misuse.
+2. **Update the places that use it** with the new key, ideally from an environment variable or a secrets manager rather than code.
+3. **Check the provider's logs and billing** for activity you don't recognise.
+4. **Then clean up** the message, issue or commit. Removing a key from the latest commit doesn't remove it from history, and other copies may exist, which is why rotating comes first.
+
+To stop it happening again, keep keys out of code entirely. Load them from environment variables, keep `.env` files in `.gitignore`, and turn on your code host's secret scanning if it has one.
+
+## Limits
+
+Pattern matching is fast and private, but it can't know every format. It may miss:
+
+- Short passwords, or passwords that are plain words, even after `password=`.
+- Custom internal tokens with no recognisable prefix and no name like `token=` in front of them.
+- Keys split across lines or encoded.
+
+It can also flag harmless strings that look like keys, such as example values in documentation. Treat the results as a checklist, and read the text yourself before you share it.
+
+## Common problems
+
+**"It flagged a test key."** Test keys can't reach live data, but they're still secret keys for your account, so the checker treats them like live ones. Removing them is good practice.
+
+**"The redacted version broke my example."** Each finding is swapped for a numbered placeholder such as `[SECRET_1]` or `[PRIVATE_KEY_1]`, so code may not run as it is. That's expected: it's for sharing, not for running.
+
+**"I need to share a whole document, not code."** Use the [text scrubber for AI](/tools/privacy/text-scrubber) for text with personal details, or the [PDF scrubber](/tools/privacy/pdf-scrubber) for PDFs. Both also catch common API keys.
+
+## Related guides
+
+- [How to remove personal info from a PDF before using AI](/articles/remove-personal-info-from-pdf-before-ai)
+- [How to redact a screenshot before sharing it](/articles/redact-screenshot-before-sharing)
+- All [Veilmend privacy tools](/tools/privacy)
