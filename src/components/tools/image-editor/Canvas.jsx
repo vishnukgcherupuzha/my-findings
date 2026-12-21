@@ -32,6 +32,7 @@ export default function Canvas({ canvas, version, doc, W, H, tool, sel, setSel, 
   const pointers = useRef(new Map());
   const [draft, setDraft] = useState(null); // object being created
   const [cropDraft, setCropDraft] = useState(null);
+  const [pan, setPan] = useState({ x: 0, y: 0 }); // free drag offset, so the photo follows the mouse at any zoom
 
   // Visible area: whole turned image while cropping, otherwise the crop rect.
   const area = cropping ? { x: 0, y: 0, w: W, h: H } : doc.crop;
@@ -47,6 +48,7 @@ export default function Canvas({ canvas, version, doc, W, H, tool, sel, setSel, 
       setZoom(Math.max(0.02, Math.min((r.width - ph) / area.w, (r.height - pv) / area.h, 4)));
     };
     fit();
+    setPan({ x: 0, y: 0 });
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => ro.disconnect();
@@ -121,7 +123,7 @@ export default function Canvas({ canvas, version, doc, W, H, tool, sel, setSel, 
     const t = hit(doc.objects, p.x, p.y, tol);
     if (tool === "text" && !t) { onTextCreate(p); return; }
     if (t) { setSel(t.id); drag.current = { kind: "move", p, o: t }; }
-    else { setSel(null); drag.current = { kind: "pan", x: e.clientX, y: e.clientY, sl: wrapRef.current.scrollLeft, st: wrapRef.current.scrollTop }; }
+    else { setSel(null); drag.current = { kind: "pan", x: e.clientX, y: e.clientY, px: pan.x, py: pan.y }; }
   }
 
   function move(e) {
@@ -133,7 +135,7 @@ export default function Canvas({ canvas, version, doc, W, H, tool, sel, setSel, 
       if (b) setZoom(Math.max(0.02, Math.min(16, d.z * Math.hypot(a.x - b.x, a.y - b.y) / d.d)));
       return;
     }
-    if (d.kind === "pan") { wrapRef.current.scrollLeft = d.sl - (e.clientX - d.x); wrapRef.current.scrollTop = d.st - (e.clientY - d.y); return; }
+    if (d.kind === "pan") { setPan({ x: d.px + e.clientX - d.x, y: d.py + e.clientY - d.y }); wrapRef.current.classList.add("panning"); return; }
     const p = toImg(e);
     if (d.kind === "crop") {
       const r = opts.cropRatio > 0 ? opts.cropRatio : opts.cropRatio === -1 ? W / H : 0;
@@ -194,6 +196,7 @@ export default function Canvas({ canvas, version, doc, W, H, tool, sel, setSel, 
     const d = drag.current;
     if (d?.kind === "pinch") { if (pointers.current.size === 0) drag.current = null; return; }
     drag.current = null;
+    wrapRef.current?.classList.remove("panning");
     if (!d) return;
     if (d.kind === "crop" && cropDraft) { const c = cropDraft; setCropDraft(null); commit((doc) => ({ ...doc, crop: c })); return; }
     if ((d.kind === "draw" || d.kind === "create") && draft) {
@@ -221,7 +224,7 @@ export default function Canvas({ canvas, version, doc, W, H, tool, sel, setSel, 
 
   return (
     <div ref={wrapRef} className={`ie-wrap tool-${tool}${cropping ? " cropping" : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      <div className="ie-pad">
+      <div className="ie-pad" style={pan.x || pan.y ? { transform: `translate(${pan.x}px, ${pan.y}px)` } : undefined}>
         <div ref={boxRef} className={`ie-box${doc.cutout && !doc.bg ? " ie-checker" : ""}`} style={box}>
           <canvas ref={viewRef} className="ie-canvas" style={{ width: W * z, height: H * z, transform: `translate(${-area.x * z}px, ${-area.y * z}px)` }} aria-label={`Your photo, ${Math.round(doc.crop.w)} by ${Math.round(doc.crop.h)} pixels, with ${doc.objects.length} added item${doc.objects.length === 1 ? "" : "s"}`} role="img" />
           <svg className="ie-over" width={box.width} height={box.height} viewBox={`${area.x} ${area.y} ${area.w} ${area.h}`} preserveAspectRatio="none">
