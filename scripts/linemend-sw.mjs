@@ -23,7 +23,7 @@ export function writeLinemendSw(distUrl) {
     if (!/\.(m?js)$/.test(u)) continue;
     for (const m of text.matchAll(/["'`](?:\.\/|\/_astro\/|_astro\/)([\w.\-]+\.(?:m?js|css|wasm|woff2?))["'`]/g)) add(`/_astro/${m[1]}`);
   }
-  const icons = ["/linemend/icon-192.png", "/linemend/icon-512.png", "/linemend/icon-maskable-512.png", "/tools/pdf/manifest.webmanifest"];
+  const icons = ["/linemend/icon-192.png", "/linemend/icon-512.png", "/linemend/icon-maskable-512.png", "/linemend/apple-touch-icon.png", "/linemend/favicon.svg", "/tools/pdf/manifest.webmanifest"];
   const urls = [...pages, ...[...assets].sort(), ...icons];
   const hash = createHash("sha256");
   for (const u of urls) { const f = u.startsWith("/tools/pdf/") && !u.includes(".") ? join(dist, `${u}.html`) : join(dist, u); if (existsSync(f)) hash.update(readFileSync(f)); }

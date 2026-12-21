@@ -87,10 +87,10 @@ const loadAds = ads && SITE.adsenseClient;
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={img} />
     <meta name="twitter:image:alt" content={imageAlt ?? (shareTitle ?? title)} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href={lm ? "/linemend/favicon.svg" : "/favicon.svg"} />
     {lm ? <>
       <link rel="manifest" href="/tools/pdf/manifest.webmanifest" />
-      <link rel="apple-touch-icon" href="/linemend/icon-192.png" />
+      <link rel="apple-touch-icon" href="/linemend/apple-touch-icon.png" />
       <meta name="apple-mobile-web-app-title" content="Linemend" />
       <meta name="mobile-web-app-capable" content="yes" />
     </> : <link rel="apple-touch-icon" href="/apple-touch-icon.png" />}
