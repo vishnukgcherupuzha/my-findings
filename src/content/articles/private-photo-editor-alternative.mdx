@@ -8,7 +8,7 @@ draft: false
 ads: true
 faq:
   - q: "Is Picmend a replacement for Photopea or Canva?"
-    a: "Not for everything. Photopea is a full layered editor and Canva is a design platform with templates. Picmend is for quick photo jobs: crop, light and colour, filters, text, arrows, blur and background removal."
+    a: "Not for everything. Photopea is a full layered editor and Canva is a design platform with templates. Picmend is for quick photo jobs: crop, light and colour, filters, text, arrows, blur, plus on-device AI to remove backgrounds and objects, upscale and blur faces."
   - q: "Does Picmend upload my photos?"
     a: "No. The editor runs in your browser, and your edits are saved on your device as you go."
   - q: "Can I open PSD files in Picmend?"
@@ -44,9 +44,11 @@ All three are good at what they're built for. They're built for different things
 | PSD files | No | Yes | Limited |
 | Templates | No | No | Yes, thousands |
 | Background removal | Free, on-device AI | Manual tools and a magic cut | Pro feature |
+| Object removal | Free, on-device AI | Spot Healing brush | Magic Eraser, a Pro feature |
+| Upscaling 2x | Free, on-device AI | Image size (resampling) | Image upscaler |
 | Phone layout | Built for touch | Desktop-style | Apps for phone and tablet |
 
-{/* VERIFY: Photopea pricing (ad-free plan), whether it processes files locally, and its background removal feature name. Canva: background remover being a Pro feature, watermark behaviour on free plan, and whether uploads are processed on Canva servers. Check each official site before publishing. */}
+{/* VERIFY: Photopea pricing (ad-free plan), whether it processes files locally, and its background removal feature name. Canva: background remover being a Pro feature, watermark behaviour on free plan, and whether uploads are processed on Canva servers. Object removal and upscaling rows checked 2026-12-21: photopea.com/learn/bt-smart (Spot Healing brush removes objects), canva.com/features/image-upscaler (Magic Eraser marked Pro, upscaler not marked Pro). Photopea AI upscaling not checked, so the row only names its Image size resampling. Check each official site before publishing. */}
 
 ## What Picmend's editor does
 
@@ -57,7 +59,7 @@ The editor covers what most people need for everyday photos:
 - **Filters** such as Golden, Vivid, Fade, Cool, Mono, Noir, Film and Pop, each with a strength slider.
 - **Text, drawing, arrows and shapes** for captions and quick markups.
 - **Blur, pixelate or block out** faces, number plates and private details.
-- **Remove background** with AI that runs on your device.
+- **AI that runs on your device**: remove the background, [erase objects](/tools/image/remove-object-from-photo), [upscale 2x](/tools/image/upscale-image) and find and blur faces automatically.
 - **Layers and history**, so you can move things around and undo anything.
 - **Save as JPG, PNG, WebP or AVIF**, at the size you choose.
 
@@ -67,7 +69,7 @@ Your work is saved on your device as you go, so closing the tab by mistake doesn
 
 ## Why privacy matters for everyday photos
 
-Quick edits often involve the most personal pictures: a screenshot of a bank page you're marking up, a photo of your child, an ID card you're sharing with a landlord, a whiteboard from work. With Picmend, these never leave your device. The only thing it downloads is the AI model for background removal, once, and only if you use that feature. The editor tells you its name, size and licence first.
+Quick edits often involve the most personal pictures: a screenshot of a bank page you're marking up, a photo of your child, an ID card you're sharing with a landlord, a whiteboard from work. With Picmend, these never leave your device. The only things it downloads are the AI models for background removal, object removal, upscaling and face finding, each once and only if you use that feature. The editor tells you each model's name, size and licence first.
 
 Saved images also don't include GPS location or camera details. If you want to clean a photo without editing it, there's a separate [photo metadata remover](/tools/privacy/remove-photo-metadata).
 
@@ -80,6 +82,8 @@ Saved images also don't include GPS location or camera details. If you want to c
 - Add a caption, an arrow or a circle to a screenshot.
 - Blur faces or a number plate before posting.
 - Cut out a product or a person.
+- Remove a stranger or a bin from the background.
+- Make a small photo twice as big.
 
 **Use Photopea if** you need to:
 
@@ -101,7 +105,7 @@ Saved images also don't include GPS location or camera details. If you want to c
 4. Make your changes. Everything can be undone.
 5. Press **Save**, choose a format and size, and download.
 
-Shortcut pages open the editor with the right tool ready: [crop image](/tools/image/crop-image), [add text to photo](/tools/image/add-text-to-photo) and [blur faces](/tools/image/blur-face).
+Shortcut pages open the editor with the right tool ready: [crop image](/tools/image/crop-image), [add text to photo](/tools/image/add-text-to-photo), [blur faces](/tools/image/blur-face), [remove object from photo](/tools/image/remove-object-from-photo) and [upscale image](/tools/image/upscale-image).
 
 ## Common quick jobs, and how to do them
 
@@ -111,9 +115,13 @@ Shortcut pages open the editor with the right tool ready: [crop image](/tools/im
 
 **Mark up a screenshot.** Use **Shapes** for arrows, boxes and circles, then **Text** for a short label. Save as PNG to keep the text crisp.
 
-**Hide private details.** Use **Blur** and draw a box. Choose **Solid box** for anything with letters or numbers. See [how to blur faces or number plates](/articles/blur-faces-in-photo).
+**Hide private details.** Use **Blur** and draw a box, or press **Hide faces automatically** to blur every face it finds. Choose **Solid box** for anything with letters or numbers. See [how to blur faces or number plates](/articles/blur-faces-in-photo).
 
 **Cut out a product.** Use **Remove BG**, then pick white or keep it transparent.
+
+**Remove something from the background.** Use **Eraser**, paint over it and press **Erase**. See [how to remove an object from a photo](/articles/remove-object-from-photo-free).
+
+**Make a small photo bigger.** Use **Upscale** and press **Upscale 2x**. See [how to upscale an image](/articles/upscale-image-free).
 
 ## Phone or computer?
 
@@ -138,4 +146,6 @@ Keep Photopea for PSDs and Canva for templates. For the everyday crop, brighten,
 - [Best free image editor: what to look for, and our pick](/articles/best-free-image-editor)
 - [How to blur faces or number plates in a photo](/articles/blur-faces-in-photo)
 - [Free remove.bg alternative with no upload](/articles/remove-bg-alternative)
+- [How to remove an object or person from a photo](/articles/remove-object-from-photo-free)
+- [How to upscale an image for free](/articles/upscale-image-free)
 - From Linemend: editing a PDF rather than a photo? See [the best free PDF editor](/articles/best-free-pdf-editor)

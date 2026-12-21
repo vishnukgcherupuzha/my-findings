@@ -4,15 +4,15 @@ import { ArrowLeft, Crop, Cpu, Download, Eraser, Expand, Layers as LayersIcon, L
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { decode, EXT, MIME, canEncodeAvif, kb, outName, save, toBlob } from "../../../lib/image/core.js";
 import { applyAdjust, autoEnhance, combine, PRESETS } from "../../../lib/image/editor/adjust.js";
-import { AI_MODELS, aiSeen, cachedModels, deleteModel, markAiSeen, removeBackground } from "../../../lib/image/editor/ai.js";
+import { AI_MODELS, aiSeen, cachedModels, deleteModel, eraseArea, findFaces, markAiSeen, removeBackground, upscale2x } from "../../../lib/image/editor/ai.js";
 import { history, newDoc, ops } from "../../../lib/image/editor/doc.js";
 import { turnedSize } from "../../../lib/image/editor/geometry.js";
-import { cutSource, renderExport, renderFinal, renderGeo, renderTone } from "../../../lib/image/editor/render.js";
+import { cutSource, norm, renderExport, renderFinal, renderGeo, renderTone } from "../../../lib/image/editor/render.js";
 import { clearSession, loadSession, saveSession } from "../../../lib/image/editor/session.js";
 import { useFileDrop } from "../pdf/useFileDrop.js";
 import { AiCard } from "./Ai.jsx";
 import Canvas from "./Canvas.jsx";
-import { AdjustPanel, AiSoonPanel, CropPanel, CutoutPanel, DrawPanel, FiltersPanel, Layers, RedactPanel, ShapesPanel, TextPanel } from "./Panels.jsx";
+import { AdjustPanel, CropPanel, CutoutPanel, DrawPanel, EraserPanel, FacesPanel, FiltersPanel, Layers, RedactPanel, ShapesPanel, TextPanel, UPSCALE_MAX, UpscalePanel } from "./Panels.jsx";
 
 /** Blur: a soft dot dissolving into fading rings (lucide has no blur icon). Matches lucide sizing/stroke. */
 function BlurIcon(props) {
@@ -36,9 +36,9 @@ const TOOLS = [
   { id: "redact", name: "Blur", sub: "Hide private details", icon: BlurIcon, key: "b" },
   { group: "On-device AI" },
   { id: "cutout", name: "Remove BG", sub: "Runs on your device", icon: Eraser, ai: "remove-bg" },
-  { id: "eraser", name: "Eraser", sub: "Coming soon", icon: WandSparkles, ai: "eraser", soon: true },
-  { id: "upscale", name: "Upscale", sub: "Coming soon", icon: Scaling, ai: "upscale", soon: true },
-  { id: "faces", name: "Faces", sub: "Coming soon", icon: ScanFace, ai: "faces", soon: true },
+  { id: "eraser", name: "Eraser", sub: "Paint over things to remove them", icon: WandSparkles, ai: "eraser" },
+  { id: "upscale", name: "Upscale", sub: "Double the size, keep it sharp", icon: Scaling, ai: "upscale" },
+  { id: "faces", name: "Faces", sub: "Find and blur every face", icon: ScanFace, ai: "faces" },
 ];
 const toolOf = (id) => TOOLS.find((t) => t.id === id);
 
@@ -46,7 +46,7 @@ const PREVIEW_MAX = 2048; // longest side of the on-screen working copy
 const DEFAULT_OPTS = {
   cropRatio: 0, drawColor: "#E5484D", drawWidth: 6, marker: false,
   shape: "arrow", shapeColor: "#E5484D", shapeFill: false, shapeWidth: 6,
-  redactMode: "blur", redactAmount: 60,
+  redactMode: "blur", redactAmount: 60, eraseSize: 40,
   text: { font: "Inter Variable", color: "#FFFFFF", bgColor: null, bold: false, stroke: false, shadow: true, align: "left" },
 };
 
@@ -145,7 +145,7 @@ function Empty({ load, drag, picker, pick }) {
         {load.status === "error" && <p className="err" role="alert">{load.msg}</p>}
         <ul className="facts">
           <li><b>Crop, adjust, filters, text, drawing and blur.</b> Everything stays editable until you save.</li>
-          <li><b>AI that runs on your device.</b> Remove backgrounds without uploading. We always show what downloads before it does.</li>
+          <li><b>AI that runs on your device.</b> Remove backgrounds, erase objects, upscale and hide faces without uploading. We always show what downloads before it does.</li>
           <li><b>Private by design.</b> Your photo never leaves this browser tab. Work is kept on this device until you start a new one.</li>
         </ul>
       </div>
@@ -173,7 +173,8 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
   const [exportOpen, setExportOpen] = useState(false);
   const [settings, setSettings] = useState(false);
   const [aiCard, setAiCard] = useState(null);
-  const [ai, setAi] = useState({ running: false, progress: null, error: null });
+  const [ai, setAi] = useState({ running: false, progress: null, error: null, msg: null, tool: null });
+  const [paint, setPaint] = useState({ key: "", list: [] }); // eraser brush strokes, turned-space, not part of the doc
   const [toast, setToast] = useState(restored ? "Welcome back. Your last photo was restored from this device." : null);
   const [cached, setCached] = useState({});
   const phone = useMedia("(max-width: 767px)");
@@ -202,11 +203,35 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
     order: (id, dir) => commit((d) => ops.order(d, id, dir)),
   }), [commit, dispatch]);
 
+  /* ---- source revisions: rev 0 is the opened photo; erase and upscale add new pixels as new revisions ---- */
+  const [revs] = useState(() => new Map([[0, { bmp: src.bmp, blob: src.blob }]]));
+  const base = revs.get(doc.rev ?? 0) ?? revs.get(0);
+  const histRef = useRef(hist);
+  useEffect(() => { histRef.current = hist; });
+  /** Store new pixels as a revision and commit it. `check` throws if the run is stale (closed photo, undo meanwhile). */
+  const addRev = async (canvas, check, fn = (d) => d) => {
+    const [blob, bmp] = await Promise.all([toBlob(canvas, "image/png"), createImageBitmap(canvas)]);
+    try { check(); } catch (e) { bmp.close?.(); throw e; }
+    const m = revs, rev = Math.max(...m.keys()) + 1;
+    m.set(rev, { bmp, blob });
+    // Free revisions no undo step can reach (this commit clears redo), then keep the opened photo and the 4 newest.
+    const used = new Set([0, rev, ...[...histRef.current.past, docRef.current].map((d) => d.rev ?? 0)]);
+    const old = [...m.keys()].filter((k) => !used.has(k));
+    old.push(...[...m.keys()].filter((k) => k > 0 && used.has(k)).sort((a, b) => a - b).slice(0, -4));
+    for (const k of old) { m.get(k).bmp.close?.(); m.delete(k); }
+    commit((d) => ({ ...fn(d), rev }));
+    if (old.length) dispatch({ type: "prune", keep: [...m.keys()] });
+  };
+
   /* ---- working copy at preview resolution ---- */
   const pScale = Math.min(1, PREVIEW_MAX / Math.max(doc.w, doc.h));
-  const source = useMemo(() => (doc.cutout && src.mask ? cutSource(src.bmp, src.mask, doc.bg) : src.bmp), [src, doc.cutout, doc.bg]);
+  const source = useMemo(() => (doc.cutout && src.mask ? cutSource(base.bmp, src.mask, doc.bg) : base.bmp), [base, src.mask, doc.cutout, doc.bg]);
   const geoKey = `${doc.rot}|${doc.flipX}|${doc.flipY}|${doc.angle}`;
   const geo = useMemo(() => renderGeo(source, doc, pScale), [source, geoKey, pScale]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Painted eraser strokes only fit the photo they were painted on, so they belong to its geometry and revision.
+  const paintKey = `${geoKey}|${doc.rev ?? 0}|${doc.w}`;
+  const strokes = paint.key === paintKey ? paint.list : [];
+  const setStrokes = (fn) => setPaint((p) => ({ key: paintKey, list: typeof fn === "function" ? fn(p.key === paintKey ? p.list : []) : fn }));
   const toneKey = JSON.stringify([doc.adjust, doc.preset, doc.strength]);
   // Tone is the slow step: debounce to the next frame so a fast slider drag stays smooth.
   const [tone, setTone] = useState(geo);
@@ -243,17 +268,18 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
 
   /* ---- autosave (debounced) ---- */
   useEffect(() => {
-    const t = setTimeout(() => saveSession({ blob: src.blob, doc, maskBlob: src.maskBlob }), 600);
+    // The current revision is saved as the photo, so a reload starts from the erased or upscaled pixels.
+    const t = setTimeout(() => saveSession({ blob: base.blob, doc: { ...doc, rev: 0 }, maskBlob: src.maskBlob }), 600);
     return () => clearTimeout(t);
-  }, [doc, src]);
+  }, [doc, src, base]);
 
   /* ---- tools ---- */
   const setTool = (id) => {
     const t = toolOf(id);
-    if (t?.ai && !t.soon && !aiSeen(t.ai) && !cached[AI_MODELS[t.ai].repo]) setAiCard({ id: t.ai, start: false });
-    if (t?.soon) setAiCard({ id: t.ai, soon: true });
+    if (t?.ai && !aiSeen(t.ai) && !cached[AI_MODELS[t.ai].repo]) setAiCard({ id: t.ai, start: false });
     setToolRaw(id);
-    if (id === "crop") setSel(null);
+    setAi((a) => (a.running ? a : { ...a, error: null, msg: null }));
+    if (id === "crop" || id === "eraser") setSel(null);
     if (phone) setDrawer(id === "select" ? null : "tool");
   };
 
@@ -280,34 +306,93 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
     setToast("Auto enhance applied. Fine-tune with the sliders or undo.");
   };
 
-  /* ---- AI ---- */
+  /* ---- AI: one runner per tool. Each resolves to an optional result line for its panel. ----
+     Runs get { signal, check }: check(geometry) throws if the photo was closed, the run cancelled, or the photo
+     changed meanwhile (undo, redo, another revision; with geometry also a turn, flip or straighten). */
+  const runRemoveBg = async (onP, { signal, check }) => {
+    // Feed the model at most ~2000 px; the mask is scaled back to full size.
+    const b = base.bmp, k = Math.min(1, 2048 / Math.max(b.width, b.height));
+    const c = document.createElement("canvas"); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
+    c.getContext("2d").drawImage(b, 0, 0, c.width, c.height);
+    const cut = await removeBackground(c, onP, signal);
+    // Keep only alpha as the mask.
+    const m = document.createElement("canvas"); m.width = cut.width; m.height = cut.height;
+    m.getContext("2d").drawImage(cut, 0, 0);
+    const maskBlob = await toBlob(m, "image/png");
+    const mask = await createImageBitmap(m);
+    check();
+    setSrc((s) => ({ ...s, mask, maskBlob }));
+    commit((d) => ({ ...d, cutout: true }));
+    setToast("Background removed on your device. Undo brings it back.");
+  };
+  const runFaces = async (onP, { check }) => {
+    // The preview is already turned, flipped and straightened, so its boxes divided by the preview scale are object coordinates.
+    const found = await findFaces(geo, onP);
+    check(true);
+    if (!found.length) return "No faces found. Draw a box instead.";
+    const have = docRef.current.objects.filter((o) => o.type === "redact").map(norm);
+    const over = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    const boxes = found.map((f) => {
+      const p = 0.15, x = Math.max(0, (f.x - f.w * p) / pScale), y = Math.max(0, (f.y - f.h * p) / pScale);
+      return { x, y, w: Math.min(W, (f.x + f.w * (1 + p)) / pScale) - x, h: Math.min(H, (f.y + f.h * (1 + p)) / pScale) - y };
+    }).filter((b) => !have.some((r) => over(r, b) > 0.5 * b.w * b.h));
+    if (!boxes.length) return "Every face found is already hidden.";
+    commit((d) => boxes.reduce((x, b) => ops.add(x, { type: "redact", mode: opts.redactMode, amount: opts.redactAmount, ...b }), d));
+    return `${boxes.length} face${boxes.length === 1 ? "" : "s"} hidden. Check for any that were missed.`;
+  };
+  const runErase = async (onP, { signal, check }) => {
+    const out = await eraseArea(base.bmp, docRef.current, strokes, onP, signal);
+    check(true);
+    onP({ phase: "run", text: "Saving the result…", saving: true });
+    await addRev(out, () => check(true));
+    setStrokes([]);
+    setToast("Erased on your device. Undo brings it back.");
+  };
+  const runUpscale = async (onP, { signal, check }) => {
+    if (Math.max(base.bmp.width, base.bmp.height) > UPSCALE_MAX) throw new Error("this photo is already large");
+    const out = await upscale2x(base.bmp, onP, signal);
+    check();
+    onP({ phase: "run", text: "Saving the result…", saving: true });
+    await addRev(out, () => check(), (d) => ops.scale(d, 2));
+    setToast(`Upscaled to ${out.width} × ${out.height} on your device. Undo brings it back.`);
+  };
+  const RUN = { "remove-bg": [runRemoveBg, "Couldn't remove the background"], faces: [runFaces, "Couldn't look for faces"], eraser: [runErase, "Couldn't erase that area"], upscale: [runUpscale, "Couldn't upscale the photo"] };
+  const stopRef = useRef(null); // the running job's AbortController; also guards against starting two at once
+  const aliveRef = useRef(true);
+  useEffect(() => {
+    aliveRef.current = true;
+    // Closing or replacing the photo stops the job, so its result can never land on the next photo.
+    return () => { aliveRef.current = false; stopRef.current?.abort(); };
+  }, []);
   const aiStart = async (id) => {
     markAiSeen(id);
     setAiCard(null);
-    if (id !== "remove-bg") return;
-    setAi({ running: true, progress: { phase: "run", text: "Starting…" }, error: null });
+    if (!RUN[id] || stopRef.current) return;
+    const [run, fail] = RUN[id];
+    const stop = new AbortController();
+    stopRef.current = stop;
+    const sig = (d, geom) => [d.rev ?? 0, d.w, d.h, ...(geom ? [d.rot, d.flipX, d.flipY, d.angle] : [])].join("|");
+    const start = docRef.current;
+    const check = (geom) => {
+      if (!aliveRef.current || stop.signal.aborted) throw new DOMException("Stopped", "AbortError");
+      if (sig(docRef.current, geom) !== sig(start, geom)) throw Object.assign(new Error("changed"), { name: "Changed" });
+    };
+    setAi({ running: true, tool: id, progress: { phase: "run", text: "Starting…" }, error: null, msg: null });
     try {
-      // Feed the model at most ~2000 px; the mask is scaled back to full size.
-      const k = Math.min(1, 2048 / Math.max(src.bmp.width, src.bmp.height));
-      const c = document.createElement("canvas"); c.width = Math.round(src.bmp.width * k); c.height = Math.round(src.bmp.height * k);
-      c.getContext("2d").drawImage(src.bmp, 0, 0, c.width, c.height);
-      const cut = await removeBackground(c, (p) => setAi((s) => ({ ...s, progress: p })));
-      // Keep only alpha as the mask.
-      const m = document.createElement("canvas"); m.width = cut.width; m.height = cut.height;
-      m.getContext("2d").drawImage(cut, 0, 0);
-      const maskBlob = await toBlob(m, "image/png");
-      const mask = await createImageBitmap(m);
-      setSrc((s) => ({ ...s, mask, maskBlob }));
-      commit((d) => ({ ...d, cutout: true }));
-      setAi({ running: false, progress: null, error: null });
-      setToast("Background removed on your device. Undo brings it back.");
+      const msg = await run((p) => aliveRef.current && setAi((s) => ({ ...s, progress: p })), { signal: stop.signal, check });
+      setAi({ running: false, tool: id, progress: null, error: null, msg: msg ?? null });
     } catch (e) {
-      setAi({ running: false, progress: null, error: `Couldn't remove the background: ${e?.message || e}` });
-    }
+      if (!aliveRef.current) return;
+      if (e?.name === "AbortError") setAi({ running: false, tool: id, progress: null, error: null, msg: "Stopped. Your photo was not changed." });
+      else if (e?.name === "Changed") {
+        setAi({ running: false, tool: id, progress: null, error: null, msg: null });
+        setToast("The photo changed while the AI was working, so the result was not used. Try again.");
+      } else setAi({ running: false, tool: id, progress: null, error: `${fail}: ${e?.message || e}`, msg: null });
+    } finally { if (stopRef.current === stop) stopRef.current = null; }
   };
   const aiInfo = (id) => setAiCard({ id, info: true, soon: AI_MODELS[id].status !== "live" });
 
-  const fullApi = { ...api, auto, addText: () => addText(), aiStart: (id) => (aiSeen(id) || cached[AI_MODELS[id].repo] ? aiStart(id) : setAiCard({ id, start: true })), aiInfo };
+  const fullApi = { ...api, auto, addText: () => addText(), aiStart: (id) => (aiSeen(id) || cached[AI_MODELS[id].repo] ? aiStart(id) : setAiCard({ id, start: true })), aiInfo, aiCancel: () => stopRef.current?.abort() };
 
   /* ---- keyboard ---- */
   useEffect(() => {
@@ -357,9 +442,11 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
     case "text": panel = <TextPanel {...panelProps} obj={selObj?.type === "text" ? selObj : null} />; break;
     case "draw": panel = <DrawPanel {...panelProps} />; break;
     case "shapes": panel = <ShapesPanel {...panelProps} />; break;
-    case "redact": panel = <RedactPanel {...panelProps} obj={selObj?.type === "redact" ? selObj : null} />; break;
+    case "redact": panel = <RedactPanel {...panelProps} obj={selObj?.type === "redact" ? selObj : null} ai={ai} />; break;
     case "cutout": panel = <CutoutPanel {...panelProps} ai={ai} />; break;
-    case "eraser": case "upscale": case "faces": panel = <AiSoonPanel id={t.ai} api={fullApi} />; break;
+    case "faces": panel = <FacesPanel {...panelProps} ai={ai} />; break;
+    case "eraser": panel = <EraserPanel {...panelProps} ai={ai} strokes={strokes} setStrokes={setStrokes} />; break;
+    case "upscale": panel = <UpscalePanel {...panelProps} ai={ai} />; break;
     default: panel = <p className="ie-note">Tap anything you added to move, resize or change it. Drag the photo to pan, pinch or ⌘ scroll to zoom.</p>;
   }
 
@@ -438,7 +525,8 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
       <main className="ie-center">
         {baseThumb && <div className="ie-ambient" aria-hidden="true" style={{ backgroundImage: `url(${baseThumb})` }} />}
         <Canvas canvas={outRef.current} version={ver} doc={doc} W={W} H={H} tool={tool} sel={sel} setSel={setSel} zoom={zoom}
-          setZoom={setZoom} fitKey={`${fitKey}|${fitTick}`} commit={commit} opts={opts} onTextCreate={addText} compare={compare} cropping={tool === "crop"} />
+          setZoom={setZoom} fitKey={`${fitKey}|${fitTick}`} commit={commit} opts={opts} onTextCreate={addText} compare={compare} cropping={tool === "crop"}
+          strokes={strokes} setStrokes={setStrokes} />
         <div className="ie-float" role="toolbar" aria-label="View">
           <button type="button" className="ie-ib" onClick={() => zoomBy(1 / 1.25)} aria-label="Zoom out" title="Zoom out"><ZoomOut /></button>
           <button type="button" className="ie-zv" onClick={() => setFitTick((n) => n + 1)} title="Fit to screen">{zpct}%</button>
@@ -448,7 +536,7 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
           <button type="button" className="ie-ib ie-cmp" aria-pressed={compare} onPointerDown={() => setCompare(true)} onPointerUp={() => setCompare(false)} onPointerLeave={() => setCompare(false)} onKeyDown={(e) => e.key === " " && setCompare(true)} onKeyUp={() => setCompare(false)} title="Hold to see the original (\\)" aria-label="Hold to compare with the original"><SquareSplitHorizontal /><span>Before</span></button>
           {tool === "crop" && <button type="button" className="ie-btn sky sm" onClick={() => setTool("adjust")}>Done</button>}
         </div>
-        {ai.running && tool !== "cutout" && <div className="ie-ai-pill"><Cpu aria-hidden="true" />AI working on your device…</div>}
+        {ai.running && !["cutout", "faces", "eraser", "upscale", "redact"].includes(tool) && <div className="ie-ai-pill"><Cpu aria-hidden="true" />AI working on your device…</div>}
         {toast && <div className="ie-toast" role="status">{toast}</div>}
       </main>
 
@@ -636,7 +724,7 @@ function Settings({ cached, onClose, onDelete, onNew }) {
             const n = cached[m.repo];
             return (
               <li key={id}>
-                <div><b>{m.tool}</b><small>{m.model} · {m.licence} · {m.status === "live" ? (n ? `${(n / 1048576).toFixed(0)} MB stored` : "Not downloaded") : "Coming soon"}</small></div>
+                <div><b>{m.tool}</b><small>{m.model} · {m.licence} · {m.status === "live" ? (n ? `${(n / 1048576).toFixed(n < 1048576 ? 1 : 0)} MB stored` : "Not downloaded") : "Coming soon"}</small></div>
                 {n ? <button type="button" className="ie-btn ghost sm" onClick={() => onDelete(m.repo)}>Delete</button> : null}
               </li>
             );

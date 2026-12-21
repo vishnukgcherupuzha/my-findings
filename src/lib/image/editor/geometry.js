@@ -16,6 +16,25 @@ export function coverScale(w, h, deg) {
 
 export const fullCrop = (w, h) => ({ x: 0, y: 0, w, h });
 
+/* 2D affine matrices as [a, b, c, d, e, f], the same order as canvas setTransform. */
+const mul = ([a, b, c, d, e, f], [A, B, C, D, E, F]) => [a * A + c * B, b * A + d * B, a * C + c * D, b * C + d * D, a * E + c * F + e, b * E + d * F + f];
+const rotM = (deg) => { const r = (deg * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r); return [c, s, -s, c, 0, 0]; };
+export const applyMatrix = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+export function invertMatrix([a, b, c, d, e, f]) {
+  const det = a * d - b * c;
+  return [d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det];
+}
+
+/** Source pixel -> turned-space matrix. The same steps as renderGeo at scale 1 (turns, flips, straighten with cover zoom). */
+export function sourceMatrix(doc) {
+  const { w: W, h: H } = turnedSize(doc.w, doc.h, doc.rot);
+  let m = [1, 0, 0, 1, W / 2, H / 2];
+  if (doc.angle) { const k = coverScale(W, H, doc.angle); m = mul(mul(m, rotM(doc.angle)), [k, 0, 0, k, 0, 0]); }
+  m = mul(m, rotM(doc.rot));
+  m = mul(m, [doc.flipX ? -1 : 1, 0, 0, doc.flipY ? -1 : 1, 0, 0]);
+  return mul(m, [1, 0, 0, 1, -doc.w / 2, -doc.h / 2]);
+}
+
 /** Keep a crop rect inside w×h with a minimum size. */
 export function clampCrop(c, w, h, min = 16) {
   const cw = Math.max(min, Math.min(w, c.w)), ch = Math.max(min, Math.min(h, c.h));

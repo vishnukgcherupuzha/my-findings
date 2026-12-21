@@ -1,0 +1,12 @@
+---
+// Picmend landing page: copy, FAQ and SEO live in src/picmendVariants.js ("upscale-image").
+import { getVariant } from "../../../picmendVariants.js";
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import ImageEditor from "../../../components/tools/image-editor/ImageEditor.jsx";
+import "../../../components/tools/pdf/stage.css";
+import "../../../components/tools/picmend.css";
+import "../../../components/tools/image-editor/editor.css";
+---
+<ToolLayout slug="image-editor" variant="upscale-image">
+  <ImageEditor client:only="react" preset={getVariant("upscale-image").preset} />
+</ToolLayout>

@@ -4,7 +4,7 @@
 // includes a hash of all of it, so each deploy that changes the tools gets a fresh cache and old ones are
 // deleted on activate. Cross-origin requests (analytics, Picmend's AI model downloads) never go through it.
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -14,7 +14,8 @@ function writeAppSw(distUrl, { base, name, cachePrefix, fallback, icons }) {
   const pages = readdirSync(appDir).filter((f) => f.endsWith(".html")).map((f) => `${base}${f.replace(/\.html$/, "")}`);
   const assets = new Set();
   const queue = [];
-  const add = (u) => { u = u.replace(/[?#].*$/, ""); if (u.startsWith("/_astro/") && !assets.has(u) && existsSync(join(dist, u))) { assets.add(u); queue.push(u); } };
+  // Files over 8 MB (Picmend's face finder engine) are not precached: they load only when that tool is first used.
+  const add = (u) => { u = u.replace(/[?#].*$/, ""); if (u.startsWith("/_astro/") && !assets.has(u) && existsSync(join(dist, u)) && statSync(join(dist, u)).size <= 8e6) { assets.add(u); queue.push(u); } };
   const html = pages.map((p) => readFileSync(join(dist, `${p}.html`), "utf8"));
   for (const h of html) for (const m of h.matchAll(/(?:src|href|component-url|renderer-url)="(\/_astro\/[^"]+)"/g)) add(m[1]);
   while (queue.length) {

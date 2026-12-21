@@ -1,0 +1,135 @@
+---
+title: "How to upscale an image for free, without losing quality"
+description: "Double the size of a small or soft photo with AI that runs on your device. Free, no upload, no sign up. Plus an honest look at what upscaling can and can't fix."
+date: 2026-12-21
+tags: ["Tools", "Image", "AI", "Guide"]
+product: picmend
+draft: false
+ads: true
+faq:
+  - q: "How do I upscale an image for free?"
+    a: "Open Picmend's upscale tool, drop your photo and press Upscale 2x. The AI doubles the width and height on your own device. Then press Save and download. It's free, with no watermark or sign up."
+  - q: "Can AI upscaling add real detail?"
+    a: "No. It can sharpen edges and textures so a bigger photo looks cleaner, but it can't recover detail that was never captured. A blurry number plate or a tiny face won't become readable."
+  - q: "How big a photo can I upscale?"
+    a: "Picmend upscales photos up to 2048 pixels on the longest side, so the result is at most 4096 pixels. Larger photos are already big enough for most uses."
+  - q: "How long does upscaling take?"
+    a: "Upscaling is heavy work, and it runs on your device's processor. A small photo takes under a minute. A large one, such as 1920 × 1389 pixels, can take about 6 minutes. The editor shows an estimate before you start, and you can cancel at any time."
+  - q: "Is my photo uploaded?"
+    a: "No. The AI model runs in your browser. Only the AI model, about 8 MB, and its runtime are downloaded, once."
+  - q: "What's the difference between resizing and upscaling?"
+    a: "Resizing a photo bigger stretches the pixels you already have, so it looks soft. AI upscaling predicts what the extra pixels should look like, so edges and textures stay crisper."
+---
+import LinemendCallout from "../../components/article/LinemendCallout.astro";
+
+To upscale an image for free, open Picmend's [upscale tool](/tools/image/upscale-image), drop your photo and press **Upscale 2x**. An AI model doubles the width and height on your own device, so a 1000 × 750 photo becomes 2000 × 1500. Nothing is uploaded, and there's no watermark or sign up. Be realistic about the result: AI upscaling makes a small photo look cleaner at a bigger size, but it can't recover detail that was never in the photo.
+
+<LinemendCallout brand="picmend" slugs={["upscale-image", "image-editor", "resize-image"]} />
+
+## Quick steps
+
+1. Open [Upscale image](/tools/image/upscale-image). **Upscale** is already selected.
+2. Drop, paste or choose your photo. JPG, PNG, WebP and iPhone HEIC all work.
+3. Check the sizes shown in the panel: the size now and the size after.
+4. Press **Upscale 2x**. The first time, the editor asks before it downloads the model.
+5. Wait for it to finish, or press **Cancel** to stop.
+6. Press **Save**, pick a format and download.
+
+<img src="/picmend/shots/ed-upscale-panel.webp" width="912" height="612" alt="Picmend editor with the Upscale 2x panel open on a small beach photo, showing 400 × 300 px now, 800 × 600 px after, and the Upscale 2x button" loading="lazy" decoding="async" />
+
+## What upscaling can do
+
+When you make a photo bigger, you need more pixels than you started with. Something has to decide what they look like. AI upscaling uses a model trained on many pairs of small and large images, so it has learned what sharp edges, hair, brick and foliage usually look like at a larger size.
+
+In practice, that means it can:
+
+- **Keep edges crisp** where plain enlarging would make them soft.
+- **Reduce blockiness** from heavy JPG compression.
+- **Make small photos usable** at a bigger size, such as an old phone photo for a slide or a web page.
+- **Tidy up small graphics**, like a logo or icon you only have at a low resolution.
+
+## What it can't do
+
+This is the part most "enhance" tools skip:
+
+- **It can't invent the truth.** If a detail wasn't captured, the AI can only guess. A blurry number plate, a distant face or small text won't become readable. If something does appear, it's a guess, not a record.
+- **Faces can look smooth.** Skin and hair may come out a little waxy.
+- **Very blurry photos stay blurry.** Upscaling isn't a fix for camera shake or a missed focus.
+- **It won't turn a thumbnail into a poster.** Doubling helps, but a 200-pixel image is still a 200-pixel image's worth of information.
+
+So don't use upscaling to "enhance" evidence, ID photos or anything where accuracy matters. It's for making a picture look good at a bigger size.
+
+## Upscaling vs resizing
+
+Picmend has two ways to make a photo bigger, and they suit different jobs.
+
+| | AI upscale | Resize |
+| --- | --- | --- |
+| How it works | Predicts new detail with AI | Stretches existing pixels |
+| Result | Crisper edges and textures | Softer, can look blurry |
+| Size options | Exactly 2x | Any size, up to 200% |
+| Speed | Under a minute to several minutes | Instant |
+| Best for | Small or soft photos you want bigger | Fitting a set size, or making photos smaller |
+
+If you need a photo at an exact size, such as a social media banner, you can do both: upscale first, then use the [resize tool](/tools/image/resize-image) to get the exact pixels. For making photos smaller, resizing is all you need. See our guide to [social media image sizes](/articles/social-media-image-sizes) for common targets.
+
+## Steps in the Picmend editor
+
+### 1. Open the photo
+
+Go to [Upscale image](/tools/image/upscale-image) and drop in a photo, or choose one. You can also open the full [photo editor](/tools/image/image-editor) and pick **Upscale** from the tools. If the photo is bigger than 2048 pixels on the longest side, make it smaller first with the [resize tool](/tools/image/resize-image).
+
+### 2. Check the size
+
+The panel shows the photo's size now and after, for example "800 × 600 px now, 1600 × 1200 px after." Upscale always works on the whole photo, up to 2048 pixels on the longest side. If yours is bigger, the panel says "This photo is already large" instead of showing the button. At that size, it's usually big enough for screens and most prints.
+
+### 3. Press Upscale 2x
+
+The first time, the editor shows a card with the model's name, maker, licence and download size, about 8 MB, and waits for you to agree before it downloads anything.
+
+The photo is processed in small overlapping parts, and the panel counts them off as it goes, for example "Upscaling: 12 of 48 parts". How long it takes depends on your device:
+
+- **Small photos**, such as 600 × 400 pixels, take under a minute.
+- **Large photos** take several minutes. For example, a 1920 × 1389 photo takes about 6 minutes, because the work runs on your device's processor.
+- **The panel shows an estimate** before you start, so you know what to expect.
+
+You can press **Cancel** at any time. Your photo isn't changed until the upscale finishes.
+
+### 4. Check and save
+
+Zoom in to compare. Anything you added, such as text, arrows or blur boxes, is scaled up with the photo so it stays in place. Upscaling is one step in your history, so **Undo** takes you back to the original size.
+
+Then press **Save** and download. An upscaled photo has four times the pixels, so the file is bigger too. If you need a smaller file, save as JPG or WebP, or use the [compress tool](/tools/image/compress-image) afterwards.
+
+<img src="/picmend/shots/ed-upscale-compare.webp" width="912" height="340" alt="The same small beach photo made twice as big, zoomed in on five surfers: on the left with plain resizing and looking soft, on the right with Upscale 2x and looking crisper" loading="lazy" decoding="async" />
+
+## Is it private?
+
+Many online upscalers upload your photo to a server, and some limit free use with credits. Picmend runs the AI in your browser instead. The model is Swin2SR (lightweight, 2x) by Conde et al., published under the Apache-2.0 licence. Your browser downloads it once from Hugging Face and keeps it, and your photo never leaves your device.
+
+You can see and delete the stored model in the editor's AI settings. Saved images don't include GPS location or camera details. The [How Picmend AI works](/tools/image/ai-privacy) page lists every model, with sources and licences.
+
+## Tips for better upscales
+
+1. **Start from the best copy you have.** The original file from your phone beats a screenshot or a photo saved from a chat app, which are often compressed.
+2. **Upscale only what needs it.** It always processes the whole photo, so a photo that is already big takes longest and gains least.
+3. **Upscale once.** Running it again on the result doubles the size again, but the second pass has even less real detail to work from.
+4. **Fix the light afterwards.** Brightness and colour adjustments work the same on the bigger photo.
+5. **Check faces closely.** If they look too smooth, a smaller final size may look more natural.
+
+## Common problems
+
+**"The button is missing and it says the photo is already large."** The photo is over 2048 pixels on the longest side. Use it as it is, or make it smaller first with the [resize tool](/tools/image/resize-image).
+
+**"It's taking a long time."** Large photos can take several minutes, because the AI runs on your processor. Let it finish and keep the tab open, or cancel and [resize](/tools/image/resize-image) the photo smaller first. Cropping doesn't speed it up, because the whole photo is always processed.
+
+**"The page ran out of memory."** Older phones can struggle with large photos. [Resize](/tools/image/resize-image) the photo smaller before upscaling.
+
+**"It doesn't look much sharper."** If the original was out of focus, there's little for the AI to work with. Upscaling helps most with photos that are small but sharp.
+
+## Related guides
+
+- [How to remove an object or person from a photo](/articles/remove-object-from-photo-free)
+- [Social media image sizes, in one table](/articles/social-media-image-sizes)
+- [JPG vs PNG vs WebP vs AVIF](/articles/jpg-vs-png-vs-webp-vs-avif)
+- [Best free image editor: what to look for, and our pick](/articles/best-free-image-editor)

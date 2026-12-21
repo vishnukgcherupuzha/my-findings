@@ -35,9 +35,9 @@ export function AiCard({ id, cached, onGo, onClose, goLabel }) {
           <dt>Model</dt>
           <dd>{m.model} by {m.maker}. Open source, <a href={m.source} target="_blank" rel="noopener">{m.licence} licence</a>.</dd>
           <dt>Download</dt>
-          <dd>{cached ? "Already on this device. Nothing to download." : <>About {mb} MB, once, from Hugging Face. Only the model comes down. Your photo does not go up.</>}</dd>
+          <dd>{cached ? "Already on this device. Nothing to download." : <>About {mb} MB, once, {m.from ? `as ${m.from}` : "from Hugging Face"}. Only the model comes down. Your photo does not go up.</>}</dd>
           <dt>Runs on</dt>
-          <dd>{gpu === null ? "Checking…" : gpu ? "Your graphics chip (WebGPU). Usually a few seconds." : "Your processor. It works, just a little slower."}</dd>
+          <dd>{m.cpu ?? (gpu === null ? "Checking…" : gpu ? "Your graphics chip (WebGPU). Usually a few seconds." : "Your processor. It works, just a little slower.")}</dd>
           <dt>Good to know</dt>
           <dd>{m.limits} The result is added as a step you can undo.</dd>
         </dl>
