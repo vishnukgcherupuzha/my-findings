@@ -176,6 +176,7 @@ export default function TextScrubber() {
             </section>
           )}
           {text && !items.length && <p className="tsx-none">Nothing private spotted. Add any names above, they can't be found automatically.</p>}
+          {text && <p className="tsx-none tsx-review">Automatic detection can miss things. Read the safe version and check the result before you share it.</p>}
         </div>
       ) : (
         <div id={`${uid}-p2`} role="tabpanel" aria-labelledby={`${uid}-t2`}>
