@@ -16,7 +16,11 @@ const shared = import.meta.glob("../../../lib/pdf/redact.js");
  */
 export async function redactPdf(bytes, opts) {
   const load = shared["../../../lib/pdf/redact.js"];
-  if (load) return (/** @type {any} */ (await load())).redactPdf(bytes, opts);
+  if (load) {
+    // The shared redactPdf flattens every page; report all of them so the UI never says "no page needed changing".
+    const res = await (/** @type {any} */ (await load())).redactPdf(bytes, opts);
+    return { ...res, rasterised: res.rasterised ?? Array.from({ length: res.pageCount }, (_, i) => i) };
+  }
   return rasteriseAll(bytes, opts);
 }
 

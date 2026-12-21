@@ -1,0 +1,10 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import RedactPdf from "../../../components/tools/pdf/RedactPdf.jsx";
+import "../../../components/tools/pdf/stage.css";
+import "../../../components/tools/pdf/workspace.css";
+import "../../../components/tools/pdf/redact.css";
+---
+<ToolLayout slug="redact-pdf">
+  <RedactPdf client:only="react" />
+</ToolLayout>
