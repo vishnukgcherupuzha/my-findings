@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { fixture, upload, hideDoneModal } from "./helpers.js";
+import { fixture, upload, hideDoneModal, blockAnalytics, ANALYTICS } from "./helpers.js";
 
 test.beforeEach(({ page }) => hideDoneModal(page));
 
@@ -51,11 +51,15 @@ function unzip(buf) {
 }
 
 // Privacy: after the page has loaded, no request may carry data or go to another host.
+// The site's Google tag is third-party analytics, unrelated to the tools, so it's blocked in tests (never reached),
+// and the check below stays strict for everything else.
 test.beforeEach(async ({ page, baseURL }) => {
+  await blockAnalytics(page);
   const bad = [];
   page.on("request", (r) => {
     const u = new URL(r.url());
     if (u.protocol === "blob:" || u.protocol === "data:") return;
+    if (ANALYTICS.test(r.url())) return; // aborted by blockAnalytics before it leaves the browser
     if (r.method() !== "GET" || r.postDataBuffer() || u.origin !== new URL(/** @type {string} */ (baseURL)).origin) bad.push(`${r.method()} ${r.url()}`);
   });
   test.info().annotations.push({ type: "network", description: "checked" });

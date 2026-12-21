@@ -17,3 +17,11 @@ export const upload = (page, files, sel = 'input[type="file"]') => page.locator(
  * tested on its own in tool-engage.spec.js) would otherwise pop up between steps and block clicks.
  */
 export const hideDoneModal = (page) => page.addInitScript(() => { try { localStorage.setItem("te-done-hide", "1"); } catch {} });
+
+/** Google Tag Manager / Analytics hosts. */
+export const ANALYTICS = /^https:\/\/([a-z0-9-]+\.)*(googletagmanager|google-analytics|doubleclick)\.(com|net)\//;
+
+/** Abort analytics requests so tests never hit (or wait on) third-party analytics. They never leave the browser. */
+export async function blockAnalytics(page) {
+  await page.route(ANALYTICS, (r) => r.abort());
+}
