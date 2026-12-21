@@ -58,3 +58,20 @@ for (const w of [900, 1000, 1100, 1250, 1440, 1600]) {
     expect(over).toBe(0);
   });
 }
+
+test("editor layers list truncates long text with an ellipsis", async ({ page }) => {
+  const { fixture, upload } = await import("./helpers.js");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/tools/pdf/pdf-editor");
+  await upload(page, fixture("table-footer.pdf"));
+  await page.getByRole("tab", { name: /Layers/ }).click();
+  const list = page.locator(".pe-layers ul");
+  await expect(list.locator("li .pick").first()).toBeVisible();
+  const r = await list.evaluate((ul) => ({
+    over: ul.scrollWidth - ul.clientWidth,
+    spans: [...ul.querySelectorAll(".pick span")].map((s) => ({ cut: s.scrollWidth > s.clientWidth, ov: getComputedStyle(s).textOverflow, right: s.getBoundingClientRect().right })),
+    edge: ul.getBoundingClientRect().right,
+  }));
+  expect(r.over).toBeLessThanOrEqual(0);
+  for (const s of r.spans) { expect(s.right).toBeLessThanOrEqual(r.edge + 0.5); expect(s.ov).toBe("ellipsis"); }
+});

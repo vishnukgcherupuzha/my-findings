@@ -93,7 +93,7 @@ export function LeftPanel({ doc, sel, view, api, goPage }) {
               const on = sel.page === pi && sel.ids.includes(it.id);
               return (
                 <li key={it.id} className={`${on ? "on" : ""}${it.hidden ? " hid" : ""}`}>
-                  <button type="button" className="pick" onClick={(e) => api.select(pi, [it.id], e.shiftKey)}>
+                  <button type="button" className="pick" title={labelOf(it)} onClick={(e) => api.select(pi, [it.id], e.shiftKey)}>
                     <i className={`ico k-${kindOf(it)}`}>{KINDS[kindOf(it)]?.icon}</i>
                     <span>{labelOf(it)}</span>
                   </button>

@@ -77,13 +77,14 @@ html:fullscreen .pe { height: 100dvh; }
 
 .pe-layers { padding: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .pe-search, .pe-title, .pe-select, .pe-text { width: 100%; font: inherit; font-size: 13.5px; color: var(--ink); background: var(--surface); border: 1px solid var(--hairline); border-radius: 10px; padding: 8px 10px; }
-.pe-layers ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
-.pe-layers li { display: flex; align-items: center; border-radius: 8px; }
+.pe-layers ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.pe-layers li { display: flex; align-items: center; min-width: 0; border-radius: 8px; }
 .pe-layers li:hover { background: var(--sage-soft); }
 .pe-layers li.on { background: var(--sel-soft); }
 .pe-layers li.hid .pick { opacity: .45; }
 .pe-layers .pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 0; background: none; text-align: left; font-size: 13px; }
-.pe-layers .pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pe-layers .pick .ico { flex: none; }
+.pe-layers .pick span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pe-layers .eye { border: 0; background: none; width: 28px; color: var(--ink-3); font-size: 11px; opacity: 0; }
 .pe-layers li:hover .eye, .pe-layers li.hid .eye { opacity: 1; }
 .pe-layers .empty { padding: 12px 8px; color: var(--ink-3); font-size: 13px; line-height: 1.45; }
