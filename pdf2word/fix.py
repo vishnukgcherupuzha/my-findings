@@ -52,8 +52,12 @@ d.save(sys.argv[2])
 d=docx.Document(sys.argv[2])
 for tbl in d.element.body.iter(qn('w:tbl')):
     grid=tbl.find(qn('w:tblGrid')); rows=tbl.findall(qn('w:tr'))
-    if grid is None or len(rows)!=1: continue
-    ws=[int(tc.find(qn('w:tcPr')).find(qn('w:tcW')).get(qn('w:w'))) for tc in rows[0].findall(qn('w:tc'))]
+    if grid is None or not rows: continue
+    cols=grid.findall(qn('w:gridCol'))
+    r=next((r for r in rows if len(r.findall(qn('w:tc')))==len(cols) and not r.findall('.//'+qn('w:gridSpan'))),None)
+    if r is None: continue
+    try: ws=[int(tc.find(qn('w:tcPr')).find(qn('w:tcW')).get(qn('w:w'))) for tc in r.findall(qn('w:tc'))]
+    except Exception: continue
     cols=grid.findall(qn('w:gridCol'))
     if len(cols)==len(ws):
         for c,w in zip(cols,ws): c.set(qn('w:w'),str(w))
