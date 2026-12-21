@@ -8,8 +8,7 @@ import { CATEGORIES, breadcrumbLd, faqLd } from "../../tools.js";
 import { SITE } from "../../site.js";
 import { VARIANTS, variantUrl, TOOL_GUIDES, TOOL_SHOTS, VARIANT_SHOTS } from "../../picmendVariants.js";
 import { getArticles } from "../../lib/content.js";
-// TODO(lead): mount package C's Veilmend hub extras once merged (see the isPriv slot below).
-// import VeilmendHub from "../../components/VeilmendHub.astro";
+import VeilmendHub from "../../components/VeilmendHub.astro";
 
 export function getStaticPaths() {
   return CATEGORIES.map((c) => ({ params: { category: c.id }, props: { c } }));
@@ -52,9 +51,9 @@ const jsonLd = [
     )}
     {isPriv && (
       <ul class="pitch">
-        <li><b>Nothing uploaded.</b> Photos, PDFs and text are checked on your device.</li>
-        <li><b>You review every match.</b> Detection is never perfect, so check before you share.</li>
-        <li><b>No account.</b> No sign up, no watermark.</li>
+        <li><b>Review every match.</b> You see what was found before anything is removed.</li>
+        <li><b>Nothing uploaded.</b> Files, text and code stay on your device.</li>
+        <li><b>Free.</b> No account, no watermark.</li>
       </ul>
     )}
     <DeviceBadge />
@@ -96,11 +95,7 @@ const jsonLd = [
         )}
       </>
     )}
-    {isPriv && (
-      <>
-        {/* TODO(lead): Veilmend hub extras (package C) go here: <VeilmendHub c={c} /> */}
-      </>
-    )}
+    {isPriv && <VeilmendHub c={c} />}
     <section class="faq" aria-labelledby="cat-faq">
       <h2 id="cat-faq">Frequently asked questions</h2>
       <dl>{c.faq.map(([q, a]) => <><dt>{q}</dt><dd>{a}</dd></>)}</dl>

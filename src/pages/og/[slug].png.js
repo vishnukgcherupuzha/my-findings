@@ -49,7 +49,7 @@ export async function getStaticPaths() {
       : c.id === "image"
       ? { title: "Private image tools in your browser", kicker: `Edit photos, remove backgrounds with on-device AI, compress, resize and convert. ${c.tools.length} free tools, nothing uploaded.`, label: "Image tools", icon: c.icon, chips: TOOL_PERKS, picmend: true }
       : c.id === "privacy"
-      ? { title: "Hide personal details before you share", kicker: `Strip hidden photo data and hide personal details before you share or paste into AI. ${c.tools.length} free tools, nothing uploaded.`, label: "Privacy tools", icon: c.icon, chips: TOOL_PERKS, veilmend: true }
+      ? { title: "Hide personal details before you share", kicker: `Strip hidden photo data and hide personal details before you share. ${c.tools.length} free tools, nothing uploaded.`, label: "Privacy tools", icon: c.icon, chips: TOOL_PERKS, veilmend: true }
       : { title: c.name, kicker: `${c.tagline} ${c.tools.length} free tools that run in your browser.`, label: "Free tools", icon: c.icon, chips: TOOL_PERKS, brand: "tools" } })),
     ...TOOLS.map((t) => ({ params: { slug: `tool-${t.slug}` }, props: { title: t.name, kicker: t.promise || t.blurb, label: `Free tool · ${cat(t.category)?.short ?? ""}`, icon: t.icon, toolSlug: t.slug, chips: TOOL_PERKS, brand: "tools", linemend: t.category === "pdf", picmend: t.category === "image", veilmend: t.category === "privacy" } })),
     ...all.map((e) => ({ params: { slug: e.url.split("/").pop() }, props: { title: e.title, kicker: e.description, brand: e.kind === "article" ? "articles" : "findings", label: e.kind === "article" ? "Article" : "Interactive finding", icon: e.kind === "article" ? "newspaper" : "flask", chips: [fmtDate(e.date), ...e.tags.slice(0, 2)] } })),
