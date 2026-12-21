@@ -29,7 +29,8 @@ function reducer(s, a) {
   return s;
 }
 
-export default function OrganisePdf() {
+/** @param {{ title?: string, seam?: [string, string] }} props  Drop-screen copy for the Rotate and Delete pages, which reuse this tool. */
+export default function OrganisePdf({ title = "Drop a PDF anywhere on this page", seam = ["MESSY", "SORTED"] }) {
   const [sources, setSources] = useState(() => new Map());
   const [opening, setOpening] = useState(/** @type {string | null} */ (null));
   const [error, setError] = useState("");
@@ -56,7 +57,7 @@ export default function OrganisePdf() {
     return (
       <div className="pk">
         <DropStage input={input} drag={drag} pick={pick} busy={opening} error={error}
-          title="Drop a PDF anywhere on this page" button="Choose a PDF" seam={["MESSY", "SORTED"]}
+          title={title} button="Choose a PDF" seam={seam}
           facts={[["Stays on your device.", "Nothing is uploaded."], ["Rotate without loss.", "Pages are never turned into images."], ["Undo anything.", `${MOD}+Z to undo, Shift+${MOD}+Z to redo.`]]} />
       </div>
     );

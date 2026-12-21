@@ -1,0 +1,10 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import FillPdf from "../../../components/tools/pdf/FillPdf.jsx";
+import "../../../components/tools/pdf/stage.css";
+import "../../../components/tools/kit.css";
+import "../../../components/tools/pdf/kit/pdfkit.css";
+---
+<ToolLayout slug="fill-pdf">
+  <FillPdf client:only="react" />
+</ToolLayout>
