@@ -79,6 +79,9 @@ const sub = Astro.props.sub ?? t.promise;
     .tool:has(.pe, .ie), .tool:has(.p2h.ws) { grid-template-columns: 64px minmax(0, 1fr); }
   }
   @media (min-width: 1800px) { .tool:not(:has(.pe, .ie)):not(:has(.p2h.ws)) { grid-template-columns: 260px minmax(0, 1fr) 340px; gap: 0 56px; } }
+  /* The image editor has its own tool dock: the site tool rail steps aside and the editor takes the full width. */
+  .tool:has(.ie) { grid-template-columns: minmax(0, 1fr) !important; }
+  .tool:has(.ie) .tool-nav, .tool:has(.ie) .tool-aside { display: none !important; }
   /* Mobile app views keep the whole screen for the tool. */
   @media (max-width: 899px) { .tool:has(.pe, .ie) .tool-nav, .tool:has(.p2h.ws) .tool-nav { display: none; } }
 </style>

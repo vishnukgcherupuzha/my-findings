@@ -24,8 +24,8 @@ test("image editor: open, adjust, text, blur, crop, undo, save, no upload", asyn
   const tool = (name) => page.locator(isMobile ? ".ie-mbar .ie-tool" : ".ie-rail .ie-tool", { hasText: name });
 
   await tool("Adjust").click();
-  await page.getByRole("button", { name: "Auto enhance" }).click();
-  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+  await page.getByRole("button", { name: /Auto enhance/ }).click();
+  await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
 
   await tool("Text").click();
   await page.getByRole("button", { name: "+ Add text" }).click();

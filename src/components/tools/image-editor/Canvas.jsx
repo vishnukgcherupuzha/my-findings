@@ -42,8 +42,9 @@ export default function Canvas({ canvas, version, doc, W, H, tool, sel, setSel, 
     if (!el) return;
     const fit = () => {
       const r = el.getBoundingClientRect();
-      const pad = innerWidth < 768 ? 28 + 8 : 64 + 16; // matches .ie-pad padding (phone vs larger), plus breathing room
-      setZoom(Math.max(0.02, Math.min((r.width - pad) / area.w, (r.height - pad) / area.h, 4)));
+      // Matches .ie-pad padding (sides, and top + room for the floating view bar), plus breathing room.
+      const ph = innerWidth < 768 ? 36 : 80, pv = innerWidth < 768 ? 14 + 70 + 8 : 32 + 84 + 8;
+      setZoom(Math.max(0.02, Math.min((r.width - ph) / area.w, (r.height - pv) / area.h, 4)));
     };
     fit();
     const ro = new ResizeObserver(fit);

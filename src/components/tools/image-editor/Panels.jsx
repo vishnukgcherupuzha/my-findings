@@ -1,5 +1,6 @@
 // Picmend editor: left panel contents for each tool, and the right panel (layers, history, selected item).
 import { AlignCenter, AlignLeft, AlignRight, ArrowUpRight, Bold, ChevronDown, ChevronUp, Circle, Copy, Eye, FlipHorizontal2, FlipVertical2, Highlighter, Minus, Pencil, RotateCcw, RotateCw, Sparkles, Square, Trash2 } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { ADJUST_KEYS, LABELS, PRESETS } from "../../../lib/image/editor/adjust.js";
 import { AI_MODELS } from "../../../lib/image/editor/ai.js";
 import { OBJECT_NAMES } from "../../../lib/image/editor/doc.js";
@@ -53,7 +54,7 @@ const Sub = ({ children }) => <h3 className="ie-sub">{children}</h3>;
 export function CropPanel({ doc, commit, opts, setOpts, api }) {
   return (
     <>
-      <Sub>Shape</Sub>
+      <Sub>Aspect ratio</Sub>
       <Chips label="Aspect ratio" value={doc.ratio} onChange={(id) => { const r = RATIOS.find((x) => x.id === id).r; setOpts({ cropRatio: r }); api.ratio(id, r); }} items={RATIOS} />
       <Sub>Straighten</Sub>
       <Range label="Angle" min={-45} max={45} step={0.5} value={doc.angle} fmt={(v) => `${v}°`}
@@ -72,15 +73,52 @@ export function CropPanel({ doc, commit, opts, setOpts, api }) {
   );
 }
 
-export function AdjustPanel({ doc, commit, api }) {
+/** Live luminance + RGB histogram of the edited photo. Small, cheap, and the thing that makes Adjust feel like a real tool. */
+export function Histogram({ tone }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c || !tone) return;
+    const k = Math.min(1, 220 / Math.max(tone.width, tone.height));
+    const t = document.createElement("canvas"); t.width = Math.max(1, Math.round(tone.width * k)); t.height = Math.max(1, Math.round(tone.height * k));
+    const tx = t.getContext("2d", { willReadFrequently: true }); tx.drawImage(tone, 0, 0, t.width, t.height);
+    const d = tx.getImageData(0, 0, t.width, t.height).data;
+    const R = new Uint32Array(64), G = new Uint32Array(64), B = new Uint32Array(64), L = new Uint32Array(64);
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 8) continue; R[d[i] >> 2]++; G[d[i + 1] >> 2]++; B[d[i + 2] >> 2]++; L[(d[i] * 54 + d[i + 1] * 183 + d[i + 2] * 19) >> 10]++; }
+    const max = Math.max(1, ...L, ...R, ...G, ...B) * 0.9;
+    const W = c.width = c.clientWidth * devicePixelRatio, H = c.height = c.clientHeight * devicePixelRatio;
+    const x = c.getContext("2d"); x.clearRect(0, 0, W, H);
+    const draw = (arr, col, mode) => {
+      x.globalCompositeOperation = mode; x.fillStyle = col; x.beginPath(); x.moveTo(0, H);
+      for (let i = 0; i < 64; i++) x.lineTo((i / 63) * W, H - Math.min(1, arr[i] / max) * H);
+      x.lineTo(W, H); x.closePath(); x.fill();
+    };
+    draw(R, "rgba(229,72,77,.55)", "source-over"); draw(G, "rgba(48,164,108,.55)", "lighter"); draw(B, "rgba(63,120,230,.6)", "lighter");
+    draw(L, "rgba(255,255,255,.28)", "source-over");
+  }, [tone]);
+  return <div className="ie-histo" aria-hidden="true"><canvas ref={ref} /><span>Shadows</span><span>Highlights</span></div>;
+}
+
+const ADJ_GROUPS = [["Light", ["exposure", "contrast", "highlights", "shadows"]], ["Colour", ["saturation", "warmth", "tint"]], ["Effects", ["vignette"]]];
+
+export function AdjustPanel({ doc, commit, api, tone }) {
   const set = (k) => (v) => commit((d) => ({ ...d, adjust: { ...d.adjust, [k]: v } }), `adj-${k}`);
   const seal = () => commit(null, "seal");
+  const changed = ADJUST_KEYS.filter((k) => doc.adjust[k]).length;
   return (
     <>
-      <button type="button" className="ie-auto" onClick={api.auto}><Sparkles aria-hidden="true" />Auto enhance</button>
-      {ADJUST_KEYS.map((k) => <Range key={k} label={LABELS[k]} value={doc.adjust[k]} onChange={set(k)} onDone={seal} />)}
-      <p className="ie-note">Double-click a slider to reset it. Hold <kbd>\</kbd> or the compare button to see the original.</p>
-      <button type="button" className="ie-link" onClick={() => commit((d) => ({ ...d, adjust: Object.fromEntries(ADJUST_KEYS.map((k) => [k, 0])) }))}>Reset all</button>
+      <Histogram tone={tone} />
+      <button type="button" className="ie-auto" onClick={api.auto}><Sparkles aria-hidden="true" /><span>Auto enhance</span><small>One tap, fully undoable</small></button>
+      {ADJ_GROUPS.map(([g, keys]) => (
+        <div className="ie-group" key={g}>
+          <h3 className="ie-sub">{g}</h3>
+          {keys.map((k) => <Range key={k} label={LABELS[k]} value={doc.adjust[k]} onChange={set(k)} onDone={seal} />)}
+        </div>
+      ))}
+      <div className="ie-foot-row">
+        <span className="ie-note">{changed ? `${changed} adjusted · double-click a slider to reset` : "Double-click any slider to reset it"}</span>
+        {changed > 0 && <button type="button" className="ie-link" onClick={() => commit((d) => ({ ...d, adjust: Object.fromEntries(ADJUST_KEYS.map((k) => [k, 0])) }))}>Reset all</button>}
+      </div>
     </>
   );
 }

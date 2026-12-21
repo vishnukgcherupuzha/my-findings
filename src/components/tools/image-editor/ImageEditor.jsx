@@ -1,6 +1,6 @@
 // Picmend Image Editor: three panels (tools | photo | layers), adapts to tablet (floating tool card, layers drawer)
 // and phone (bottom tool bar + options sheet). Everything happens in this tab; nothing is uploaded.
-import { ArrowLeft, Crop, Cpu, Download, Eraser, Layers as LayersIcon, Maximize, Pencil, Redo2, ScanFace, Scaling, Shapes, SlidersHorizontal, SquareSplitHorizontal, Sparkles, Type, Undo2, WandSparkles, X, Grid3x3, MousePointer2, ImagePlus, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeft, Crop, Cpu, Download, Eraser, Expand, Layers as LayersIcon, Lock, Maximize, Pencil, Redo2, ScanFace, Scaling, Shapes, Shrink, SlidersHorizontal, SquareSplitHorizontal, Sparkles, Type, Undo2, WandSparkles, X, Grid3x3, MousePointer2, ImagePlus, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { decode, EXT, MIME, canEncodeAvif, kb, outName, save, toBlob } from "../../../lib/image/core.js";
 import { applyAdjust, autoEnhance, combine, PRESETS } from "../../../lib/image/editor/adjust.js";
@@ -15,19 +15,19 @@ import Canvas from "./Canvas.jsx";
 import { AdjustPanel, AiSoonPanel, CropPanel, CutoutPanel, DrawPanel, FiltersPanel, Layers, RedactPanel, ShapesPanel, TextPanel } from "./Panels.jsx";
 
 const TOOLS = [
-  { id: "select", name: "Move", icon: MousePointer2, key: "v" },
-  { id: "crop", name: "Crop", icon: Crop, key: "c" },
-  { id: "adjust", name: "Adjust", icon: SlidersHorizontal, key: "a" },
-  { id: "filters", name: "Filters", icon: Sparkles, key: "f" },
-  { id: "text", name: "Text", icon: Type, key: "t" },
-  { id: "draw", name: "Draw", icon: Pencil, key: "d" },
-  { id: "shapes", name: "Shapes", icon: Shapes, key: "s" },
-  { id: "redact", name: "Blur", icon: Grid3x3, key: "b" },
+  { id: "select", name: "Move", sub: "Select, move and resize", icon: MousePointer2, key: "v" },
+  { id: "crop", name: "Crop", sub: "Frame, straighten, rotate", icon: Crop, key: "c" },
+  { id: "adjust", name: "Adjust", sub: "Light and colour", icon: SlidersHorizontal, key: "a" },
+  { id: "filters", name: "Filters", sub: "One-tap looks", icon: Sparkles, key: "f" },
+  { id: "text", name: "Text", sub: "Titles, captions, labels", icon: Type, key: "t" },
+  { id: "draw", name: "Draw", sub: "Pen and highlighter", icon: Pencil, key: "d" },
+  { id: "shapes", name: "Shapes", sub: "Arrows, boxes, circles", icon: Shapes, key: "s" },
+  { id: "redact", name: "Blur", sub: "Hide private details", icon: Grid3x3, key: "b" },
   { group: "On-device AI" },
-  { id: "cutout", name: "Remove BG", icon: Eraser, ai: "remove-bg" },
-  { id: "eraser", name: "Eraser", icon: WandSparkles, ai: "eraser", soon: true },
-  { id: "upscale", name: "Upscale", icon: Scaling, ai: "upscale", soon: true },
-  { id: "faces", name: "Faces", icon: ScanFace, ai: "faces", soon: true },
+  { id: "cutout", name: "Remove BG", sub: "Runs on your device", icon: Eraser, ai: "remove-bg" },
+  { id: "eraser", name: "Eraser", sub: "Coming soon", icon: WandSparkles, ai: "eraser", soon: true },
+  { id: "upscale", name: "Upscale", sub: "Coming soon", icon: Scaling, ai: "upscale", soon: true },
+  { id: "faces", name: "Faces", sub: "Coming soon", icon: ScanFace, ai: "faces", soon: true },
 ];
 const toolOf = (id) => TOOLS.find((t) => t.id === id);
 
@@ -302,8 +302,9 @@ function Workspace({ hist, dispatch, src, setSrc, picker, pick, drag, onClose, r
       if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); setExportOpen(true); return; }
       if (typing) return;
       if (e.key === "\\") { setCompare(true); return; }
+      if (e.shiftKey && e.key.toLowerCase() === "f") { e.preventDefault(); fullRef.current(); return; }
       if ((e.key === "Delete" || e.key === "Backspace") && sel) { e.preventDefault(); api.remove(sel); return; }
-      if (e.key === "Escape") { setSel(null); setDrawer(null); return; }
+      if (e.key === "Escape") { if (full && !document.fullscreenElement) setFull(false); setSel(null); setDrawer(null); return; }
       if (mod && e.key.toLowerCase() === "d" && sel) { e.preventDefault(); api.duplicate(sel); return; }
       if (sel && e.key.startsWith("Arrow")) {
         e.preventDefault();
@@ -330,7 +331,7 @@ function Workspace({ hist, dispatch, src, setSrc, picker, pick, drag, onClose, r
   }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const t = toolOf(tool);
-  const panelProps = { doc, commit, opts, setOpts, api: fullApi, obj: selObj, update: api.update };
+  const panelProps = { doc, commit, opts, setOpts, api: fullApi, obj: selObj, update: api.update, tone };
   let panel;
   switch (tool) {
     case "crop": panel = <CropPanel {...panelProps} />; break;
@@ -349,28 +350,47 @@ function Workspace({ hist, dispatch, src, setSrc, picker, pick, drag, onClose, r
   const fitKey = `${doc.rot}|${tool === "crop"}`;
   const zoomBy = (k) => setZoom((z) => Math.max(0.02, Math.min(16, z * k)));
   const [fitTick, setFitTick] = useState(0);
+  const rootRef = useRef(null);
+  const [full, setFull] = useState(false);
+  // Full screen: the real Fullscreen API where allowed, plus a focus mode that covers the site chrome (iPhone has no element fullscreen).
+  const toggleFull = useCallback(() => {
+    setFull((on) => {
+      const next = !on;
+      try {
+        if (next && rootRef.current?.requestFullscreen && !document.fullscreenElement) rootRef.current.requestFullscreen().catch(() => {});
+        if (!next && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      } catch { /* not allowed: focus mode still works */ }
+      return next;
+    });
+    setTimeout(() => setFitTick((n) => n + 1), 80);
+  }, []);
+  useEffect(() => {
+    const f = () => { if (!document.fullscreenElement) setFull(false); setTimeout(() => setFitTick((n) => n + 1), 80); };
+    document.addEventListener("fullscreenchange", f);
+    return () => document.removeEventListener("fullscreenchange", f);
+  }, []);
+  const fullRef = useRef(toggleFull); fullRef.current = toggleFull;
 
+  const zpct = Math.round(zoom * 100);
   return (
-    <div className={`ie${drag ? " drag" : ""}${drawer ? ` drawer-${drawer}` : ""}`}>
+    <div ref={rootRef} className={`ie${drag ? " drag" : ""}${drawer ? ` drawer-${drawer}` : ""}${full ? " full" : ""}`}>
       {picker}
       <header className="ie-top">
         <div className="ie-doc">
           <a className="ie-ib ie-back" href="/tools/image" title="All image tools" aria-label="All image tools"><ArrowLeft /></a>
-          <input className="ie-name" value={doc.name} onChange={(e) => commit((d) => ({ ...d, name: e.target.value }), "name")} onBlur={api.seal} aria-label="File name" spellCheck={false} />
-          <span className="ie-saved">Saved on this device</span>
+          <div className="ie-docname">
+            <input className="ie-name" value={doc.name} onChange={(e) => commit((d) => ({ ...d, name: e.target.value }), "name")} onBlur={api.seal} aria-label="File name" spellCheck={false} />
+            <span className="ie-saved" title="Your photo and edits are kept in this browser only"><Lock aria-hidden="true" />On this device · {Math.round(doc.crop.w)} × {Math.round(doc.crop.h)}</span>
+          </div>
         </div>
-        <div className="ie-hist-btns">
+        <div className="ie-hist-btns" role="group" aria-label="History">
           <button type="button" className="ie-ib" onClick={() => dispatch({ type: "undo" })} disabled={!canUndo} title="Undo (⌘Z)" aria-label="Undo"><Undo2 /></button>
           <button type="button" className="ie-ib" onClick={() => dispatch({ type: "redo" })} disabled={!canRedo} title="Redo (⇧⌘Z)" aria-label="Redo"><Redo2 /></button>
         </div>
-        <div className="ie-zoom">
-          <button type="button" className="ie-ib" onClick={() => zoomBy(1 / 1.25)} aria-label="Zoom out"><ZoomOut /></button>
-          <button type="button" className="ie-zv" onClick={() => setFitTick((n) => n + 1)} title="Fit to screen">{Math.round(zoom * 100 / pScale * pScale)}%</button>
-          <button type="button" className="ie-ib" onClick={() => zoomBy(1.25)} aria-label="Zoom in"><ZoomIn /></button>
-        </div>
         <div className="ie-top-r">
-          <button type="button" className="ie-ib ie-more" onClick={() => setSettings(true)} title="AI models and settings" aria-label="AI models and settings"><Cpu /></button>
+          <button type="button" className="ie-ib ie-more" onClick={() => setSettings(true)} title="AI models on this device" aria-label="AI models on this device"><Cpu /></button>
           <button type="button" className="ie-ib ie-open" onClick={pick} title="Open another photo" aria-label="Open another photo"><ImagePlus /></button>
+          <button type="button" className="ie-ib ie-full" onClick={toggleFull} aria-pressed={full} title={full ? "Exit full screen (Esc)" : "Full screen (⇧F)"} aria-label={full ? "Exit full screen" : "Full screen"}>{full ? <Shrink /> : <Expand />}</button>
           <button type="button" className="ie-ib ie-layers-btn" onClick={() => setDrawer((d) => (d === "layers" ? null : "layers"))} aria-pressed={drawer === "layers"} aria-label="Layers"><LayersIcon /></button>
           <button type="button" className="ie-btn sky ie-save" onClick={() => setExportOpen(true)}><Download aria-hidden="true" /><span>Save</span></button>
         </div>
@@ -378,29 +398,38 @@ function Workspace({ hist, dispatch, src, setSrc, picker, pick, drag, onClose, r
 
       <nav className="ie-rail" aria-label="Tools">
         {TOOLS.map((x, i) => x.group ? (
-          <div key={i} className="ie-rail-grp"><Cpu aria-hidden="true" /><span>{x.group}</span></div>
+          <div key={i} className="ie-rail-grp" title="These tools run AI on your device"><Cpu aria-hidden="true" /><span>AI</span></div>
         ) : (
-          <button key={x.id} type="button" className={`ie-tool${x.soon ? " soon" : ""}`} aria-current={tool === x.id} onClick={() => setTool(x.id)} title={`${x.name}${x.key ? ` (${x.key.toUpperCase()})` : ""}${x.soon ? " · coming soon" : ""}`}>
+          <button key={x.id} type="button" className={`ie-tool${x.soon ? " soon" : ""}${x.ai ? " ai" : ""}`} aria-current={tool === x.id} onClick={() => setTool(x.id)} aria-label={`${x.name}${x.soon ? ", coming soon" : ""}`}>
             <x.icon aria-hidden="true" /><span>{x.name}</span>
+            <em className="ie-tip" aria-hidden="true">{x.name}{x.key && <kbd>{x.key.toUpperCase()}</kbd>}{x.soon && <i>Soon</i>}</em>
           </button>
         ))}
       </nav>
 
       <section className="ie-left" aria-label={`${t.name} options`}>
         <div className="ie-ph">
-          <h2>{t.ai ? AI_MODELS[t.ai].tool : t.name}</h2>
+          <div className="ie-ph-t">
+            <h2>{t.ai ? AI_MODELS[t.ai].tool : t.name}</h2>
+            <p>{t.sub}</p>
+          </div>
           {t.ai && <span className="ie-aichip static"><Cpu aria-hidden="true" />On device</span>}
           <button type="button" className="ie-ib ie-sheet-x" onClick={() => setDrawer(null)} aria-label="Close options"><X /></button>
         </div>
-        <div className="ie-pb">{panel}</div>
+        <div className="ie-pb" key={tool}>{panel}</div>
       </section>
 
       <main className="ie-center">
+        {baseThumb && <div className="ie-ambient" aria-hidden="true" style={{ backgroundImage: `url(${baseThumb})` }} />}
         <Canvas canvas={outRef.current} version={ver} doc={doc} W={W} H={H} tool={tool} sel={sel} setSel={setSel} zoom={zoom}
           setZoom={setZoom} fitKey={`${fitKey}|${fitTick}`} commit={commit} opts={opts} onTextCreate={addText} compare={compare} cropping={tool === "crop"} />
-        <div className="ie-float">
-          <button type="button" className="ie-ib" aria-pressed={compare} onPointerDown={() => setCompare(true)} onPointerUp={() => setCompare(false)} onPointerLeave={() => setCompare(false)} onKeyDown={(e) => e.key === " " && setCompare(true)} onKeyUp={() => setCompare(false)} title="Hold to see the original (\)" aria-label="Hold to compare with the original"><SquareSplitHorizontal /></button>
+        <div className="ie-float" role="toolbar" aria-label="View">
+          <button type="button" className="ie-ib" onClick={() => zoomBy(1 / 1.25)} aria-label="Zoom out" title="Zoom out"><ZoomOut /></button>
+          <button type="button" className="ie-zv" onClick={() => setFitTick((n) => n + 1)} title="Fit to screen">{zpct}%</button>
+          <button type="button" className="ie-ib" onClick={() => zoomBy(1.25)} aria-label="Zoom in" title="Zoom in"><ZoomIn /></button>
+          <span className="ie-fsep" />
           <button type="button" className="ie-ib" onClick={() => setFitTick((n) => n + 1)} title="Fit to screen" aria-label="Fit to screen"><Maximize /></button>
+          <button type="button" className="ie-ib ie-cmp" aria-pressed={compare} onPointerDown={() => setCompare(true)} onPointerUp={() => setCompare(false)} onPointerLeave={() => setCompare(false)} onKeyDown={(e) => e.key === " " && setCompare(true)} onKeyUp={() => setCompare(false)} title="Hold to see the original (\\)" aria-label="Hold to compare with the original"><SquareSplitHorizontal /><span>Before</span></button>
           {tool === "crop" && <button type="button" className="ie-btn sky sm" onClick={() => setTool("adjust")}>Done</button>}
         </div>
         {ai.running && tool !== "cutout" && <div className="ie-ai-pill"><Cpu aria-hidden="true" />AI working on your device…</div>}
