@@ -62,32 +62,36 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 <section id="share" class="tool-engage" data-slug={t.slug} data-url={url} data-title={t.name} data-text={text}>
   <div class="card share">
     <h2>Share this tool</h2>
-    <p>It's free and your friend's files stay on their device too.</p>
-    <div class="row">
+    <p>Free, and your friend's files stay on their device too.</p>
+    <div class="row te-links">
       <button type="button" class="te-chip js-native" hidden><Icon name="share" size={16} /> Share…</button>
       <button type="button" class="te-chip js-copy"><span class="js-copy-a"><Icon name="link" size={16} /> Copy link</span><span class="js-copy-b" hidden><Icon name="check" size={16} /> Link copied</span></button>
-      {links.map(([name, href]) => <a class="te-chip" href={href} target="_blank" rel="noopener noreferrer" aria-label={`Share on ${name}`}>{name === "Email" ? <Icon name="mail" size={15} /> : name === "Reddit" ? <Icon name="link" size={15} /> : <BrandIcon name={name} size={15} />}{name}</a>)}
+      {links.map(([name, href]) => <a class="te-chip te-net" href={href} target="_blank" rel="noopener noreferrer" aria-label={`Share on ${name}`} title={`Share on ${name}`}>{name === "Email" ? <Icon name="mail" size={15} /> : <BrandIcon name={name} size={15} />}<span class="te-lbl">{name}</span></a>)}
     </div>
   </div>
 
   <form class="card feedback js-fb" novalidate>
-    <h2>Feedback</h2>
-    <p>Bug, idea, missing feature? It goes straight to my inbox, I read every one.</p>
-    <div class="row votes" role="group" aria-label="Did this tool work for you?">
-      <span>Did it work for you?</span>
-      <button type="button" class="te-chip js-vote" data-v="true" aria-pressed="false"><Icon name="thumbs-up" size={15} /> Yes</button>
-      <button type="button" class="te-chip js-vote" data-v="false" aria-pressed="false"><Icon name="thumbs-down" size={15} /> Not really</button>
+    <div class="te-head">
+      <h2>Feedback</h2>
+      <div class="row votes" role="group" aria-label="Did this tool work for you?">
+        <span>Did it work for you?</span>
+        <button type="button" class="te-chip js-vote" data-v="true" aria-pressed="false"><Icon name="thumbs-up" size={15} /> Yes</button>
+        <button type="button" class="te-chip js-vote" data-v="false" aria-pressed="false"><Icon name="thumbs-down" size={15} /> Not really</button>
+      </div>
     </div>
-    <label class="sr" for={`fb-msg-${t.slug}`}>Your feedback</label>
-    <textarea id={`fb-msg-${t.slug}`} name="message" rows="3" maxlength="4000" placeholder="What should I fix or add?" required></textarea>
-    <label class="sr" for={`fb-mail-${t.slug}`}>Your email (optional)</label>
-    <input id={`fb-mail-${t.slug}`} name="email" type="email" autocomplete="email" placeholder="Your email, if you'd like a reply (optional)" />
-    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-    {sitekey && <div class="cf-turnstile" data-sitekey={sitekey}></div>}
-    <div class="row">
-      <button type="submit" class="btn-main"><Icon name="send" size={16} /> Send feedback</button>
+    <p class="te-intro">Bug, idea, missing feature? It goes straight to my inbox, I read every one.</p>
+    <div class="te-compose">
+      <label class="sr" for={`fb-msg-${t.slug}`}>Your feedback</label>
+      <textarea id={`fb-msg-${t.slug}`} name="message" rows="3" maxlength="4000" placeholder="What should I fix or add?" required></textarea>
+      <button type="submit" class="btn-main"><Icon name="send" size={16} /> Send<span class="te-lbl-long">&nbsp;feedback</span></button>
+    </div>
+    <div class="te-more">
+      <label class="sr" for={`fb-mail-${t.slug}`}>Your email (optional)</label>
+      <input id={`fb-mail-${t.slug}`} name="email" type="email" autocomplete="email" placeholder="Your email, if you'd like a reply (optional)" />
       <a class="alt" href={`mailto:${SITE.feedbackEmail}?subject=${e(`Feedback: ${t.name}`)}`}>or email me directly</a>
     </div>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    {sitekey && <div class="cf-turnstile" data-sitekey={sitekey}></div>}
     <p class="status" role="status" aria-live="polite"></p>
   </form>
 </section>
@@ -256,14 +260,36 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .te-fab, .te-mini { transition: opacity .2s, transform .2s; }
   :global(body.te-band-visible) .te-fab, :global(body.te-band-visible) .te-mini { opacity: 0; transform: translateY(12px); pointer-events: none; }
 
-  /* Band: full width, own background, starts after About/FAQ. Content aligns with the tool column. */
-  .te-band { margin-top: 56px; padding: 48px 0 56px; background: var(--paper-2); border-top: 1px solid var(--hairline); }
+  /* Band: a compact strip under About/FAQ, inside the tool column so it lines up with everything above it. */
+  .te-band { margin-top: 48px; padding: 20px 0 0; border-top: 1px solid var(--hairline); }
   .te-band:not(:has(.tool-engage)) { display: none; }
-  .te-band .tool-engage { margin: 0 auto; gap: 24px 56px; }
-  .te-band .card { padding: 0; border: 0; border-radius: 0; background: transparent; }
-  .te-band .card h2 { font-size: 20px; }
+  .te-band .tool-engage { max-width: none; margin: 0; padding: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 20px 40px; }
+  @media (max-width: 899px) { .te-band .tool-engage { grid-template-columns: minmax(0, 1fr); } }
+  .te-band .card { padding: 0; border: 0; border-radius: 0; background: transparent; gap: 10px; }
+  .te-band .card h2 { font-size: 16px; letter-spacing: -.01em; }
+  .te-band .card p { font-size: 14px; }
+  /* Share: copy link stays labelled, networks become round icon buttons (name in tooltip + aria-label). */
+  .te-band .te-net { width: 36px; height: 36px; padding: 0; justify-content: center; }
+  .te-band .te-net .te-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .te-band .te-links .te-chip:not(.te-net) { height: 36px; padding: 0 14px; }
+  /* Feedback: one line until someone starts typing, then the email field appears. */
+  .te-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+  .te-band .te-intro { display: none; }
+  .te-band .votes .te-chip { padding: 4px 10px; font-size: 13px; }
+  .te-band .votes span { font-size: 13px; }
+  .te-compose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+  .te-band textarea { min-height: 40px; height: 40px; padding: 9px 12px; resize: none; transition: height .15s; }
+  .te-band .js-fb:focus-within textarea, .te-band textarea:not(:placeholder-shown) { height: 88px; }
   .te-band textarea, .te-band input { background: var(--surface); }
-  @media (min-width: 900px) { .te-band .tool-engage { padding-left: calc(clamp(16px, 4vw, 48px) + 272px); } }
+  .te-band .btn-main { height: 40px; }
+  .te-band .te-lbl-long { display: none; }
+  .te-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .te-more input { flex: 1 1 240px; }
+  .te-band .te-more { display: none; }
+  .te-band .js-fb:focus-within .te-more, .te-band .js-fb:has(textarea:not(:placeholder-shown)) .te-more { display: flex; }
+  .te-band .status:empty { display: none; }
+  @media (prefers-reduced-motion: reduce) { .te-band textarea { transition: none; } }
+  .te-lbl { display: inline; }
   .js-copy span { display: inline-flex; align-items: center; gap: 6px; }
   .js-copy span[hidden] { display: none; }
   .te-fab .te-min { background: transparent !important; color: var(--on-solid) !important; opacity: .6; padding: 8px 10px; }
@@ -301,8 +327,9 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .btn-main { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-weight: 700; cursor: pointer; padding: 9px 16px; border-radius: 99px; border: 0; background: var(--lime); color: var(--on-lime); }
   .btn-main:disabled { opacity: .6; cursor: wait; }
-  .te-chip { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; cursor: pointer; padding: 7px 14px; border-radius: 99px; border: 1px solid var(--hairline); background: transparent; color: var(--ink); text-decoration: none; }
+  .te-chip { position: relative; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; cursor: pointer; padding: 7px 14px; border-radius: 99px; border: 1px solid var(--hairline); background: transparent; color: var(--ink); text-decoration: none; }
   .te-chip:hover, .te-chip[aria-pressed="true"] { border-color: var(--lime-deep); background: var(--sage-soft); }
+  .te-chip:focus-visible, .btn-main:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .votes span { color: var(--ink-2); font-size: 14px; margin-right: 4px; }
   textarea, input { font: inherit; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--hairline); background: var(--paper-2); color: var(--ink); }
   textarea { resize: vertical; }

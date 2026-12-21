@@ -11,3 +11,18 @@ test("band comes after About and the pill opens it as a dialog", async ({ page }
   await dlg.getByRole("button", { name: "Close" }).click();
   await expect(band.locator(".tool-engage")).toHaveCount(1);
 });
+
+for (const w of [1280, 1600, 1920]) {
+  test(`share/feedback strip lines up with the content column and stays compact at ${w}px`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 900 });
+    await page.goto("/tools/pdf/protect-pdf");
+    const [band, about] = await Promise.all([page.locator(".te-band").boundingBox(), page.locator(".tool-about").boundingBox()]);
+    expect(Math.abs(band.x - about.x)).toBeLessThanOrEqual(1); // same left edge as the content above
+    expect(band.height).toBeLessThan(220); // was ~450px before
+    const fb = page.locator(".te-band .js-fb");
+    await expect(fb.locator("input[type=email]")).toBeHidden(); // appears once you start writing
+    await fb.locator("textarea").fill("hello");
+    await expect(fb.locator("input[type=email]")).toBeVisible();
+    for (const n of ["WhatsApp", "X", "LinkedIn", "Facebook", "Reddit", "Email"]) await expect(page.locator(`.te-band [aria-label="Share on ${n}"]`)).toBeVisible();
+  });
+}

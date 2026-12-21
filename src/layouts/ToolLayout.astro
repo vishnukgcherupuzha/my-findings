@@ -31,10 +31,10 @@ const sub = Astro.props.sub ?? t.promise;
       </header>
       <slot />
       <div class="tool-after"><ToolAbout slug={slug} /></div>
+      <ToolEngage slug={slug} />
     </div>
     <ToolAside slug={slug} />
   </main>
-  <ToolEngage slug={slug} />
 </Base>
 
 <style is:global>
