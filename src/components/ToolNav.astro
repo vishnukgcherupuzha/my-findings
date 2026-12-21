@@ -6,21 +6,30 @@ import { toolGroups } from "../tools.js";
 import ToolIcon from "./ToolIcon.astro";
 interface Props { current: string }
 const { current } = Astro.props;
-// Branded products get their own sidebar: Linemend (PDF) and Picmend (image) list only their own tools,
-// Picmend split into task sections. Other tool pages keep every group.
+// Branded products get their own sidebar: Linemend (PDF), Picmend (image) and Veilmend (privacy) list only their own
+// tools, Picmend and Veilmend split into task sections. Veilmend also cross-lists Linemend's Redact PDF.
+// Other tool pages keep every group.
 const cat = toolGroups().find((g) => g.tools.some((t) => t.slug === current))?.id;
 const PICMEND_SECTIONS: [string, string[]][] = [["Edit", ["image-editor"]], ["AI", ["remove-background"]], ["Optimise", ["compress-image", "resize-image"]], ["Convert", ["convert-image"]]];
-const groups = cat === "image"
-  ? (() => { const g = toolGroups().find((x) => x.id === "image")!; const placed = PICMEND_SECTIONS.flatMap(([, s]) => s);
-      const secs = PICMEND_SECTIONS.map(([name, slugs]) => ({ ...g, name, label: name, tools: g.tools.filter((t) => slugs.includes(t.slug)) }));
-      const rest = g.tools.filter((t) => !placed.includes(t.slug)); if (rest.length) secs.push({ ...g, name: "More", label: "More", tools: rest });
-      return secs.filter((x) => x.tools.length); })()
+const VEILMEND_SECTIONS: [string, string[]][] = [["Photos", ["remove-photo-metadata", "screenshot-scrubber"]], ["Text and code", ["text-scrubber", "secret-checker"]], ["PDF", ["pdf-scrubber", "redact-pdf"]]];
+const CROSS: Record<string, string[]> = { privacy: ["redact-pdf"] };
+// Task sections for one branded category; tools not placed in a section go under "More". Empty sections are dropped.
+const sectioned = (id: string, sections: [string, string[]][]) => {
+  const g = toolGroups().find((x) => x.id === id)!;
+  const pool = [...g.tools, ...toolGroups().flatMap((x) => x.tools).filter((t) => (CROSS[id] ?? []).includes(t.slug))];
+  const placed = sections.flatMap(([, s]) => s);
+  const secs = sections.map(([name, slugs]) => ({ ...g, name, label: name, tools: pool.filter((t) => slugs.includes(t.slug)) }));
+  const rest = g.tools.filter((t) => !placed.includes(t.slug)); if (rest.length) secs.push({ ...g, name: "More", label: "More", tools: rest });
+  return secs.filter((x) => x.tools.length);
+};
+const groups = cat === "image" ? sectioned("image", PICMEND_SECTIONS)
+  : cat === "privacy" ? sectioned("privacy", VEILMEND_SECTIONS)
   : toolGroups().filter((g) => cat !== "pdf" || g.id === "pdf");
 // A tag only helps when it sets a tool apart, so hide it when every tool shares the same one.
 const shortTag = (t: { tag?: string }) => (t.tag || "").split("·")[0].trim();
 const uniform = new Set(groups.flatMap((g) => g.tools.map(shortTag))).size === 1;
 ---
-<nav class:list={["tool-nav", { "pm-nav": cat === "image" }]} aria-label={cat === "image" ? "Picmend image tools" : "Tools"}>
+<nav class:list={["tool-nav", { "pm-nav": cat === "image" || cat === "privacy", "vm-nav": cat === "privacy" }]} aria-label={cat === "image" ? "Picmend image tools" : cat === "privacy" ? "Veilmend privacy tools" : "Tools"}>
   {groups.map((g) => (
     <div class="tn-group">
       <a class="label tn-label" href={g.url}>{"label" in g ? g.label : `${g.name} tools`}</a>
@@ -106,7 +115,7 @@ const uniform = new Set(groups.flatMap((g) => g.tools.map(shortTag))).size === 1
   .tn-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tn-tag { flex: none; font: 600 10px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .06em; padding: 3px 7px; border-radius: 99px; background: var(--paper-2); color: var(--ink-3); }
 
-  /* Picmend sidebar: sky-blue current state instead of Linemend lime, tighter task sections. */
+  /* Picmend and Veilmend (.vm-nav also gets .pm-nav) sidebars: brand-tinted current state, tighter task sections. */
   .pm-nav { gap: 14px; }
   .pm-nav a[aria-current="page"] { background: color-mix(in srgb, var(--lime) 28%, transparent); }
   .pm-nav .tn-group + .tn-group { padding-top: 12px; border-top: 1px dashed var(--hairline); }
