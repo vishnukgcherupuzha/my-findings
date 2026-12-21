@@ -299,7 +299,79 @@ async function toHtml(browser) {
   await page.context().close();
 }
 
-const JOBS = { editor, "image-to-pdf": imageToPdf, compress, "to-images": toImages, "to-html": toHtml };
+
+/* ---------------- Merge ---------------- */
+async function merge(browser) {
+  const shot = shooter("how-to-merge-pdf-files");
+  const page = await newTool(browser, "merge-pdf");
+  await shot(page, "start");
+  await page.locator('input[type="file"]').first().setInputFiles([fx("invoice.pdf"), fx("brochure.pdf")]);
+  await page.locator(".pk-file").nth(1).waitFor({ timeout: 30_000 });
+  await shot(page, "files", { wait: 1500 });
+  await page.getByRole("button", { name: "Move brochure.pdf up" }).click();
+  await page.getByLabel(/Pages to use from invoice.pdf/).fill("1");
+  await shot(page, "reorder-pages", { wait: 1000 });
+  await page.context().close();
+}
+
+/* ---------------- Split ---------------- */
+async function split(browser) {
+  const shot = shooter("how-to-split-a-pdf");
+  const page = await newTool(browser, "split-pdf");
+  await shot(page, "start");
+  await page.locator('input[type="file"]').first().setInputFiles(fx("brochure.pdf"));
+  await page.locator(".pk-modes").waitFor({ timeout: 30_000 });
+  await shot(page, "extract", { wait: 1500 });
+  await page.getByRole("radio", { name: /Split by ranges/ }).click();
+  await shot(page, "ranges", { wait: 800 });
+  await page.getByRole("radio", { name: /Single pages/ }).click();
+  await shot(page, "single", { wait: 800 });
+  await page.context().close();
+}
+
+/* ---------------- Sign ---------------- */
+async function sign(browser) {
+  const shot = shooter("how-to-sign-a-pdf");
+  const page = await newTool(browser, "sign-pdf");
+  await shot(page, "start");
+  await page.locator('input[type="file"]').first().setInputFiles(fx("invoice.pdf"));
+  const pg = page.locator(".pe-page").first();
+  await pg.waitFor({ timeout: 30_000 });
+  await settle(page, 1500);
+  await page.locator('input[accept="image/*"]').setInputFiles(fx("signature.png"));
+  await settle(page, 1000);
+  const pb = await pg.boundingBox();
+  await page.mouse.click(pb.x + pb.width / 2, pb.y + pb.height / 2);
+  await page.locator(".pe-right").getByRole("button", { name: "Crop" }).waitFor({ timeout: 10_000 });
+  await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2); await page.mouse.down();
+  await page.mouse.move(pb.x + pb.width / 2 - 140, pb.y + 610, { steps: 10 }); await page.mouse.up();
+  await shot(page, "signature", { wait: 800 });
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("t");
+  await pg.click({ position: { x: 420, y: 700 } });
+  await page.keyboard.type("21 December 2026");
+  await page.keyboard.press("Escape");
+  await shot(page, "date", { wait: 800 });
+  await page.context().close();
+}
+
+/* ---------------- Best free PDF editor ---------------- */
+async function best(browser) {
+  const shot = shooter("best-free-pdf-editor");
+  const page = await newTool(browser, "pdf-editor");
+  await page.locator('input[type="file"]').first().setInputFiles(fx("invoice.pdf"));
+  await page.locator(".pe-page").first().waitFor({ timeout: 30_000 });
+  await shot(page, "workspace", { wait: 1500 });
+  const line = page.locator(".pe-page").first().getByText("Website design", { exact: true }).first();
+  const clip = await around(page, line, 220, 140);
+  await line.dblclick();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Website design and build");
+  await shot(page, "edit-in-place", { clip });
+  await page.context().close();
+}
+
+const JOBS = { merge, split, sign, best, editor, "image-to-pdf": imageToPdf, compress, "to-images": toImages, "to-html": toHtml };
 
 const server = spawn("node", ["tests/serve.mjs", String(PORT)], { stdio: "ignore" });
 await new Promise((r) => setTimeout(r, 800));

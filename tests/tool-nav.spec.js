@@ -11,7 +11,7 @@ test("toolGroups includes every live tool exactly once, and only live categories
 
 test("every old flat URL redirects to its new category URL", () => {
   const aliases = new Set(TOOLS.flatMap((t) => t.aliases || []));
-  const short = new Set(["/pdf", "/pdf/edit"]); // Linemend short URLs, tested in pdf-page-tools.spec.js
+  const short = new Set(["/pdf", "/pdf/edit", "/pdf/tutorials", "/sitemap.xml"]); // Short URLs and the sitemap alias, not old tool slugs
   for (const r of REDIRECTS.filter((x) => !aliases.has(x.from) && !short.has(x.from))) expect(r.to).toMatch(new RegExp(`^/tools/[a-z]+/${r.from.split("/").pop()}$`));
   // Alternative spellings (organize -> organise) point at a live tool.
   for (const from of aliases) expect(TOOLS.map((t) => t.url)).toContain(REDIRECTS.find((x) => x.from === from)?.to);
