@@ -12,6 +12,7 @@ const brandLabel = current === "tools" ? "tools" : current === "articles" ? "art
 <nav class="nav">
   <a href="/" class="brand"><Wordmark />{brandLabel && <span class="label">/ {brandLabel}</span>}</a>
   <div class="nav-right">
+    <a href="/" class:list={["nav-link", { on: path === "/" }]} aria-current={path === "/" ? "page" : undefined}>Home</a>
     {SECTIONS.map((x) => (
       <a href={x.href} class:list={["nav-link", { on: current === x.id && path !== "/" }]} aria-current={current === x.id && path !== "/" ? "page" : undefined}>{x.name}</a>
     ))}
