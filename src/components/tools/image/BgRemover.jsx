@@ -83,7 +83,7 @@ export default function BgRemover() {
 
   if (st.status === "done") {
     return (
-      <div className={`tk pm pm-bg${drag ? " drag" : ""}`}>
+      <div className={`tk pm pmx pm-bg${drag ? " drag" : ""}`}>
         {picker}
         <div className="pm-shell pm-shell-flat"><div className="pm-bar">
           <Group label="Background"><Seg label="Background" value={bg.type} onChange={(type) => setBg((b) => ({ ...b, type }))} options={[["none", "Transparent"], ["color", "Colour"], ["blur", "Blurred"]]} /></Group>
@@ -113,7 +113,7 @@ export default function BgRemover() {
 
   const working = st.status === "working";
   return (
-    <div className="pm-shell">
+    <div className="pmx"><div className="pm-shell">
       {!working && <div className="pm-bar"><Group label="AI model"><Seg label="AI model" value={kind} onChange={setKind} options={[["best", "Best · any subject"], ["quick", "Quick · people"]]} /></Group><span className="pm-bar-note">{kind === "best" ? "44 MB download, once" : "25 MB download, once"}</span></div>}
       <div className={`p2h stage pm-stage${drag ? " drag" : ""}${working ? " busy" : ""}`}>
         {picker}
@@ -130,6 +130,6 @@ export default function BgRemover() {
           </ul>
         </div>
       </div>
-    </div>
+    </div></div>
   );
 }

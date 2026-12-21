@@ -96,7 +96,7 @@ export default function BatchTool({ opts, process, options, hero, zipName, verb 
 
   if (!items.length) {
     return (
-      <div className="pm-shell">
+      <div className="pmx"><div className="pm-shell">
         <div className="pm-bar">{options}</div>
         <div className={`p2h stage pm-stage${drag ? " drag" : ""}`}>
           {picker}
@@ -107,12 +107,12 @@ export default function BatchTool({ opts, process, options, hero, zipName, verb 
             <ul className="facts">{hero.facts.map(([b, t]) => <li key={b}><b>{b}</b> {t}</li>)}</ul>
           </div>
         </div>
-      </div>
+      </div></div>
     );
   }
 
   return (
-    <div className={`tk pm${drag ? " drag" : ""}`}>
+    <div className={`tk pm pmx${drag ? " drag" : ""}`}>
       {picker}
       <div className="pm-shell pm-shell-flat"><div className="pm-bar">{options}</div></div>
       <div className="mdr-bar tk-card">
