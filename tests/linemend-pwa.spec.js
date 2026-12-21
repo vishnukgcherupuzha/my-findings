@@ -8,12 +8,15 @@ test.describe("Linemend PWA", () => {
   test("manifest and install UI only on PDF pages", async ({ page }) => {
     await page.goto("/articles");
     await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
-    await expect(page.locator(".lm-install")).toHaveCount(0);
+    await expect(page.locator(".js-lm-install")).toHaveCount(0);
     await page.goto("/tools/pdf/merge-pdf");
     await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/tools/pdf/manifest.webmanifest");
     const m = await (await page.request.get("/tools/pdf/manifest.webmanifest")).json();
     expect(m).toMatchObject({ name: "Linemend", short_name: "Linemend", start_url: "/tools/pdf/pdf-editor", scope: "/tools/pdf/", display: "standalone" });
     expect(m.file_handlers[0].accept["application/pdf"]).toContain(".pdf");
+    // Install lives inside the Share / Feedback pill, not in its own strip.
+    await expect(page.locator(".te-fab .js-lm-install")).toHaveCount(1);
+    await expect(page.locator(".lm-install")).toHaveCount(0);
   });
 
   test("service worker is scoped to /tools/pdf/ and the editor works offline", async ({ page, context }) => {

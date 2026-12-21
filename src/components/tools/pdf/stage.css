@@ -62,3 +62,8 @@
   .p2h .sheet code { font-size: 10px; }
   .p2h .pick { width: 100%; justify-content: center; }
 }
+
+/* Reserve the drop stage's height before the client-only island hydrates, so the copy below doesn't jump (CLS). */
+astro-island:has(> .p2h.stage), astro-island:empty { display: block; }
+.tool-main > astro-island:empty { min-height: max(520px, calc(100dvh - 64px - 200px)); }
+@media (max-width: 860px) { .tool-main > astro-island:empty { min-height: calc(100dvh - 64px - 170px); } }

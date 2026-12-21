@@ -24,7 +24,7 @@ export const ALL_CATEGORIES = [
     tagline: "Edit, merge, split, convert and shrink PDFs.",
     title: "Free PDF Tools, No Upload",
     h1: "Linemend — private PDF tools in your browser",
-    description: "Free PDF tools that run in your browser: edit, merge, split and organise PDFs, turn images into a PDF, compress a PDF, and convert pages to images or HTML. No upload.",
+    description: "Linemend: free PDF tools in your browser. Edit existing text and keep the layout, merge, split, compress and convert. Nothing uploaded, works offline.",
     intro: "Linemend edits the PDF you already have: click any existing line, retype it, and the layout stays put. Merge, split, organise, compress and convert too. Everything runs in your browser, so nothing is uploaded, and once installed the tools keep working offline.",
     faq: [
       ["Are my PDFs uploaded?", "No. The PDF tools run entirely in your browser. Your files are never sent to a server."],

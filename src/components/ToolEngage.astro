@@ -6,6 +6,7 @@ import Icon from "./LucideIcon.jsx";
 import BrandIcon from "./Icon.jsx";
 interface Props { slug: string }
 const t = getTool(Astro.props.slug);
+const linemend = t.category === "pdf"; // PDF tools also offer "Install Linemend" in the same pill
 const url = `${SITE.url}${t.url}`;
 const text = `${t.name}: free, runs in your browser, no upload. ${t.blurb.split(". ")[0].replace(/\.+$/, "")}.`;
 const e = encodeURIComponent;
@@ -20,10 +21,12 @@ const links = [
 const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 ---
 <div class="te-fab" role="group" aria-label="Share or send feedback">
-  <button type="button" class="js-open" data-focus="share"><Icon name="share" size={16} /> Share</button>
+  {linemend && <button type="button" class="te-install js-lm-install" hidden title="Install Linemend as an app that works offline"><Icon name="download" size={16} /> Install</button>}
+  <button type="button" class="js-open te-share" data-focus="share"><Icon name="share" size={16} /> Share</button>
   <button type="button" class="js-open" data-focus="feedback"><Icon name="message" size={16} /> Feedback</button>
   <button type="button" class="te-min js-min" aria-label="Hide these buttons" title="Hide"><Icon name="x" size={16} /></button>
 </div>
+{linemend && <p class="te-lm-ios" hidden>To install Linemend, tap <b>Share</b> then <b>Add to Home Screen</b>.</p>}
 <button type="button" class="te-mini js-open" data-focus="share" aria-label="Share or send feedback" title="Share or send feedback" hidden><Icon name="message" size={20} /></button>
 <dialog class="te-dialog" aria-label="Share or send feedback">
   <button type="button" class="te-close js-close" aria-label="Close"><Icon name="x" size={18} /></button>
@@ -224,7 +227,10 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .te-fab { position: fixed; left: auto; width: max-content; right: 20px; bottom: 20px; z-index: 30; display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: var(--solid); box-shadow: var(--shadow); }
   .te-fab button { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; padding: 8px 14px; border: 0; border-radius: 99px; background: transparent; color: var(--on-solid); }
   .te-fab button:hover { background: rgba(127,127,127,.25); }
-  .te-fab button:first-child { background: var(--lime); color: var(--on-lime); }
+  .te-fab .te-share { background: var(--lime); color: var(--on-lime); }
+  .te-fab .te-install[hidden] { display: none; }
+  .te-lm-ios { position: fixed; right: 20px; bottom: 72px; z-index: 31; max-width: 280px; margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--solid); color: var(--on-solid); font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); }
+  .te-lm-ios[hidden] { display: none; }
   .te-fab[hidden], .te-mini[hidden], .btn-main[hidden], .te-chip[hidden] { display: none; }
   .te-fab, .te-mini { transition: opacity .2s, transform .2s; }
   :global(body.te-band-visible) .te-fab, :global(body.te-band-visible) .te-mini { opacity: 0; transform: translateY(12px); pointer-events: none; }
