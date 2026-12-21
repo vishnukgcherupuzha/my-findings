@@ -1,1 +1,1 @@
-Stage 3: plan+design written, awaiting approval.
+Stage 7: commits on topic/seo-gaps, waiting for permission to push.
