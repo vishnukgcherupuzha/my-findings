@@ -1,7 +1,7 @@
 // textmap: text with positions from a real (tiny) PDF made with pdf-lib. Fake data only.
 import { describe, it, expect } from "vitest";
 import { PDFDocument, StandardFonts, degrees } from "pdf-lib";
-import { loadPdfText, rectsFor, mapItems, isTextless } from "../../src/lib/pdf/textmap.js";
+import { loadPdfText, rectsFor, highlightRectsFor, mapItems, isTextless } from "../../src/lib/pdf/textmap.js";
 
 // Node can't use the browser worker URL, so open with PDF.js's legacy build (it runs its worker in-process).
 const open = async (data, password) => {
@@ -39,18 +39,18 @@ describe("loadPdfText", () => {
     for (const it of p1.items) expect(p1.text.slice(it.start, it.end)).toBe(it.str);
   });
 
-  it("gives rectangles that sit over the matched words", async () => {
+  it("gives highlight boxes over the matched words, redaction boxes over their whole run", async () => {
     const { pages: [p1] } = await loadPdfText(await makePdf(), { open });
     const s = p1.text.indexOf("jane.doe@example.com");
-    const [r] = rectsFor(p1, s, s + "jane.doe@example.com".length);
-    const [line] = rectsFor(p1, 0, p1.text.indexOf("\n"));
+    const [r] = highlightRectsFor(p1, s, s + "jane.doe@example.com".length);
+    const [line] = rectsFor(p1, s, s + 4);
     expect(r.x).toBeGreaterThan(line.x);
     expect(r.x + r.w).toBeLessThan(line.x + line.w);
-    expect(r.y).toBeLessThan(200);
-    expect(r.y + r.h).toBeGreaterThan(200 + 8);
+    expect(line.y).toBeLessThan(200 - 3);
+    expect(line.y + line.h).toBeGreaterThan(200 + 11);
     const phone = p1.text.indexOf("07700");
     const [pr] = rectsFor(p1, phone, phone + 12);
-    expect(pr.y).toBeLessThan(r.y); // second line is lower on the page
+    expect(pr.y).toBeLessThan(line.y); // second line is lower on the page
   });
 
   it("handles rotated text", async () => {
@@ -76,10 +76,12 @@ describe("loadPdfText", () => {
   });
 });
 
-describe("rectsFor never under-covers", () => {
+const contains = (outer, inner) => outer.x <= inner.x + 1e-9 && outer.y <= inner.y + 1e-9 && outer.x + outer.w >= inner.x + inner.w - 1e-9 && outer.y + outer.h >= inner.y + inner.h - 1e-9;
+
+describe("rectsFor is fail safe (redaction)", () => {
   const MATCH = "jane.doe@example.com";
-  for (const [name, before, after] of [["narrow glyphs", "iiiiiiiiiiiiiiii ", " llll"], ["wide glyphs", "WWWWWWWWWWWWWWWW ", " MMMM"], ["mixed", "WiWiWi mmm lll ", " ..WW"]]) {
-    it(`contains the match's real glyph extent after ${name}`, async () => {
+  for (const [name, before, after] of [["narrow glyphs", "iiiiiiiiiiiiiiii ", " llll"], ["wide glyphs", "WWWWWWWWWWWWWWWW ", " MMMM"]]) {
+    it(`a partial match covers the whole run (${name})`, async () => {
       const d = await PDFDocument.create();
       const font = await d.embedFont(StandardFonts.Helvetica);
       const line = before + MATCH + after;
@@ -87,41 +89,65 @@ describe("rectsFor never under-covers", () => {
       const { pages: [p] } = await loadPdfText(await d.save(), { open });
       expect(p.items).toHaveLength(1);
       const s = p.text.indexOf(MATCH);
-      const rects = rectsFor(p, s, s + MATCH.length);
-      const x0 = 20 + font.widthOfTextAtSize(before, 14), x1 = 20 + font.widthOfTextAtSize(before + MATCH, 14);
-      const minX = Math.min(...rects.map((r) => r.x)), maxX = Math.max(...rects.map((r) => r.x + r.w));
-      expect(minX).toBeLessThanOrEqual(x0);
-      expect(maxX).toBeGreaterThanOrEqual(x1);
-      expect(Math.min(...rects.map((r) => r.y))).toBeLessThan(100 - 2); // descenders
-      expect(Math.max(...rects.map((r) => r.y + r.h))).toBeGreaterThan(100 + 10); // cap height
+      const [r] = rectsFor(p, s, s + MATCH.length);
+      const run = { x: 20, y: 100 - 14 * 0.25, w: font.widthOfTextAtSize(line, 14), h: 14 * 1.2 };
+      expect(contains(r, run)).toBe(true);
+      expect(r.x).toBeLessThan(20); // margin
+      expect(r.x + r.w).toBeGreaterThan(20 + run.w);
+      // The on-screen highlight is tighter but still around the match.
+      const [hl] = highlightRectsFor(p, s, s + MATCH.length);
+      expect(hl.w).toBeLessThan(r.w);
     });
   }
 
-  const run = (str, extra = {}) => ({ str, transform: [12, 0, 0, 12, 100, 300], width: 120, height: 12, fontName: "F", dir: "ltr", hasEOL: false, ...extra });
-  it("covers a vertical run whole", () => {
-    const { text, items } = mapItems([run("縦書きのテスト文", { width: 0, height: 96 })], [0, 0, 600, 800], { F: { vertical: true } });
-    const page = { text, items };
-    const [r] = rectsFor(page, 2, 4);
-    expect(r).toEqual(items[0].rect);
-    expect(r.y).toBeLessThanOrEqual(300 - 96);
-    expect(r.y + r.h).toBeGreaterThanOrEqual(300);
-    expect(r.x).toBeLessThan(100);
-    expect(r.x + r.w).toBeGreaterThan(100 + 6);
+  const run = (str, transform, extra = {}) => ({ str, transform, width: 120, height: 12, fontName: "F", dir: "ltr", hasEOL: false, ...extra });
+  // Expected run extents for a 120 pt run of size 12 at (100, 300): [along range, cross range].
+  for (const [deg, transform, expectBox] of [
+    [0, [12, 0, 0, 12, 100, 300], { x: 100, y: 297, w: 120, h: 14.4 }],
+    [90, [0, 12, -12, 0, 100, 300], { x: 100 - 11.4, y: 300, w: 14.4, h: 120 }],
+    [180, [-12, 0, 0, -12, 100, 300], { x: -20, y: 300 - 11.4, w: 120, h: 14.4 }],
+    [270, [0, -12, 12, 0, 100, 300], { x: 97, y: 180, w: 14.4, h: 120 }],
+  ]) {
+    it(`covers a run rotated ${deg}°`, () => {
+      const { text, items } = mapItems([run("Fake Name 12345678", transform)], [0, 0, 600, 800]);
+      const [r] = rectsFor({ text, items }, 5, 9);
+      expect(contains(r, expectBox)).toBe(true);
+      expect(r.w * r.h).toBeLessThan(200 * 200); // still a box around the run, not the page
+    });
+  }
+
+  it("covers a vertical run whole, using its own axes", () => {
+    for (const transform of [[12, 0, 0, 12, 100, 300], [0, 12, -12, 0, 100, 300]]) {
+      const { text, items } = mapItems([run("縦書きのテスト文", transform, { width: 0, height: 96 })], [0, 0, 600, 800], { F: { vertical: true } });
+      const [r] = rectsFor({ text, items }, 2, 4);
+      expect(r).toEqual(items[0].rect);
+      if (transform[1] === 0) expect(contains(r, { x: 88, y: 204, w: 24, h: 96 })).toBe(true); // runs down from the origin
+      else expect(contains(r, { x: 100, y: 288, w: 96, h: 24 })).toBe(true); // rotated 90°: runs right
+    }
   });
+
   it("covers a right-to-left run whole", () => {
     for (const extra of [{ str: "שלום jane@example.com עולם", dir: "rtl" }, { str: "مرحبا jane@example.com", dir: "ltr" }]) {
-      const { text, items } = mapItems([run(extra.str, extra)], [0, 0, 600, 800]);
+      const { text, items } = mapItems([run(extra.str, [12, 0, 0, 12, 100, 300], extra)], [0, 0, 600, 800]);
       const s = text.indexOf("jane");
       expect(rectsFor({ text, items }, s, s + 4)).toEqual([items[0].rect]);
+      expect(highlightRectsFor({ text, items }, s, s + 4)).toEqual([items[0].rect]);
       expect(items[0].rect.w).toBeGreaterThanOrEqual(120);
     }
   });
-  it("pads partial matches but stays inside the run", () => {
-    const { text, items } = mapItems([run("abcdefghij")], [0, 0, 600, 800]);
-    const [r] = rectsFor({ text, items }, 4, 6);
-    expect(r.x).toBeGreaterThanOrEqual(100);
-    expect(r.x + r.w).toBeLessThanOrEqual(220 + 1e-9);
-    expect(r.w).toBeGreaterThan(2 * 12); // 2 glyphs plus padding
+
+  it("never returns a zero-area rect", () => {
+    for (const extra of [{ width: 0 }, { width: NaN }, { width: 0, height: 0, transform: [0, 0, 0, 0, 100, 300] }]) {
+      const { text, items } = mapItems([run("Jane Example", [12, 0, 0, 12, 100, 300], extra)], [0, 0, 600, 800]);
+      const [r] = rectsFor({ text, items }, 0, 4);
+      expect(r.w).toBeGreaterThan(12 * 4);
+      expect(r.h).toBeGreaterThan(0);
+    }
+  });
+
+  it("covers the whole page when a run can't be placed", () => {
+    const { text, items } = mapItems([run("Jane", [NaN, 0, 0, 12, 100, 300])], [0, 0, 600, 800]);
+    expect(rectsFor({ text, items }, 0, 4)).toEqual([{ x: 0, y: 0, w: 600, h: 800 }]);
   });
 });
 
@@ -138,6 +164,6 @@ describe("mapItems", () => {
   });
   it("offsets by the page box origin", () => {
     const { items } = mapItems([run("X", 110, 120, 6)], [100, 100, 300, 300]);
-    expect(items[0].rect.x).toBeCloseTo(10);
+    expect(items[0].rect.x).toBeCloseTo(10 - 2); // minus the margin (0.2 em)
   });
 });
