@@ -76,6 +76,55 @@ describe("loadPdfText", () => {
   });
 });
 
+describe("rectsFor never under-covers", () => {
+  const MATCH = "jane.doe@example.com";
+  for (const [name, before, after] of [["narrow glyphs", "iiiiiiiiiiiiiiii ", " llll"], ["wide glyphs", "WWWWWWWWWWWWWWWW ", " MMMM"], ["mixed", "WiWiWi mmm lll ", " ..WW"]]) {
+    it(`contains the match's real glyph extent after ${name}`, async () => {
+      const d = await PDFDocument.create();
+      const font = await d.embedFont(StandardFonts.Helvetica);
+      const line = before + MATCH + after;
+      d.addPage([600, 200]).drawText(line, { x: 20, y: 100, size: 14, font });
+      const { pages: [p] } = await loadPdfText(await d.save(), { open });
+      expect(p.items).toHaveLength(1);
+      const s = p.text.indexOf(MATCH);
+      const rects = rectsFor(p, s, s + MATCH.length);
+      const x0 = 20 + font.widthOfTextAtSize(before, 14), x1 = 20 + font.widthOfTextAtSize(before + MATCH, 14);
+      const minX = Math.min(...rects.map((r) => r.x)), maxX = Math.max(...rects.map((r) => r.x + r.w));
+      expect(minX).toBeLessThanOrEqual(x0);
+      expect(maxX).toBeGreaterThanOrEqual(x1);
+      expect(Math.min(...rects.map((r) => r.y))).toBeLessThan(100 - 2); // descenders
+      expect(Math.max(...rects.map((r) => r.y + r.h))).toBeGreaterThan(100 + 10); // cap height
+    });
+  }
+
+  const run = (str, extra = {}) => ({ str, transform: [12, 0, 0, 12, 100, 300], width: 120, height: 12, fontName: "F", dir: "ltr", hasEOL: false, ...extra });
+  it("covers a vertical run whole", () => {
+    const { text, items } = mapItems([run("縦書きのテスト文", { width: 0, height: 96 })], [0, 0, 600, 800], { F: { vertical: true } });
+    const page = { text, items };
+    const [r] = rectsFor(page, 2, 4);
+    expect(r).toEqual(items[0].rect);
+    expect(r.y).toBeLessThanOrEqual(300 - 96);
+    expect(r.y + r.h).toBeGreaterThanOrEqual(300);
+    expect(r.x).toBeLessThan(100);
+    expect(r.x + r.w).toBeGreaterThan(100 + 6);
+  });
+  it("covers a right-to-left run whole", () => {
+    for (const extra of [{ str: "שלום jane@example.com עולם", dir: "rtl" }, { str: "مرحبا jane@example.com", dir: "ltr" }]) {
+      const { text, items } = mapItems([run(extra.str, extra)], [0, 0, 600, 800]);
+      const s = text.indexOf("jane");
+      expect(rectsFor({ text, items }, s, s + 4)).toEqual([items[0].rect]);
+      expect(items[0].rect.w).toBeGreaterThanOrEqual(120);
+    }
+  });
+  it("pads partial matches but stays inside the run", () => {
+    const { text, items } = mapItems([run("abcdefghij")], [0, 0, 600, 800]);
+    const [r] = rectsFor({ text, items }, 4, 6);
+    expect(r.x).toBeGreaterThanOrEqual(100);
+    expect(r.x + r.w).toBeLessThanOrEqual(220 + 1e-9);
+    expect(r.w).toBeGreaterThan(2 * 12); // 2 glyphs plus padding
+  });
+});
+
 describe("mapItems", () => {
   const run = (str, x, y, width, hasEOL = false) => ({ str, transform: [10, 0, 0, 10, x, y], width, height: 10, hasEOL });
   it("adds a space between separate runs on a line, a newline between lines", () => {
