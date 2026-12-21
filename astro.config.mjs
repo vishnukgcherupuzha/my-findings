@@ -6,7 +6,7 @@ import { existsSync, writeFileSync, readdirSync, statSync, rmSync } from "node:f
 import { execFileSync } from "node:child_process";
 import { SITE } from "./src/site.js";
 import { REDIRECTS } from "./src/tools.js";
-import { writeLinemendSw } from "./scripts/linemend-sw.mjs";
+import { writeLinemendSw, writePicmendSw } from "./scripts/linemend-sw.mjs";
 
 // Permanent (301) redirects from old tool URLs, written to dist/_redirects from src/tools.js so they never drift.
 // Cloudflare Workers static assets apply this file before serving files. Internal links always use the new URLs.
@@ -21,6 +21,8 @@ const toolRedirects = {
       for (const f of readdirSync(astroDir)) if (/^ort-wasm.*\.wasm$/.test(f) && statSync(new URL(f, astroDir)).size > 20e6) rmSync(new URL(f, astroDir));
       const sw = writeLinemendSw(dir);
       console.log(`[linemend] service worker ${sw.version}: ${sw.count} files precached`);
+      const pmSw = writePicmendSw(dir);
+      console.log(`[picmend] service worker ${pmSw.version}: ${pmSw.count} files precached`);
     },
   },
 };

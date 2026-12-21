@@ -418,4 +418,5 @@ export const TOOL_SHOTS = {
 export const VARIANT_SHOTS = {
   "blur-face": { src: "/picmend/shots/ed-blur.webp", w: 912, h: 910, alt: "A blur box drawn over a woman's face in the Picmend editor" },
   "white-background": { src: "/picmend/shots/bg-white.webp", w: 912, h: 765, alt: "Headphones photo with the yellow background replaced by pure white, before and after" },
+  "passport-photo-size": { src: "/picmend/shots/passport.webp", w: 912, h: 355, alt: "Resize tool on the Passport UK/EU 35×45 mm preset with a portrait photo cropped to 827×1063 pixels" },
 };

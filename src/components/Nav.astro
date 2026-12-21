@@ -60,7 +60,15 @@ const brandLabel = current === "tools" ? "tools" : current === "articles" ? "art
   <div class="nav-right">
     <a href="/" class:list={["nav-link", { on: path === "/" }]} aria-current={path === "/" ? "page" : undefined}>Home</a>
     {SECTIONS.map((x) => (
-      <a href={x.href} class:list={["nav-link", { on: current === x.id && path !== "/" }]} aria-current={current === x.id && path !== "/" ? "page" : undefined}>{x.name}</a>
+      <>
+        <a href={x.href} class:list={["nav-link", { on: current === x.id && path !== "/" }]} aria-current={current === x.id && path !== "/" ? "page" : undefined}>{x.name}</a>
+        {x.id === "tools" && (
+          <>
+            <a href="/tools/image" class="nav-link nav-prod">Image tools</a>
+            <a href="/tools/pdf" class="nav-link nav-prod">PDF tools</a>
+          </>
+        )}
+      </>
     ))}
     <a href="/about" class:list={["nav-link", { on: bare === "/about" }]} aria-current={bare === "/about" ? "page" : undefined}>About</a>
     {PROFILE.socials.filter((s) => s.name !== "GitHub").map((s) => (
@@ -88,5 +96,8 @@ const brandLabel = current === "tools" ? "tools" : current === "articles" ? "art
   .lm-by-link { font: 500 11px "JetBrains Mono", monospace; letter-spacing: .06em; color: var(--ink-3); text-decoration: none; white-space: nowrap; }
   .lm-by-link:hover { color: var(--ink); text-decoration: underline; }
   @media (max-width: 760px) { .lm-nav .lm-tool { display: none; } }
+  /* Product shortcuts in the main menu. Below 1100px they don't fit on one line; "Tools" still reaches both. */
+  .nav-prod { white-space: nowrap; }
+  @media (max-width: 1100px) { .nav-prod { display: none; } }
   @media (max-width: 420px) { .lm-by-link { display: none; } }
 </style>

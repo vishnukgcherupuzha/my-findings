@@ -1,11 +1,12 @@
 ---
-// Linemend PWA wiring, only rendered on /tools/pdf pages. Registers the service worker (scope /tools/pdf/) and drives
-// the "Install" button inside the Share / Feedback pill (ToolEngage): beforeinstallprompt where supported, a one-line
+// Linemend and Picmend PWA wiring, only rendered on /tools/pdf and /tools/image pages. Registers that app's service
+// worker (scope /tools/pdf/ or /tools/image/) and drives the "Install" button inside the Share / Feedback pill (ToolEngage): beforeinstallprompt where supported, a one-line
 // Add to Home Screen hint on iOS Safari (shown once per tap). Hidden when running as the installed app.
 ---
 <script>
-  if ("serviceWorker" in navigator && location.pathname.startsWith("/tools/pdf/")) {
-    addEventListener("load", () => navigator.serviceWorker.register("/tools/pdf/sw.js", { scope: "/tools/pdf/" }).catch(() => {}));
+  const scope = ["/tools/pdf/", "/tools/image/"].find((b) => location.pathname.startsWith(b));
+  if ("serviceWorker" in navigator && scope) {
+    addEventListener("load", () => navigator.serviceWorker.register(`${scope}sw.js`, { scope }).catch(() => {}));
   }
   const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
   const btn = document.querySelector<HTMLButtonElement>(".js-lm-install");

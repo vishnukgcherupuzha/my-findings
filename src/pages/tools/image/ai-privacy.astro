@@ -3,14 +3,39 @@
 // so the page and the product can't disagree.
 import Legal from "../../../layouts/Legal.astro";
 import { AI_MODELS } from "../../../lib/image/editor/ai.js";
+import { breadcrumbLd, faqLd } from "../../../tools.js";
+import { SITE } from "../../../site.js";
 const models = Object.values(AI_MODELS);
+const title = "How Picmend AI works";
+const description = "Picmend's AI tools run on your device. Your photos are never uploaded. Here is every model we use, its size, licence and what it can't do.";
+const path = "/tools/image/ai-privacy";
+const crumbs: [string, string][] = [["Tools", "/tools"], ["Image tools", "/tools/image"], [title, path]];
+// Download sizes come from the model list, so the FAQ can't drift from what the editor shows.
+const sizeOf = (m: { size: { wasm: number; webgpu: number } }) => (m.size.wasm === m.size.webgpu ? `${m.size.wasm} MB` : `${m.size.wasm} to ${m.size.webgpu} MB depending on your device`);
+const live = models.filter((m) => m.status === "live");
+const faq: [string, string][] = [
+  ["Is my photo uploaded when I use a Picmend AI tool?", "No. The AI runs inside your browser, on your graphics chip or processor. Your photo is never sent to us or anyone else."],
+  ["Where does the AI model come from?", "Your browser downloads the model file from Hugging Face, a public library of open-source AI models. That is the only network request, and it carries no part of your photo."],
+  ["Does it work offline?", "Yes, after the first use. The model is stored in your browser's cache, so next time it starts instantly, even offline."],
+  ["How big is the download?", `${live.map((m) => `${m.tool} is about ${sizeOf(m)}`).join(". ")}. It is downloaded once, and you see the size before anything comes down.`],
+  ["Can I delete the models?", "Yes. In the image editor, the chip icon in the top bar opens AI models on this device. It lists every model and how much space it uses, and lets you delete any of them. Clearing your browser's site data removes them too."],
+  ["Are my photos used to train AI?", "No. We don't use your photos to train anything. We never see them."],
+];
+const jsonLd = [
+  breadcrumbLd([["Home", ""], ...crumbs]),
+  { "@context": "https://schema.org", "@type": "Article", headline: title, description, dateModified: new Date("2026-12-21").toISOString(), author: { "@type": "Person", "@id": `${SITE.url}/#person`, name: SITE.author, url: `${SITE.url}/about` }, publisher: { "@type": "Person", name: SITE.author }, mainEntityOfPage: `${SITE.url}${path}` },
+  faqLd(faq),
+];
 ---
 <Legal
-  title="How Picmend AI works"
-  description="Picmend's AI tools run on your device. Your photos are never uploaded. Here is every model we use, its size, licence and what it can't do."
+  title={title}
+  seoTitle="Is Picmend AI Private? On-Device Models Explained"
+  description={description}
+  crumbs={crumbs}
+  jsonLd={jsonLd}
   lede="Your photo stays on your device. Only the AI model is downloaded, once, and you see what it is before it comes down."
   updated="21 Dec 2026"
-  toc={[["short", "The short version"], ["how", "What happens when you tap an AI tool"], ["models", "Every model we use"], ["control", "You're in control"]]}
+  toc={[["short", "The short version"], ["how", "What happens when you tap an AI tool"], ["models", "Every model we use"], ["control", "You're in control"], ["faq", "Questions"]]}
 >
   <section id="short" aria-label="The short version">
     <ul class="lg-short">
@@ -40,7 +65,7 @@ const models = Object.values(AI_MODELS);
           <dt>{m.tool}{m.status !== "live" && " (coming soon)"}</dt>
           <dd>
             <p>{m.does}</p>
-            <p><b>Model:</b> {m.model} by {m.maker}. <b>Licence:</b> <a href={m.source} rel="noopener">{m.licence}</a>. <b>Download:</b> about {m.size.wasm === m.size.webgpu ? `${m.size.wasm} MB` : `${m.size.wasm} to ${m.size.webgpu} MB depending on your device`}, once.</p>
+            <p><b>Model:</b> {m.model} by {m.maker}. <b>Licence:</b> <a href={m.source} rel="noopener">{m.licence}</a>. <b>Download:</b> about {sizeOf(m)}, once.</p>
             <p><b>Limits:</b> {m.limits}</p>
           </dd>
         </div>
@@ -54,4 +79,15 @@ const models = Object.values(AI_MODELS);
     <p>We don't use your photos to train anything. We never see them.</p>
     <p>Read the full <a href="/privacy">privacy policy</a>.</p>
   </section>
+
+  <section id="faq">
+    <h2>Frequently asked questions</h2>
+    <dl class="lg-faq">{faq.map(([q, a]) => <><dt>{q}</dt><dd>{a}</dd></>)}</dl>
+  </section>
 </Legal>
+
+<style>
+  .lg-faq { margin: 0; }
+  .lg-faq dt { color: var(--ink); font-weight: 700; margin-top: 14px; }
+  .lg-faq dd { margin: 2px 0 0; }
+</style>
