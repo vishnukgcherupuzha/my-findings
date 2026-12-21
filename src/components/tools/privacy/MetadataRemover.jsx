@@ -101,6 +101,7 @@ export default function MetadataRemover() {
       <ul className="mdr-list">
         {items.map((it) => <li key={it.id}><Item it={it} /></li>)}
       </ul>
+      <p className="hint mdr-review">This removes hidden data only. Faces, text and anything else you can see in the photo stay as they are, so check the result before sharing.</p>
     </div>
   );
 }
