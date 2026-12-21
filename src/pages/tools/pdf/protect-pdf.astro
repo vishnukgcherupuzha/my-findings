@@ -1,0 +1,10 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import PasswordPdf from "../../../components/tools/pdf/PasswordPdf.jsx";
+import "../../../components/tools/pdf/stage.css";
+import "../../../components/tools/kit.css";
+import "../../../components/tools/pdf/kit/pdfkit.css";
+---
+<ToolLayout slug="protect-pdf">
+  <PasswordPdf mode="protect" client:only="react" />
+</ToolLayout>
