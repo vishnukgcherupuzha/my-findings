@@ -5,8 +5,9 @@
 //   2. Every page with at least one redaction is rasterised: PDF.js renders it to a bitmap, solid black boxes
 //      are painted ON THE BITMAP, and the page is replaced by a new page holding only that image. The original
 //      content stream, text, fonts, annotations and form widgets of that page are not carried over.
-//      Pages are also rasterised when they use optional content (layers), have form fields (by default), share a
-//      form XObject with a rasterised page, or hold anything this code can't clean safely. Fail closed.
+//      A page WITHOUT redactions stays as vectors only if analysis proves its whole resource graph safe. It is
+//      rasterised when it uses optional content (layers), has form fields (by default), shares any drawn object
+//      with a rasterised page, or holds anything unrecognised or undecodable. Fail closed. `flattenAll` rasterises all.
 //   3. Other pages are copied into a brand-new document after cleaning: the page dictionary is rebuilt from an
 //      allowlist, its Resources are rebuilt with only the names its content actually uses (so inherited or
 //      shared resources that belong to other pages are not copied), annotations are dropped except plain web
@@ -17,7 +18,7 @@
 // text items. Page indexes are 0-based.
 
 import {
-  PDFDocument, PDFName, PDFDict, PDFArray, PDFRef, PDFString, PDFHexString, PDFRawStream, PDFNumber, decodePDFRawStream,
+  PDFDocument, PDFName, PDFDict, PDFArray, PDFRef, PDFString, PDFHexString, PDFRawStream, PDFNumber, PDFNull, decodePDFRawStream,
 } from "pdf-lib";
 
 const N = (s) => PDFName.of(s);
@@ -35,7 +36,7 @@ export class RedactError extends Error {
 /**
  * @typedef {{ x: number, y: number, w: number, h: number }} Rect PDF user space, points, origin bottom-left
  * @typedef {{ page: number, rects: Rect[] }} PageRedaction page is 0-based
- * @typedef {"redaction"|"layers"|"form"|"shared"|"unsafe"|"unreadable"} RasterReason
+ * @typedef {"redaction"|"all"|"layers"|"form"|"shared"|"unsafe"|"unreadable"} RasterReason
  * @typedef {{ canvas: any, context: any, toJpeg: (quality: number) => Promise<Uint8Array> }} CanvasLike
  * @typedef {{ metadata: boolean, attachments: number, javascript: number, annotations: number, formFields: number, layers: number, bookmarks: boolean }} Removed
  */
@@ -64,11 +65,11 @@ export function normaliseRedactions(redactions, total) {
  * @param {Uint8Array|ArrayBuffer} input
  * @param {{
  *   redactions?: PageRedaction[], password?: string, dpi?: number, quality?: number,
- *   forms?: "flatten"|"remove",
+ *   forms?: "flatten"|"remove", flattenAll?: boolean,
  *   pdfjs?: any, createCanvas?: (w: number, h: number) => CanvasLike, wasmUrl?: string,
  *   onProgress?: (done: number, total: number) => void, signal?: AbortSignal,
  * }} [o]
- * @returns {Promise<{ bytes: Uint8Array, rasterised: number[], reasons: Record<number, RasterReason>, removed: Removed, pageCount: number }>}
+ * @returns {Promise<{ bytes: Uint8Array, rasterised: number[], kept: number[], reasons: Record<number, RasterReason>, notes: Record<number, string>, removed: Removed, pageCount: number }>}
  */
 export async function redactPdf(input, o = {}) {
   const { redactions = [], password, dpi = DEFAULT_DPI, quality = 0.92, forms = "flatten", onProgress, signal } = o;
@@ -100,26 +101,28 @@ export async function redactPdf(input, o = {}) {
     const removed = src ? survey(src) : { metadata: true, attachments: 0, javascript: 0, annotations: 0, formFields: 0, layers: 0, bookmarks: false };
     /** @type {Record<number, RasterReason>} */
     const reasons = {};
+    /** @type {Record<number, string>} why a page was judged unsafe (for the summary) */
+    const notes = {};
     const srcPages = src?.getPages() || [];
-    const hasLayers = !!src?.catalog.get(N("OCProperties"));
-    /** @type {Array<{ ok: boolean, forms: Set<string> }>} */
+    /** @type {ReturnType<typeof analysePage>[]} */
     const usage = [];
     for (let i = 0; i < total; i++) {
       if (!src) { reasons[i] = "unreadable"; continue; }
       const node = srcPages[i].node;
       usage[i] = analysePage(src, node);
       if (byPage.has(i)) reasons[i] = "redaction";
-      else if (hasLayers && usesOptionalContent(src, node)) reasons[i] = "layers";
+      else if (o.flattenAll) reasons[i] = "all";
+      else if (usage[i].layers) reasons[i] = "layers";
       else if (forms === "flatten" && hasWidgets(src, node)) reasons[i] = "form";
-      else if (!usage[i].ok) reasons[i] = "unsafe";
+      else if (!usage[i].ok) { reasons[i] = "unsafe"; notes[i] = usage[i].why[0]; }
     }
-    // A kept page that draws a form XObject also drawn on a rasterised page is rasterised too (repeat until stable).
+    // A kept page that draws any form, image, pattern or Type 3 font also drawn on a rasterised page is rasterised too.
     for (let changed = !!src; changed;) {
       changed = false;
-      const rasterForms = new Set();
-      for (let i = 0; i < total; i++) if (reasons[i]) for (const f of usage[i].forms) rasterForms.add(f);
+      const rasterObjs = new Set();
+      for (let i = 0; i < total; i++) if (reasons[i]) for (const x of usage[i].shared) rasterObjs.add(x);
       for (let i = 0; i < total; i++) {
-        if (!reasons[i] && [...usage[i].forms].some((f) => rasterForms.has(f))) { reasons[i] = "shared"; changed = true; }
+        if (!reasons[i] && [...usage[i].shared].some((x) => rasterObjs.has(x))) { reasons[i] = "shared"; changed = true; }
       }
     }
 
@@ -163,7 +166,8 @@ export async function redactPdf(input, o = {}) {
 
     const result = await out.save({ useObjectStreams: true, updateFieldAppearances: false });
     const rasterised = Object.keys(reasons).map(Number).sort((a, b) => a - b);
-    return { bytes: result, rasterised, reasons, removed, pageCount: total };
+    const kept = Array.from({ length: total }, (_, i) => i).filter((i) => !reasons[i]);
+    return { bytes: result, rasterised, kept, reasons, notes, removed, pageCount: total };
   } finally {
     await task.destroy?.().catch?.(() => {});
   }
@@ -175,7 +179,6 @@ const lookup = (doc, o) => (o instanceof PDFRef ? doc.context.lookup(o) : o);
 const dictOf = (doc, o) => { const v = lookup(doc, o); return v instanceof PDFDict ? v : v instanceof PDFRawStream ? v.dict : null; };
 const arrOf = (doc, o) => { const v = lookup(doc, o); return v instanceof PDFArray ? v.asArray().map((x) => lookup(doc, x)) : []; };
 const nameOf = (doc, o) => { const v = lookup(doc, o); return v instanceof PDFName ? v.decodeText() : ""; };
-const tagOf = (o) => (o instanceof PDFRef ? o.tag : "");
 
 // ---------- survey: what the source has that will not be carried over ----------
 
@@ -251,10 +254,17 @@ function countFields(doc, fields, seen = new Set()) {
 }
 
 // ---------- content and resources ----------
+//
+// Policy: a page without redactions is kept as vectors ONLY if this analysis proves its whole resource graph safe.
+// Anything unrecognised, undecodable, using optional content, or shared with a rasterised page makes the page
+// rasterised instead (fail closed).
 
 const RES_CATS = ["Font", "XObject", "ExtGState", "ColorSpace", "Pattern", "Shading", "Properties"];
 const PAGE_KEYS = new Set(["Type", "Parent", "Resources", "Contents", "MediaBox", "CropBox", "BleedBox", "TrimBox", "ArtBox", "Rotate", "UserUnit", "Group", "Annots"]);
-const XOBJECT_DROP = ["AF", "OPI", "Alternates", "Ref", "Metadata", "PieceInfo", "StructParent", "StructParents", "Measure", "PtData"];
+// Removed from every dictionary reachable from a kept page.
+const DROP_KEYS = ["AF", "Metadata", "PieceInfo", "EF", "OPI", "Alternates", "Ref", "StructParent", "StructParents", "Measure", "PtData", "LastModified"];
+const CONTENT_KEYS = new Set(["Filter", "DecodeParms", "Length"]);
+const EXTGSTATE_OK = new Set(["Type", "LW", "LC", "LJ", "ML", "D", "RI", "OP", "op", "OPM", "Font", "BG", "BG2", "UCR", "UCR2", "TR", "TR2", "HT", "FL", "SM", "SA", "BM", "SMask", "CA", "ca", "AIS", "TK", "UseBlackPtComp", "HTO"]);
 
 /** Decoded bytes of a content stream (or array of them). Throws if a filter can't be decoded. */
 function decodeContents(doc, contents) {
@@ -309,107 +319,135 @@ function jpegBytes(doc, s) {
 }
 
 /**
- * Walk what a piece of content uses: its (pruned) resources, form XObjects, patterns, Type 3 fonts, images and
- * their soft masks. With `mutate`, every Resources dict on the way is replaced by its pruned copy and image and
- * form metadata is removed. Returns { ok, forms } where ok=false means something couldn't be checked.
+ * @typedef {{ ok: boolean, layers: boolean, shared: Set<any>, seen: Set<any>, jpegs: Map<any, { ref: any, bytes: Uint8Array }>, why: string[] }} WalkState
+ * @returns {WalkState}
+ */
+const newState = () => ({ ok: true, layers: false, shared: new Set(), seen: new Set(), jpegs: new Map(), why: [] });
+const fail = (st, why) => { st.ok = false; st.why.push(why); };
+
+/**
+ * Walk everything a piece of content can draw: its (pruned) resources, form XObjects, images and their masks,
+ * tiling and shading patterns, ExtGState soft masks and fonts, Type 3 fonts. Records shared objects, optional
+ * content and anything it can't vouch for. With `mutate`, Resources dicts on the way are replaced by pruned copies.
+ * @param {PDFDocument} doc @param {Uint8Array[]} chunks @param {any} res @param {WalkState} st @param {boolean} mutate
  */
 function walkContent(doc, chunks, res, st, mutate) {
-  const names = namesIn(chunks);
-  const pr = pruneResources(doc, res, names);
+  const pr = pruneResources(doc, res, namesIn(chunks));
   const sub = (cat) => dictOf(doc, pr.get(N(cat)));
-  const image = (s, ref) => {
-    if (!(s instanceof PDFRawStream) || st.seen.has(s)) return;
-    st.seen.add(s);
-    const fs = filtersOf(doc, s.dict);
-    const dct = fs.indexOf("DCTDecode");
-    if (dct >= 0) {
-      if (dct !== fs.length - 1) st.ok = false;
-      else {
-        let jpg;
-        try { jpg = jpegBytes(doc, s); } catch { st.ok = false; }
-        if (jpg && mutate) {
-          const clean = stripJpegMetadata(jpg);
-          if ((clean !== jpg || fs.length > 1) && ref instanceof PDFRef) {
-            const d = s.dict.clone(doc.context);
-            d.set(N("Filter"), N("DCTDecode"));
-            const parms = lookup(doc, s.dict.get(N("DecodeParms")));
-            if (parms instanceof PDFArray) { const last = parms.asArray().at(-1); if (last) d.set(N("DecodeParms"), last); else d.delete(N("DecodeParms")); }
-            d.set(N("Length"), PDFNumber.of(clean.length));
-            doc.context.assign(ref, PDFRawStream.of(d, clean));
-            s = /** @type {PDFRawStream} */ (doc.context.lookup(ref));
-          }
-        }
-      }
-    }
-    if (mutate) for (const k of XOBJECT_DROP) s.dict.delete(N(k));
-    for (const m of ["SMask", "Mask"]) { const mref = s.dict.get(N(m)); image(lookup(doc, mref), mref); }
-  };
-  const form = (s, ref) => {
-    if (!(s instanceof PDFRawStream)) return;
-    if (ref instanceof PDFRef) st.forms.add(tagOf(ref));
+  const oc = (d) => { if (d?.get(N("OC"))) st.layers = true; };
+
+  const image = (ref) => {
+    const s = lookup(doc, ref);
+    if (!(s instanceof PDFRawStream)) return fail(st, "image is not a stream");
+    st.shared.add(s);
     if (st.seen.has(s)) return;
     st.seen.add(s);
-    let inner;
-    try { inner = decodeContents(doc, s); } catch { st.ok = false; return; }
-    const npr = walkContent(doc, [inner[0]], s.dict.get(N("Resources")), st, mutate);
-    if (mutate) { s.dict.set(N("Resources"), npr); for (const k of XOBJECT_DROP) s.dict.delete(N(k)); }
+    oc(s.dict);
+    const fs = filtersOf(doc, s.dict);
+    if (fs.includes("JPXDecode")) return fail(st, "JPEG 2000 image");
+    const dct = fs.indexOf("DCTDecode");
+    if (dct >= 0) {
+      if (dct !== fs.length - 1) return fail(st, "unusual JPEG filter chain");
+      let jpg;
+      try { jpg = jpegBytes(doc, s); } catch { return fail(st, "JPEG that can't be decoded"); }
+      const r = cleanJpeg(jpg);
+      if (r.status === "unparseable") return fail(st, "JPEG that can't be parsed");
+      if ((r.status === "stripped" || fs.length > 1)) {
+        if (!(ref instanceof PDFRef)) return fail(st, "inline JPEG with metadata");
+        st.jpegs.set(s, { ref, bytes: r.bytes });
+      }
+    } else if (fs.some((f) => !["FlateDecode", "LZWDecode", "ASCIIHexDecode", "ASCII85Decode", "RunLengthDecode", "CCITTFaxDecode", "JBIG2Decode"].includes(f))) {
+      return fail(st, "unknown image filter");
+    }
+    for (const m of ["SMask", "Mask"]) {
+      const v = s.dict.get(N(m));
+      if (v && !(lookup(doc, v) instanceof PDFArray)) image(v);
+    }
   };
-  const xo = sub("XObject");
-  if (xo) for (const [, ref] of xo.entries()) {
+
+  const form = (ref) => {
     const s = lookup(doc, ref);
-    const kind = s instanceof PDFRawStream ? nameOf(doc, s.dict.get(N("Subtype"))) : "";
-    if (kind === "Image") image(s, ref);
-    else if (kind === "Form") form(s, ref);
-    else st.ok = false; // PostScript or unknown XObject: don't guess
-  }
-  const pat = sub("Pattern");
-  if (pat) for (const [, ref] of pat.entries()) {
-    const s = lookup(doc, ref);
-    if (s instanceof PDFRawStream) form(s, ref); // tiling pattern: has content and resources like a form
-  }
-  const fonts = sub("Font");
-  if (fonts) for (const [, ref] of fonts.entries()) {
+    if (!(s instanceof PDFRawStream)) return fail(st, "form is not a stream");
+    st.shared.add(s);
+    if (st.seen.has(s)) return;
+    st.seen.add(s);
+    oc(s.dict);
+    let inner;
+    try { inner = decodeContents(doc, s); } catch { return fail(st, "content that can't be decoded"); }
+    if (!s.dict.get(N("Resources")) && namesIn(inner).size) return fail(st, "form without its own resources");
+    const npr = walkContent(doc, inner, s.dict.get(N("Resources")), st, mutate);
+    if (mutate) s.dict.set(N("Resources"), npr);
+  };
+
+  const extGState = (ref) => {
+    const g = dictOf(doc, ref);
+    if (!g) return fail(st, "graphics state is not a dictionary");
+    if (st.seen.has(g)) return;
+    st.seen.add(g);
+    for (const [k] of g.entries()) if (!EXTGSTATE_OK.has(k.decodeText())) return fail(st, `unknown graphics state key ${k.decodeText()}`);
+    const sm = lookup(doc, g.get(N("SMask")));
+    if (sm instanceof PDFDict) {
+      if (!sm.get(N("G"))) return fail(st, "soft mask without a group");
+      form(sm.get(N("G")));
+    } else if (sm && !(sm instanceof PDFName)) return fail(st, "unknown soft mask");
+    const f = lookup(doc, g.get(N("Font")));
+    if (f instanceof PDFArray) font(f.get(0));
+    else if (f) return fail(st, "unknown graphics state font");
+  };
+
+  const font = (ref) => {
     const f = dictOf(doc, ref);
-    if (!f || nameOf(doc, f.get(N("Subtype"))) !== "Type3" || st.seen.has(f)) continue;
+    if (!f) return fail(st, "font is not a dictionary");
+    if (nameOf(doc, f.get(N("Subtype"))) !== "Type3") return;
+    st.shared.add(f);
+    if (st.seen.has(f)) return;
     st.seen.add(f);
     const procs = dictOf(doc, f.get(N("CharProcs")));
     let chunks2 = [];
-    try { chunks2 = procs ? procs.entries().flatMap(([, p]) => decodeContents(doc, p)) : []; } catch { st.ok = false; continue; }
+    try { chunks2 = procs ? procs.entries().flatMap(([, p]) => decodeContents(doc, p)) : []; } catch { return fail(st, "Type 3 glyphs that can't be decoded"); }
+    if (!f.get(N("Resources")) && namesIn(chunks2).size) return fail(st, "Type 3 font without its own resources");
     const npr = walkContent(doc, chunks2, f.get(N("Resources")), st, mutate);
     if (mutate) f.set(N("Resources"), npr);
+  };
+
+  const xo = sub("XObject");
+  if (xo) for (const [, ref] of xo.entries()) {
+    const kind = nameOf(doc, dictOf(doc, ref)?.get(N("Subtype")));
+    if (kind === "Image") image(ref);
+    else if (kind === "Form") form(ref);
+    else fail(st, `unknown XObject ${kind || "type"}`);
+  }
+  const pat = sub("Pattern");
+  if (pat) for (const [, ref] of pat.entries()) {
+    const p = lookup(doc, ref);
+    if (p instanceof PDFRawStream) form(ref); // tiling pattern: content and resources like a form
+    else if (p instanceof PDFDict) { if (p.get(N("ExtGState"))) extGState(p.get(N("ExtGState"))); } // shading pattern
+    else fail(st, "unknown pattern");
+  }
+  const gs = sub("ExtGState");
+  if (gs) for (const [, ref] of gs.entries()) extGState(ref);
+  const fonts = sub("Font");
+  if (fonts) for (const [, ref] of fonts.entries()) font(ref);
+  const props = sub("Properties");
+  if (props) for (const [, ref] of props.entries()) {
+    const t = nameOf(doc, dictOf(doc, ref)?.get(N("Type")));
+    if (t === "OCG" || t === "OCMD") st.layers = true;
   }
   return pr;
 }
 
 const resourcesOf = (node) => node.Resources?.() ?? node.get(N("Resources"));
 
-/** Read-only check of a page: can it be cleaned safely, and which form XObjects does it draw? */
+/** Read-only check of a page: can it be kept as vectors, does it use layers, which objects does it draw? */
 function analysePage(doc, node) {
-  const st = { ok: true, forms: new Set(), seen: new Set() };
-  try { walkContent(doc, decodeContents(doc, node.get(N("Contents"))), resourcesOf(node), st, false); }
-  catch { st.ok = false; }
+  const st = newState();
+  try {
+    const chunks = decodeContents(doc, node.get(N("Contents")));
+    walkContent(doc, chunks, resourcesOf(node), st, false);
+    if (!resourcesOf(node) && namesIn(chunks).size) fail(st, "page without resources");
+  } catch { fail(st, "page content that can't be decoded"); }
+  for (const a of arrOf(doc, node.get(N("Annots")))) if (a instanceof PDFDict && a.get(N("OC"))) st.layers = true;
   return st;
-}
-
-function usesOptionalContent(doc, node) {
-  let used = false;
-  const seen = new Set();
-  const walk = (res) => {
-    const r = dictOf(doc, res);
-    if (!r || seen.has(r)) return;
-    seen.add(r);
-    const p = dictOf(doc, r.get(N("Properties")));
-    if (p && p.keys().length) used = true;
-    const xo = dictOf(doc, r.get(N("XObject")));
-    if (xo) for (const [, ref] of xo.entries()) {
-      const d = dictOf(doc, ref);
-      if (!d) continue;
-      if (d.get(N("OC"))) used = true;
-      if (nameOf(doc, d.get(N("Subtype"))) === "Form") walk(d.get(N("Resources")));
-    }
-  };
-  walk(resourcesOf(node));
-  return used;
 }
 
 function hasWidgets(doc, node) {
@@ -432,7 +470,7 @@ export function safeUrl(s) {
   } catch { return ""; }
 }
 
-/** Make a kept page safe to copy: nothing reachable from it may lead to other pages, scripts or metadata. */
+/** Make a kept page safe to copy. Only called for pages analysePage() passed. */
 function cleanPage(doc, node) {
   const links = [];
   for (const a of arrOf(doc, node.get(N("Annots")))) {
@@ -446,43 +484,99 @@ function cleanPage(doc, node) {
     }));
   }
   // Resources rebuilt with only what the content uses (also replaces anything inherited from the page tree).
-  const st = { ok: true, forms: new Set(), seen: new Set() };
+  const st = newState();
   const res = walkContent(doc, decodeContents(doc, node.get(N("Contents"))), resourcesOf(node), st, true);
   node.set(N("Resources"), res);
+  // JPEGs: metadata stripped, filter chain collapsed to a single DCTDecode.
+  for (const [s, { ref, bytes }] of st.jpegs) {
+    const d = s.dict.clone(doc.context);
+    d.set(N("Filter"), N("DCTDecode"));
+    const parms = lookup(doc, s.dict.get(N("DecodeParms")));
+    const last = parms instanceof PDFArray ? parms.asArray().at(-1) : null;
+    if (last && !(lookup(doc, last) instanceof PDFNull)) d.set(N("DecodeParms"), last); else d.delete(N("DecodeParms"));
+    d.set(N("Length"), PDFNumber.of(bytes.length));
+    doc.context.assign(ref, PDFRawStream.of(d, bytes));
+  }
   // Inheritable boxes and rotation are made explicit so dropping the parent chain changes nothing.
   for (const k of ["MediaBox", "CropBox", "Rotate"]) {
     if (!node.get(N(k))) { const v = node.getInheritableAttribute?.(N(k)); if (v) node.set(N(k), v); }
   }
   if (links.length) node.set(N("Annots"), doc.context.obj(links)); else node.delete(N("Annots"));
   for (const k of node.keys()) if (!PAGE_KEYS.has(k.decodeText())) node.delete(k);
+  // Content streams keep only their filter and length.
+  for (const c of [lookup(doc, node.get(N("Contents")))].flatMap((v) => (v instanceof PDFArray ? v.asArray().map((x) => lookup(doc, x)) : [v]))) {
+    if (c instanceof PDFRawStream) for (const k of c.dict.keys()) if (!CONTENT_KEYS.has(k.decodeText())) c.dict.delete(k);
+  }
+  scrubGraph(doc, node);
+}
+
+/** Delete metadata-like keys from every dictionary reachable from a kept page (never following Parent). */
+function scrubGraph(doc, node) {
+  const seen = new Set();
+  const visit = (o) => {
+    const v = lookup(doc, o);
+    if (!v || seen.has(v)) return;
+    seen.add(v);
+    if (v instanceof PDFArray) return v.asArray().forEach(visit);
+    const d = v instanceof PDFRawStream ? v.dict : v instanceof PDFDict ? v : null;
+    if (!d) return;
+    for (const k of DROP_KEYS) d.delete(N(k));
+    for (const [k, x] of d.entries()) if (k.decodeText() !== "Parent") visit(x);
+  };
+  visit(node);
 }
 
 /**
- * Drop APP1 (EXIF, XMP), APP3-APP13, APP15 and COM segments from a JPEG. Keeps APP0, APP2 (ICC) and APP14 (Adobe colour).
- * Returns the same array when nothing changes or the data doesn't look like a JPEG.
+ * Remove metadata from a JPEG: APP1 (EXIF, XMP), APP2 unless ICC_PROFILE, APP3-APP13, APP15, COM, and anything
+ * after EOI. Keeps APP0, ICC profiles and APP14 (Adobe colour).
  * @param {Uint8Array} b
+ * @returns {{ status: "clean"|"stripped"|"unparseable", bytes: Uint8Array }}
  */
-export function stripJpegMetadata(b) {
-  if (b[0] !== 0xff || b[1] !== 0xd8) return b;
+export function cleanJpeg(b) {
+  const bad = { status: /** @type {const} */ ("unparseable"), bytes: b };
+  if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return bad;
   const parts = [b.subarray(0, 2)];
   let i = 2, changed = false;
-  while (i + 4 <= b.length && b[i] === 0xff) {
-    const m = b[i + 1];
-    if (m === 0xda) break; // start of scan: rest is image data
-    const len = (b[i + 2] << 8) | b[i + 3];
-    const end = i + 2 + len;
-    if (end > b.length) return b;
-    if (m === 0xe1 || m === 0xed || m === 0xfe || (m >= 0xe3 && m <= 0xec) || m === 0xef) changed = true;
-    else parts.push(b.subarray(i, end));
+  for (;;) {
+    if (i >= b.length || b[i] !== 0xff) return bad;
+    let j = i;
+    while (j < b.length && b[j] === 0xff) j++; // fill bytes
+    if (j > i + 1) changed = true;
+    if (j >= b.length) return bad;
+    const m = b[j];
+    if (m === 0xd9) { // EOI
+      parts.push(new Uint8Array([0xff, 0xd9]));
+      if (b.length > j + 1) changed = true; // trailing data dropped
+      break;
+    }
+    if (m === 0x00 || (m >= 0xd0 && m <= 0xd7) || m === 0x01) return bad; // not expected between segments
+    if (j + 3 > b.length) return bad;
+    const len = (b[j + 1] << 8) | b[j + 2];
+    const end = j + 1 + len;
+    if (len < 2 || end > b.length) return bad;
+    const seg = b.subarray(j - 1, end); // 0xFF, marker, length, body
+    const body = b.subarray(j + 3, end);
+    const icc = m === 0xe2 && String.fromCharCode(...body.subarray(0, 12)) === "ICC_PROFILE\0";
+    const drop = m === 0xe1 || (m === 0xe2 && !icc) || (m >= 0xe3 && m <= 0xed) || m === 0xef || m === 0xfe;
+    if (drop) changed = true; else parts.push(seg);
     i = end;
+    if (m === 0xda) { // start of scan: entropy-coded data runs to the next real marker
+      let k = i;
+      while (k + 1 < b.length && !(b[k] === 0xff && b[k + 1] !== 0x00 && !(b[k + 1] >= 0xd0 && b[k + 1] <= 0xd7))) k++;
+      if (k + 1 >= b.length) return bad; // no EOI
+      parts.push(b.subarray(i, k));
+      i = k;
+    }
   }
-  if (!changed) return b;
-  parts.push(b.subarray(i));
+  if (!changed) return { status: "clean", bytes: b };
   const out = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));
   let o = 0;
   for (const p of parts) { out.set(p, o); o += p.length; }
-  return out;
+  return { status: "stripped", bytes: out };
 }
+
+/** Back-compat helper: the cleaned JPEG, or the input unchanged if it can't be parsed. */
+export const stripJpegMetadata = (/** @type {Uint8Array} */ b) => cleanJpeg(b).bytes;
 
 // ---------- canvas ----------
 

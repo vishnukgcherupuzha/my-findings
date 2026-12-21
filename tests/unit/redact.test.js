@@ -4,7 +4,7 @@ import { PDFDocument, PDFName, PDFString, PDFHexString, StandardFonts, rgb } fro
 import { inflateSync } from "node:zlib";
 import { createCanvas } from "@napi-rs/canvas";
 import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
-import { redactPdf, stripJpegMetadata, safeUrl } from "../../src/lib/pdf/redact.js";
+import { redactPdf, stripJpegMetadata, cleanJpeg, safeUrl } from "../../src/lib/pdf/redact.js";
 import { protectPdf } from "../../src/lib/pdf/qpdf.js";
 
 // PDF.js in Node needs the standard font files to render Helvetica.
@@ -309,6 +309,142 @@ describe("redactPdf security", () => {
     const r = await run(src, { redactions: [{ page: 0, rects: flipped }], forms: "remove" });
     const t = (await pageTexts(r.bytes)).join(" ");
     expect(t).not.toContain(NAME);
+  }, 30_000);
+});
+
+// ---------- Second security review: prove-safe-or-rasterise ----------
+
+/** A raw two-page PDF. `setup(doc, h)` gets helpers and returns { res0, res1, c0, c1 } (resources + content per page). */
+async function rawDoc(setup) {
+  const doc = await PDFDocument.create();
+  const ctx = doc.context;
+  const F1 = ctx.register(ctx.obj({ Type: "Font", Subtype: "Type1", BaseFont: "Helvetica" }));
+  const h = {
+    F1,
+    form: (content, extra = {}) => ctx.register(ctx.flateStream(content, { Type: "XObject", Subtype: "Form", BBox: [0, 0, 400, 40], Resources: { Font: { F1 } }, ...extra })),
+    gray: (bytes, extra = {}) => ctx.register(ctx.flateStream(bytes, { Type: "XObject", Subtype: "Image", Width: bytes.length, Height: 1, ColorSpace: "DeviceGray", BitsPerComponent: 8, ...extra })),
+    raw: (bytes, dict) => ctx.register(ctx.stream(bytes, dict)),
+  };
+  const { res0, res1, c0, c1 } = setup(doc, h);
+  const pages = [[res0, c0], [res1, c1]].map(([res, c]) => {
+    const p = doc.addPage([600, 800]);
+    p.node.set(PDFName.of("Resources"), ctx.obj(res));
+    p.node.set(PDFName.of("Contents"), ctx.register(ctx.flateStream(c)));
+    return p;
+  });
+  return { bytes: await doc.save({ useObjectStreams: false }), pages };
+}
+const TXT = (t) => `BT /F1 14 Tf 50 700 Td (${t}) Tj ET`;
+
+describe("redactPdf: only provably safe pages stay as text", () => {
+  const box = [{ page: 0, rects: [{ x: 0, y: 0, w: 600, h: 800 }] }];
+  const noSecrets = (bytes) => { for (const v of rawViews(bytes)) for (const t of [NAME, NI, "Jane"]) for (const e of variants(t)) expect(v.includes(e), t).toBe(false); };
+
+  it("1. ExtGState soft-mask groups are walked: shared with a redacted page means rasterised", async () => {
+    const { bytes } = await rawDoc((doc, h) => {
+      const G = h.form(TXT(NAME), { Group: { S: "Transparency" } });
+      const GS0 = doc.context.obj({ Type: "ExtGState", SMask: { S: "Luminosity", G } });
+      return { res0: { Font: { F1: h.F1 }, ExtGState: { GS0 } }, c0: `/GS0 gs ${TXT("x")}`, res1: { Font: { F1: h.F1 }, ExtGState: { GS0 } }, c1: `/GS0 gs ${TXT("Public")}` };
+    });
+    const r = await run(bytes, { redactions: box });
+    expect(r.reasons).toEqual({ 0: "redaction", 1: "shared" });
+    noSecrets(r.bytes);
+  });
+
+  it("1. an ExtGState with keys it doesn't know makes the page rasterised", async () => {
+    const { bytes } = await rawDoc((doc, h) => ({
+      res0: { Font: { F1: h.F1 } }, c0: TXT("a"),
+      res1: { Font: { F1: h.F1 }, ExtGState: { GS9: { Type: "ExtGState", Private: PDFString.of(NAME) } } }, c1: `/GS9 gs ${TXT("b")}`,
+    }));
+    const r = await run(bytes);
+    expect(r.reasons).toEqual({ 1: "unsafe" });
+    expect(r.notes[1]).toMatch(/graphics state/);
+    noSecrets(r.bytes);
+  });
+
+  it("2. an image drawn on both a redacted and a kept page rasterises the kept page", async () => {
+    const { bytes } = await rawDoc((doc, h) => {
+      const Im = h.gray(Buffer.from(`${NAME} ${NI}`));
+      return { res0: { XObject: { Im } }, c0: "q 100 0 0 10 50 500 cm /Im Do Q", res1: { XObject: { Im }, Font: { F1: h.F1 } }, c1: `${TXT("Public")} q 100 0 0 10 50 500 cm /Im Do Q` };
+    });
+    const r = await run(bytes, { redactions: box });
+    expect(r.reasons).toEqual({ 0: "redaction", 1: "shared" });
+    noSecrets(r.bytes);
+  });
+
+  it("3. cleanJpeg handles fill bytes, non-ICC APP2, trailing data and broken files", () => {
+    const icc = [...Buffer.from("ICC_PROFILE\0"), 1, 1];
+    const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xff, ...seg(0xe0, [1]), ...seg(0xe2, icc), ...seg(0xe2, [...Buffer.from(`FPXR ${NAME}`)]),
+      ...seg(0xda, [0]), 5, 0xff, 0x00, 6, 0xff, 0xd0, 7, 0xff, 0xd9, ...Buffer.from(`trailer ${NI}`)]);
+    const r = cleanJpeg(jpg);
+    expect(r.status).toBe("stripped");
+    const out = Buffer.from(r.bytes);
+    expect(out.includes(NAME) || out.includes(NI)).toBe(false);
+    expect(out.includes("ICC_PROFILE")).toBe(true);
+    expect([...out.subarray(-2)]).toEqual([0xff, 0xd9]);
+    expect(Buffer.from(r.bytes).includes(Buffer.from([5, 0xff, 0x00, 6, 0xff, 0xd0, 7]))).toBe(true); // scan data intact
+    expect(cleanJpeg(new Uint8Array([0xff, 0xd8, ...seg(0xe0, [1]), 0xff, 0xd9])).status).toBe("clean");
+    expect(cleanJpeg(new Uint8Array([0xff, 0xd8, ...seg(0xda, [0]), 1, 2, 3])).status).toBe("unparseable"); // no EOI
+    expect(cleanJpeg(new Uint8Array([1, 2, 3])).status).toBe("unparseable");
+  });
+
+  it("3. a kept page with a JPEG that can't be parsed is rasterised", async () => {
+    const { bytes } = await rawDoc((doc, h) => ({
+      res0: { Font: { F1: h.F1 } }, c0: TXT("a"),
+      res1: { XObject: { Im: h.raw(new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0, 20, ...Buffer.from(NAME)]), { Type: "XObject", Subtype: "Image", Width: 1, Height: 1, ColorSpace: "DeviceGray", BitsPerComponent: 8, Filter: "DCTDecode" }) } },
+      c1: "q 10 0 0 10 50 500 cm /Im Do Q",
+    }));
+    const r = await run(bytes);
+    expect(r.reasons).toEqual({ 1: "unsafe" });
+    noSecrets(r.bytes);
+  });
+
+  it("4. JPEG 2000 images make the page rasterised", async () => {
+    const { bytes } = await rawDoc((doc, h) => ({
+      res0: { Font: { F1: h.F1 } }, c0: TXT("a"),
+      res1: { XObject: { Im: h.raw(Buffer.from(`jp2 xml ${NAME}`), { Type: "XObject", Subtype: "Image", Width: 1, Height: 1, Filter: "JPXDecode" }) } },
+      c1: "q 10 0 0 10 50 500 cm /Im Do Q",
+    }));
+    const r = await run(bytes);
+    expect(r.reasons).toEqual({ 1: "unsafe" });
+    expect(r.notes[1]).toMatch(/JPEG 2000/);
+    noSecrets(r.bytes);
+  });
+
+  it("5. optional content on nested forms is found even without OCProperties", async () => {
+    const { bytes } = await rawDoc((doc, h) => {
+      const ocg = doc.context.register(doc.context.obj({ Type: "OCG", Name: PDFString.of("x") }));
+      const inner = h.form(`/OC /MC0 BDC ${TXT(NAME)} EMC`, { Resources: { Font: { F1: h.F1 }, Properties: { MC0: ocg } } });
+      const outer = h.form("/In Do", { Resources: { XObject: { In: inner } } });
+      const hiddenForm = h.form(TXT(NI), { OC: ocg });
+      return { res0: { XObject: { Fo: outer } }, c0: "/Fo Do", res1: { XObject: { H: hiddenForm } }, c1: "/H Do" };
+    });
+    const r = await run(bytes);
+    expect(r.reasons).toEqual({ 0: "layers", 1: "layers" });
+  });
+
+  it("6. everything reachable from kept pages is scrubbed of metadata, and content stream dicts are rebuilt", async () => {
+    const { bytes } = await rawDoc((doc, h) => {
+      const meta = h.raw(Buffer.from(`<x>${NAME}</x>`), { Type: "Metadata", Subtype: "XML" });
+      const fd = doc.context.obj({ Type: "FontDescriptor", FontName: "Helvetica", Flags: 32, Metadata: meta, PieceInfo: { A: { Private: PDFString.of(NI) } } });
+      const F2 = doc.context.register(doc.context.obj({ Type: "Font", Subtype: "Type1", BaseFont: "Helvetica", FontDescriptor: fd }));
+      return { res0: { Font: { F1: F2 } }, c0: TXT("Kept one"), res1: { Font: { F1: F2 } }, c1: TXT("Kept two") };
+    });
+    const doc = await PDFDocument.load(bytes);
+    const c = doc.context.lookup(doc.getPage(1).node.get(PDFName.of("Contents")));
+    c.dict.set(PDFName.of("Note"), PDFString.of(NAME));
+    const r = await run(await doc.save({ useObjectStreams: false }));
+    expect(r.kept).toEqual([0, 1]);
+    noSecrets(r.bytes);
+    expect((await pageTexts(r.bytes))[1]).toContain("Kept two");
+  });
+
+  it("flattenAll rasterises every page", async () => {
+    const { bytes } = await fixture();
+    const r = await run(bytes, { flattenAll: true });
+    expect(r.kept).toEqual([]);
+    expect(r.rasterised).toEqual([0, 1, 2, 3]);
+    expect((await pageTexts(r.bytes)).join("").trim()).toBe("");
   }, 30_000);
 });
 
