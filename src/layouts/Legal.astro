@@ -1,13 +1,16 @@
 ---
 // Shared layout for Privacy, Terms and Contact: big title, a plain-English summary, then a sticky contents list
 // beside the text on wide screens. Same type pairing as About (Inter 800 headings, Fraunces italic summary).
+// Optional: seoTitle (title tag only, the H1 stays `title`), jsonLd, and crumbs for a breadcrumb trail above the H1.
 import Base from "./Base.astro";
-interface Props { title: string; description: string; lede: string; updated?: string; toc?: [string, string][] }
-const { title, description, lede, updated, toc = [] } = Astro.props;
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+interface Props { title: string; description: string; lede: string; updated?: string; toc?: [string, string][]; seoTitle?: string; jsonLd?: object[]; crumbs?: [string, string][] }
+const { title, description, lede, updated, toc = [], seoTitle, jsonLd, crumbs } = Astro.props;
 ---
-<Base title={title} description={description}>
+<Base title={seoTitle ?? title} description={description} jsonLd={jsonLd}>
   <main class="lg">
     <header class="lg-head">
+      {crumbs && <Breadcrumbs items={crumbs} />}
       <h1>{title}</h1>
       <p class="lg-lede">{lede}</p>
       {updated && <p class="lg-updated">Last updated <time>{updated}</time></p>}
@@ -43,6 +46,7 @@ const { title, description, lede, updated, toc = [] } = Astro.props;
   .lg-head { max-width: 860px; margin-bottom: clamp(32px, 5vw, 64px); }
   .lg-head h1 { font-size: clamp(48px, 9vw, 112px); line-height: .9; letter-spacing: -.05em; font-weight: 800; margin: 0 0 24px; color: var(--ink); }
   .lg-lede { font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 600; font-size: clamp(22px, 2.6vw, 32px); line-height: 1.25; letter-spacing: -.01em; max-width: 30ch; margin: 0; color: var(--ink); }
+  .lg-head .crumbs-trail { margin-bottom: 20px; }
   .lg-updated { margin: 18px 0 0; font-size: 14px; color: var(--ink-3); }
 
   .lg-body.has-toc { display: grid; gap: 40px; }

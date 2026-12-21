@@ -16,7 +16,7 @@ const { c } = Astro.props;
 const crumbs: [string, string][] = [["Tools", "/tools"], [c.name, c.url]];
 // Picmend hub extras: the AI privacy page is part of the list, plus popular presets and published guides.
 const isImg = c.id === "image";
-const listed = [...c.tools.map((t) => ({ name: t.name, url: t.url })), ...(isImg ? [{ name: "How Picmend AI works", url: "/tools/image/ai-privacy" }] : [])];
+const listed = [...c.tools.map((t) => ({ name: t.name, url: t.url })), ...(isImg ? [{ name: "How Picmend AI works", url: "/tools/image/ai-privacy" }, { name: "Photo metadata remover", url: "/tools/privacy/remove-photo-metadata" }] : [])];
 const guideIds = new Set(Object.values(TOOL_GUIDES).flat());
 const guides = isImg ? (await getArticles()).filter((a) => guideIds.has(a.id)) : [];
 const jsonLd = [
@@ -70,6 +70,7 @@ const jsonLd = [
             <li><b>A form or email says the file is too big</b>: use <a href="/tools/image/compress-image">Compress image</a> and pick a size such as <a href="/tools/image/compress-image-to-100kb">100 KB</a>.</li>
             <li><b>You need exact pixels</b>, for Instagram, YouTube or a passport photo: use <a href="/tools/image/resize-image">Resize image</a>.</li>
             <li><b>A photo won't open</b>, usually an iPhone HEIC or a WebP from a website: use <a href="/tools/image/convert-image">Convert image</a>, or go straight to <a href="/tools/image/heic-to-jpg">HEIC to JPG</a>.</li>
+            <li><b>Remove location and camera data without editing the photo</b>: use the <a href="/tools/privacy/remove-photo-metadata">photo metadata remover</a>.</li>
           </ul>
           <p>Compress, resize and convert all take a whole batch at once and give you a ZIP at the end.</p>
           <h2>Picmend vs online editors</h2>

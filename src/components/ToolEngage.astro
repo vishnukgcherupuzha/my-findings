@@ -6,7 +6,10 @@ import Icon from "./LucideIcon.jsx";
 import BrandIcon from "./Icon.jsx";
 interface Props { slug: string }
 const t = getTool(Astro.props.slug);
-const linemend = t.category === "pdf"; // PDF tools also offer "Install Linemend" in the same pill
+// PDF and image tools also offer "Install Linemend" / "Install Picmend" in the same pill (see LinemendInstall.astro).
+const app = t.category === "pdf" ? "Linemend" : t.category === "image" ? "Picmend" : null;
+// Picmend's AI tools fetch their model from another site, so its install copy makes no blanket offline promise.
+const installTitle = app === "Picmend" ? "Install Picmend as an app. Its pages open offline; AI tools may still need a connection" : `Install ${app} as an app that works offline`;
 const url = `${SITE.url}${t.url}`;
 const text = `${t.name}: free, runs in your browser, no upload. ${t.blurb.split(". ")[0].replace(/\.+$/, "")}.`;
 const e = encodeURIComponent;
@@ -21,12 +24,12 @@ const links = [
 const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 ---
 <div class="te-fab" role="group" aria-label="Share or send feedback">
-  {linemend && <button type="button" class="te-install js-lm-install" hidden title="Install Linemend as an app that works offline"><Icon name="download" size={16} /> Install</button>}
+  {app && <button type="button" class="te-install js-lm-install" hidden title={installTitle}><Icon name="download" size={16} /> Install</button>}
   <button type="button" class="js-open te-share" data-focus="share"><Icon name="share" size={16} /> Share</button>
   <button type="button" class="js-open" data-focus="feedback"><Icon name="message" size={16} /> Feedback</button>
   <button type="button" class="te-min js-min" aria-label="Hide these buttons" title="Hide"><Icon name="x" size={16} /></button>
 </div>
-{linemend && <p class="te-lm-ios" hidden>To install Linemend, tap <b>Share</b> then <b>Add to Home Screen</b>.</p>}
+{app && <p class="te-lm-ios" hidden>To install {app}, tap <b>Share</b> then <b>Add to Home Screen</b>.</p>}
 <button type="button" class="te-mini js-open" data-focus="share" aria-label="Share or send feedback" title="Share or send feedback" hidden><Icon name="message" size={20} /></button>
 <dialog class="te-dialog" aria-label="Share or send feedback" data-tab="share">
   <header class="te-dh">
@@ -279,7 +282,8 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .te-fab .te-share:hover { filter: brightness(1.08); }
   .te-fab button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
   .te-fab .te-install[hidden] { display: none; }
-  .te-lm-ios { position: fixed; right: 20px; bottom: 72px; z-index: 31; max-width: 280px; margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--solid); color: var(--on-solid); font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); }
+  .te-lm-ios { position: fixed; right: 20px; bottom: 72px; z-index: 210; max-width: 280px; margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--solid); color: var(--on-solid); font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); }
+  /* 210: the image editor's own Install button opens this hint too, above its drawer (60) and focus mode (200). */
   .te-lm-ios[hidden] { display: none; }
   .te-fab[hidden], .te-mini[hidden], .btn-main[hidden], .te-chip[hidden] { display: none; }
   .te-fab, .te-mini { transition: opacity .2s, transform .2s; }

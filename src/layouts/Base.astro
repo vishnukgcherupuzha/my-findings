@@ -38,7 +38,9 @@ const canonical = new URL(path, SITE.url).href;
 const lm = isLinemendPath(path);
 const pm = isPicmendPath(path);
 const siteName = lm ? LINEMEND.name : pm ? PICMEND.name : siteNameProp;
-const fullTitle = lm ? linemendTitle(title) : pm ? picmendTitle(title) : path === "/" ? `${SITE.name} · ${SITE.author}: tools, articles and findings` : `${title} · ${SITE.name}`;
+// Articles drop the site suffix when it would push the title past the ~60 characters Google shows.
+const suffixed = `${title} · ${SITE.name}`;
+const fullTitle = lm ? linemendTitle(title) : pm ? picmendTitle(title) : path === "/" ? `${SITE.name} · ${SITE.author}: tools, articles and findings` : type === "article" && suffixed.length > 60 ? title : suffixed;
 const shareTitle = lm || pm ? fullTitle : shareProp;
 // Versioned per build so Facebook, LinkedIn, X and WhatsApp re-fetch the card after each deploy instead of showing a cached one.
 const OG_VERSION = (globalThis as { __ogV?: string }).__ogV ??= Date.now().toString(36);
@@ -99,7 +101,12 @@ const loadAds = ads && SITE.adsenseClient;
       <link rel="apple-touch-icon" href="/linemend/apple-touch-icon.png" />
       <meta name="apple-mobile-web-app-title" content="Linemend" />
       <meta name="mobile-web-app-capable" content="yes" />
-    </> : <link rel="apple-touch-icon" href={pm ? "/picmend/apple-touch-icon.png" : "/apple-touch-icon.png"} />}
+    </> : pm ? <>
+      <link rel="manifest" href="/tools/image/manifest.webmanifest" />
+      <link rel="apple-touch-icon" href="/picmend/apple-touch-icon.png" />
+      <meta name="apple-mobile-web-app-title" content="Picmend" />
+      <meta name="mobile-web-app-capable" content="yes" />
+    </> : <link rel="apple-touch-icon" href="/apple-touch-icon.png" />}
     <link rel="alternate" type="application/rss+xml" title={SITE.name} href="/rss.xml" />
     <meta name="theme-color" content="#14160F" />
     <script is:inline>
@@ -114,6 +121,6 @@ const loadAds = ads && SITE.adsenseClient;
     <Nav />
     <slot />
     {footer && <Footer />}
-    {lm && <LinemendInstall />}
+    {(lm || pm) && <LinemendInstall />}
   </body>
 </html>

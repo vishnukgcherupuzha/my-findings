@@ -1,0 +1,23 @@
+{
+  "id": "/tools/image/image-editor",
+  "name": "Picmend",
+  "short_name": "Picmend",
+  "description": "Private image tools by vshnoooooo. Edit photos, remove backgrounds, compress, resize and convert in your browser. Nothing is uploaded.",
+  "start_url": "/tools/image/image-editor",
+  "scope": "/tools/image/",
+  "display": "standalone",
+  "theme_color": "#14160F",
+  "background_color": "#14160F",
+  "lang": "en-GB",
+  "categories": ["photo", "utilities"],
+  "icons": [
+    { "src": "/picmend/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/picmend/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/picmend/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Edit a photo", "url": "/tools/image/image-editor" },
+    { "name": "Remove a background", "url": "/tools/image/remove-background" },
+    { "name": "Compress an image", "url": "/tools/image/compress-image" }
+  ]
+}
