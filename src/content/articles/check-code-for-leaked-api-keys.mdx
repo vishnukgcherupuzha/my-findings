@@ -20,26 +20,24 @@ faq:
 sources:
   - title: "OWASP Secrets Management Cheat Sheet"
     url: "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
-  - title: "GitHub Docs: About secret scanning"
-    url: "https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning"
+  - title: "GitHub Docs: Secret scanning"
+    url: "https://docs.github.com/en/code-security/concepts/secret-security/secret-scanning"
 ---
 import LinemendCallout from "../../components/article/LinemendCallout.astro";
 
-{/* VERIFY: both source URLs still resolve. */}
-
-To check code or logs for leaked API keys, paste them into Veilmend's free [secret checker](/tools/privacy/secret-checker), or drop in a file. It flags API keys, access tokens and private keys with their type, line number and severity, and only ever shows a masked preview. Then press **Copy redacted version** to get a copy that's safe to share. The check runs in your browser, so your code is never uploaded.
+To check code or logs for leaked API keys, paste them into Veilmend's free [secret checker](/tools/privacy/secret-checker), or drop in a file. It flags API keys, access tokens, passwords and private keys with their type, line number and severity, and only ever shows a masked preview. Then press **Copy redacted version** to get a copy that's safe to share. The check runs in your browser, so your code is never uploaded.
 
 <LinemendCallout brand="veilmend" slugs={["secret-checker", "text-scrubber", "pdf-scrubber"]} />
 
 ## Quick steps
 
 1. Open the [secret checker](/tools/privacy/secret-checker).
-2. Paste code, a config file, a stack trace or logs, or drop in a text file. {/* VERIFY: accepted file types and size limit */}
-3. Read the findings. Each one shows the type of secret, the line it's on, a severity and a masked preview such as `sk-p…9fQ2`.
+2. Paste code, a config file, a stack trace or logs, or open or drop a text file such as `.env`, `.js`, `.json`, `.log` or `.pem`, up to 10 MB. Binary files like images, PDFs and archives aren't accepted.
+3. Read the findings. Each one shows the type of secret, the line and column it's on, a severity and a masked preview such as `sk-p…9fQ2`.
 4. Press **Copy redacted version** and share that instead of the original.
 5. If any finding is a real, live key, rotate it now. See below.
 
-{/* TODO screenshot: secret checker with a made-up config file pasted in, showing three findings (a fake cloud key, a fake JWT and a fake private key block) with line numbers, severity badges and masked previews. Alt: "Veilmend secret checker listing a fake API key, token and private key with line numbers and severity" */}
+<img src="/veilmend/shots/sc-findings.webp" width="912" height="887" alt="Veilmend secret checker with a fake config file checked: 3 possible secrets found, a fake AWS access key ID and a JSON Web Token marked Medium and a private key marked High, each with its line number and a masked preview, next to the text with every secret masked" loading="lazy" decoding="async" />
 
 ## Where secrets leak
 
@@ -64,11 +62,12 @@ It looks for the formats that common providers use for their keys and tokens, fo
 - **Chat app tokens,** such as Slack tokens.
 - **JSON Web Tokens (JWTs)** used for sign-in sessions.
 - **Private key blocks,** such as `-----BEGIN PRIVATE KEY-----`.
-- **Secrets in URLs,** such as `?token=` or `?api_key=` parameters and signed links.
+- **Secrets in links,** such as `?token=` or `?api_key=` parameters, signed links, and passwords inside database connection strings or URLs.
+- **Passwords and secrets in config files,** such as a `password=`, `client_secret:` or `API_KEY=` value that looks random enough to be real.
 
-{/* VERIFY: final rule list in detectSecrets() against these examples, and whether generic high-entropy strings or password= assignments are flagged. */}
+A long random string on its own, with no known prefix and no name like `token=` in front of it, isn't flagged.
 
-Each finding gets a severity. Private keys and live provider keys are high, because they give direct access. Test keys and short-lived tokens are lower, but still worth removing. {/* VERIFY: severity mapping */}
+Each finding gets a severity. Private keys, passwords in links and most provider API keys and tokens are high, because they can give direct access. That includes Stripe test secret keys. JSON Web Tokens, bearer tokens, AWS access key IDs and password or secret assignments in config files are medium. Publishable keys that are meant to sit in web pages, such as Stripe `pk_` keys, are low. All of them are worth removing before you share.
 
 ## Why it never shows the full secret
 
@@ -89,17 +88,17 @@ To stop it happening again, keep keys out of code entirely. Load them from envir
 
 Pattern matching is fast and private, but it can't know every format. It may miss:
 
-- Passwords written as plain words.
-- Custom internal tokens with no recognisable prefix.
+- Short passwords, or passwords that are plain words, even after `password=`.
+- Custom internal tokens with no recognisable prefix and no name like `token=` in front of them.
 - Keys split across lines or encoded.
 
 It can also flag harmless strings that look like keys, such as example values in documentation. Treat the results as a checklist, and read the text yourself before you share it.
 
 ## Common problems
 
-**"It flagged a test key."** Test keys are lower risk, but they still identify your account. Removing them is good practice.
+**"It flagged a test key."** Test keys can't reach live data, but they're still secret keys for your account, so the checker treats them like live ones. Removing them is good practice.
 
-**"The redacted version broke my example."** Placeholders change the text, so code may not run as it is. That's expected: it's for sharing, not for running. {/* VERIFY: redacted copy uses placeholders (redactText style "placeholder") rather than block characters */}
+**"The redacted version broke my example."** Each finding is swapped for a numbered placeholder such as `[SECRET_1]` or `[PRIVATE_KEY_1]`, so code may not run as it is. That's expected: it's for sharing, not for running.
 
 **"I need to share a whole document, not code."** Use the [text scrubber for AI](/tools/privacy/text-scrubber) for text with personal details, or the [PDF scrubber](/tools/privacy/pdf-scrubber) for PDFs. Both also catch common API keys.
 

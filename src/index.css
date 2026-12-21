@@ -323,3 +323,6 @@ a { color: inherit; }
 
 /* Small custom tool icons: hide the ground shadow, it reads as a smudge under 40px. */
 .tool-icon.ti-flat .ti-shadow { display: none; }
+
+/* Screen-reader-only text, available on every page (not just where modal.css loads). */
+.ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

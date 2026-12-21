@@ -261,7 +261,7 @@ function Workspace({ doc, drag, input, onAnother, onReset }) {
             </details>
             <h3 className="pss-sub">Clean PDF</h3>
             <p className="hint">{SHARED_REDACT
-              ? "Pages where you hide something are turned into images with those details painted out, so the text is removed, not just covered. Those pages can't be searched or selected."
+              ? "Every page is turned into an image with the hidden details painted out, so the text is removed, not just covered. The pages can't be searched or selected."
               : "Every page is turned into an image with the hidden details painted out, so the text is removed, not just covered. The pages can't be searched or selected."}{" "}
               Each painted area covers the whole run of text around a detail, so a little more than the highlight may go. Links, comments, form fields and document details like title and author are removed.</p>
             <button type="button" className="btn primary" disabled={reading || !!exp?.busy} onClick={savePdf}>{exp?.busy ? "Making clean PDF…" : "Download clean PDF"}</button>

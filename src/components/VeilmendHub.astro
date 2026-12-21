@@ -22,9 +22,9 @@ const groups = [
     id: "photo", title: "Before you share a photo",
     items: [
       ...pick("remove-photo-metadata", "Strip the GPS location, camera and date hidden inside the file."),
-      ...pick("screenshot-scrubber", "Find text and faces in a screenshot and cover them with solid boxes."),
+      ...pick("screenshot-scrubber", "Find personal details in a screenshot and cover them with solid boxes."),
       // Picmend's blur preset is a variant page of the image editor, so link it while the editor is live.
-      ...(TOOLS.some((t) => t.slug === "image-editor") ? [{ slug: "image-editor", name: "Blur faces", url: "/tools/image/blur-face", note: "Blur or cover a face or number plate by hand.", brand: "Picmend", icon: "image" }] : []),
+      ...(TOOLS.some((t) => t.slug === "image-editor") ? [{ slug: "image-editor", name: "Blur faces", url: "/tools/image/blur-face", note: "Find and blur every face automatically, on your device.", brand: "Picmend", icon: "image" }] : []),
     ],
   },
   {

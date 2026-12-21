@@ -660,7 +660,7 @@ export const ALL_TOOLS = [
     faq: [
       ["Is my PDF uploaded?", "No. The file is read in your browser and never leaves your device. Close the tab and it's gone."],
       ["Does it catch everything?", "No tool can promise that. It finds common patterns, but it can't know every name or read text inside pictures. Add your own words and check the result before sharing."],
-      ["How is the clean PDF made?", "Pages where you hide something are turned into images with those details painted out, so the hidden text is removed rather than covered. Document details like title and author are removed too."],
+      ["How is the clean PDF made?", "Every page is turned into an image with the hidden details painted out, so the hidden text is removed rather than covered and the pages can't be searched or selected. Document details like title and author are removed too."],
       ["What about scanned PDFs?", "Scans are pictures of text with no text layer, and this tool doesn't do OCR, so it can't find anything in them. It tells you when a page has no text."],
     ],
   },

@@ -12,27 +12,27 @@ faq:
   - q: "Is drawing a black box over text in a PDF enough?"
     a: "Usually not. A box drawn in most editors sits on top of the text, which is still in the file and can often be copied, searched or revealed by moving the box. Proper redaction removes the content itself."
   - q: "How can I check a redaction worked?"
-    a: "Open the redacted copy and try to select, copy or search for a word you removed. Paste it into a text editor. If nothing comes back, the text is gone from that page."
-  - q: "Why does Redact PDF turn some pages into images?"
-    a: "Rebuilding a redacted page as an image is the dependable way to make sure nothing is left under a box: the page's original text, images and hidden objects are not carried into the new file. Pages without redactions keep their normal text."
+    a: "Open the redacted copy and try to select, copy or search for a word you removed. Paste it into a text editor. If nothing comes back, there is no text left to find. Then look at every page to check each detail is under a black box."
+  - q: "Why does Redact PDF turn every page into an image?"
+    a: "Building a new PDF from page images is the dependable way to make sure nothing is left under a box: the original text, fonts, images and hidden objects are not copied into the new file. The trade-off is that text in the redacted copy can't be selected or searched."
   - q: "Can I undo a redaction?"
     a: "Not in the redacted copy. That's the point of redaction. Keep your original somewhere safe and redact a copy."
 ---
 import LinemendCallout from "../../components/article/LinemendCallout.astro";
 
-To redact a PDF properly, open Linemend's free [Redact PDF](/tools/pdf/redact-pdf), drop in the file and mark everything you need to hide. When you download, each page with a redaction is rebuilt as an image with the boxes burned in, so the text underneath is removed, not just covered. Metadata, attachments, hidden layers and JavaScript are stripped from the whole file. It all runs in your browser, so nothing is uploaded.
+To redact a PDF properly, open Linemend's free [Redact PDF](/tools/pdf/redact-pdf), drop in the file and mark everything you need to hide. When you download, every page is rebuilt as an image with the black boxes painted in, and a new PDF is made from those images only. The text underneath is removed, not just covered, and metadata, attachments, hidden layers and scripts are not carried over. It all runs in your browser, so nothing is uploaded.
 
 <LinemendCallout slugs={["redact-pdf", "whiteout-pdf", "pdf-editor"]} />
 
 ## Quick steps
 
 1. Open [Redact PDF](/tools/pdf/redact-pdf).
-2. Drop in your PDF. If it has a password, type it in. {/* VERIFY: password support in RedactPdf */}
-3. Mark what to hide: select text or drag boxes over it, page by page. {/* VERIFY: text selection and search available, or boxes only */}
-4. Download the redacted PDF. The tool tells you which pages were rebuilt as images and what else was removed.
+2. Drop in your PDF, up to 100 MB. If it has a password, type it in. The redacted copy is saved without one.
+3. Mark what to hide: drag boxes over it, search for a word and redact every match, or use **Find personal details**. Every box goes into a review list, where you can switch it off or remove it.
+4. Download the redacted PDF. The tool tells you what was not carried over into the new file.
 5. Open the new file and check it. See [how to check a redaction](#how-to-check-a-redaction-worked) below.
 
-{/* TODO screenshot: Redact PDF with a made-up letter open, black boxes over a name, address and account number, and the summary after download listing the rebuilt pages and removed metadata. Alt: "Linemend Redact PDF with black boxes over personal details and a summary of what was removed" */}
+<img src="/linemend/shots/rp-redact-summary.webp" width="912" height="476" alt="Linemend Redact PDF with a made-up letter open, ten boxes over the name, address, email, phone, National Insurance and bank details, and a summary after download saying every page is now an image and text, fonts and metadata were not carried over" loading="lazy" decoding="async" />
 
 ## Covering is not redacting
 
@@ -48,27 +48,30 @@ Proper redaction removes the content from the file. That's what Redact PDF is fo
 
 ## What Redact PDF removes
 
-**On each page you redact,** the page is redrawn as an image with your black boxes burned in. The original text, pictures, comments and form fields on that page are not copied into the new file. Pages without redactions keep their text, so they stay searchable and sharp.
+**Every page** is drawn as an image at 200 dpi with your black boxes painted in, and a brand-new PDF is built from those images. The original text and fonts are not copied, so nothing is left under the boxes.
 
-**Across the whole document,** it also removes things that are easy to forget because you can't see them on the page:
+Because only the page images go into the new file, it also leaves out things that are easy to forget because you can't see them on the page:
 
-- **Metadata:** the title, author, software and dates stored in the file.
+- **Metadata:** the title, author and other details stored in the file.
 - **Attachments:** files embedded inside the PDF.
 - **JavaScript** and actions that run when the file opens.
 - **Hidden layers:** optional content that some viewers don't show by default.
+- **Comments, links and bookmarks.**
+- **Form fields:** they stop being fillable. Values already typed in stay visible as part of the page image, so box them too if they're sensitive.
 
-{/* VERIFY: list matches redactPdf().removed and the summary shown in the UI; whether bookmarks/outlines and document-level form fields are removed or flattened. */}
+After the download, the tool lists what the original had that was not carried over.
 
 ## The trade-off of rebuilt pages
 
-Turning a page into an image is the dependable way to be sure nothing is left under a box. It does have costs, and it's better to know them up front:
+Turning every page into an image is the dependable way to be sure nothing is left under a box. It does have costs, and it's better to know them up front:
 
-- Text on rebuilt pages can't be selected, searched or read aloud by a screen reader.
+- Text in the redacted copy can't be selected, searched or read aloud by a screen reader.
 - The file can get bigger, because images take more space than text. Use [Compress PDF](/tools/pdf/compress-pdf) afterwards if you need it smaller.
-- Links and form fields on those pages stop working.
-- Digital signatures on the original won't be valid on the redacted copy, because the file has changed. {/* VERIFY: signatures dropped */}
+- Links, bookmarks and form fields stop working.
+- A digital signature is not carried over. It may still show on the page image, but it can't be checked.
+- If the original had a password, the redacted copy doesn't. [Protect it again](/tools/pdf/protect-pdf) if you need to.
 
-Redact PDF tells you which pages were rebuilt, so there are no surprises.
+Keep your original for yourself, and share the redacted copy.
 
 ## What to redact
 
@@ -81,29 +84,32 @@ Go through every page, not only the obvious ones. Common things to hide:
 - Faces and handwriting in scanned pages.
 - Headers, footers, page stamps and small print, where details often repeat.
 
-Not sure what's in a long document? The [PDF scrubber](/tools/privacy/pdf-scrubber) finds personal details for you, lets you review each one, and can export a clean PDF in the same way. It's part of Veilmend, our privacy tools. {/* VERIFY: PDF scrubber clean PDF uses the same redactPdf() engine */}
+Not sure what's in a long document? The [PDF scrubber](/tools/privacy/pdf-scrubber) finds personal details for you, lets you review each one, and can export a clean PDF in the same way. It uses the same engine as Redact PDF and is part of Veilmend, our privacy tools.
 
 ## How to check a redaction worked
 
 Never send a redacted file without checking it. It takes a minute:
 
 1. **Open the redacted copy,** not the original.
-2. **Try to select text** inside a black box. On a rebuilt page, nothing should be selectable.
+2. **Try to select text** inside a black box. Every page is an image, so nothing should be selectable.
 3. **Search for a word** you removed, using the viewer's Find (Ctrl or Cmd F). It should not be found.
 4. **Copy all and paste** the page into a plain text editor. Check the removed words are not there.
-5. **Check the file properties** in your PDF viewer. The author and title should be empty.
+5. **Look at every page.** Check each detail you meant to hide is under a box, including any the finder missed.
+6. **Check the file properties** in your PDF viewer. The author and title should be empty.
 
 If any of these turn up the hidden content, don't send the file. Redact again and recheck.
 
 ## Common problems
 
-**"My scanned PDF has no text to select."** Scans are pictures, so draw boxes over what you need to hide. Each page you mark is rebuilt, so the hidden areas are gone from the image too.
+**"My scanned PDF has no text to select."** Scans are pictures, so search and Find personal details can't see them. Draw boxes over what you need to hide. The boxes are painted into the new page images, so the hidden areas are gone from the image too.
 
-**"The redacted file is much bigger."** Rebuilt pages are images. Run it through [Compress PDF](/tools/pdf/compress-pdf).
+**"The redacted file is much bigger."** Every page is now an image. Run it through [Compress PDF](/tools/pdf/compress-pdf).
 
 **"I redacted the wrong thing."** Go back to your original and start again. The redacted copy can't be undone, which is the point.
 
-**"A form or link stopped working."** Pages with redactions lose their interactive parts. Redact only the pages you need to.
+**"A form or link stopped working."** The redacted copy is made only of page images, so forms, links and bookmarks don't survive. Keep the original for anything you still need to fill in or click.
+
+**"I can't select or search the text any more."** That's expected. Nothing from the original text is copied. Keep the original if you need a searchable version for yourself.
 
 ## Related guides
 
