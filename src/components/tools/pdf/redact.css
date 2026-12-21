@@ -7,10 +7,6 @@
 .rdx .rdx-review .rdx-ic { margin-top: 2px; color: var(--ink); }
 .rdx .rdx-err { display: flex; gap: 8px; align-items: flex-start; }
 
-.rdx .rdx-flat { display: flex; gap: 10px; align-items: flex-start; padding: 4px 2px; font-size: 13.5px; cursor: pointer; }
-.rdx .rdx-flat input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--lime-deep); }
-.rdx .rdx-flat span { display: grid; gap: 1px; }
-.rdx .rdx-flat small { color: var(--ink-3); font-size: 12.5px; }
 
 .rdx .rdx-result { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--sage-soft); color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
 .rdx .rdx-result p, .rdx .rdx-result ul { margin: 0; }

@@ -1,11 +1,10 @@
-// Redact PDF: draw boxes, search, or find personal details, review them, then export a PDF where the redacted
-// pages are rebuilt as images (the text underneath is removed, not covered). Everything runs in the browser.
+// Redact PDF: draw boxes, search, or find personal details, review them, then export a PDF made only of page
+// images with the boxes painted in (the text underneath is removed, not covered). Everything runs in the browser.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageViewer } from "./PageViewer.jsx";
 import { useFileDrop } from "./useFileDrop.js";
 import { askPdfPassword } from "../../ui/modal.js";
 import { downloadBlob, pdfBlob, fmtBytes, plural } from "../../../lib/pdf/engine/files.js";
-import { formatRange } from "../../../lib/pdf/pageRange.js";
 
 // Lazy: PDF.js, the redaction engine and qpdf load only once a file is chosen.
 const loadPdfjs = () => import("../../../lib/pdf/engine/pdfjs.js");
@@ -16,10 +15,6 @@ const loadWasm = () => import("@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url").then
 
 const MAX_BYTES = 100 * 1024 * 1024;
 const MIN_PX = 4; // smallest box a drag creates, in screen px
-const WHY = {
-  redaction: "redacted", all: "you chose to flatten every page", layers: "uses layers", form: "has form fields",
-  shared: "shares content with a flattened page", unsafe: "has content that couldn't be checked", unreadable: "couldn't be copied safely",
-};
 
 export default function RedactPdf() {
   const [state, setState] = useState({ status: "idle" });
@@ -81,7 +76,7 @@ export default function RedactPdf() {
           {state.status === "error" && <p className="err" role="alert"><WarnIcon /> {state.msg}</p>}
           <ul className="facts">
             <li><b>Stays on your device.</b> Nothing is uploaded.</li>
-            <li><b>Removed, not covered.</b> Redacted pages are rebuilt as images.</li>
+            <li><b>Removed, not covered.</b> Every page is rebuilt as an image.</li>
             <li><b>You review it.</b> Every box is listed before you save.</li>
           </ul>
         </div>
@@ -103,8 +98,6 @@ function Workspace({ doc, drag, input, onAnother }) {
   const [found, setFound] = useState(null); // search results, not yet added
   const [names, setNames] = useState("");
   const [info, setInfo] = useState("");
-  const [forms, setForms] = useState("flatten");
-  const [flattenAll, setFlattenAll] = useState(false);
   const [busy, setBusy] = useState(null); // { label, done?, total? }
   const [err, setErr] = useState("");
   const [result, setResult] = useState(null);
@@ -159,7 +152,7 @@ function Workspace({ doc, drag, input, onAnother }) {
     const { searchText } = await loadFind();
     const hits = searchText(map, query).filter((h) => h.rects.length);
     setFound({ q: query.trim(), hits });
-    setLive(`${plural(hits.length, "match")} for ${query.trim()}`);
+    setLive(`${`${hits.length} ${hits.length === 1 ? "match" : "matches"}`} for ${query.trim()}`);
     if (!hits.length && noText(map)) setInfo("This PDF has no selectable text, so search can't see it. It may be a scan: draw boxes by hand instead.");
   }
 
@@ -177,7 +170,7 @@ function Workspace({ doc, drag, input, onAnother }) {
 
   function addFound() {
     if (!found?.hits.length) return;
-    add(found.hits.map((h) => ({ key: `${h.page}:${h.start}:${h.end}`, page: h.page, rects: h.rects, label: `“${found.q}”`, value: h.value, kind: "search" })), `${plural(found.hits.length, "match")} added`);
+    add(found.hits.map((h) => ({ key: `${h.page}:${h.start}:${h.end}`, page: h.page, rects: h.rects, label: `“${found.q}”`, value: h.value, kind: "search" })), `${`${found.hits.length} ${found.hits.length === 1 ? "match" : "matches"}`} added`);
     setFound(null); setQuery("");
   }
 
@@ -196,7 +189,7 @@ function Workspace({ doc, drag, input, onAnother }) {
     setBusy({ label: "Redacting", done: 0, total: doc.total });
     try {
       const [{ redactPdf }, wasmUrl] = await Promise.all([loadRedact(), doc.password ? loadWasm() : undefined]);
-      const out = await redactPdf(doc.buf, { redactions, password: doc.password, forms, flattenAll, wasmUrl, onProgress: (done, total) => setBusy({ label: "Redacting", done, total }) });
+      const out = await redactPdf(doc.buf, { redactions, password: doc.password, wasmUrl, onProgress: (done, total) => setBusy({ label: "Redacting", done, total }) });
       const name = `${doc.base}_redacted.pdf`;
       downloadBlob(pdfBlob(out.bytes), name);
       setResult({ ...out, name, size: out.bytes.length });
@@ -253,12 +246,9 @@ function Workspace({ doc, drag, input, onAnother }) {
         <div className="get">
           <button type="button" className="btn primary dl" onClick={exportPdf} disabled={!!busy}>
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            <span>{onCount ? "Redact and download" : "Download cleaned copy"}<small>{onCount ? `${doc.base}_redacted.pdf` : "Metadata, attachments and scripts removed"}</small></span>
+            <span>{onCount ? "Redact and download" : "Download as images"}<small>{onCount ? `${doc.base}_redacted.pdf` : "No boxes yet: pages are flattened as they are"}</small></span>
           </button>
-          <label className="rdx-flat">
-            <input type="checkbox" checked={flattenAll} onChange={(e) => { setFlattenAll(e.target.checked); setResult(null); }} />
-            <span><b>Flatten every page (safest)</b><small>Every page becomes an image. No text can be selected anywhere.</small></span>
-          </label>
+          <p className="rdx-hint">The download is made of images of your pages, so its text can't be selected or searched. That is what makes the removal reliable: nothing from the original file is copied.</p>
         </div>
         {busy && (
           <div className="busy" role="status">
@@ -277,7 +267,7 @@ function Workspace({ doc, drag, input, onAnother }) {
               <button type="submit" className="ghost" disabled={!!busy || !query.trim()}>Find</button>
             </span>
             {found && (found.hits.length
-              ? <button type="button" className="btn primary rdx-all" onClick={addFound}>Redact all {plural(found.hits.length, "match")}</button>
+              ? <button type="button" className="btn primary rdx-all" onClick={addFound}>Redact all {`${found.hits.length} ${found.hits.length === 1 ? "match" : "matches"}`}</button>
               : <small className="rdx-hint">No matches for “{found.q}”.</small>)}
           </form>
 
@@ -292,17 +282,7 @@ function Workspace({ doc, drag, input, onAnother }) {
           </div>
           {info && <p className="warn" role="status">{info}</p>}
 
-          {doc.hasForm && (
-            <div className="opt">
-              <span className="label">Form fields</span>
-              <div className="seg" role="radiogroup" aria-label="Form fields">
-                <button type="button" role="radio" aria-checked={forms === "flatten"} className={forms === "flatten" ? "on" : ""} onClick={() => setForms("flatten")}>Keep as image</button>
-                <button type="button" role="radio" aria-checked={forms === "remove"} className={forms === "remove" ? "on" : ""} onClick={() => setForms("remove")}>Remove fields</button>
-              </div>
-              <small className="rdx-hint">{forms === "flatten" ? "Pages with fields become images, so what's filled in stays visible but can't be edited." : "Fields and their values are removed. The rest of the page keeps its text."}</small>
-            </div>
-          )}
-          {doc.hasLayers && <p className="warn">This PDF has layers. Pages that use them become images, and hidden layers are left out.</p>}
+          {(doc.hasForm || doc.hasLayers) && <p className="warn">{doc.hasForm ? "Form fields are kept as they look now, as part of the page image. " : ""}{doc.hasLayers ? "Hidden layers are left out." : ""}</p>}
         </div>
 
         <section className="rdx-list" aria-label="Review list">
@@ -352,31 +332,21 @@ function Workspace({ doc, drag, input, onAnother }) {
 function Result({ r }) {
   const rm = r.removed;
   const gone = [
+    "all text and fonts",
     rm.metadata && "document metadata",
     rm.attachments && plural(rm.attachments, "attachment"),
     rm.javascript && "scripts",
-    rm.layers && plural(rm.layers, "layer"),
-    rm.formFields && plural(rm.formFields, "form field"),
-    rm.annotations && plural(rm.annotations, "comment or annotation"),
+    rm.layers && `${plural(rm.layers, "layer")} (hidden ones are not shown)`,
+    rm.formFields && `${plural(rm.formFields, "form field")} (their values stay visible in the image)`,
+    rm.annotations && `${rm.annotations} ${rm.annotations === 1 ? "comment, link or other annotation" : "comments, links and other annotations"}`,
     rm.bookmarks && "bookmarks",
   ].filter(Boolean);
-  // Group flattened pages by reason: "Page 1, 3: redacted".
-  const byWhy = new Map();
-  for (const i of r.rasterised) byWhy.set(r.reasons[i], [...(byWhy.get(r.reasons[i]) || []), i + 1]);
-  const pg = (list) => `${list.length === 1 ? "Page" : "Pages"} ${formatRange(list)}`;
   return (
     <div className="rdx-result" role="status">
-      <p><b>Saved {r.name}</b> ({fmtBytes(r.size)}).</p>
-      {r.kept.length > 0
-        ? <p>{r.kept.length === r.pageCount ? "Every page was kept as text." : `${pg(r.kept.map((i) => i + 1))} kept as text.`}</p>
-        : null}
-      {r.rasterised.length > 0 && (
-        <>
-          <p>Flattened into images, so their text is no longer selectable or searchable:</p>
-          <ul>{[...byWhy].map(([why, list]) => <li key={why}>{pg(list)}: {WHY[why] || why}</li>)}</ul>
-        </>
-      )}
-      {gone.length > 0 && <p>Also removed: {gone.join(", ")}.</p>}
+      <p><b>Saved {r.name}</b> ({fmtBytes(r.size)}, {plural(r.pageCount, "page")}, {r.boxes} {r.boxes === 1 ? "box" : "boxes"} blacked out).</p>
+      <p>Every page is now an image, so text can't be selected or searched.</p>
+      <p>Not carried over: {gone.join(", ")}.</p>
+      {r.decrypted && <p>The original password was removed. Protect the file again if you need to.</p>}
       <p className="rdx-check"><WarnIcon /> Open the file and check it before you share it.</p>
     </div>
   );
