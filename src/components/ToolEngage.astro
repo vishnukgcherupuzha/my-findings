@@ -36,39 +36,6 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     </div>
     <button type="button" class="te-close js-close" aria-label="Close"><Icon name="x" size={18} /></button>
   </header>
-</dialog>
-<dialog class="te-done" aria-labelledby="te-done-h">
-  <button type="button" class="te-close js-done-close" aria-label="Close"><Icon name="x" size={18} /></button>
-  <form class="js-done-form" novalidate>
-    <h2 id="te-done-h">Done! Your file has been downloaded.</h2>
-    <p class="te-where js-done-where" hidden></p>
-    <p>Got a second? Tell me how it went, or which tool I should build next.</p>
-    <div class="row votes" role="group" aria-label="Did this tool work for you?">
-      <span>Did it work?</span>
-      <button type="button" class="te-chip js-done-vote" data-v="true" aria-pressed="false"><Icon name="thumbs-up" size={15} /> Yes</button>
-      <button type="button" class="te-chip js-done-vote" data-v="false" aria-pressed="false"><Icon name="thumbs-down" size={15} /> Not really</button>
-    </div>
-    <label for={`done-fb-${t.slug}`}>Feedback on {t.name}</label>
-    <textarea id={`done-fb-${t.slug}`} name="message" rows="2" maxlength="4000" placeholder="Bug, idea, missing feature? (optional)"></textarea>
-    <label for={`done-req-${t.slug}`}>Request a new tool</label>
-    <textarea id={`done-req-${t.slug}`} name="request" rows="2" maxlength="4000" placeholder="What tool would save you time? (optional)"></textarea>
-    <div class="te-pair">
-      <input name="name" type="text" autocomplete="name" maxlength="80" aria-label="Your name (optional)" placeholder="Name (optional)" />
-      <input class="js-country" name="country" type="text" autocomplete="country-name" maxlength="60" aria-label="Your country (optional)" placeholder="Country (optional)" />
-    </div>
-    <input name="email" type="email" autocomplete="email" aria-label="Your email (optional)" placeholder="Your email, if you'd like a reply (optional)" />
-    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-    {sitekey && <div class="cf-turnstile" data-sitekey={sitekey}></div>}
-    <label class="te-check"><input type="checkbox" name="hide" /> Don't show this again</label>
-    <p class="te-note js-done-note" hidden>Saved in this browser's local storage, so it stays hidden on this device and browser (not just this visit) until you clear site data. Private windows forget it when closed, and Safari may clear it if you don't visit for 7 days.</p>
-    <div class="row">
-      <button type="submit" class="btn-main"><Icon name="send" size={16} /> Send</button>
-      <button type="button" class="te-chip js-done-close">No thanks</button>
-    </div>
-    <p class="status" role="status" aria-live="polite"></p>
-  </form>
-</dialog>
-<div class="te-band">
 <section id="share" class="tool-engage" data-slug={t.slug} data-url={url} data-title={t.name} data-text={text}>
   <div class="card share">
     <h2>Share this tool</h2>
@@ -110,7 +77,39 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     <p class="status" role="status" aria-live="polite"></p>
   </form>
 </section>
-</div>
+</dialog>
+<dialog class="te-done" aria-labelledby="te-done-h">
+  <button type="button" class="te-close js-done-close" aria-label="Close"><Icon name="x" size={18} /></button>
+  <form class="js-done-form" novalidate>
+    <h2 id="te-done-h">Done! Your file has been downloaded.</h2>
+    <p class="te-where js-done-where" hidden></p>
+    <p>Got a second? Tell me how it went, or which tool I should build next.</p>
+    <div class="row votes" role="group" aria-label="Did this tool work for you?">
+      <span>Did it work?</span>
+      <button type="button" class="te-chip js-done-vote" data-v="true" aria-pressed="false"><Icon name="thumbs-up" size={15} /> Yes</button>
+      <button type="button" class="te-chip js-done-vote" data-v="false" aria-pressed="false"><Icon name="thumbs-down" size={15} /> Not really</button>
+    </div>
+    <label for={`done-fb-${t.slug}`}>Feedback on {t.name}</label>
+    <textarea id={`done-fb-${t.slug}`} name="message" rows="2" maxlength="4000" placeholder="Bug, idea, missing feature? (optional)"></textarea>
+    <label for={`done-req-${t.slug}`}>Request a new tool</label>
+    <textarea id={`done-req-${t.slug}`} name="request" rows="2" maxlength="4000" placeholder="What tool would save you time? (optional)"></textarea>
+    <div class="te-pair">
+      <input name="name" type="text" autocomplete="name" maxlength="80" aria-label="Your name (optional)" placeholder="Name (optional)" />
+      <input class="js-country" name="country" type="text" autocomplete="country-name" maxlength="60" aria-label="Your country (optional)" placeholder="Country (optional)" />
+    </div>
+    <input name="email" type="email" autocomplete="email" aria-label="Your email (optional)" placeholder="Your email, if you'd like a reply (optional)" />
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    {sitekey && <div class="cf-turnstile" data-sitekey={sitekey}></div>}
+    <label class="te-check"><input type="checkbox" name="hide" /> Don't show this again</label>
+    <p class="te-note js-done-note" hidden>Saved in this browser's local storage, so it stays hidden on this device and browser (not just this visit) until you clear site data. Private windows forget it when closed, and Safari may clear it if you don't visit for 7 days.</p>
+    <div class="row">
+      <button type="submit" class="btn-main"><Icon name="send" size={16} /> Send</button>
+      <button type="button" class="te-chip js-done-close">No thanks</button>
+    </div>
+    <p class="status" role="status" aria-live="polite"></p>
+  </form>
+</dialog>
+
 {sitekey && <script is:inline async defer src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>}
 
 <script>
@@ -119,8 +118,6 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   {
     const section = document.querySelector<HTMLElement>(".tool-engage")!;
     const dialog = document.querySelector<HTMLDialogElement>(".te-dialog")!;
-    const home = document.createComment("tool-engage");
-    section.before(home);
     const tabs = [...dialog.querySelectorAll<HTMLButtonElement>(".js-tab")];
     const focusFirst = (tab: string) => (tab === "feedback" ? section.querySelector<HTMLElement>("textarea") : section.querySelector<HTMLElement>(".js-copy"))?.focus();
     const setTab = (tab: string) => {
@@ -131,14 +128,9 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     const open = (focus: string) => {
       if (dialog.open) return;
       setTab(focus === "feedback" ? "feedback" : "share");
-      dialog.append(section);
       dialog.showModal();
       focusFirst(dialog.dataset.tab!);
     };
-    const band = document.querySelector(".te-band");
-    if (band && "IntersectionObserver" in window) {
-      new IntersectionObserver(([e]) => document.body.classList.toggle("te-band-visible", e.isIntersecting)).observe(band);
-    }
     document.querySelectorAll<HTMLButtonElement>(".js-open").forEach((b) => b.addEventListener("click", () => open(b.dataset.focus!)));
     // The PDF editor has its own Share / Feedback buttons in its toolbar.
     addEventListener("tool-engage:open", (e) => open((e as CustomEvent).detail));
@@ -150,7 +142,6 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     mini.addEventListener("click", () => setMin(false));
     dialog.querySelector(".js-close")!.addEventListener("click", () => dialog.close());
     dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
-    dialog.addEventListener("close", () => home.after(section));
   }
 
   // Post-download modal: feedback + new tool request. Opens once per page load after a tool
@@ -260,7 +251,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
       helpful = b.dataset.v!;
       form.querySelectorAll(".js-vote").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
       post({ helpful }).catch(() => {});
-      status.textContent = helpful === "true" ? "Glad it helped! Share it with someone above." : "Sorry about that. Tell me what went wrong below?";
+      status.textContent = helpful === "true" ? "Glad it helped!" : "Sorry about that. What went wrong?";
     }));
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
@@ -292,40 +283,16 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .te-lm-ios[hidden] { display: none; }
   .te-fab[hidden], .te-mini[hidden], .btn-main[hidden], .te-chip[hidden] { display: none; }
   .te-fab, .te-mini { transition: opacity .2s, transform .2s; }
-  :global(body.te-band-visible) .te-fab, :global(body.te-band-visible) .te-mini { opacity: 0; transform: translateY(12px); pointer-events: none; }
+  /* Room under the footer so the floating pill never covers its links. */
+  :global(body:has(.te-fab:not([hidden])) .site-foot), :global(body:has(.te-mini:not([hidden])) .site-foot) { padding-bottom: 88px; }
 
-  /* Band: a compact strip under About/FAQ, inside the tool column so it lines up with everything above it. */
-  .te-band { margin-top: 48px; padding: 20px 0 0; border-top: 1px solid var(--hairline); }
-  .te-band:not(:has(.tool-engage)) { display: none; }
-  .te-band .tool-engage { max-width: none; margin: 0; padding: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 20px 40px; }
-  @media (max-width: 899px) { .te-band .tool-engage { grid-template-columns: minmax(0, 1fr); } }
-  .te-band .card { padding: 0; border: 0; border-radius: 0; background: transparent; gap: 10px; }
-  .te-band .card h2 { font-size: 16px; letter-spacing: -.01em; }
-  .te-band .card p { font-size: 14px; }
-  /* Share: copy link stays labelled, networks become round icon buttons (name in tooltip + aria-label). */
-  .te-band .te-net { width: 36px; height: 36px; padding: 0; justify-content: center; }
-  .te-band .te-net .te-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .te-band .te-links .te-chip:not(.te-net) { height: 36px; padding: 0 14px; }
-  /* Feedback: one line until someone starts typing, then the email field appears. */
   .te-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
-  .te-band .te-intro { display: none; }
-  .te-band .votes .te-chip { padding: 4px 10px; font-size: 13px; }
-  .te-band .votes span { font-size: 13px; }
   .te-compose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
-  .te-band textarea { min-height: 40px; height: 40px; padding: 9px 12px; resize: none; transition: height .15s; }
-  .te-band .js-fb:focus-within textarea, .te-band textarea:not(:placeholder-shown) { height: 88px; }
-  .te-band textarea, .te-band input { background: var(--surface); }
-  .te-band .btn-main { height: 40px; }
-  .te-band .te-lbl-long { display: none; }
   .te-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
   .te-more input { flex: 1 1 240px; }
   .te-more .te-half { flex: 1 1 140px; }
   .te-fine { flex-basis: 100%; margin: 0; font-size: 12px !important; color: var(--ink-3) !important; }
   .te-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .te-band .te-more { display: none; }
-  .te-band .js-fb:focus-within .te-more, .te-band .js-fb:has(textarea:not(:placeholder-shown)) .te-more { display: flex; }
-  .te-band .status:empty { display: none; }
-  @media (prefers-reduced-motion: reduce) { .te-band textarea { transition: none; } }
   .te-lbl { display: inline; }
   .te-url { display: none; }
   .js-copy span { display: inline-flex; align-items: center; gap: 6px; }
