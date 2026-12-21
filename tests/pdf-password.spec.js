@@ -7,8 +7,8 @@ test("protect then unlock round trip", async ({ page }) => {
   const d = await PDFDocument.create(); d.addPage(); d.addPage();
   await page.goto("/tools/pdf/protect-pdf");
   await page.locator('input[type="file"]').setInputFiles({ name: "doc.pdf", mimeType: "application/pdf", buffer: Buffer.from(await d.save()) });
-  await page.getByLabel("New password").fill("hunter2!");
-  await page.getByLabel("Type it again").fill("hunter2!");
+  await page.locator('input[autocomplete="new-password"]').first().fill("hunter2!");
+  await page.locator('input[autocomplete="new-password"]').nth(1).fill("hunter2!");
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Protect and download" }).click()]);
   expect(dl.suggestedFilename()).toBe("doc_protected.pdf");
   const locked = readFileSync(await dl.path());
@@ -16,10 +16,10 @@ test("protect then unlock round trip", async ({ page }) => {
 
   await page.goto("/tools/pdf/unlock-pdf");
   await page.locator('input[type="file"]').setInputFiles({ name: "doc_protected.pdf", mimeType: "application/pdf", buffer: locked });
-  await page.getByLabel("Password", { exact: true }).fill("wrong");
+  await page.getByRole("textbox", { name: "Password" }).or(page.locator('input[autocomplete="current-password"]')).first().fill("wrong");
   await page.getByRole("button", { name: "Unlock and download" }).click();
   await expect(page.getByText("That password isn't right")).toBeVisible();
-  await page.getByLabel("Password", { exact: true }).fill("hunter2!");
+  await page.getByRole("textbox", { name: "Password" }).or(page.locator('input[autocomplete="current-password"]')).first().fill("hunter2!");
   const [dl2] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Unlock and download" }).click()]);
   expect((await PDFDocument.load(readFileSync(await dl2.path()))).getPageCount()).toBe(2);
 });

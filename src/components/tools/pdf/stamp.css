@@ -46,12 +46,31 @@
 .stp .stp-logo-meta small { font-size: 12px; color: var(--ink-3); }
 .stp .stp-logo .ghost { width: auto; padding: 7px 12px; font-size: 13px; }
 
-/* Protect / Unlock */
-.pw .warn.ok { background: color-mix(in srgb, var(--lime) 45%, transparent); color: var(--ink); }
-.pw .pw-note { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-3); }
-.pw .opts .get { margin-top: 4px; }
-.pw .pv-page > img { display: block; width: 100%; height: 100%; }
-.p2h .viewer.pw-locked { display: grid; place-items: center; padding: 24px; }
-.pw-card { display: grid; justify-items: center; gap: 6px; max-width: 340px; padding: 36px 32px; text-align: center; border-radius: 28px; background: var(--paper); border: 1px solid var(--hairline); box-shadow: var(--shadow); }
-.pw-card h2 { margin: 8px 0 0; font-size: 24px; letter-spacing: -.03em; font-weight: 800; }
-.pw-card p { margin: 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.5; }
+/* Protect / Unlock: the upload card, with the password form in place of the drop copy. */
+.pwst button { font: inherit; cursor: pointer; }
+.pwst .pw-art { justify-self: center; display: grid; justify-items: center; gap: 18px; max-width: 100%; }
+.pwst .pw-ic svg { width: clamp(140px, 16vw, 200px); height: auto; display: block; transition: transform .35s cubic-bezier(.2,.9,.3,1.3); }
+.pwst:hover .pw-ic svg { transform: translateY(-4px) rotate(-3deg); }
+.pwst.busy .pw-ic svg { animation: p2h-scan 1s ease-in-out infinite alternate; }
+.pwst .pw-file { display: grid; justify-items: center; gap: 2px; max-width: 320px; padding: 10px 18px; border-radius: 16px; background: var(--paper); border: 1px solid var(--hairline); text-align: center; }
+.pwst .pw-file b { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.pwst .pw-file small { color: var(--ink-3); font-size: 13px; }
+.pwst .pw-form { gap: 16px; width: 100%; }
+.pwst .pw-field { display: grid; gap: 6px; width: 100%; max-width: 420px; }
+.pwst .pw-field > span:first-child { font-weight: 700; font-size: 14px; }
+.pwst .pw-input { display: flex; align-items: center; border-radius: 16px; border: 1.5px solid var(--hairline); background: var(--paper); transition: border-color .15s, box-shadow .15s; }
+.pwst .pw-input:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lime) 60%, transparent); }
+.pwst .pw-input input { flex: 1; min-width: 0; padding: 14px 16px; border: 0; background: transparent; color: var(--ink); font-size: 16px; outline: none; }
+.pwst .pw-input:has([aria-invalid="true"]) { border-color: #c22; }
+.pwst .pw-eye { margin-right: 6px; padding: 7px 12px; border: 0; border-radius: 99px; background: var(--paper-2); color: var(--ink-2); font-size: 13px; font-weight: 600; }
+.pwst .pw-eye:hover { color: var(--ink); }
+.pwst .pw-err { color: #c22; font-size: 13px; font-weight: 600; }
+.pwst .pw-toggles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); }
+.pwst .pw-toggles button { padding: 8px 14px; border-radius: 99px; border: 1.5px solid var(--hairline); background: transparent; color: var(--ink); font-size: 13.5px; font-weight: 600; transition: background .15s, border-color .15s; }
+.pwst .pw-toggles button:hover { border-color: var(--ink-3); }
+.pwst .pw-toggles button.on { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
+.pwst .pick:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.pwst .pw-done { margin: 0; padding: 12px 16px; border-radius: 14px; background: color-mix(in srgb, var(--lime) 55%, transparent); color: var(--ink); font-weight: 600; }
+.pwst .facts { width: 100%; max-width: 420px; }
+.pwst .pw-link { padding: 0; border: 0; background: none; color: var(--ink); font-weight: 600; text-decoration: underline; }
+.pwst.drag .pw-file { background: transparent; border-color: rgba(28,31,22,.2); }
