@@ -1,0 +1,61 @@
+/* Veilmend family styles (privacy tools, /tools/privacy). Accent only: rose marks focus, selection, primary actions and
+   small chips; panels and backgrounds stay on the site's neutral tokens. Rose tokens (--vm-*) live in src/index.css.
+   Severity and review notices always carry a shape icon and text, never colour alone. Contrast checked (WCAG AA,
+   >= 4.5:1) on --paper and --surface in both themes. */
+.vmx {
+  --vm-rose: #FF8FA8; --vm-rose-deep: #FF8FA8; --vm-rose-soft: rgba(255, 143, 168, .13); --vm-on-rose: #2A0A12;
+  --lime: var(--vm-rose); --lime-deep: var(--vm-rose-deep); --on-lime: var(--vm-on-rose);
+  --ui-accent: var(--vm-rose-deep); --accent-rgb: 255, 143, 168; --glow: rgba(255, 143, 168, .14);
+}
+/* Severity colours also sit on the chip itself so a chip renders correctly outside .vmx. */
+:is(.vmx, .vm-sev) {
+  /* Severity text colours: high = rose, medium = amber (kept apart from the danger orange), low = muted ink. */
+  --vm-sev-high: #FF8FA8; --vm-sev-high-bg: rgba(255, 143, 168, .14);
+  --vm-sev-med: #F2C46D; --vm-sev-med-bg: rgba(242, 196, 109, .12);
+  --vm-sev-low: var(--ink-2); --vm-sev-low-bg: transparent;
+}
+[data-theme="light"] .vmx {
+  --vm-rose: #FF8FA8; --vm-rose-deep: #B0244E; --vm-rose-soft: rgba(176, 36, 78, .1); --vm-on-rose: #2A0A12;
+  --accent-rgb: 176, 36, 78; --glow: rgba(176, 36, 78, .22);
+}
+[data-theme="light"] :is(.vmx, .vm-sev) {
+  --vm-sev-high: #B0244E; --vm-sev-high-bg: rgba(176, 36, 78, .1);
+  --vm-sev-med: #8A5300; --vm-sev-med-bg: rgba(138, 83, 0, .1);
+}
+.vmx ::selection { background: var(--vm-rose-soft); }
+.vmx :focus-visible { outline: 2px solid var(--vm-rose-deep); outline-offset: 2px; }
+
+/* Severity chip: <span class="vm-sev high">High</span>. The ::before shape is the icon: triangle = high,
+   diamond = medium, ring = low, so the level reads without colour. Keep the text label visible. */
+.vm-sev {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 7px; border-radius: 999px;
+  border: 1px solid currentColor; font-size: 12.5px; font-weight: 650; line-height: 1.5; white-space: nowrap;
+  color: var(--vm-sev-low); background: var(--vm-sev-low-bg);
+}
+.vm-sev::before { content: ""; flex: none; width: 9px; height: 9px; background: currentColor; }
+.vm-sev.high { color: var(--vm-sev-high); background: var(--vm-sev-high-bg); }
+.vm-sev.high::before { width: 10px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.vm-sev.medium { color: var(--vm-sev-med); background: var(--vm-sev-med-bg); }
+.vm-sev.medium::before { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.vm-sev.low { border-style: dashed; }
+.vm-sev.low::before { width: 8px; height: 8px; background: none; border: 2px solid currentColor; border-radius: 50%; box-sizing: border-box; }
+
+/* "Check the result" notice: <div class="vm-review" role="note"><b>Check before you share.</b> ...</div>.
+   Neutral surface with a rose edge and an eye icon; the text stays in --ink for full contrast. */
+.vm-review {
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid var(--hairline); border-left: 3px solid var(--vm-rose-deep, var(--ui-accent));
+  background: var(--surface); color: var(--ink); font-size: 14px; line-height: 1.5;
+}
+.vm-review::before {
+  content: ""; flex: none; width: 18px; height: 18px; margin-top: 1px; background: var(--vm-rose-deep, var(--ui-accent));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.vm-review b, .vm-review strong { font-weight: 700; color: var(--ink); }
+.vm-review a { color: var(--ink); text-decoration-color: var(--vm-rose-deep, var(--ui-accent)); text-underline-offset: 3px; }
+
+@media (forced-colors: active) {
+  .vm-sev, .vm-review { border-color: CanvasText; }
+  .vm-sev::before, .vm-review::before { background: CanvasText; forced-color-adjust: none; }
+}

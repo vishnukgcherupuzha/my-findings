@@ -1,0 +1,89 @@
+---
+title: "How to redact a screenshot before sharing it, free"
+description: "Hide names, emails, card numbers and faces in a screenshot before you post or send it. Why solid boxes beat blur for text, and how to do it with no upload."
+date: 2026-12-21
+tags: ["Tools", "Image", "Privacy", "Guide"]
+# LEAD: switch to "veilmend" once package D adds it to the content.config.ts enum.
+product: other
+# LEAD: set to false once /tools/privacy/screenshot-scrubber is live (the callout below needs the live tool).
+draft: true
+ads: true
+faq:
+  - q: "How do I redact a screenshot for free?"
+    a: "Open Veilmend's screenshot scrubber and drop in the screenshot. It suggests boxes over personal details and faces. Check them, add or remove boxes, then save the clean copy. It runs in your browser, so nothing is uploaded."
+  - q: "Is blurring text in a screenshot safe?"
+    a: "Not always. Light blur and pixelation on short text, such as a number or a password, can sometimes be partly read back. A solid box leaves nothing to recover, so use solid boxes for text and keep blur for faces."
+  - q: "Does the screenshot scrubber find everything?"
+    a: "No. Text recognition can misread small or stylised text, and face detection can miss small or turned faces. Treat the boxes as suggestions, check the whole image and draw any that are missing."
+  - q: "Can I just crop the private part out?"
+    a: "Yes, if the private part is at the edge. Crop, export a new copy, and share that copy rather than the edited original."
+  - q: "Does a screenshot contain hidden metadata?"
+    a: "It can. Screenshots may carry the date, device and editing software, and photos can carry location. The screenshot scrubber saves a new image without that metadata."
+---
+import LinemendCallout from "../../components/article/LinemendCallout.astro";
+
+To redact a screenshot, open Veilmend's free [screenshot scrubber](/tools/privacy/screenshot-scrubber) and drop in the image. It reads the text and looks for faces on your device, then suggests solid boxes over personal details and a blur over faces. Check every box, add any it missed, and save a clean copy with the metadata stripped. Nothing is uploaded.
+
+<LinemendCallout brand="veilmend" slugs={["screenshot-scrubber", "remove-photo-metadata", "text-scrubber"]} />
+
+## Quick steps
+
+1. Open the [screenshot scrubber](/tools/privacy/screenshot-scrubber).
+2. Drop, paste or choose a screenshot. {/* VERIFY: paste from clipboard supported */}
+3. Wait a moment while it scans. The first time, it downloads its text and face models once. {/* VERIFY: model names, sizes and whether the size is shown before download */}
+4. Check each suggested box. Remove the ones you don't need, and drag new boxes over anything it missed.
+5. Save the clean copy, open it, and look over it once more before you share it.
+
+{/* TODO screenshot: screenshot scrubber with a made-up chat screenshot loaded: solid boxes over a phone number and an email, a blurred face in a profile picture, and the box list on the side. Alt: "Veilmend screenshot scrubber covering a phone number and email with solid boxes and blurring a face" */}
+
+## What to look for in a screenshot
+
+Screenshots show more than we notice. Before you post one in a group chat, a support ticket or on social media, scan it for:
+
+- **Names and profile pictures** of other people in a chat or email thread.
+- **Contact details:** phone numbers, emails and addresses, including in signatures.
+- **Money:** card numbers, account numbers, sort codes and order totals.
+- **Reference numbers:** booking, order, ticket and policy numbers. Some can be used to look up or change a booking.
+- **Codes:** one-time passcodes, QR codes and barcodes on tickets and boarding passes. {/* VERIFY: whether the scrubber detects QR codes or barcodes; if not, keep this as a manual tip */}
+- **Your device:** the status bar, notification previews, open tabs and bookmarks.
+- **Keys and tokens** in screenshots of code, terminals or settings pages. The [secret checker](/tools/privacy/secret-checker) is better for those if you have the text.
+
+The screenshot scrubber flags the text it can read and the faces it can find. Things like reflections, partial faces and handwriting are on you.
+
+## Solid box or blur?
+
+**Use a solid box for anything with letters or numbers.** Blurring and pixelating keep some information about what was underneath. For short text with a limited set of possible characters, like a card number or a password, that can be enough to guess the original. A solid box replaces the pixels completely, so there is nothing left to recover. That's why the screenshot scrubber uses solid boxes for text by default.
+
+**Blur is fine for faces.** A strong blur hides who someone is while keeping the picture looking natural. You can switch any box between solid and blur. {/* VERIFY: per-box style toggle in ScreenshotScrubber */}
+
+**Never use a highlighter or a see-through shape.** A semi-transparent box can sometimes be undone by adjusting the brightness and contrast.
+
+## Why not use the editor on my phone?
+
+You can, with care. Built-in markup tools are handy, but two things trip people up:
+
+- **The pen tool isn't always opaque.** Some highlighter and marker styles are slightly see-through. Use a solid shape or pick a pen with full opacity.
+- **Edits can sometimes be undone.** Some phones keep the original and store your edits separately, so "revert" brings the screenshot back. That's fine on your phone, but share an exported copy, not the edited original. {/* VERIFY: keep general; do not name a specific phone's behaviour without checking */}
+
+The screenshot scrubber always saves a brand new image, so there is no hidden original inside it.
+
+## Also strip the metadata
+
+Images can carry hidden data: the date and time, the device model, the editing app and, for photos, the location. The screenshot scrubber writes a new image without it. For photos you don't need to edit, the [photo metadata remover](/tools/privacy/remove-photo-metadata) strips location, camera and date data without re-compressing the picture. Our guide to [removing location data from photos](/articles/remove-location-from-photos) explains what that data reveals.
+
+## Common problems
+
+**"It missed a phone number."** Small, low-contrast or stylised text can be misread. Draw a box over it yourself. Zooming in on the original before you take the screenshot also helps.
+
+**"It boxed something I want to keep."** Remove that box. Suggestions are a starting point, not a decision.
+
+**"It didn't find a face."** Small faces, side views and faces behind glasses or masks are easy to miss. Draw a box and set it to blur.
+
+**"Scanning is slow."** Large screenshots on older phones can take a few seconds. The first scan is slower because the models are downloading.
+
+## Related guides
+
+- [How to blur faces or number plates in a photo](/articles/blur-faces-in-photo)
+- [How to remove location data (EXIF) from photos](/articles/remove-location-from-photos)
+- [How to remove personal info from a PDF before using AI](/articles/remove-personal-info-from-pdf-before-ai)
+- All [Veilmend privacy tools](/tools/privacy)
