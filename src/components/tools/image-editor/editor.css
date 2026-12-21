@@ -71,8 +71,9 @@ body:has(.ie) > .site-foot { display: none; }
 .ie-rail .ie-tool[aria-current="true"]::before { content: ""; position: absolute; left: -10px; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--sky); box-shadow: 0 0 10px var(--sky); }
 .ie-rail .ie-tool.soon { opacity: .45; }
 .ie-rail .ie-tool.ai:not(.soon) { color: var(--sky-ink); }
-.ie-rail-grp { display: grid; justify-items: center; gap: 4px; margin: 10px 0 4px; padding-top: 12px; width: 36px; border-top: 1px solid var(--line); font-family: inherit; font-size: 9.5px; font-weight: 700; line-height: 1; letter-spacing: .04em; color: var(--sky); }
-.ie-rail-grp svg.lucide { width: 14px; height: 14px; }
+/* AI group divider: a hairline with a small label riding on it, so it reads as a heading, not a button. */
+.ie-rail-grp { display: flex; align-items: center; gap: 4px; width: 44px; margin: 12px 0 6px; font-size: 9px; font-weight: 700; line-height: 1; letter-spacing: .12em; color: var(--text-3); cursor: default; user-select: none; }
+.ie-rail-grp::before, .ie-rail-grp::after { content: ""; flex: 1; height: 1px; background: var(--line-2); }
 /* Tooltip: name + shortcut, appears to the right. */
 .ie-tip { position: absolute; left: calc(100% + 12px); top: 50%; transform: translate(-4px, -50%); opacity: 0; pointer-events: none; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 9px; background: var(--tip-bg); color: var(--tip-fg); font-family: inherit; font-size: 12.5px; font-weight: 600; line-height: 1; font-style: normal; white-space: nowrap; box-shadow: 0 10px 30px -8px rgba(0,0,0,.6); transition: opacity .12s, transform .12s var(--ease); }
 .ie-tip kbd { background: rgba(0,0,0,.08); color: #4B5240; border-color: rgba(0,0,0,.1); }

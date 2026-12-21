@@ -414,7 +414,7 @@ function Workspace({ pending, resolvePending, hist, dispatch, src, setSrc, picke
 
       <nav className="ie-rail" aria-label="Tools">
         {TOOLS.map((x, i) => x.group ? (
-          <div key={i} className="ie-rail-grp" title="These tools run AI on your device"><Cpu aria-hidden="true" /><span>AI</span></div>
+          <div key={i} className="ie-rail-grp" role="separator" aria-label="AI tools, run on your device" title="AI tools, run on your device"><span>AI</span></div>
         ) : (
           <button key={x.id} type="button" className={`ie-tool${x.soon ? " soon" : ""}${x.ai ? " ai" : ""}`} aria-current={tool === x.id} onClick={() => setTool(x.id)} aria-label={`${x.name}${x.soon ? ", coming soon" : ""}`}>
             <x.icon aria-hidden="true" /><span>{x.name}</span>
@@ -429,7 +429,6 @@ function Workspace({ pending, resolvePending, hist, dispatch, src, setSrc, picke
             <h2>{t.ai ? AI_MODELS[t.ai].tool : t.name}</h2>
             <p>{t.sub}</p>
           </div>
-          {t.ai && <span className="ie-aichip static"><Cpu aria-hidden="true" />On device</span>}
           <button type="button" className="ie-ib ie-sheet-x" onClick={() => setDrawer(null)} aria-label="Close options"><X /></button>
         </div>
         <div className="ie-pb" key={tool}>{panel}</div>
