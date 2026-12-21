@@ -1,0 +1,10 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import PdfToWord from "../../../components/tools/pdf/PdfToWord.jsx";
+import "../../../components/tools/pdf/stage.css";
+import "../../../components/tools/pdf/workspace.css";
+---
+<ToolLayout slug="pdf-to-word">
+  <PdfToWord client:only="react" />
+</ToolLayout>
+

@@ -7,7 +7,7 @@ export function downloadBlob(/** @type {Blob} */ blob, /** @type {string} */ nam
   a.download = name;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  dispatchEvent(new CustomEvent("tool:done")); // opens the post-download feedback modal
+  dispatchEvent(new CustomEvent("tool:done", { detail: { file: name } })); // opens the post-download feedback modal
 }
 
 export const pdfBlob = (/** @type {Uint8Array} */ bytes) => new Blob([/** @type {BlobPart} */ (bytes)], { type: "application/pdf" });

@@ -34,7 +34,8 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 <dialog class="te-done" aria-labelledby="te-done-h">
   <button type="button" class="te-close js-done-close" aria-label="Close"><Icon name="x" size={18} /></button>
   <form class="js-done-form" novalidate>
-    <h2 id="te-done-h">Done! Your file is downloading.</h2>
+    <h2 id="te-done-h">Done! Your file has been downloaded.</h2>
+    <p class="te-where js-done-where" hidden></p>
     <p>Got a second? Tell me how it went, or which tool I should build next.</p>
     <div class="row votes" role="group" aria-label="Did this tool work for you?">
       <span>Did it work?</span>
@@ -138,7 +139,27 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     const slug = document.querySelector<HTMLElement>(".tool-engage")!.dataset.slug!;
     const hidden = () => { try { return localStorage.getItem(KEY) === "1"; } catch { return false; } };
     let shown = false, helpful: string | null = null;
-    addEventListener("tool:done", () => {
+    const head = dlg.querySelector<HTMLElement>("#te-done-h")!;
+    const where = dlg.querySelector<HTMLElement>(".js-done-where")!;
+    // Where did it go? Browsers save to the Downloads folder by default; point at the quickest way to see it.
+    const findHint = () => {
+      const ua = navigator.userAgent, mac = /Mac/.test(navigator.platform || ua) && !("ontouchend" in document);
+      if (/iPhone|iPad|iPod/.test(ua) || (/Mac/.test(ua) && "ontouchend" in document)) return "Open the <b>Files</b> app, then <b>Downloads</b> (or tap the download icon in the address bar).";
+      if (/Android/.test(ua)) return "Pull down the notification shade, or open the <b>Files</b> app, then <b>Downloads</b>.";
+      if (/Firefox\//.test(ua)) return `Check your <b>Downloads</b> folder, or press <kbd>${mac ? "⌘⇧Y" : "Ctrl+Shift+Y"}</kbd> to open Firefox downloads.`;
+      if (/Edg\//.test(ua)) return `Check your <b>Downloads</b> folder, or press <kbd>${mac ? "⌥⌘L" : "Ctrl+J"}</kbd> to open Edge downloads.`;
+      if (/Chrome\//.test(ua)) return `Check your <b>Downloads</b> folder, or press <kbd>${mac ? "⌥⌘L" : "Ctrl+J"}</kbd> to open Chrome downloads.`;
+      if (/Safari\//.test(ua)) return "Check your <b>Downloads</b> folder, or press <kbd>⌥⌘L</kbd> to open Safari downloads.";
+      return "Check your <b>Downloads</b> folder, or your browser's downloads list.";
+    };
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+    addEventListener("tool:done", (e) => {
+      const file = (e as CustomEvent).detail?.file as string | undefined;
+      if (file) {
+        head.textContent = "Done! Your file has been downloaded.";
+        where.innerHTML = `<b class="te-file">${esc(file)}</b><br>${findHint()} If nothing appeared, your browser may have asked where to save it.`;
+        where.hidden = false;
+      } else { head.textContent = "Done!"; where.hidden = true; }
       if (shown || hidden()) return;
       shown = true;
       // Let the browser's save prompt / print dialog appear first.
@@ -262,6 +283,9 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .te-done form { display: flex; flex-direction: column; gap: 10px; padding: 28px 24px 20px; }
   .te-done h2 { margin: 0 40px 0 0; font-size: 22px; letter-spacing: -.02em; }
   .te-done p { margin: 0; color: var(--ink-2); line-height: 1.5; }
+  .te-done .te-where { padding: 10px 12px; border-radius: 12px; background: var(--paper-2, rgba(127,127,127,.12)); font-size: 14px; }
+  .te-done .te-where .te-file { color: var(--ink); word-break: break-all; }
+  .te-done .te-where kbd { font: inherit; font-weight: 600; padding: 0 5px; border-radius: 5px; border: 1px solid currentColor; opacity: .9; }
   .te-done label { font-size: 14px; font-weight: 600; color: var(--ink); }
   .te-done .te-check { display: flex; align-items: center; gap: 8px; font-weight: 500; cursor: pointer; }
   .te-done .te-check input { width: auto; accent-color: var(--lime-deep); }

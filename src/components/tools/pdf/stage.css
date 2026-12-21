@@ -67,3 +67,12 @@
 astro-island:has(> .p2h.stage), astro-island:empty { display: block; }
 .tool-main > astro-island:empty { min-height: max(520px, calc(100dvh - 64px - 200px)); }
 @media (max-width: 860px) { .tool-main > astro-island:empty { min-height: calc(100dvh - 64px - 170px); } }
+
+/* PDF to Word result */
+.p2w .p2w-thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; max-width: 420px; }
+.p2w .p2w-thumbs img { width: 52px; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.18); background: #fff; }
+.p2w .warn { color: #8a5a00; font-size: .9rem; }
+.p2w .p2w-note { margin: 16px 0 8px; padding: 12px 14px; max-width: 460px; border-radius: 12px; border: 1px solid rgba(200,140,0,.45); background: rgba(255,196,0,.1); font-size: .9rem; line-height: 1.45; text-align: left; }
+.p2w .p2w-note strong { display: block; margin-bottom: 4px; }
+.p2w .p2w-note p { margin: 6px 0 0; }
+.p2w .p2w-note a { font-weight: 600; text-decoration: underline; }

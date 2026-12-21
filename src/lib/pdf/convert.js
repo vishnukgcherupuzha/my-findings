@@ -116,9 +116,10 @@ export async function extractPdf(data, { onProgress, password, signal } = {}) {
       // Register fonts used on this page (data is available after render).
       for (const name of Object.keys(text.styles)) {
         if (fonts.has(name)) continue;
-        let family = null, css = "";
+        let family = null, css = "", psName = "";
         try {
           const f = page.commonObjs.get(name);
+          psName = (f?.name || "").replace(/^[A-Z]{6}\+/, "");
           if (f?.data && !f.missingFile) {
             family = `pdf_${name}`;
             const mime = f.mimetype || "font/opentype";
@@ -128,7 +129,7 @@ export async function extractPdf(data, { onProgress, password, signal } = {}) {
             document.fonts.add(face);
           }
         } catch { family = null; }
-        fonts.set(name, { family, css });
+        fonts.set(name, { family, css, psName });
       }
 
       const runs = [];
@@ -147,7 +148,7 @@ export async function extractPdf(data, { onProgress, password, signal } = {}) {
         const fam = fonts.get(item.fontName)?.family;
         const font = `${fam ? `"${fam}",` : ""}${style.fontFamily || "sans-serif"}`;
         const color = sampleColor(full, bg, x, y, Math.max(tw, 1), size * 1.2, BG_SCALE);
-        runs.push({ text: item.str, x, y, size, font, color, tw, angle: r2((angle * 180) / Math.PI) });
+        runs.push({ text: item.str, x, y, size, font, psName: fonts.get(item.fontName)?.psName || style.fontFamily || "", color, tw, angle: r2((angle * 180) / Math.PI) });
       }
 
       const items = mergeRuns(runs).map((r) => {
@@ -155,7 +156,7 @@ export async function extractPdf(data, { onProgress, password, signal } = {}) {
         const measured = mctx.measureText(r.text).width;
         const sx = measured > 0 && r.tw > 0 ? r.tw / measured : 1;
         return {
-          id: newId("t"), type: "text", text: r.text, x: r2(r.x), y: r2(r.y), size: r2(r.size), font: r.font, color: r.color,
+          id: newId("t"), type: "text", text: r.text, x: r2(r.x), y: r2(r.y), size: r2(r.size), font: r.font, psName: r.psName, tw: r2(r.tw), color: r.color,
           angle: r.angle || 0, sx: Math.abs(sx - 1) > 0.005 && sx > 0.5 && sx < 2 ? Math.round(sx * 1000) / 1000 : 1,
           bold: false, italic: false, underline: false, opacity: 1, origin: true,
         };
@@ -165,6 +166,28 @@ export async function extractPdf(data, { onProgress, password, signal } = {}) {
       let annots = [];
       try { annots = await page.getAnnotations(); } catch { warnings.push(`Page ${n}: links could not be read`); }
       for (const a of annots) {
+        // Typed-on text (FreeText annotations, e.g. filled-in forms): its appearance is text, so the text-free
+        // background drops it. Add it back as a normal editable text item.
+        if (a.subtype === "FreeText" && a.rect && (a.textContent?.length || a.contentsObj?.str)) {
+          const [ax, ay] = view.convertToViewportPoint(a.rect[0], a.rect[1]);
+          const [bx, by] = view.convertToViewportPoint(a.rect[2], a.rect[3]);
+          const [x1, y1, x2] = Util.normalizeRect([ax, ay, bx, by]);
+          const lines = a.textContent?.length ? a.textContent : a.contentsObj.str.split(/\r\n?|\n/);
+          const da = /([\d.]+)\s+Tf/.exec(a.defaultAppearanceData?.fontSize ? "" : a.defaultAppearance || "");
+          const size = (a.defaultAppearanceData?.fontSize || (da ? +da[1] : 0) || 12) * cssScale;
+          const rgb = a.defaultAppearanceData?.fontColor;
+          const color = rgb ? `#${[...rgb].map((v) => v.toString(16).padStart(2, "0")).join("")}` : "#000000";
+          lines.forEach((t, i) => {
+            if (!t.trim()) return;
+            mctx.font = `${size}px Helvetica, Arial, sans-serif`;
+            items.push({
+              id: newId("t"), type: "text", text: t, x: r2(x1 + 2 * cssScale), y: r2(y1 + 2 * cssScale + i * size * 1.15), size: r2(size),
+              font: "Helvetica, Arial, sans-serif", psName: "Helvetica", tw: r2(Math.min(mctx.measureText(t).width, x2 - x1)), color,
+              angle: 0, sx: 1, bold: false, italic: false, underline: false, opacity: 1, origin: true,
+            });
+          });
+          continue;
+        }
         if (a.subtype !== "Link" || !a.url || !a.rect) continue;
         // PDF.js v6 has no convertToViewportRectangle: map both corners, then normalise.
         const [ax, ay] = view.convertToViewportPoint(a.rect[0], a.rect[1]);
