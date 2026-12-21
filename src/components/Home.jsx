@@ -39,9 +39,10 @@ function Spotlight() {
 }
 
 const ROW = 4;
-// Lead with one tool per category so the home page shows the range (PDF, privacy, everyday), then fill with the rest.
+// Lead with the two flagship editors (Linemend PDF, Picmend image), then one tool per remaining category.
+const FLAGSHIPS = ["pdf-editor", "image-editor"].map((s) => TOOLS.find((t) => t.slug === s)).filter(Boolean);
 const firstPerCategory = TOOLS.filter((t, i) => TOOLS.findIndex((x) => x.category === t.category) === i);
-const HOME_TOOLS = [...firstPerCategory, ...TOOLS.filter((t) => !firstPerCategory.includes(t))].slice(0, ROW);
+const HOME_TOOLS = [...new Set([...FLAGSHIPS, ...firstPerCategory, ...TOOLS])].slice(0, ROW);
 
 /** A home row: heading, up to ROW cards, and a "More" link only when there are more than ROW items. Hidden when empty. */
 function Row({ id, label, title, total, more, moreLabel, children }) {
@@ -79,7 +80,7 @@ export default function Home({ articles = [] }) {
             <span className="name">{PROFILE.name}<b>.</b></span>
           </h1>
           <p className="role"><span className="mono">&gt;</span> {role}<span className="caret" /></p>
-          <p className="lede">I research questions about AI, work and money with real data, then build the <span className="hl">free tools</span> people actually need. Read the <strong>articles</strong>, play with the <strong>findings</strong>, and use the <strong>tools</strong> right in your browser, no sign-up.</p>
+          <p className="lede">I research questions about AI, work and money with real data, then build the <span className="hl">free tools</span> people actually need: <strong>Linemend</strong> for PDFs and <strong>Picmend</strong> for images. Read the <strong>articles</strong>, play with the <strong>findings</strong>, and use the <strong>tools</strong> right in your browser, no sign-up.</p>
           <ul className="hero-stats">
             <li><b>{TOOLS.length}</b> free tools</li>
             <li><b>{articles.length}</b> articles</li>
@@ -113,6 +114,20 @@ export default function Home({ articles = [] }) {
         <div className="lm-f-cta">
           <a href="/tools/pdf/pdf-editor" className="btn primary">Open the PDF editor <Line name="arrow" size={18} /></a>
           <a href="/tools/pdf" className="btn ghost">All PDF tools</a>
+        </div>
+      </section>
+
+      <section className="lm-feature pm-feature" aria-labelledby="pm-feature-h">
+        <div className="lm-f-txt">
+          <p className="lm-f-kicker"><span className="lm-f-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22"><rect x="1" y="1" width="22" height="22" rx="6" fill="var(--lime)" /><circle cx="9" cy="9" r="2" fill="var(--on-lime)" /><path d="M4.5 18l5-5 3 3 3-3.5 4 5.5" stroke="var(--on-lime)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" fill="none" /></svg>
+          </span><b>Picmend</b> by vshnoooooo</p>
+          <h2 id="pm-feature-h">Edit photos in your browser. Nothing uploaded.</h2>
+          <p>Crop, fix light and colour, blur and add text. Remove backgrounds with AI on your device, then compress, resize or convert.</p>
+        </div>
+        <div className="lm-f-cta">
+          <a href="/tools/image/image-editor" className="btn primary">Open the image editor <Line name="arrow" size={18} /></a>
+          <a href="/tools/image" className="btn ghost">All image tools</a>
         </div>
       </section>
 

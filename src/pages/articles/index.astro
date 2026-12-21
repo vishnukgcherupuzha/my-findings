@@ -3,8 +3,10 @@
 // Filtering is progressive: without JS every card shows, and /articles?tag=<slug> deep links work.
 import Base from "../../layouts/Base.astro";
 import ComingSoon from "../../components/ComingSoon.astro";
-import { getAllEntries, fmtDate, tagSlug } from "../../lib/content.js";
+import { getAllEntries, fmtDate, tagSlug, PRODUCTS } from "../../lib/content.js";
 const entries = (await getAllEntries()).filter((e) => e.kind === "article");
+// Grouped Linemend, Picmend, Other. Empty groups are skipped.
+const groups = PRODUCTS.map((p) => ({ ...p, items: entries.filter((e) => e.product === p.id) })).filter((g) => g.items.length);
 const counts = new Map<string, number>();
 for (const e of entries) for (const t of e.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
 const tags = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
@@ -12,14 +14,18 @@ const tags = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
 {entries.length === 0 ? (
   <ComingSoon id="articles" />
 ) : (
-<Base title="Articles" description="Plain-English explainers and how-to guides on AI, jobs, money, tools and the future of work.">
+<Base title="Articles: Linemend PDF guides, Picmend image guides and more" shareTitle="Articles" description="How-to guides for Linemend (PDF) and Picmend (image) tools, plus plain-English explainers on AI, jobs, money and the future of work.">
   <main class="lib">
     <header class="lib-head">
       <h1>Articles</h1>
-      <p class="lede">Plain-English explainers and how-to guides. Looking for something to play with? Try the <a href="/findings">findings</a>.</p>
+      <p class="lede">How-to guides for <a href="/tools/pdf">Linemend</a> (PDFs) and <a href="/tools/image">Picmend</a> (images), plus plain-English explainers. Looking for something to play with? Try the <a href="/findings">findings</a>.</p>
     </header>
 
     <div class="filters" data-filters>
+      <div class="chips prod" role="group" aria-label="Product">
+        <button type="button" data-product="" aria-pressed="true">All <span>{entries.length}</span></button>
+        {groups.map((g) => <button type="button" data-product={g.id} aria-pressed="false">{g.name} <span>{g.items.length}</span></button>)}
+      </div>
       <div class="chips" role="group" aria-label="Topic">
         <button type="button" data-tag="" aria-pressed="true">All topics</button>
         {tags.map(([t, n]) => <button type="button" data-tag={tagSlug(t)} aria-pressed="false">{t} <span>{n}</span></button>)}
@@ -28,55 +34,78 @@ const tags = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
 
     <p class="count" aria-live="polite" data-count>{entries.length} results</p>
 
-    <ul class="cards">
-      {entries.map((e) => (
-        <li data-tags={e.tags.map(tagSlug).join(" ")}>
-          <a href={e.url}>
-            <div class="pv txt" aria-hidden="true"><b>{e.title.split(/[:?]/)[0]}</b></div>
-            <div class="meta">
-              <span class="kind">Article</span>
-              <time datetime={e.date.toISOString()}>{fmtDate(e.date)}</time>
-            </div>
-            <h2>{e.title}</h2>
-            <p>{e.description}</p>
-            <div class="tg">{e.tags.map((t) => <span>{t}</span>)}</div>
-          </a>
-        </li>
-      ))}
-    </ul>
+    {groups.map((g) => (
+      <section class="grp" data-group={g.id} aria-labelledby={`grp-${g.id}`}>
+        <h2 class="grp-h" id={`grp-${g.id}`}>{g.url ? <a href={g.url}>{g.name}</a> : g.name} <small>{g.sub}</small></h2>
+        <ul class="cards">
+          {g.items.map((e) => (
+            <li data-tags={e.tags.map(tagSlug).join(" ")} data-product={g.id}>
+              <a href={e.url}>
+                <div class="pv txt" aria-hidden="true"><b>{e.title.split(/[:?]/)[0]}</b></div>
+                <div class="meta">
+                  <span class="kind">{g.id === "other" ? "Article" : g.name}</span>
+                  <time datetime={e.date.toISOString()}>{fmtDate(e.date)}</time>
+                </div>
+                <h3>{e.title}</h3>
+                <p>{e.description}</p>
+                <div class="tg">{e.tags.map((t) => <span>{t}</span>)}</div>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+    <div class="more" data-more hidden><button type="button" data-more-btn>Show more</button></div>
     <p class="empty" data-empty hidden>Nothing matches yet. <button type="button" data-reset>Show everything</button></p>
   </main>
 </Base>
 )}
 
 <script>
+  // Filtering plus windowing. Every card is in the HTML (crawlable, works without JS), but only PAGE matching cards
+  // are shown at a time, more load as you scroll near the end, and off-screen cards skip layout via content-visibility.
+  const PAGE = 24;
   const root = document.querySelector("[data-filters]");
   if (root) {
     const cards = [...document.querySelectorAll<HTMLLIElement>(".cards > li")];
+    const groups = [...document.querySelectorAll<HTMLElement>("[data-group]")];
     const count = document.querySelector("[data-count]")!;
     const empty = document.querySelector<HTMLElement>("[data-empty]")!;
+    const more = document.querySelector<HTMLElement>("[data-more]")!;
     const q = new URLSearchParams(location.search);
-    const state = { tag: q.get("tag") || "" };
+    const state = { tag: q.get("tag") || "", product: q.get("product") || "", limit: PAGE };
+    let matches: HTMLLIElement[] = [];
+    const render = () => {
+      const shown = new Set(matches.slice(0, state.limit));
+      for (const c of cards) c.hidden = !shown.has(c);
+      for (const g of groups) g.hidden = !g.querySelector(".cards > li:not([hidden])");
+      more.hidden = matches.length <= state.limit;
+    };
     const apply = () => {
       root.querySelectorAll<HTMLButtonElement>("[data-tag]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tag === state.tag)));
-      let n = 0;
-      for (const c of cards) {
-        const ok = !state.tag || c.dataset.tags!.split(" ").includes(state.tag);
-        c.hidden = !ok; if (ok) n++;
-      }
+      root.querySelectorAll<HTMLButtonElement>("[data-product]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.product === state.product)));
+      matches = cards.filter((c) => (!state.tag || c.dataset.tags!.split(" ").includes(state.tag)) && (!state.product || c.dataset.product === state.product));
+      state.limit = PAGE;
+      render();
+      const n = matches.length;
       count.textContent = `${n} result${n === 1 ? "" : "s"}`;
       empty.hidden = n > 0;
       const u = new URL(location.href);
       state.tag ? u.searchParams.set("tag", state.tag) : u.searchParams.delete("tag");
+      state.product ? u.searchParams.set("product", state.product) : u.searchParams.delete("product");
       history.replaceState(null, "", u);
     };
+    const loadMore = () => { if (matches.length > state.limit) { state.limit += PAGE; render(); } };
+    document.querySelector("[data-more-btn]")!.addEventListener("click", loadMore);
+    new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && loadMore(), { rootMargin: "800px 0px" }).observe(more);
     root.addEventListener("click", (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
       if (!b) return;
       if (b.dataset.tag !== undefined) state.tag = b.dataset.tag;
+      if (b.dataset.product !== undefined) state.product = b.dataset.product;
       apply();
     });
-    document.querySelector("[data-reset]")?.addEventListener("click", () => { state.tag = ""; apply(); });
+    document.querySelector("[data-reset]")?.addEventListener("click", () => { state.tag = ""; state.product = ""; apply(); });
     apply();
   }
 </script>
@@ -106,14 +135,23 @@ const tags = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
   .pv.txt { display: flex; align-items: flex-end; padding: 14px 16px; background: var(--solid); color: var(--on-solid); position: relative; overflow: hidden; }
   .pv.txt::after { content: ""; position: absolute; right: -30px; top: -30px; width: 120px; height: 120px; border-radius: 50%; background: var(--lime); opacity: .9; }
   .pv.txt b { position: relative; z-index: 1; font-size: 20px; letter-spacing: -.02em; line-height: 1.1; max-width: 75%; }
-  .meta, .cards h2, .cards p, .tg { padding: 0 6px; }
+  .meta, .cards h3, .cards p, .tg { padding: 0 6px; }
   .meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-3); }
   .kind { font-weight: 700; }
-  .cards h2 { margin: 0; font-size: 21px; letter-spacing: -.02em; line-height: 1.2; }
+  .cards h3 { margin: 0; font-size: 21px; letter-spacing: -.02em; line-height: 1.2; }
   .cards p { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; flex: 1; }
   .tg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
   .tg span { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: var(--sage-soft); color: var(--ink-2); }
-  .cards li[hidden] { display: none; }
+  .cards li[hidden], .grp[hidden] { display: none; }
+  .cards > li { content-visibility: auto; contain-intrinsic-size: auto 360px; }
+  .grp { margin-top: 28px; }
+  .grp-h { margin: 0 0 14px; font-size: clamp(24px, 3vw, 32px); letter-spacing: -.03em; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .grp-h a { color: inherit; text-decoration: none; }
+  .grp-h small { font-size: 15px; font-weight: 600; color: var(--ink-3); letter-spacing: 0; }
+  .prod button { font-weight: 700; }
+  .more { display: flex; justify-content: center; margin: 28px 0 0; }
+  .more[hidden] { display: none; }
+  .more button { border: 1px solid var(--hairline); background: var(--surface); padding: 10px 20px; border-radius: 99px; font: 700 15px inherit; font-family: inherit; color: var(--ink); cursor: pointer; }
   .empty { margin: 32px 0; color: var(--ink-2); }
   .empty button { border: 0; background: none; color: var(--lime-deep); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
   @media (max-width: 640px) { .filters { position: static; } .cards { grid-template-columns: 1fr; } }

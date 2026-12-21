@@ -10,6 +10,8 @@ const articles = defineCollection({
     date: z.coerce.date(),
     updated: z.coerce.date().optional(),
     tags: z.array(z.string()).default([]),
+    // Which product the article belongs to on /articles. Omit to derive it from tags (PDF -> linemend, Image -> picmend).
+    product: z.enum(["linemend", "picmend", "other"]).optional(),
     image: z.string().optional(),
     draft: z.boolean().default(false),
     ads: z.boolean().default(true),

@@ -7,17 +7,22 @@ import DeviceBadge from "../components/DeviceBadge.astro";
 import Icon from "../components/LucideIcon.jsx";
 import { CATEGORIES, TOOLS, breadcrumbLd } from "../tools.js";
 import { SITE } from "../site.js";
+import LinemendMark from "../components/LinemendMark.astro";
+import PicmendMark from "../components/PicmendMark.astro";
+// Branded products first (Linemend, Picmend), then everything else under one "Other tools" heading.
+const branded = CATEGORIES.filter((c) => c.brand);
+const others = CATEGORIES.filter((c) => !c.brand);
 const jsonLd = [
   { "@context": "https://schema.org", "@type": "ItemList", name: "Free browser tools", itemListElement: TOOLS.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: `${SITE.url}${t.url}` })) },
   breadcrumbLd([["Home", ""], ["Tools", "/tools"]]),
 ];
 const count = (n: number) => `${n} tool${n === 1 ? "" : "s"}`;
 ---
-<Base title="Free online tools: PDF, privacy and everyday tools, no upload" shareTitle="Free tools" description="Free tools that run in your browser: PDF editor and converters, photo metadata remover, text scrubber for AI and a QR code generator. No upload, no sign up." image="/og/tools.png" jsonLd={jsonLd}>
+<Base title="Free online tools: Linemend PDF tools, Picmend image tools, no upload" shareTitle="Free tools" description="Free tools that run in your browser: Linemend PDF editor and converters, Picmend image editor and background remover, privacy tools and a QR code generator. No upload." image="/og/tools.png" jsonLd={jsonLd}>
   <main class="tools-page">
     <span class="label">Tools</span>
     <h1>Tools</h1>
-    <p class="lede">Small, free tools that run in your browser. No sign up, and your files and text never leave your device.</p>
+    <p class="lede"><b>Linemend</b> for PDFs, <b>Picmend</b> for images, plus a few small helpers. All free, all in your browser. No sign up, and your files and text never leave your device.</p>
     <DeviceBadge />
 
     <ul class="cats" aria-label="Tool categories">
@@ -25,22 +30,34 @@ const count = (n: number) => `${n} tool${n === 1 ? "" : "s"}`;
         <li>
           <a class="cat" href={c.url}>
             <span class="c-ic"><Icon name={c.icon} size={26} /></span>
-            <span class="c-txt"><b>{c.name}</b><span>{c.tagline}</span></span>
+            <span class="c-txt">{c.brand ? <b>{c.brand} <small>{c.name}</small></b> : <b>{c.name}</b>}<span>{c.tagline}</span></span>
             <span class="c-n">{count(c.tools.length)}</span>
           </a>
         </li>
       ))}
     </ul>
 
-    {CATEGORIES.map((c) => (
+    {branded.map((c) => (
       <section class="group" aria-labelledby={`g-${c.id}`}>
         <div class="g-head">
-          <h2 id={`g-${c.id}`}><a href={c.url}>{c.name}</a></h2>
-          <a class="g-all" href={c.url}>{c.name} page <Icon name="arrow" size={16} /></a>
+          <h2 id={`g-${c.id}`}><a href={c.url}>{c.id === "pdf" ? <LinemendMark size={34} byline={false} /> : <PicmendMark size={34} />} <span class="g-sub">{c.name}</span></a></h2>
+          <a class="g-all" href={c.url}>All {c.brand} tools <Icon name="arrow" size={16} /></a>
         </div>
         <div class="grid">{c.tools.map((t) => <ToolCard tool={t} level={3} />)}</div>
       </section>
     ))}
+
+    {others.length > 0 && (
+      <section class="group" aria-labelledby="g-other">
+        <div class="g-head"><h2 id="g-other">Other tools</h2></div>
+        {others.map((c) => (
+          <div class="sub">
+            <div class="g-head"><h3><a href={c.url}>{c.name}</a></h3><a class="g-all" href={c.url}>{c.name} page <Icon name="arrow" size={16} /></a></div>
+            <div class="grid">{c.tools.map((t) => <ToolCard tool={t} level={4} />)}</div>
+          </div>
+        ))}
+      </section>
+    )}
   </main>
   <MoreTopics title="Or play one of these" limit={6} />
 </Base>
@@ -61,7 +78,11 @@ const count = (n: number) => `${n} tool${n === 1 ? "" : "s"}`;
   .group { margin-top: 48px; }
   .g-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 16px; }
   .g-head h2 { margin: 0; font-size: clamp(26px, 3vw, 36px); letter-spacing: -.03em; }
-  .g-head h2 a { color: inherit; text-decoration: none; }
+  .g-head h2 a, .g-head h3 a { color: inherit; text-decoration: none; display: inline-flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .g-sub { font-size: 16px; font-weight: 600; color: var(--ink-3); letter-spacing: 0; }
+  .c-txt small { display: block; font: 600 11px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); margin-top: 2px; }
+  .sub { margin-top: 24px; }
+  .sub h3 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
   .g-all { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--lime-deep); text-decoration: none; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
   @media (prefers-reduced-motion: reduce) { .cat { transition: none; } }

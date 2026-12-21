@@ -7,20 +7,20 @@
 import { SITE } from "./site.js";
 
 /**
- * @typedef {{ h1?: string, id: string, name: string, short: string, icon: string, tagline: string, status?: "coming-soon",
+ * @typedef {{ h1?: string, brand?: string, id: string, name: string, short: string, icon: string, tagline: string, status?: "coming-soon",
  *   title?: string, description?: string, intro?: string, faq?: [string, string][] }} CategoryDef
  * @typedef {{ slug: string, category: string, status: "live" | "coming-soon", icon: string, name: string, oldSlug?: string, aliases?: string[], related?: string[],
  *   title?: string, description?: string, blurb?: string, promise?: string, tag?: string, keywords?: string[],
  *   features?: string[], steps?: string[], faq?: [string, string][], faqOnly?: boolean, h1?: string, productName?: string, guide?: string, navName?: string,
  *   limits?: string[], startTool?: "select" | "text" | "rect" | "highlight" | "whiteout" | "image", demo?: { src: string, poster: string, width: number, height: number, alt: string } }} ToolDef
  * @typedef {Required<Omit<ToolDef, "oldSlug" | "aliases" | "related" | "faq" | "tag" | "faqOnly" | "h1" | "productName" | "limits" | "demo" | "startTool" | "guide" | "navName">> & Pick<ToolDef, "faqOnly" | "h1" | "productName" | "limits" | "demo" | "startTool" | "guide" | "navName"> & { oldSlug?: string, aliases?: string[], related?: string[], faq?: [string, string][], tag?: string, url: string }} Tool
- * @typedef {Required<Omit<CategoryDef, "status" | "h1">> & Pick<CategoryDef, "h1"> & { url: string, tools: Tool[] }} Category
+ * @typedef {Required<Omit<CategoryDef, "status" | "h1" | "brand">> & Pick<CategoryDef, "h1" | "brand"> & { url: string, tools: Tool[] }} Category
  */
 
 /** @type {CategoryDef[]} */
 export const ALL_CATEGORIES = [
   {
-    id: "pdf", name: "PDF tools", short: "PDF", icon: "file-pen",
+    id: "pdf", name: "PDF tools", brand: "Linemend", short: "PDF", icon: "file-pen",
     tagline: "Edit, merge, split, convert and shrink PDFs.",
     title: "Free PDF Tools, No Upload",
     h1: "Linemend — private PDF tools in your browser",
@@ -32,6 +32,20 @@ export const ALL_CATEGORIES = [
       ["What is Linemend?", "Linemend is the name of the free PDF tools on vshnoooooo.uk. The editor's main trick is changing existing lines of text in place, not just adding text boxes on top."],
       ["Can I use Linemend offline?", "Yes, after your first visit. Install it from the button on any PDF tool page (or Add to Home Screen on iPhone) and the tools open without a connection."],
       ["Do they work with password-protected PDFs?", "Most do: you'll be asked for the password, and it's only used in your browser. Merge, Split and Organise rebuild the file, so they need a copy saved without the password."],
+    ],
+  },
+  {
+    id: "image", name: "Image tools", brand: "Picmend", short: "Image", icon: "image",
+    tagline: "Remove backgrounds, compress, resize and convert.",
+    title: "Free Image Tools, No Upload",
+    h1: "Picmend — private image tools in your browser",
+    description: "Picmend: free image tools in your browser. Remove backgrounds with AI, compress, resize and convert HEIC, PNG, JPG and WebP. No upload, no watermark, no sign up.",
+    intro: "Picmend fixes pictures without sending them anywhere. Remove a background with AI that runs on your own device, shrink photos for email, resize for Instagram or a passport form, and turn iPhone HEIC photos into JPG.",
+    faq: [
+      ["Are my photos uploaded?", "No. Every Picmend tool runs in your browser, including the AI background remover. Your photos never leave your device."],
+      ["Is it really free?", "Yes. No watermark, no credits, no sign up and no limit on how many images you process."],
+      ["What is Picmend?", "Picmend is the name of the free image tools on vshnoooooo.uk, the sibling of Linemend, our PDF tools."],
+      ["Is there a remove.bg alternative here?", "Yes. Remove background gives you a transparent PNG for free, with the AI running on your device instead of a server."],
     ],
   },
   {
@@ -58,20 +72,6 @@ export const ALL_CATEGORIES = [
     ],
   },
   { id: "video", name: "Video tools", short: "Video", icon: "film", tagline: "Trim, shrink and convert video.", status: "coming-soon" },
-  {
-    id: "image", name: "Image tools", short: "Image", icon: "image",
-    tagline: "Remove backgrounds, compress, resize and convert.",
-    title: "Free Image Tools, No Upload",
-    h1: "Picmend — private image tools in your browser",
-    description: "Picmend: free image tools in your browser. Remove backgrounds with AI, compress, resize and convert HEIC, PNG, JPG and WebP. No upload, no watermark, no sign up.",
-    intro: "Picmend fixes pictures without sending them anywhere. Remove a background with AI that runs on your own device, shrink photos for email, resize for Instagram or a passport form, and turn iPhone HEIC photos into JPG.",
-    faq: [
-      ["Are my photos uploaded?", "No. Every Picmend tool runs in your browser, including the AI background remover. Your photos never leave your device."],
-      ["Is it really free?", "Yes. No watermark, no credits, no sign up and no limit on how many images you process."],
-      ["What is Picmend?", "Picmend is the name of the free image tools on vshnoooooo.uk, the sibling of Linemend, our PDF tools."],
-      ["Is there a remove.bg alternative here?", "Yes. Remove background gives you a transparent PNG for free, with the AI running on your device instead of a server."],
-    ],
-  },
   { id: "creator", name: "Creator tools", short: "Creator", icon: "clapperboard", tagline: "Get posts right first time.", status: "coming-soon" },
 ];
 

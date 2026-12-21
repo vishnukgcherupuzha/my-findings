@@ -17,13 +17,29 @@ export async function getArticles() {
 export async function getAllEntries() {
   const articles = (await getArticles()).map((a) => ({
     kind: "article", url: `/articles/${a.id}`, title: a.data.title, description: a.data.description,
-    date: a.data.date, tags: a.data.tags, body: a.body ?? "",
+    date: a.data.date, tags: a.data.tags, body: a.body ?? "", product: productOf(a.data),
   }));
   const topics = TOPICS.map((t) => ({
-    kind: "tool", url: `/${t.slug}`, title: t.title, description: t.summary, date: new Date(t.date), tags: t.tags, body: "",
+    kind: "tool", url: `/${t.slug}`, title: t.title, description: t.summary, date: new Date(t.date), tags: t.tags, body: "", product: "other",
   }));
   return [...articles, ...topics].sort((a, b) => b.date.valueOf() - a.date.valueOf());
 }
 
 export const tagSlug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 export const fmtDate = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+// Article groups on /articles, in display order: the two products first, then everything else.
+export const PRODUCTS = [
+  { id: "linemend", name: "Linemend", sub: "PDF guides", url: "/tools/pdf" },
+  { id: "picmend", name: "Picmend", sub: "Image guides", url: "/tools/image" },
+  { id: "other", name: "Other", sub: "AI, money, work and more", url: "" },
+];
+
+/** Product for an article: explicit `product` frontmatter, else PDF tag -> linemend, Image/Photo tag -> picmend, else other. */
+export function productOf(data) {
+  if (data.product) return data.product;
+  const t = (data.tags || []).map((x) => x.toLowerCase());
+  if (t.includes("pdf")) return "linemend";
+  if (t.some((x) => x === "image" || x === "images" || x === "photo" || x === "photos")) return "picmend";
+  return "other";
+}

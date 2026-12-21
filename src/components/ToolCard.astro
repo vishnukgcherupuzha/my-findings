@@ -2,9 +2,9 @@
 // One tool card (illustrated icon, name, blurb). Used on /tools and every category page.
 import Icon from "./LucideIcon.jsx";
 import ToolIcon from "./ToolIcon.astro";
-interface Props { tool: { slug: string; url: string; icon: string; name: string; blurb: string; tag?: string }; level?: 2 | 3 }
+interface Props { tool: { slug: string; url: string; icon: string; name: string; blurb: string; tag?: string }; level?: 2 | 3 | 4 }
 const { tool: t, level = 2 } = Astro.props;
-const H = level === 3 ? "h3" : "h2";
+const H = level === 4 ? "h4" : level === 3 ? "h3" : "h2";
 ---
 <a class="tcard-x" href={t.url}>
   {t.tag && <span class="tag">{t.tag}</span>}
