@@ -4,12 +4,13 @@
 // Everything stays in this tab: no uploads, no storage. The OCR engine and its data load only when a picture is read.
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useFileDrop } from "../pdf/useFileDrop.js";
-import { detect } from "../../../lib/privacy/detect-adapter.js";
+import { detect } from "../../../lib/detect/index.js";
 import { buildText, findingsToBoxes, lineBoxes, faceBoxes, scaleOcr, clampRect, fitArea, ocrScale } from "../../../lib/privacy/boxes.js";
 import { paint, render } from "../../../lib/privacy/paint.js";
 import { cleanExport } from "../../../lib/privacy/clean-export.js";
 import { FACES_AVAILABLE, findFaces } from "../../../lib/privacy/faces-adapter.js";
 
+const SEV = { high: "High", medium: "Medium", low: "Low" };
 const MODES = [["solid", "Solid"], ["pixelate", "Pixelate"], ["blur", "Blur"]];
 const isIOS = () => typeof navigator !== "undefined" && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 const PREVIEW_MAX = 1800; // preview canvas pixels on the long side
@@ -249,7 +250,7 @@ export default function ScreenshotScrubber() {
   // ---------- empty ----------
   if (!img) {
     return (
-      <div className={`p2h stage ssx-stage${drag ? " drag" : ""}${phase === "loading" ? " busy" : ""}`}>
+      <div className={`p2h stage ssx-stage vmx${drag ? " drag" : ""}${phase === "loading" ? " busy" : ""}`}>
         {picker}{live}
         <div className="sheet ssx-sheet" aria-hidden="true">
           <span className="corner" />
@@ -279,10 +280,9 @@ export default function ScreenshotScrubber() {
   const reading = phase === "reading";
 
   return (
-    <div className={`tk ssx${drag ? " drag" : ""}`}>
+    <div className={`tk ssx vmx${drag ? " drag" : ""}`}>
       {picker}{live}
-      <div className="ssx-review tk-alert" role="note">
-        <span aria-hidden="true" className="ssx-ico">!</span>
+      <div className="vm-review ssx-review" role="note">
         <span><b>Check every box before you share.</b> Text reading and detection can miss things, especially small, faint or stylised text, and names it doesn't know. Add a box for anything missed.</span>
       </div>
       {error && <div className="tk-alert warn" role="alert"><span aria-hidden="true">⚠</span><span>{error}</span></div>}
@@ -332,7 +332,7 @@ export default function ScreenshotScrubber() {
                 <li key={b.id} className={`ssx-item${sel === b.id ? " sel" : ""}${b.on ? "" : " off"}`}>
                   <label className="ssx-check">
                     <input type="checkbox" checked={b.on} onChange={() => update(b.id, (o) => ({ on: !o.on }))} />
-                    <span className="k">{b.label}</span>
+                    <span className="k">{b.label}{b.severity && <span className={`vm-sev ${b.severity}`}>{SEV[b.severity]}</span>}</span>
                     {b.value && <span className="v">{b.value}</span>}
                   </label>
                   <select aria-label={`Style for ${b.label}${b.value ? ` ${b.value}` : ""}`} value={b.mode} onChange={(e) => update(b.id, { mode: e.target.value })}>

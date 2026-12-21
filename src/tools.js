@@ -645,7 +645,7 @@ export const ALL_TOOLS = [
   { slug: "pdf-scrubber", category: "privacy", status: "coming-soon", icon: "file-lock", name: "PDF scrubber for AI" },
   {
     slug: "screenshot-scrubber", category: "privacy", status: "live",
-    icon: "eye-off", // lead: "scan-eye" isn't in LucideIcon.jsx yet (OG build fails); A's illustrated icon replaces it
+    icon: "scan-eye",
     name: "Screenshot scrubber",
     title: "Hide Personal Info in Screenshots Free",
     description: "Cover emails, phone numbers, card numbers and other personal details in a screenshot before you share it. Text is found on your device, you check every box, and the saved copy has no hidden metadata.",

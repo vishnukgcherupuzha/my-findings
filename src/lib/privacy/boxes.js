@@ -1,5 +1,6 @@
 // Screenshot scrubber: pure helpers that turn OCR words + text findings into boxes on the image.
 // Coordinates are image pixels of the full-resolution picture, origin top-left.
+import { mask, TYPES } from "../detect/index.js";
 
 /** @typedef {{ x: number, y: number, w: number, h: number }} Rect */
 /** @typedef {{ text: string, bbox: Rect, confidence: number, line?: number }} OcrWord */
@@ -9,12 +10,10 @@
  *   mode: "solid"|"pixelate"|"blur", on: boolean, severity?: string }} Box
  */
 
-const SECRETISH = new Set(["SECRET", "PRIVATE_KEY", "URL"]);
-
-/** Short preview of a found value. Keys and tokens are never shown in full. */
+/** Short preview of a found value. Keys, tokens and links with tokens are never shown in full (engine's mask). */
 export function preview(type, value) {
+  if (TYPES[type]?.group === "secret") return mask(value);
   const v = value.replace(/\s+/g, " ").trim();
-  if (SECRETISH.has(type)) return v.length <= 8 ? "•".repeat(v.length) : `${v.slice(0, 4)}…${v.slice(-4)}`;
   return v.length > 48 ? `${v.slice(0, 45)}…` : v;
 }
 

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import exifr from "exifr";
 import { fakeOcr, fakeRecognise } from "../../src/lib/privacy/ocr-fake.js";
 import { buildText, findingsToBoxes, lineBoxes, faceBoxes, scaleOcr, clampRect, fitArea, ocrScale, preview } from "../../src/lib/privacy/boxes.js";
-import { detect } from "../../src/lib/privacy/detect-adapter.js";
+import { detect, mask } from "../../src/lib/detect/index.js";
 import { cleanExport, metadataBlocks } from "../../src/lib/privacy/clean-export.js";
 import { flatten } from "../../src/lib/privacy/ocr-flatten.js";
 
@@ -90,7 +90,14 @@ describe("findingsToBoxes", () => {
     const { boxes } = scan([`key ${key}`]);
     expect(boxes[0].type).toBe("SECRET");
     expect(boxes[0].value).not.toContain(key);
-    expect(preview("SECRET", key)).toBe("sk-p…1111");
+    expect(preview("SECRET", key)).toBe(mask(key));
+    expect(preview("SECRET", key)).not.toContain("FAKEfake0000");
+  });
+
+  it("finds a National Insurance number and a key in a log line (fake values)", () => {
+    const { boxes } = scan(["NI: JG 10 37 59 A", "2026-12-21 INFO auth token=ghp_FAKEfakeFAKEfakeFAKEfakeFAKEfake1234 ok"]);
+    expect(boxes.map((b) => b.type)).toEqual(expect.arrayContaining(["NI", "SECRET"]));
+    expect(boxes.find((b) => b.type === "SECRET").value).not.toContain("FAKEfakeFAKE");
   });
 
   it("finds nothing in ordinary text", () => {
