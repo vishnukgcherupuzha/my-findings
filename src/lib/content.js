@@ -28,18 +28,21 @@ export async function getAllEntries() {
 export const tagSlug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 export const fmtDate = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-// Article groups on /articles, in display order: the two products first, then everything else.
+// Article groups on /articles, in display order: the three products first, then everything else.
 export const PRODUCTS = [
   { id: "linemend", name: "Linemend", sub: "PDF guides", url: "/tools/pdf" },
   { id: "picmend", name: "Picmend", sub: "Image guides", url: "/tools/image" },
+  { id: "veilmend", name: "Veilmend", sub: "Privacy guides", url: "/tools/privacy" },
   { id: "other", name: "Other", sub: "AI, money, work and more", url: "" },
 ];
 
-/** Product for an article: explicit `product` frontmatter, else PDF tag -> linemend, Image/Photo tag -> picmend, else other. */
+/** Product for an article: explicit `product` frontmatter, else PDF tag -> linemend, Privacy tag -> veilmend,
+ * Image/Photo tag -> picmend, else other. */
 export function productOf(data) {
   if (data.product) return data.product;
   const t = (data.tags || []).map((x) => x.toLowerCase());
   if (t.includes("pdf")) return "linemend";
+  if (t.includes("privacy")) return "veilmend";
   if (t.some((x) => x === "image" || x === "images" || x === "photo" || x === "photos")) return "picmend";
   return "other";
 }

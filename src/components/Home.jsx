@@ -39,7 +39,7 @@ function Spotlight() {
 }
 
 const ROW = 4;
-// Lead with the two flagship editors (Linemend PDF, Picmend image), then one tool per remaining category.
+// Lead with the two flagship editors (Linemend PDF, Picmend image), then one tool per remaining category (Veilmend privacy, ...).
 const FLAGSHIPS = ["pdf-editor", "image-editor"].map((s) => TOOLS.find((t) => t.slug === s)).filter(Boolean);
 const firstPerCategory = TOOLS.filter((t, i) => TOOLS.findIndex((x) => x.category === t.category) === i);
 const HOME_TOOLS = [...new Set([...FLAGSHIPS, ...firstPerCategory, ...TOOLS])].slice(0, ROW);
@@ -80,7 +80,7 @@ export default function Home({ articles = [] }) {
             <span className="name">{PROFILE.name}<b>.</b></span>
           </h1>
           <p className="role"><span className="mono">&gt;</span> {role}<span className="caret" /></p>
-          <p className="lede">I research questions about AI, work and money with real data, then build the <span className="hl">free tools</span> people actually need: <strong>Linemend</strong> for PDFs and <strong>Picmend</strong> for images. Read the <strong>articles</strong>, play with the <strong>findings</strong>, and use the <strong>tools</strong> right in your browser, no sign-up.</p>
+          <p className="lede">I research questions about AI, work and money with real data, then build the <span className="hl">free tools</span> people actually need: <strong>Linemend</strong> for PDFs, <strong>Picmend</strong> for images and <strong>Veilmend</strong> for privacy. Read the <strong>articles</strong>, play with the <strong>findings</strong>, and use the <strong>tools</strong> right in your browser, no sign-up.</p>
           <ul className="hero-stats">
             <li><b>{TOOLS.length}</b> free tools</li>
             <li><b>{articles.length}</b> articles</li>
@@ -128,6 +128,20 @@ export default function Home({ articles = [] }) {
         <div className="lm-f-cta">
           <a href="/tools/image/image-editor" className="btn primary">Open the image editor <Line name="arrow" size={18} /></a>
           <a href="/tools/image" className="btn ghost">All image tools</a>
+        </div>
+      </section>
+
+      <section className="lm-feature vm-feature" aria-labelledby="vm-feature-h">
+        <div className="lm-f-txt">
+          <p className="lm-f-kicker"><span className="lm-f-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22"><rect x="1" y="1" width="22" height="22" rx="6" fill="var(--lime)" /><path d="M12 4.8l6 2.1v4.4c0 3.7-2.5 6.3-6 7.6-3.5-1.3-6-3.9-6-7.6V6.9z" stroke="var(--on-lime)" strokeWidth="2" strokeLinejoin="round" fill="none" /><path d="M9 11.6h6" stroke="var(--on-lime)" strokeWidth="2.4" strokeLinecap="round" /></svg>
+          </span><b>Veilmend</b> by vshnoooooo</p>
+          <h2 id="vm-feature-h">Hide personal details before you share. Nothing uploaded.</h2>
+          <p>Remove location data from photos and hide names, emails and card numbers before you paste text into AI. You check every match before you share.</p>
+        </div>
+        <div className="lm-f-cta">
+          <a href="/tools/privacy/text-scrubber" className="btn primary">Open the text scrubber <Line name="arrow" size={18} /></a>
+          <a href="/tools/privacy" className="btn ghost">All privacy tools</a>
         </div>
       </section>
 
