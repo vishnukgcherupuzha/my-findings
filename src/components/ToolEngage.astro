@@ -28,8 +28,14 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 </div>
 {linemend && <p class="te-lm-ios" hidden>To install Linemend, tap <b>Share</b> then <b>Add to Home Screen</b>.</p>}
 <button type="button" class="te-mini js-open" data-focus="share" aria-label="Share or send feedback" title="Share or send feedback" hidden><Icon name="message" size={20} /></button>
-<dialog class="te-dialog" aria-label="Share or send feedback">
-  <button type="button" class="te-close js-close" aria-label="Close"><Icon name="x" size={18} /></button>
+<dialog class="te-dialog" aria-label="Share or send feedback" data-tab="share">
+  <header class="te-dh">
+    <div class="te-seg" role="group" aria-label="Choose">
+      <button type="button" class="js-tab" data-tab="share" aria-pressed="true"><Icon name="share" size={15} /> Share</button>
+      <button type="button" class="js-tab" data-tab="feedback" aria-pressed="false"><Icon name="message" size={15} /> Feedback</button>
+    </div>
+    <button type="button" class="te-close js-close" aria-label="Close"><Icon name="x" size={18} /></button>
+  </header>
 </dialog>
 <dialog class="te-done" aria-labelledby="te-done-h">
   <button type="button" class="te-close js-done-close" aria-label="Close"><Icon name="x" size={18} /></button>
@@ -65,7 +71,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     <p>Free, and your friend's files stay on their device too.</p>
     <div class="row te-links">
       <button type="button" class="te-chip js-native" hidden><Icon name="share" size={16} /> Share…</button>
-      <button type="button" class="te-chip js-copy"><span class="js-copy-a"><Icon name="link" size={16} /> Copy link</span><span class="js-copy-b" hidden><Icon name="check" size={16} /> Link copied</span></button>
+      <button type="button" class="te-chip js-copy"><span class="te-url" aria-hidden="true">{url.replace(/^https?:\/\//, "")}</span><span class="js-copy-a"><Icon name="link" size={16} /> Copy link</span><span class="js-copy-b" hidden><Icon name="check" size={16} /> Link copied</span></button>
       {links.map(([name, href]) => <a class="te-chip te-net" href={href} target="_blank" rel="noopener noreferrer" aria-label={`Share on ${name}`} title={`Share on ${name}`}>{name === "Email" ? <Icon name="mail" size={15} /> : <BrandIcon name={name} size={15} />}<span class="te-lbl">{name}</span></a>)}
     </div>
   </div>
@@ -83,7 +89,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     <div class="te-compose">
       <label class="sr" for={`fb-msg-${t.slug}`}>Your feedback</label>
       <textarea id={`fb-msg-${t.slug}`} name="message" rows="3" maxlength="4000" placeholder="What should I fix or add?" required></textarea>
-      <button type="submit" class="btn-main"><Icon name="send" size={16} /> Send<span class="te-lbl-long">&nbsp;feedback</span></button>
+      <button type="submit" class="btn-main"><Icon name="send" size={16} /> Send<span class="te-lbl-long">feedback</span></button>
     </div>
     <div class="te-more">
       <label class="sr" for={`fb-mail-${t.slug}`}>Your email (optional)</label>
@@ -106,12 +112,19 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     const dialog = document.querySelector<HTMLDialogElement>(".te-dialog")!;
     const home = document.createComment("tool-engage");
     section.before(home);
+    const tabs = [...dialog.querySelectorAll<HTMLButtonElement>(".js-tab")];
+    const focusFirst = (tab: string) => (tab === "feedback" ? section.querySelector<HTMLElement>("textarea") : section.querySelector<HTMLElement>(".js-copy"))?.focus();
+    const setTab = (tab: string) => {
+      dialog.dataset.tab = tab;
+      tabs.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tab === tab)));
+    };
+    tabs.forEach((b) => b.addEventListener("click", () => { setTab(b.dataset.tab!); focusFirst(b.dataset.tab!); }));
     const open = (focus: string) => {
       if (dialog.open) return;
+      setTab(focus === "feedback" ? "feedback" : "share");
       dialog.append(section);
       dialog.showModal();
-      const target = focus === "feedback" ? section.querySelector<HTMLElement>("textarea") : section.querySelector<HTMLElement>(".js-native:not([hidden]), .js-copy");
-      target?.focus();
+      focusFirst(dialog.dataset.tab!);
     };
     const band = document.querySelector(".te-band");
     if (band && "IntersectionObserver" in window) {
@@ -252,7 +265,9 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .te-fab { position: fixed; left: auto; width: max-content; right: 20px; bottom: 20px; z-index: 30; display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: var(--solid); box-shadow: var(--shadow); }
   .te-fab button { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; padding: 8px 14px; border: 0; border-radius: 99px; background: transparent; color: var(--on-solid); }
   .te-fab button:hover { background: rgba(127,127,127,.25); }
-  .te-fab .te-share { background: var(--lime); color: var(--on-lime); }
+  .te-fab .te-share, .te-fab .te-share:hover { background: var(--lime); color: var(--on-lime); }
+  .te-fab .te-share:hover { filter: brightness(1.08); }
+  .te-fab button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
   .te-fab .te-install[hidden] { display: none; }
   .te-lm-ios { position: fixed; right: 20px; bottom: 72px; z-index: 31; max-width: 280px; margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--solid); color: var(--on-solid); font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); }
   .te-lm-ios[hidden] { display: none; }
@@ -290,6 +305,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .te-band .status:empty { display: none; }
   @media (prefers-reduced-motion: reduce) { .te-band textarea { transition: none; } }
   .te-lbl { display: inline; }
+  .te-url { display: none; }
   .js-copy span { display: inline-flex; align-items: center; gap: 6px; }
   .js-copy span[hidden] { display: none; }
   .te-fab .te-min { background: transparent !important; color: var(--on-solid) !important; opacity: .6; padding: 8px 10px; }
@@ -301,9 +317,58 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   :global(body:has(.p2h.ws)) .te-fab { display: none; }
   :global(body:has(.p2h.ws)) .te-mini, :global(body:has(.p2h.ws)) .te-mini[hidden] { display: grid; }
   @media (max-width: 767px) { .te-fab { right: 12px; bottom: 12px; } .te-fab button { padding: 7px 11px; font-size: 13px; } }
-  .te-dialog { width: min(980px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 24px; background: var(--bg, var(--paper-2)); color: var(--ink); box-shadow: var(--shadow); }
-  .te-dialog::backdrop { background: rgba(20, 22, 15, .45); backdrop-filter: blur(2px); }
-  .te-dialog .tool-engage { margin: 0; padding: 48px 16px 16px; }
+  /* Share / Feedback dialog: one compact panel with a segmented switch. Bottom sheet on phones. */
+  .te-dialog { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--hairline); border-radius: 20px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); overflow: auto; }
+  .te-dialog[open] { animation: te-pop .18s cubic-bezier(.2, .8, .2, 1); }
+  .te-dialog::backdrop { background: rgba(20, 22, 15, .5); backdrop-filter: blur(6px); }
+  @keyframes te-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+  .te-dh { display: flex; align-items: center; gap: 8px; padding: 12px 12px 4px 16px; }
+  .te-seg { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--paper-2); border: 1px solid var(--hairline); }
+  .te-seg button { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 600; padding: 7px 14px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); cursor: pointer; transition: background .15s, color .15s; }
+  .te-seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+  .te-seg button:focus-visible, .te-dialog .te-close:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .te-dialog .te-close { position: static; margin-left: auto; }
+  .te-dialog[data-tab="share"] .feedback, .te-dialog[data-tab="feedback"] .share { display: none; }
+  .te-dialog .tool-engage { display: block; max-width: none; margin: 0; padding: 12px 16px 16px; }
+  .te-dialog .card { padding: 0; border: 0; border-radius: 0; background: transparent; gap: 14px; }
+  .te-dialog .card h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .te-dialog .card p { font-size: 14px; }
+
+  /* Share: link field with Copy, then app tiles. */
+  .te-dialog .te-links { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 6px; }
+  .te-dialog .js-copy, .te-dialog .js-native { grid-column: 1 / -1; }
+  .te-dialog .js-copy { order: -2; justify-content: space-between; gap: 12px; height: 46px; padding: 0 6px 0 14px; border-radius: 12px; background: var(--paper-2); font-size: 14px; }
+  .te-dialog .te-url { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; color: var(--ink-2); }
+  .te-dialog .js-copy-a, .te-dialog .js-copy-b { flex: none; height: 34px; padding: 0 12px; border-radius: 9px; background: var(--lime); color: var(--on-lime); font-weight: 700; }
+  .te-dialog .js-copy:hover { background: var(--paper-2); border-color: var(--ink-3); }
+  .te-dialog .js-native { order: -1; justify-content: center; height: 44px; border-radius: 12px; font-weight: 600; }
+  .te-dialog .te-net { flex-direction: column; gap: 6px; padding: 0; border: 0; background: transparent; font-size: 12px; color: var(--ink-2); }
+  .te-dialog .te-net:hover { background: transparent; color: var(--ink); }
+  .te-dialog .te-net :global(svg) { box-sizing: content-box; width: 20px; height: 20px; padding: 13px; border-radius: 14px; background: var(--paper-2); border: 1px solid var(--hairline); color: var(--ink); transition: background .15s, border-color .15s; }
+  .te-dialog .te-net:hover :global(svg) { background: var(--sage-soft); border-color: var(--lime-deep); }
+  .te-dialog .te-net:focus-visible { outline: 0; }
+  .te-dialog .te-net:focus-visible :global(svg) { outline: 2px solid var(--ink); outline-offset: 2px; }
+  @media (max-width: 380px) { .te-dialog .te-links { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+  /* Feedback: vote, message, optional email, one full-width Send. */
+  .te-dialog .js-fb { display: flex; flex-direction: column; }
+  .te-dialog .te-head { justify-content: flex-start; }
+  .te-dialog .te-compose { display: contents; }
+  .te-dialog textarea { order: 1; height: 112px; resize: vertical; background: var(--paper-2); }
+  .te-dialog .te-more { order: 2; display: flex; }
+  .te-dialog .te-more input { background: var(--paper-2); }
+  .te-dialog .cf-turnstile { order: 3; }
+  .te-dialog .btn-main { order: 4; justify-content: center; height: 44px; border-radius: 12px; }
+  .te-dialog .status { order: 5; }
+  .te-dialog .status:empty { display: none; }
+  .te-dialog textarea:focus, .te-dialog input:focus { outline: 2px solid var(--lime-deep); outline-offset: 0; border-color: transparent; }
+
+  @media (max-width: 599px) {
+    .te-dialog { width: 100%; max-width: none; margin: auto 0 0; border-radius: 20px 20px 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
+    .te-dialog[open] { animation-name: te-sheet; }
+    @keyframes te-sheet { from { transform: translateY(100%); } }
+  }
+  @media (prefers-reduced-motion: reduce) { .te-dialog[open] { animation: none; } .te-seg button { transition: none; } }
   .te-done { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 24px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); }
   .te-done::backdrop { background: rgba(20, 22, 15, .45); backdrop-filter: blur(2px); }
   .te-done form { display: flex; flex-direction: column; gap: 10px; padding: 28px 24px 20px; }

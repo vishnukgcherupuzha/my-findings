@@ -26,3 +26,27 @@ for (const w of [1280, 1600, 1920]) {
     for (const n of ["WhatsApp", "X", "LinkedIn", "Facebook", "Reddit", "Email"]) await expect(page.locator(`.te-band [aria-label="Share on ${n}"]`)).toBeVisible();
   });
 }
+
+test("Share pill button keeps its lime fill on hover (dark mode)", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+  await page.goto("/tools/pdf/merge-pdf?theme=dark");
+  const btn = page.locator(".te-fab .te-share");
+  const before = await btn.evaluate((b) => getComputedStyle(b).backgroundColor);
+  await btn.hover();
+  await expect.poll(() => btn.evaluate((b) => getComputedStyle(b).backgroundColor)).toBe(before);
+});
+
+test("dialog switches between Share and Feedback", async ({ page }) => {
+  await page.goto("/tools/pdf/merge-pdf");
+  await page.locator(".te-fab").getByRole("button", { name: "Share" }).click();
+  const dlg = page.locator(".te-dialog[open]");
+  await expect(dlg.locator(".js-copy")).toBeFocused();
+  await expect(dlg.locator("textarea")).toBeHidden();
+  await dlg.getByRole("button", { name: "Feedback" }).click();
+  await expect(dlg.locator("textarea")).toBeFocused();
+  await expect(dlg.locator(".js-copy")).toBeHidden();
+  await dlg.getByRole("button", { name: "Close" }).click();
+  // The in-page strip shows both again after closing.
+  await expect(page.locator(".te-band .js-copy")).toBeVisible();
+  await expect(page.locator(".te-band textarea")).toBeVisible();
+});
