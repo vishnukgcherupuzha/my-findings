@@ -47,7 +47,7 @@ export function Chips({ items, value, onChange, label }) {
   );
 }
 
-const Sub = ({ children }) => <h3 className="ie-sub">{children}</h3>;
+const Sub = ({ children }) => <p className="ie-sub">{children}</p>;
 
 /* ---------------- tool panels ---------------- */
 
@@ -111,7 +111,7 @@ export function AdjustPanel({ doc, commit, api, tone }) {
       <button type="button" className="ie-auto" onClick={api.auto}><Sparkles aria-hidden="true" /><span>Auto enhance</span><small>One tap, fully undoable</small></button>
       {ADJ_GROUPS.map(([g, keys]) => (
         <div className="ie-group" key={g}>
-          <h3 className="ie-sub">{g}</h3>
+          <p className="ie-sub">{g}</p>
           {keys.map((k) => <Range key={k} label={LABELS[k]} value={doc.adjust[k]} onChange={set(k)} onDone={seal} />)}
         </div>
       ))}
@@ -293,7 +293,7 @@ export function Layers({ doc, sel, setSel, api, thumb, tab, setTab, hist }) {
           </ul>
           {cur && (
             <div className="ie-props">
-              <h3 className="ie-sub">Selected: {objLabel(cur)}</h3>
+              <p className="ie-sub">Selected: {objLabel(cur)}</p>
               <Range label="Opacity" min={5} max={100} value={Math.round((cur.opacity ?? 1) * 100)} reset={100} fmt={(v) => `${v}%`} onChange={(v) => api.update(cur.id, { opacity: v / 100 }, `op-${cur.id}`)} onDone={api.seal} />
               <div className="ie-row4">
                 <button type="button" className="ie-tbtn" onClick={() => api.order(cur.id, 1)}><ChevronUp />Forward</button>

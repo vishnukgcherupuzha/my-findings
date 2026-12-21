@@ -16,10 +16,11 @@ async function process(src, file, o) {
   return { blob, w, h, outName: outName(file.name, ext, "-compressed") };
 }
 
-export default function CompressImage() {
-  const [o, set] = useState({ mode: "target", kb: 200, quality: 75, format: "image/jpeg", maxSide: 0 });
+/** @param {{ preset?: { kb?: number } }} props  preset: landing-page defaults (see src/picmendVariants.js) */
+export default function CompressImage({ preset = {} } = {}) {
+  const [o, set] = useState({ mode: "target", kb: 200, quality: 75, format: "image/jpeg", maxSide: 0, ...preset });
   const up = (p) => set((s) => ({ ...s, ...p }));
-  const presets = [50, 100, 200, 500, 1000];
+  const presets = preset.kb === 20 ? [20, 50, 100, 200, 500] : [50, 100, 200, 500, 1000];
   const options = (
     <>
       <Group label="Shrink by"><Seg label="Shrink by" value={o.mode} onChange={(mode) => up({ mode })} options={[["target", "Target size"], ["quality", "Quality"]]} /></Group>

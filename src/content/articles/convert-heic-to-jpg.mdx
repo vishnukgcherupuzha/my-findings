@@ -1,0 +1,145 @@
+---
+title: "How to convert HEIC to JPG on any device, free"
+description: "Turn iPhone HEIC photos into JPGs that open anywhere. Convert one photo or a whole album in your browser and download a ZIP. No upload, full resolution."
+date: 2026-12-21
+tags: ["Tools", "Image", "Guide"]
+product: picmend
+draft: false
+ads: true
+faq:
+  - q: "Why won't my HEIC photo open on Windows?"
+    a: "Windows needs an extra extension to read HEIC, and many websites and upload forms can't read it at all. A JPG copy opens everywhere."
+  - q: "Does converting HEIC to JPG lose quality?"
+    a: "Very little. JPG is a lossy format, but at Picmend's default 92% quality you won't see a difference, and the width and height stay the same."
+  - q: "Can I convert lots of HEIC photos at once?"
+    a: "Yes. Drop as many as you like, then download them one by one or all together as a single ZIP."
+  - q: "Are my iPhone photos uploaded?"
+    a: "No. The conversion runs in your browser, so the photos never leave your phone or computer."
+  - q: "Does the JPG keep the photo's location?"
+    a: "No. The JPG is a fresh image, so GPS location and camera details from the HEIC file are not copied across."
+---
+import LinemendCallout from "../../components/article/LinemendCallout.astro";
+
+To convert HEIC to JPG, open Picmend's [HEIC to JPG converter](/tools/image/heic-to-jpg), drop in your iPhone photos and download the JPGs, one at a time or as a ZIP. It runs in your browser, so your photos are never uploaded, and the JPGs keep the same width and height as the originals. It works the same on Windows, Mac, Android, iPhone and Chromebook.
+
+<LinemendCallout brand="picmend" slugs={["heic-to-jpg", "webp-to-jpg", "png-to-jpg"]} />
+
+## What is HEIC, and why won't it open?
+
+HEIC (short for High Efficiency Image Container, also called HEIF) is the photo format iPhones use by default. Many newer Android phones can save it too. Its big selling point is size: a HEIC photo is typically around half the size of a JPG of the same quality, which saves a lot of space on your phone and in iCloud.
+
+The trouble is that not everything can read it. You might see HEIC cause problems when:
+
+- You copy photos from an iPhone to a Windows PC and they won't preview.
+- A job portal, council form or school website rejects the file type.
+- A friend on an older laptop can't open the photo you sent.
+- Image editing software doesn't list `.heic` as a supported format.
+
+JPG, on the other hand, has been around since the early 1990s and opens on practically everything. Converting to JPG is the simplest fix.
+
+## Quick version
+
+1. Open [HEIC to JPG](/tools/image/heic-to-jpg).
+2. Drop your `.heic` or `.heif` photos onto the page, or choose them from Files or Photos.
+3. Leave the format on JPG. The quality is already set to 92%.
+4. Download each JPG, or press **Download all** for a ZIP.
+
+## Step by step
+
+### 1. Get your HEIC photos onto the device you're using
+
+If you're converting on the iPhone itself, you can skip this. Otherwise, the usual ways to move photos are:
+
+- **USB cable** to a Windows PC, then open the iPhone in File Explorer and copy the DCIM folder.
+- **AirDrop** to a Mac.
+- **iCloud Photos** on the web, downloading the originals.
+- **Email or a messaging app**, though some of these convert or shrink photos on the way.
+
+### 2. Drop them into the converter
+
+Open the [HEIC to JPG](/tools/image/heic-to-jpg) page and drop the files in. You can drop one photo or a few hundred at once. Each one is converted in turn, and you'll see a preview and the new file size next to it.
+
+### 3. Choose the quality
+
+The default JPG quality is 92%. To the eye, that looks the same as the original. Leave it there unless you need smaller files. Moving the slider down to around 80% makes files noticeably smaller with little visible change on most photos. {/* VERIFY: "around 80%" is general guidance, not measured in Picmend */}
+
+If you need the JPG under a specific size for an upload form, it's easier to convert first and then use [Compress to 100 KB](/tools/image/compress-image-to-100kb), which hits a size target for you.
+
+### 4. Download
+
+Download each JPG individually, or use **Download all** to get everything in one ZIP file. On a phone, the ZIP lands in your Downloads or Files app.
+
+## How the conversion works
+
+Picmend does all of this inside your browser, without sending your photos anywhere.
+
+- **In Safari** (on iPhone, iPad and Mac), the browser can already read HEIC, so Picmend uses that built-in support.
+- **In other browsers** like Chrome, Edge and Firefox, which can't read HEIC on their own, Picmend loads a small decoder called heic2any and uses that instead.
+
+Either way, the decoded photo is redrawn and saved as a new JPG on your device. Nothing is uploaded, which matters when the photos are personal, and it also means large batches aren't slowed down by your upload speed.
+
+## Will I lose quality?
+
+JPG is a lossy format, so technically a small amount of detail is thrown away when you save one. In practice, at 92% quality, you won't spot the difference on a screen or in a normal print. The width and height in pixels stay exactly the same as the original.
+
+A few things worth knowing:
+
+- **Files may get bigger.** Because HEIC is so efficient, the JPG version is often larger than the HEIC it came from. That's normal.
+- **Converting is one way.** Each time you re-save a JPG, it loses a little more. Keep your HEIC originals if you can, and convert from those whenever you need a fresh copy.
+- **Need it lossless?** Choose PNG as the output format instead. Files will be much larger, but nothing is lost.
+
+### What about Live Photos and HDR?
+
+A Live Photo is a still image plus a short video clip. The converter works with the still image, so the JPG is a normal photo without the motion. {/* VERIFY: how Live Photo HEIC files behave when dropped in */} Some iPhone photos also carry extra HDR brightness information. A standard JPG can't hold that, so very bright highlights may look a little flatter than they do on your iPhone. {/* VERIFY: HDR gain map handling */}
+
+## Can I stop my iPhone saving HEIC in the first place?
+
+Yes. On an iPhone, go to **Settings > Camera > Formats** and choose **Most Compatible**. New photos will be saved as JPG. The catch is that they take up more space.
+
+There's also a setting under **Settings > Photos > Transfer to Mac or PC**. Choosing **Automatic** makes the iPhone convert photos to a compatible format when you copy them over a cable. {/* VERIFY: exact iOS menu names on current iOS */} That helps for cable transfers but not for every way of sharing.
+
+Many people prefer to keep HEIC for the space saving and convert only the photos they need to share or upload.
+
+## Other formats: WebP and PNG to JPG
+
+HEIC isn't the only format that causes upload trouble. Two others come up a lot.
+
+### WebP to JPG
+
+WebP is a format made by Google and used widely on websites. If you save an image from a web page, there's a good chance it's WebP. Some older apps and forms won't accept it. The [WebP to JPG](/tools/image/webp-to-jpg) page converts it the same way, in your browser.
+
+### PNG to JPG
+
+PNG is great for screenshots, logos and graphics with sharp edges, and it supports transparency. For photos, though, PNG files are often very large. Converting a photo from PNG to JPG with [PNG to JPG](/tools/image/png-to-jpg) usually makes it much smaller. One thing to watch: JPG can't store transparency, so any transparent areas are filled with white.
+
+## Privacy: what happens to your photos
+
+Phone photos often contain more than you'd expect. Alongside the picture itself, a HEIC file can store the GPS location where it was taken, the date and time, and details about your phone.
+
+When Picmend saves a JPG, it creates a fresh image file. The GPS location and camera details from the original are not copied across. That's handy if you're sending photos taken at home to someone you don't know well, or uploading them to a public listing.
+
+And because everything happens in your browser, the photos themselves never touch a server.
+
+## Other ways to convert HEIC
+
+There's no single right answer, and you may already have a tool that does the job:
+
+- **On a Mac,** the Preview app can open a HEIC and export it as JPG.
+- **On Windows,** the Photos app can open HEIC once the HEIF and HEVC extensions from the Microsoft Store are installed, and can then save a copy in another format. {/* VERIFY: current Windows Photos behaviour and whether the HEVC extension is still paid */}
+- **On iPhone,** sharing a photo to the Files app or emailing it can sometimes produce a JPG, depending on your settings.
+
+These work well for a photo or two. A browser converter tends to be quicker when you have a whole batch, or when you're on a computer where you can't install anything.
+
+## Troubleshooting
+
+### The photo looks sideways
+
+Phones store which way up a photo should be as a separate tag. Picmend reads that when it decodes the image, so the JPG should come out the right way up. If one doesn't, rotate it with the [crop image](/tools/image/crop-image) tool. {/* VERIFY: crop-image tool offers rotation */}
+
+### It's slow in Chrome or Firefox
+
+Outside Safari, decoding uses the heic2any fallback, which does more work in the browser. Large batches can take a little longer on older laptops or phones. Leaving the tab open and in focus helps.
+
+### The upload form still says the file is too big
+
+Convert first, then run the JPG through [Compress to 100 KB](/tools/image/compress-image-to-100kb), or the 50 KB and 20 KB versions if your limit is smaller.

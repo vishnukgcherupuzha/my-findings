@@ -18,12 +18,13 @@ const url = `${SITE.url}/articles/${entry.id}`;
 const words = (entry.body ?? "").split(/\s+/).length;
 const mins = Math.max(1, Math.round(words / 220));
 const jsonLd = [
-  { "@context": "https://schema.org", "@type": "Article", headline: d.title, description: d.description, datePublished: d.date.toISOString(), dateModified: (d.updated ?? d.date).toISOString(), author: { "@type": "Person", name: SITE.author, url: `${SITE.url}/about` }, publisher: { "@type": "Person", name: SITE.author }, mainEntityOfPage: url, keywords: d.tags.join(", "), wordCount: words, ...(d.image ? { image: new URL(d.image, SITE.url).href } : {}), ...(d.sources.length ? { citation: d.sources.map((s) => s.url) } : {}) },
+  { "@context": "https://schema.org", "@type": "Article", headline: d.title, description: d.description, datePublished: d.date.toISOString(), dateModified: (d.updated ?? d.date).toISOString(), author: { "@type": "Person", "@id": `${SITE.url}/#person`, name: SITE.author, url: `${SITE.url}/about` }, publisher: { "@type": "Person", name: SITE.author }, mainEntityOfPage: url, keywords: d.tags.join(", "), wordCount: words, ...(d.image ? { image: new URL(d.image, SITE.url).href } : {}), ...(d.sources.length ? { citation: d.sources.map((s) => s.url) } : {}) },
   { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
     { "@type": "ListItem", position: 1, name: SITE.name, item: SITE.url },
     { "@type": "ListItem", position: 2, name: "Articles", item: `${SITE.url}/articles` },
     { "@type": "ListItem", position: 3, name: d.title, item: url },
   ] },
+  ...(d.faq?.length ? [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: d.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }] : []),
 ];
 const ads = d.ads && !d.sponsored;
 // Ad unit IDs come from your AdSense account (Ads > By ad unit).
@@ -44,6 +45,12 @@ const SLOT_END = import.meta.env.PUBLIC_AD_SLOT_ARTICLE_END ?? "";
     </div>
     {ads && <AdSlot slot={SLOT_TOP} minHeight={250} />}
     <article class="prose"><Content /></article>
+    {d.faq && d.faq.length > 0 && (
+      <section class="faq">
+        <h2 id="faq">Frequently asked questions</h2>
+        {d.faq.map((f) => <><h3>{f.q}</h3><p>{f.a}</p></>)}
+      </section>
+    )}
     {d.sources.length > 0 && (
       <section class="sources">
         <h2>Sources</h2>

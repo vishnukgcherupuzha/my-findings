@@ -1,0 +1,122 @@
+---
+title: "How to remove location data (EXIF) from photos"
+description: "Photos can hide your GPS location, phone model and the time you took them. See what EXIF reveals and how to strip it before sharing, free and with no upload."
+date: 2026-12-21
+tags: ["Tools", "Image", "Privacy", "Guide"]
+product: picmend
+draft: false
+ads: true
+faq:
+  - q: "Can someone find my home from a photo?"
+    a: "If the photo still has GPS data in its EXIF, yes. Anyone with the original file can read the coordinates and drop them on a map. Removing the metadata before you share stops that."
+  - q: "Does removing EXIF reduce photo quality?"
+    a: "Not with the Photo metadata remover. It cuts out the hidden data and copies the picture data byte for byte, so nothing is re-compressed."
+  - q: "Will my photo turn sideways after removing metadata?"
+    a: "No. Phones store rotation in the metadata, so the remover keeps that one tag and strips everything else."
+  - q: "Are my photos uploaded to remove the metadata?"
+    a: "No. Everything runs in your browser, so the photos never leave your phone or computer."
+  - q: "Can I remove location data from HEIC photos?"
+    a: "The metadata remover doesn't read HEIC yet. Convert the photo to JPG first, which also drops the location, or share it from your phone as a JPEG."
+sources:
+  - title: "Apple Support: Share photos and videos on iPhone"
+    url: "https://support.apple.com/guide/iphone/share-photos-and-videos-iphb6a5f6d36/ios"
+  - title: "Google Photos Help: Edit or remove location info"
+    url: "https://support.google.com/photos/answer/6153599"
+---
+import LinemendCallout from "../../components/article/LinemendCallout.astro";
+
+To remove location data from a photo, drop it into Picmend's free [photo metadata remover](/tools/privacy/remove-photo-metadata), check what it was giving away, then download the clean copy. It strips GPS, camera, date and other hidden details without touching the picture itself. It runs in your browser, so the photo is never uploaded.
+
+<LinemendCallout brand="picmend" slugs={["remove-photo-metadata", "heic-to-jpg", "compress-image"]} />
+
+## Quick steps
+
+1. Open the [Photo metadata remover](/tools/privacy/remove-photo-metadata).
+2. Drop in one or more JPEG, PNG or WebP photos.
+3. Look at what each photo reveals: location, camera, date.
+4. Download the clean copies one by one, or all together as a ZIP.
+5. Share the clean copies, not the originals.
+
+{/* TODO screenshot: Photo metadata remover with one iPhone JPEG loaded, showing the "GPS location / camera / date" panel before removal. Blur any real coordinates. Alt: "Picmend photo metadata remover showing the GPS location and camera details found in a photo" */}
+
+## What EXIF is and what it reveals
+
+EXIF (Exchangeable Image File Format) is a block of hidden information that cameras and phones write into every photo. You don't see it when you look at the picture, but any app that reads metadata can. A typical phone photo can include:
+
+- **GPS location**: latitude and longitude, often accurate to a few metres, plus altitude.
+- **Date and time** the photo was taken, down to the second.
+- **Device details**: phone make and model, lens, and sometimes the software version.
+- **Camera settings**: exposure, ISO, focal length and whether the flash fired.
+- **Orientation**: which way up the photo should be shown.
+
+Photos can also carry XMP and IPTC data, which editing apps use for things like captions, keywords, ratings and author names.
+
+Most of this is harmless or even useful in your own library. The problem is the location. A photo of your new sofa, a car you're selling or your child's first day at school can quietly carry the exact coordinates of your home or their school. Combine that with the date and time and you've shared more than you meant to.
+
+{/* VERIFY: Many large social networks (for example Facebook, Instagram and X) say they strip EXIF from uploaded images, but behaviour varies and can change. Confirm each platform's current policy before naming them as safe. */}
+
+The places where EXIF most often survives are the ones that send the original file: email attachments, cloud storage links (Google Drive, Dropbox, OneDrive), marketplace and classified listings, forums, and messaging apps when you send a photo "as a file" or "as a document".
+
+## Does Picmend keep your photo's metadata?
+
+It depends which tool you use, and we'd rather be precise than vague here.
+
+**The Photo metadata remover** is built for this job. It removes EXIF (GPS, camera, date, software), XMP, IPTC and comments. It keeps two things on purpose: the colour profile, so colours look the same, and the orientation tag, so portrait photos don't turn sideways. The picture data itself is copied byte for byte, so there's no quality loss. It works with JPEG, PNG and WebP, and handles batches with a ZIP download.
+
+**Picmend's other image tools** don't copy metadata either, but for a different reason. When you save from the [image editor](/tools/image/image-editor), or create a new file with [compress image](/tools/image/compress-image), [resize image](/tools/image/resize-image) or [convert image](/tools/image/convert-image), the picture is redrawn and re-encoded in your browser. The new file is fresh, so GPS location and camera details from the original are not carried across. The trade-off is that the image is re-compressed, which is fine for most sharing but not "lossless".
+
+So the rule of thumb:
+
+- Want the same photo, same quality, just without the hidden data? Use the metadata remover.
+- Already need to crop, shrink, resize or convert it? The output from those tools won't have the location either.
+
+In every case, nothing is uploaded. The work happens on your device.
+
+{/* TODO screenshot: Side-by-side of a photo's details panel (e.g. macOS Preview > Tools > Show Inspector > GPS tab, or Windows File > Properties > Details) before and after cleaning, with GPS fields gone in the "after". Alt: "Photo properties showing GPS coordinates before and no location after removing metadata" */}
+
+## Turn off or remove location on iPhone and Android
+
+You can also stop the problem at the source, or strip location as you share.
+
+### iPhone
+
+- **Remove location when sharing:** in Photos, select a photo, tap Share, tap **Options** at the top of the share sheet, and turn off **Location**. This applies to that share only. {/* VERIFY: menu labels on current iOS version against Apple Support. */}
+- **Stop saving location in new photos:** go to **Settings > Privacy & Security > Location Services > Camera** and choose **Never**. {/* VERIFY: path on current iOS. */}
+- **Remove location from a photo already taken:** open the photo, swipe up or tap the info button, tap the location, and choose **Remove Location** (or **No Location**). {/* VERIFY: exact wording and iOS version this appeared in (believed iOS 15+). */}
+
+### Android
+
+Settings vary by phone maker, so the names might be slightly different on your device.
+
+- **Stop saving location in new photos:** open the Camera app, go to its settings and turn off **Save location** (Pixel) or **Location tags** (Samsung). {/* VERIFY: current label names on Pixel and Samsung camera apps. */}
+- **Google Photos:** Google Photos has a setting to remove geo-location when you share photos by link, and lets you edit or remove the estimated location on a photo. See [Google's help page on location info](https://support.google.com/photos/answer/6153599). {/* VERIFY: whether "Remove geo location" setting still exists and its exact path in Google Photos settings. */}
+- **Samsung Gallery:** when sharing, some Samsung phones offer a **Remove location data** toggle in the share sheet. {/* VERIFY: availability and label on current One UI. */}
+
+## Which apps strip location automatically?
+
+This is where it pays to be cautious. Some apps strip metadata when you share, some keep it, and behaviour can change with updates.
+
+- **Messaging apps** such as WhatsApp generally compress and strip metadata from photos sent normally, but sending a photo as a document or file usually keeps the original, including EXIF. {/* VERIFY: WhatsApp's current behaviour for photos vs documents. */}
+- **Social networks** usually re-process uploads and remove most EXIF from the public version. They may still store location you add yourself, or read it at upload. {/* VERIFY: per-platform policy before naming specific networks. */}
+- **Email, cloud storage and marketplaces** typically send or store the original file, metadata and all. {/* VERIFY: e.g. whether specific marketplaces strip EXIF on listing photos. */}
+
+If you're not sure, assume the metadata travels with the file. Cleaning it yourself first takes seconds and means you don't have to trust each app.
+
+## Common problems
+
+**"HEIC isn't supported."** The metadata remover doesn't read iPhone HEIC files yet. Use the [HEIC to JPG converter](/tools/image/heic-to-jpg) first. The JPG it creates already has no location, so you can share that directly.
+
+**"The file is still big."** Removing metadata only saves a few kilobytes. If a form needs a smaller file, use [compress image](/tools/image/compress-image) and set a target size, which also strips the location.
+
+**"My photo still shows a location in my gallery app."** Your gallery may remember where the photo was taken in its own database, separate from the file. Check the downloaded copy, not the one in your library.
+
+**"Colours look different."** They shouldn't with the metadata remover, because it keeps the colour profile. If you've re-encoded through another app, that app may have dropped the profile.
+
+{/* TODO screenshot: Batch of 4-5 cleaned photos in the metadata remover with the "Download all as ZIP" button visible. Alt: "Several photos cleaned of metadata, ready to download as a ZIP" */}
+
+## Related guides
+
+- [How to convert HEIC to JPG on any device](/articles/convert-heic-to-jpg)
+- [How to blur faces in a photo](/articles/blur-faces-in-photo)
+- [How to compress an image to 100 KB](/articles/compress-image-to-100kb)
+- Making a PDF from photos? See [how to convert images to PDF](/articles/how-to-convert-images-to-pdf).

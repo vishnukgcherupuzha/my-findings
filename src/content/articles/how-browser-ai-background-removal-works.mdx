@@ -1,0 +1,138 @@
+---
+title: "How AI background removal works in your browser"
+description: "How Picmend removes backgrounds with AI on your own device: the open model it uses, WebGPU, the one-time download, what it's good at and where it struggles."
+date: 2026-12-21
+tags: ["Tools", "Image", "AI", "Explainer"]
+product: picmend
+draft: false
+ads: true
+sources:
+  - title: "ORMBG ONNX model on Hugging Face (Apache-2.0)"
+    url: "https://huggingface.co/onnx-community/ormbg-ONNX"
+  - title: "Transformers.js documentation (Hugging Face)"
+    url: "https://huggingface.co/docs/transformers.js"
+  - title: "MDN: WebGPU API"
+    url: "https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API"
+faq:
+  - q: "Is my photo uploaded when Picmend removes the background?"
+    a: "No. The AI model is downloaded to your browser and runs there. Your photo never leaves your device."
+  - q: "Why does the first run take longer?"
+    a: "Your browser downloads the model once, roughly 44 to 88 MB depending on your device. After that it's stored and each photo takes a few seconds."
+  - q: "Which AI model does Picmend use?"
+    a: "ORMBG, an open model based on ISNet, published under the Apache-2.0 licence."
+  - q: "Does it work offline?"
+    a: "Yes, once the model has been downloaded."
+  - q: "How do I delete the downloaded model?"
+    a: "Open the AI settings in the Picmend editor, where you can see stored models and remove them. Clearing your browser's site data also removes it."
+---
+import LinemendCallout from "../../components/article/LinemendCallout.astro";
+
+Picmend removes backgrounds with an AI model that runs **inside your browser**. The first time, your browser downloads an open model called ORMBG (roughly 44 to 88 MB) and keeps it. After that, each photo is processed on your own graphics chip or processor in a few seconds, works offline, and is never uploaded. Try it with the [background remover](/tools/image/remove-background), or read on to see how it works.
+
+<LinemendCallout brand="picmend" slugs={["remove-background", "white-background", "image-editor"]} />
+
+## Server AI vs browser AI
+
+Most online background removers work like this:
+
+1. You upload your photo to their server.
+2. A large AI model on their computers finds the subject.
+3. They send back the result, often a small preview, with full size behind credits.
+
+Browser AI flips this around:
+
+1. Your browser downloads the AI model once.
+2. The model runs on **your** device, using your graphics chip if it can.
+3. The result appears on your screen. Your photo never travels anywhere.
+
+The trade-off is simple. A server can run a bigger model, but it sees your photo and costs money to run, which is why credits and limits exist. Browser AI keeps photos private and costs nothing per photo, but relies on your device being reasonably modern.
+
+## What happens, step by step
+
+### 1. The model download
+
+When you first use background removal, Picmend tells you what it's about to download: the model's name, size and licence. Your browser then fetches it and stores it in its cache, so it's ready next time.
+
+The size depends on how your device will run it. A version for graphics chips (WebGPU) is about 88 MB. A smaller version for the processor is about 44 MB. On a phone, it's worth being on Wi-Fi the first time.
+
+### 2. Choosing the engine
+
+Picmend uses **Transformers.js**, an open-source library from Hugging Face, which runs models through **ONNX Runtime Web**. It checks whether your browser supports **WebGPU**, a modern standard that lets web pages use the graphics chip for heavy maths. If it does, the model runs there, which is much faster. If not, it falls back to **WebAssembly** on your processor. Either way, the work happens on your device.
+
+The processing runs in a background "worker", so the page stays responsive while the AI thinks.
+
+### 3. Finding the subject
+
+The model, **ORMBG**, is a segmentation model based on **ISNet**. It looks at your photo and produces a **mask**: a greyscale map where white means "subject" and black means "background", with soft greys at the edges.
+
+The photo is scaled down to the size the model expects, processed, and then the mask is scaled back up to your photo's full resolution.
+
+### 4. Building the result
+
+Picmend applies the mask to your original photo. Where the mask is black, pixels become transparent, or are filled with the colour you chose, such as pure white. Grey edge pixels become partly transparent, which keeps hair and soft edges from looking cut out with scissors.
+
+You get the result at your photo's original resolution, as a transparent PNG or with a colour behind it.
+
+{/* TODO screenshot: three-panel diagram: original photo, greyscale mask, final cut-out on checkerboard. Alt: "An original photo, the AI mask showing the subject in white, and the final transparent cut-out" */}
+
+## Why ORMBG?
+
+Picmend shows every model's name, maker, size and licence before it downloads. For background removal it uses ORMBG, by Schirrmacher Labs, because:
+
+- **It's open.** Published under the Apache-2.0 licence, which allows this kind of use.
+- **It's small enough for a browser.** Tens of megabytes rather than hundreds.
+- **It handles people, products and pets well.** Those are what most people cut out.
+
+The [How Picmend AI works](/ai-privacy) page lists every model the editor uses or plans to use, with sources and licences.
+
+## What it's good at, and where it struggles
+
+**Good at:**
+
+- People, from headshots to full body.
+- Products on a reasonably plain background.
+- Pets and other clear single subjects.
+
+**Can struggle with:**
+
+- **Fine hair and fur,** which may come out a little soft.
+- **Glass and see-through things,** where the "background" shows through the subject.
+- **Busy backgrounds** with similar colours to the subject.
+- **Several subjects** spread across the frame.
+
+A photo with good contrast between subject and background, in focus, with one clear subject, gives the best result with any tool. Our [background removal guide](/articles/remove-background-from-photo-free) has more tips.
+
+## What your device needs
+
+- **A modern browser.** Current versions of Chrome, Edge, Safari and Firefox work. WebGPU makes it faster but isn't required. {/* VERIFY: WebGPU availability in current Safari and Firefox releases */}
+- **Some free memory.** Very large photos on older phones can run out of memory. If that happens, resize the photo first with the [resize tool](/tools/image/resize-image).
+- **One download.** After the first run, no internet is needed.
+
+## How long does it take?
+
+It depends on your device and photo:
+
+- **First run:** the model download takes longest. On a fast connection, seconds. On mobile data, it can take a minute or more.
+- **After that:** a few seconds per photo on a recent laptop or phone with WebGPU. Older devices running on the processor take longer, sometimes tens of seconds for a large photo.
+- **Large photos:** the model always works on a scaled-down copy, so a 12-megapixel photo isn't much slower to analyse than a small one. Building the full-size result takes a little extra time.
+
+{/* VERIFY: timings are indicative; measure on a mid-range phone and laptop before publishing specific numbers */}
+
+## Why isn't every tool built this way?
+
+Running AI in the browser has become practical only recently, as WebGPU arrived in browsers and small, accurate open models became available. Server-side tools still have advantages: bigger models, consistent speed regardless of the user's device, and easy paid APIs for businesses processing thousands of images. For one person removing a background from their own photo, on-device AI is often the better fit.
+
+## Privacy, in plain terms
+
+- Your photo is never sent to a server. The only download is the model itself.
+- The model is stored in your browser's cache, like other site files. You can see it and delete it in the editor's AI settings, or clear it with your browser's site data.
+- Saved images don't include GPS location or camera details.
+
+That's the main reason to run AI this way: for something as personal as a photo of your face, your children or your home, the safest server is no server.
+
+## Related guides
+
+- [How to remove the background from a photo for free](/articles/remove-background-from-photo-free)
+- [Free remove.bg alternative with no upload or credits](/articles/remove-bg-alternative)
+- [How to make a white background product photo](/articles/white-background-product-photo)
+- From Linemend: how other free tools handle your files, in our [free PDF tools guide](/articles/free-pdf-tools-guide)

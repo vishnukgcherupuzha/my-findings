@@ -14,7 +14,7 @@ const feats = toolFeatures(t).slice(0, 4);
 <aside class="tool-aside" aria-label={`About ${t.name}`}>
   {video && (
     <section class="ta-video" data-video={video.id}>
-      <h2 class="label">Video tutorial</h2>
+      <p class="label">Video tutorial</p>
       <div class="ta-player">
         <button type="button" class="ta-poster" data-play aria-label={`Play video: ${video.name}`}>
           <img src={thumb(video.id)} alt="" width="480" height="360" loading="lazy" />
@@ -25,12 +25,12 @@ const feats = toolFeatures(t).slice(0, 4);
     </section>
   )}
   <section>
-    <h2 class="label">How it works</h2>
+    <p class="label">How it works</p>
     <ol class="ta-steps">{t.steps.map((s) => <li>{s}</li>)}</ol>
   </section>
   {feats.length > 0 && (
     <section>
-      <h2 class="label">{t.category === "image" ? "Why Picmend" : t.category === "pdf" ? "Why Linemend" : "Why use it"}</h2>
+      <p class="label">{t.category === "image" ? "Why Picmend" : t.category === "pdf" ? "Why Linemend" : "Why use it"}</p>
       <ul class="ta-feat">{feats.map((f) => <li>{f}</li>)}</ul>
     </section>
   )}
@@ -58,7 +58,7 @@ const feats = toolFeatures(t).slice(0, 4);
     }
   }
   .tool-aside section { display: grid; gap: 10px; }
-  .tool-aside h2.label { margin: 0; font-size: 12px; }
+  .tool-aside p.label { margin: 0; font-size: 12px; }
   .ta-steps { counter-reset: s; list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .ta-steps li { counter-increment: s; display: flex; gap: 10px; align-items: baseline; }
   .ta-steps li::before { content: counter(s); flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 99px; background: var(--lime); color: var(--on-lime); font-weight: 800; font-size: 12px; }

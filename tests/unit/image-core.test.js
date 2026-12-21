@@ -44,8 +44,10 @@ describe("Picmend brand", () => {
     expect(isPicmendPath("/tools/images")).toBe(false);
     expect(picmendTitle("X")).toBe("X · Picmend");
   });
-  it("image category is live with the editor, 4 tools and heic redirect", () => {
+  it("image category is live with the editor, 4 tools and heic short URL", () => {
     expect(getCategory("image").tools.map((t) => t.slug)).toEqual(["image-editor", "remove-background", "compress-image", "resize-image", "convert-image"]);
-    expect(REDIRECTS).toContainEqual({ from: "/tools/image/heic-to-jpg", to: "/tools/image/convert-image" });
+    // /tools/image/heic-to-jpg is now a landing page (src/picmendVariants.js); the short URL points at it.
+    expect(REDIRECTS).toContainEqual({ from: "/heic-to-jpg", to: "/tools/image/heic-to-jpg" });
+    expect(REDIRECTS.some((r) => r.from === "/tools/image/heic-to-jpg")).toBe(false);
   });
 });

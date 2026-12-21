@@ -8,20 +8,26 @@ import ToolEngage from "../components/ToolEngage.astro";
 import Breadcrumbs from "../components/Breadcrumbs.astro";
 import ToolAside from "../components/ToolAside.astro";
 import DeviceBadge from "../components/DeviceBadge.astro";
+import VariantAbout from "../components/VariantAbout.astro";
 import { getTool, toolSeo, toolCrumbs } from "../tools.js";
-interface Props { slug: string; title?: string; sub?: string }
-const { slug } = Astro.props;
+import { getVariant, variantSeo, variantCrumbs } from "../picmendVariants.js";
+// `variant`: a Picmend landing page (src/picmendVariants.js) that reuses tool `slug` with its own copy and SEO.
+interface Props { slug: string; title?: string; sub?: string; variant?: string }
+const { slug, variant } = Astro.props;
 const t = getTool(slug);
-const title = Astro.props.title ?? t.h1 ?? t.name;
-const sub = Astro.props.sub ?? t.promise;
+const v = variant ? getVariant(variant) : null;
+const title = Astro.props.title ?? v?.h1 ?? t.h1 ?? t.name;
+const sub = Astro.props.sub ?? v?.sub ?? t.promise;
+const seo = variant ? variantSeo(variant) : toolSeo(slug);
+const crumbs = variant ? variantCrumbs(variant) : toolCrumbs(slug);
 ---
-<Base {...toolSeo(slug)} >
+<Base {...seo} >
   <main class="tool">
     <ToolNav current={slug} />
     <div class="tool-main">
       <header class="intro">
         <div>
-          <Breadcrumbs items={toolCrumbs(slug)} />
+          <Breadcrumbs items={crumbs} />
           <h1>{title}</h1>
         </div>
         <div class="intro-side">
@@ -30,7 +36,7 @@ const sub = Astro.props.sub ?? t.promise;
         </div>
       </header>
       <slot />
-      <div class="tool-after"><ToolAbout slug={slug} /></div>
+      <div class="tool-after">{variant ? <VariantAbout slug={variant} /> : <ToolAbout slug={slug} />}</div>
       <ToolEngage slug={slug} />
     </div>
     <ToolAside slug={slug} />

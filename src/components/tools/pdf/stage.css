@@ -40,7 +40,7 @@
 @keyframes p2h-type { from { opacity: .25; } }
 
 .p2h .copy { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; max-width: 520px; }
-.p2h .copy h2 { margin: 0; font-size: clamp(30px, 3.6vw, 48px); line-height: 1.02; letter-spacing: -.035em; font-weight: 800; }
+.p2h .copy h2, .p2h .copy .p2h-t, .p2h .copy .ie-drop-t { margin: 0; font-size: clamp(30px, 3.6vw, 48px); line-height: 1.02; letter-spacing: -.035em; font-weight: 800; }
 .p2h .pick { font-size: 17px; padding: 17px 30px; cursor: pointer; }
 .p2h .pick:focus-visible, .p2h button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .p2h .facts { list-style: none; margin: 8px 0 0; padding: 18px 0 0; border-top: 1.5px solid var(--hairline); display: grid; gap: 8px; color: var(--ink-2); font-size: 15px; }

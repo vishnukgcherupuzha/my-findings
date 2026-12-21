@@ -3,7 +3,7 @@ export const SECTIONS = [
   {
     id: "tools", name: "Tools", href: "/tools", status: "live", icon: "wrench",
     tagline: "Free little utilities you'll actually reuse.",
-    blurb: "PDF tools and other helpers that run in your browser. No sign-up, no upload.",
+    blurb: "Picmend image tools, Linemend PDF tools and other helpers that run in your browser. No sign-up, no upload.",
   },
   {
     id: "articles", name: "Articles", href: "/articles", status: "live", icon: "newspaper",

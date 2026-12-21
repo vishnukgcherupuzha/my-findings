@@ -4,6 +4,8 @@
 import { getTool, toolFaq, toolFeatures, relatedTools } from "../tools.js";
 import ToolIcon from "./ToolIcon.astro";
 import { existsSync } from "node:fs";
+import { variantsForTool, variantUrl, TOOL_GUIDES } from "../picmendVariants.js";
+import { getArticles } from "../lib/content.js";
 interface Props { slug: string }
 const t = getTool(Astro.props.slug);
 const faq = toolFaq(t);
@@ -11,6 +13,10 @@ const feats = toolFeatures(t);
 const related = relatedTools(t.slug, Math.max(4, t.related?.length ?? 0));
 // TODO(demo): record the editor demo and save it as public/linemend/pdf-editor-demo.webm (1280x720) with a poster frame
 // public/linemend/pdf-editor-demo.webp. Until the file exists nothing is shown (no empty placeholder box).
+// Picmend: preset landing pages and published guides for this tool (unpublished guide slugs are skipped).
+const presets = variantsForTool(t.slug);
+const guideIds = TOOL_GUIDES[t.slug] || [];
+const guides = guideIds.length ? (await getArticles()).filter((a) => guideIds.includes(a.id)).sort((a, b) => guideIds.indexOf(a.id) - guideIds.indexOf(b.id)) : [];
 const hasDemo = !!t.demo && existsSync(new URL(`../../public${t.demo.src}`, import.meta.url));
 ---
 <section class="tool-about" aria-labelledby="tool-howto-h">
@@ -32,6 +38,18 @@ const hasDemo = !!t.demo && existsSync(new URL(`../../public${t.demo.src}`, impo
     <>
       <h2>What Linemend can't do yet</h2>
       <ul class="limits">{t.limits.map((l) => <li>{l}</li>)}</ul>
+    </>
+  )}
+  {presets.length > 0 && (
+    <>
+      <h2>Popular presets</h2>
+      <ul class="pm-chips">{presets.map((v) => <li><a href={variantUrl(v.slug)}>{v.name}</a></li>)}</ul>
+    </>
+  )}
+  {guides.length > 0 && (
+    <>
+      <h2>Guides</h2>
+      <ul class="pm-guides">{guides.map((g) => <li><a href={`/articles/${g.id}`}>{g.data.title}</a></li>)}</ul>
     </>
   )}
   <h2 id="tool-faq-h">Frequently asked questions</h2>
@@ -61,6 +79,11 @@ const hasDemo = !!t.demo && existsSync(new URL(`../../public${t.demo.src}`, impo
   .demo { margin: 0 0 8px; }
   .demo-box { width: 100%; height: auto; aspect-ratio: 16/9; max-width: 1280px; display: grid; place-items: center; border-radius: 16px; border: 1px dashed var(--hairline); background: var(--paper-2); color: var(--ink-3); font: 600 13px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .08em; }
   .demo figcaption { font-size: 13.5px; margin-top: 6px; color: var(--ink-3); }
+  .pm-chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .pm-chips a { display: inline-block; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--hairline); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14.5px; }
+  .pm-chips a:hover { border-color: var(--lime-deep); }
+  .pm-guides { padding-left: 20px; }
+  .pm-guides a { color: var(--ink); font-weight: 600; }
   .guide-link a { color: var(--ink); font-weight: 700; }
   .limits { padding-left: 20px; display: grid; gap: 6px; }
   .related { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }

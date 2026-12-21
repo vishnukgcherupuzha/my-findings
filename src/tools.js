@@ -37,15 +37,17 @@ export const ALL_CATEGORIES = [
   {
     id: "image", name: "Image tools", brand: "Picmend", short: "Image", icon: "image",
     tagline: "Remove backgrounds, compress, resize and convert.",
-    title: "Free Image Tools, No Upload",
-    h1: "Picmend — private image tools in your browser",
-    description: "Picmend: free image tools in your browser. Remove backgrounds with AI, compress, resize and convert HEIC, PNG, JPG and WebP. No upload, no watermark, no sign up.",
-    intro: "Picmend fixes pictures without sending them anywhere. Remove a background with AI that runs on your own device, shrink photos for email, resize for Instagram or a passport form, and turn iPhone HEIC photos into JPG.",
+    // Full <title> is "{title} · Picmend" (see src/picmend.js), 59 characters.
+    title: "Free Image Editor & Background Remover, No Upload",
+    h1: "Picmend: free online image editor, no upload",
+    description: "Picmend is a free online image editor and AI background remover. Compress, resize and convert HEIC to JPG in your browser. No upload, no watermark, no sign up.",
+    intro: "Picmend fixes pictures privately, in your browser, without sending them anywhere. Edit and crop photos, remove a background with AI that runs on your own device, shrink photos for email, resize for Instagram or a passport form, and turn iPhone HEIC photos into JPG.",
     faq: [
       ["Are my photos uploaded?", "No. Every Picmend tool runs in your browser, including the AI background remover. Your photos never leave your device."],
       ["Is it really free?", "Yes. No watermark, no credits, no sign up and no limit on how many images you process."],
       ["What is Picmend?", "Picmend is the name of the free image tools on vshnoooooo.uk, the sibling of Linemend, our PDF tools."],
       ["Is there a remove.bg alternative here?", "Yes. Remove background gives you a transparent PNG for free, with the AI running on your device instead of a server."],
+      ["Do I need to install anything?", "No. Picmend works in any modern browser on a phone, tablet or computer. The AI background remover downloads its model once, the first time you use it."],
     ],
   },
   {
@@ -668,7 +670,7 @@ export const ALL_TOOLS = [
     faq: [
       ["Is my photo uploaded?", "No. The editor runs entirely in your browser. Even the AI tools run on your device. Only the AI model itself is downloaded, once, and we tell you before it is."],
       ["What does the AI do and where does it run?", "Remove background uses an open-source model (ORMBG) that runs on your graphics chip or processor. We show its name, size and licence before it downloads. See How Picmend AI works for every model."],
-      ["Does it work on my phone?", "Yes. On phones the tools sit in a bar at the bottom and options slide up above it. Pinch to zoom, drag to move things."],
+      ["Does it work on my phone, Mac or Windows PC?", "Yes. It works in any modern browser on Windows, Mac, Linux, Android and iPhone, with nothing to install. On phones the tools sit in a bar at the bottom and options slide up above it. Pinch to zoom, drag to move things."],
       ["Will I lose my edits if I close the tab?", "No. Your photo and edits are kept on this device and come back next time, until you open another photo or clear them."],
       ["Does it keep location data?", "No. Saved images don't include GPS location or camera details."],
     ],
@@ -727,7 +729,7 @@ export const ALL_TOOLS = [
   {
     slug: "convert-image", category: "image", status: "live", icon: "refresh",
     name: "Convert image", navName: "Convert",
-    aliases: ["/tools/image/heic-to-jpg", "/heic-to-jpg"],
+    aliases: [],
     title: "HEIC to JPG and image converter: PNG, JPG, WebP, AVIF, free",
     description: "Convert iPhone HEIC photos to JPG, and switch between PNG, JPG, WebP and AVIF. Batch convert with ZIP download. Runs in your browser, nothing uploaded.",
     blurb: "Turn iPhone HEIC photos into JPG, or convert between PNG, JPG, WebP and AVIF.",
@@ -761,6 +763,8 @@ export const CATEGORIES = /** @type {Category[]} */ (ALL_CATEGORIES
 export const REDIRECTS = [
   ...TOOLS.filter((t) => t.oldSlug).map((t) => ({ from: `/tools/${t.oldSlug}`, to: t.url })),
   ...TOOLS.flatMap((t) => (t.aliases || []).map((from) => ({ from, to: t.url }))),
+  // Short URL for the Picmend HEIC landing page (was an alias of convert-image before the page existed).
+  { from: "/heic-to-jpg", to: "/tools/image/heic-to-jpg" },
   // Linemend short URLs.
   { from: "/pdf", to: "/tools/pdf" },
   { from: "/pdf/edit", to: "/tools/pdf/pdf-editor" },
@@ -864,11 +868,13 @@ export function toolFaq(t) {
   if (t.faqOnly) return t.faq || [];
   // Skip the generic privacy question when the tool already answers its own version of it.
   const ownPrivacy = t.faq?.some(([q]) => /upload|saved|sent anywhere|leave/i.test(q));
+  // Skip the generic device question when the tool already answers it (avoids two "works on my phone?" entries).
+  const ownDevice = t.faq?.some(([q]) => /phone|mobile|mac|windows/i.test(q));
   return [
     ...(t.faq || []),
     [`Is ${t.name} free?`, `Yes. ${t.name} is free to use with no sign up, no watermark and no limits on how often you use it.`],
     ...(ownPrivacy ? [] : [["Is anything uploaded?", "No. Everything runs inside your browser, so nothing you add ever leaves your device or is stored on a server."]]),
-    ["Does it work on phone and Mac/Windows?", "Yes. It works in any modern browser on Windows, Mac, Linux, Android and iOS. Nothing to install."],
+    ...(ownDevice ? [] : [["Does it work on phone and Mac/Windows?", "Yes. It works in any modern browser on Windows, Mac, Linux, Android and iOS. Nothing to install."]]),
   ];
 }
 

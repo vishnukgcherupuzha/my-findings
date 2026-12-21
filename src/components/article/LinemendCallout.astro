@@ -1,13 +1,22 @@
 ---
-// Prominent "open the tool" link near the top of PDF guides, pointing at the matching Linemend tool(s).
+// Prominent "open the tool" link near the top of guides, pointing at the matching Linemend (PDF) or Picmend (image) tool(s).
+// brand="picmend" also accepts Picmend variant slugs (e.g. "heic-to-jpg"), which link to /tools/image/<slug>.
 import ToolIcon from "../ToolIcon.astro";
 import { getTool } from "../../tools.js";
-interface Props { slugs: string[]; lead?: string }
-const { slugs, lead = "Do it now in Linemend, free and private:" } = Astro.props;
-const tools = slugs.map(getTool);
+import { VARIANTS, variantUrl } from "../../picmendVariants.js";
+interface Props { slugs: string[]; lead?: string; brand?: "linemend" | "picmend" }
+const { slugs, brand = "linemend" } = Astro.props;
+const brandName = brand === "picmend" ? "Picmend" : "Linemend";
+const lead = Astro.props.lead ?? `Do it now in ${brandName}, free and private:`;
+const resolve = (slug: string) => {
+  const v = brand === "picmend" ? VARIANTS.find((x) => x.slug === slug) : undefined;
+  if (v) { const base = getTool(v.tool); return { slug: v.tool, icon: base.icon, name: v.name, url: variantUrl(v.slug) }; }
+  return getTool(slug);
+};
+const tools = slugs.map(resolve);
 ---
-<aside class="lm-callout not-prose" aria-label="Open in Linemend">
-  <p><b>Linemend</b> <span>by vshnoooooo</span> · {lead}</p>
+<aside class="lm-callout not-prose" aria-label={`Open in ${brandName}`}>
+  <p><b>{brandName}</b> <span>by vshnoooooo</span> · {lead}</p>
   <div class="lm-links">
     {tools.map((t, i) => <a class:list={["lm-go", { primary: i === 0 }]} href={t.url}><span class="lm-ic"><ToolIcon slug={t.slug} fallback={t.icon} flat /></span> {t.name}</a>)}
   </div>
@@ -16,7 +25,7 @@ const tools = slugs.map(getTool);
   .lm-callout { margin: 20px 0 28px; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--hairline); background: var(--sage-soft); }
   .lm-callout p { margin: 0 0 10px; color: var(--ink-2); font-size: 15px; }
   .lm-callout p b { color: var(--ink); }
-  .lm-callout p span { font: 500 11px "JetBrains Mono", monospace; color: var(--ink-3); }
+  .lm-callout p span { font: 500 11px "JetBrains Mono", monospace; color: var(--ink-2); }
   .lm-links { display: flex; flex-wrap: wrap; gap: 8px; }
   .lm-go { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 99px; background: var(--surface); color: var(--ink); font-weight: 700; font-size: 14.5px; text-decoration: none; border: 1px solid var(--hairline); }
   .lm-ic { width: 22px; height: 22px; flex: none; display: grid; place-items: center; }
