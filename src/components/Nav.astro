@@ -3,12 +3,36 @@ import Icon from "./Icon.jsx";
 import { Line, Wordmark } from "./Line.jsx";
 import { PROFILE } from "../profile.js";
 import { SECTIONS } from "../sections.js";
+import LinemendMark from "./LinemendMark.astro";
+import { isLinemendPath } from "../linemend.js";
+import { getCategory } from "../tools.js";
 
 // Which part of the site we're in, so the brand label and nav reflect it.
 const path = Astro.url.pathname;
 const current = path.startsWith("/tools") ? "tools" : path.startsWith("/articles") || path.startsWith("/tags") ? "articles" : path === "/about" || path === "/contact" || path === "/privacy" || path === "/terms" ? null : "findings";
+// PDF tools (/tools/pdf*) get their own Linemend header showing only PDF tools.
+const lm = isLinemendPath(path.replace(/\.html$/, ""));
+const pdfTools = lm ? getCategory("pdf").tools : [];
+const LM_TOP = ["pdf-editor", "merge-pdf", "split-pdf", "compress-pdf"];
 const brandLabel = current === "tools" ? "tools" : current === "articles" ? "articles" : current === "findings" && path !== "/" ? "findings" : null;
 ---
+{lm ? (
+<nav class="nav lm-nav" aria-label="Linemend">
+  <div class="lm-left">
+    <a href="/tools/pdf" class="brand lm-home" aria-label="Linemend PDF tools home"><LinemendMark byline={false} /></a>
+    <a href="/" class="lm-by-link" title="Back to vshnoooooo">by vshnoooooo</a>
+  </div>
+  <div class="nav-right">
+    {pdfTools.filter((t) => LM_TOP.includes(t.slug)).map((t) => (
+      <a href={t.url} class:list={["nav-link lm-tool", { on: path.replace(/\.html$/, "") === t.url }]} aria-current={path.replace(/\.html$/, "") === t.url ? "page" : undefined}>{t.name.replace(/ PDF$/, "").replace(/^PDF editor$/, "Editor")}</a>
+    ))}
+    <a href="/tools/pdf" class:list={["nav-link", { on: path.replace(/\.html$/, "") === "/tools/pdf" }]}>All PDF tools</a>
+    <button class="theme-btn" id="theme-btn" aria-label="Toggle light and dark mode" title="Toggle theme">
+      <span class="knob"><span class="i-moon"><Line name="moon" size={14} stroke={2.4} /></span><span class="i-sun"><Line name="sun" size={14} stroke={2.4} /></span></span>
+    </button>
+  </div>
+</nav>
+) : (
 <nav class="nav">
   <a href="/" class="brand"><Wordmark />{brandLabel && <span class="label">/ {brandLabel}</span>}</a>
   <div class="nav-right">
@@ -27,6 +51,7 @@ const brandLabel = current === "tools" ? "tools" : current === "articles" ? "art
     </button>
   </div>
 </nav>
+)}
 <script>
   document.getElementById("theme-btn")?.addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -34,3 +59,12 @@ const brandLabel = current === "tools" ? "tools" : current === "articles" ? "art
     localStorage.setItem("theme", next);
   });
 </script>
+
+<style is:global>
+  .lm-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .lm-home { text-decoration: none; }
+  .lm-by-link { font: 500 11px "JetBrains Mono", monospace; letter-spacing: .06em; color: var(--ink-3); text-decoration: none; white-space: nowrap; }
+  .lm-by-link:hover { color: var(--ink); text-decoration: underline; }
+  @media (max-width: 760px) { .lm-nav .lm-tool { display: none; } }
+  @media (max-width: 420px) { .lm-by-link { display: none; } }
+</style>

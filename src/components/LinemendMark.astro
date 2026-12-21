@@ -1,0 +1,21 @@
+---
+// Linemend wordmark: a tiny inline mark (two text lines, one being mended by a caret) plus the name.
+interface Props { size?: number; byline?: boolean; href?: string }
+const { size = 22, byline = true } = Astro.props;
+---
+<span class="lm-brand" style={`--lm-size:${size}px`}>
+  <svg class="lm-mark" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+    <rect x="1" y="1" width="22" height="22" rx="6" fill="var(--lime)" />
+    <path d="M6 8.5h12M6 15.5h6.5" stroke="var(--on-lime)" stroke-width="2.2" stroke-linecap="round" fill="none" />
+    <path d="M15.5 12.5v6" stroke="var(--on-lime)" stroke-width="2" stroke-linecap="round" fill="none" />
+  </svg>
+  <span class="lm-name">Linemend</span>
+  {byline && <span class="lm-by">by vshnoooooo</span>}
+</span>
+
+<style is:global>
+  .lm-brand { display: inline-flex; align-items: center; gap: 8px; line-height: 1; }
+  .lm-mark { flex: none; display: block; }
+  .lm-name { font-weight: 800; font-size: var(--lm-size); letter-spacing: -.04em; color: var(--ink); }
+  .lm-by { font: 500 11px "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: lowercase; color: var(--ink-3); align-self: flex-end; padding-bottom: 2px; }
+</style>

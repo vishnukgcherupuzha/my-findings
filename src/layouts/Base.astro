@@ -10,6 +10,7 @@ import Footer from "../components/Footer.astro";
 import { SITE } from "../site.js";
 import { PROFILE } from "../profile.js";
 import { pageImage } from "../lib/og.js";
+import { isLinemendPath, linemendTitle, LINEMEND } from "../linemend.js";
 
 interface Props {
   title: string;
@@ -24,15 +25,18 @@ interface Props {
   jsonLd?: object[];
   footer?: boolean;
   imageAlt?: string;
-  keywords?: string[];
   siteName?: string;
   shareTitle?: string;
 }
-const { title, description = SITE.description, image: imageProp, type = "website", published, updated, tags = [], ads = false, noindex = false, jsonLd = [], footer = true, imageAlt, keywords = [], siteName = SITE.name, shareTitle } = Astro.props;
+const { title, description = SITE.description, image: imageProp, type = "website", published, updated, tags = [], ads = false, noindex = false, jsonLd = [], footer = true, imageAlt, siteName: siteNameProp = SITE.name, shareTitle: shareProp } = Astro.props;
 const path = Astro.url.pathname.replace(/(\/index)?\.html$/, "").replace(/\/$/, "") || "/";
 const image = imageProp ?? pageImage(path) ?? "/og/default.png";
 const canonical = new URL(path, SITE.url).href;
-const fullTitle = path === "/" ? `${SITE.name} · ${SITE.author}: tools, articles and findings` : `${title} · ${SITE.name}`;
+// PDF tools are branded Linemend: "{keyword phrase} · Linemend by vshnoooooo" and og:site_name "Linemend".
+const lm = isLinemendPath(path);
+const siteName = lm ? LINEMEND.name : siteNameProp;
+const fullTitle = lm ? linemendTitle(title) : path === "/" ? `${SITE.name} · ${SITE.author}: tools, articles and findings` : `${title} · ${SITE.name}`;
+const shareTitle = lm ? fullTitle : shareProp;
 // Versioned per build so Facebook, LinkedIn, X and WhatsApp re-fetch the card after each deploy instead of showing a cached one.
 const OG_VERSION = (globalThis as { __ogV?: string }).__ogV ??= Date.now().toString(36);
 const img = new URL(image, SITE.url).href + (image.startsWith("/og/") ? `?v=${OG_VERSION}` : "");
@@ -60,7 +64,6 @@ const loadAds = ads && SITE.adsenseClient;
     {noindex && <meta name="robots" content="noindex,follow" />}
     <meta name="author" content={SITE.author} />
     {SITE.adsenseClient && <meta name="google-adsense-account" content={SITE.adsenseClient} />}
-    {keywords.length > 0 && <meta name="keywords" content={keywords.join(", ")} />}
     <meta property="og:site_name" content={siteName} />
     <meta property="og:locale" content="en_GB" />
     <meta property="og:type" content={type} />

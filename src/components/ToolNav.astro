@@ -6,7 +6,9 @@ import { toolGroups } from "../tools.js";
 import Icon from "./LucideIcon.jsx";
 interface Props { current: string }
 const { current } = Astro.props;
-const groups = toolGroups();
+// Linemend (PDF) pages list only the PDF tools; other tool pages keep every group.
+const cat = toolGroups().find((g) => g.tools.some((t) => t.slug === current))?.id;
+const groups = toolGroups().filter((g) => cat !== "pdf" || g.id === "pdf");
 // A tag only helps when it sets a tool apart, so hide it when every tool shares the same one.
 const shortTag = (t: { tag?: string }) => (t.tag || "").split("·")[0].trim();
 const uniform = new Set(groups.flatMap((g) => g.tools.map(shortTag))).size === 1;
