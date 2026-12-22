@@ -24,10 +24,11 @@ const pm = isPicmendPath(path.replace(/\.html$/, ""));
 const vm = isVeilmendPath(path.replace(/\.html$/, ""));
 const p = path.replace(/\.html$/, "").replace(/\/$/, "") || "/";
 // Brand pages (Veilmend, Picmend, Linemend) get their own header. Hubs show a few top tools; tool pages don't.
-const VM_LABELS: Record<string, string> = { "remove-photo-metadata": "Photo metadata", "text-scrubber": "Text scrubber", "pdf-scrubber": "PDF scrubber" };
+const VM_LABELS: Record<string, string> = { "remove-photo-metadata": "Photo metadata", "text-scrubber": "Text scrubber", "pdf-scrubber": "PDF scrubber", "protect-id-photo": "Protect ID", "password-generator": "Passwords", "scam-link-checker": "Check a link" };
+const VM_TOP = ["protect-id-photo", "password-generator", "scam-link-checker", "text-scrubber"]; // tools that aren't live yet are skipped
 const LM_TOP = ["pdf-editor", "merge-pdf", "split-pdf", "compress-pdf"];
 const brand = vm
-  ? { name: "Veilmend", kind: "privacy", base: "/tools/privacy", top: (getCategory("privacy")?.tools ?? []).slice(0, 4).map((t) => ({ url: t.url, label: VM_LABELS[t.slug] ?? t.navName ?? t.name })) }
+  ? { name: "Veilmend", kind: "privacy", base: "/tools/privacy", top: VM_TOP.flatMap((s) => (getCategory("privacy")?.tools ?? []).filter((t) => t.slug === s)).map((t) => ({ url: t.url, label: VM_LABELS[t.slug] ?? t.navName ?? t.name })) }
   : pm
     ? { name: "Picmend", kind: "image", base: "/tools/image", top: (getCategory("image")?.tools ?? []).slice(0, 4).map((t) => ({ url: t.url, label: t.navName ?? t.name })) }
     : lm

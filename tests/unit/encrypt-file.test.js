@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { decryptFile as openInPage, encryptFile } from "../../src/lib/privacy/veil-crypto.core.js";
+import { decryptFile as openInPage, encryptFile, errorCode } from "../../src/lib/privacy/veil-crypto.core.js";
 import { decryptFile as openInNode } from "../../scripts/veilmend-decrypt.mjs";
 import { LIMITS, limitFor, lockedName, openedName, passwordAdvice, peek } from "../../src/lib/privacy/encrypt/model.js";
 
@@ -76,5 +76,21 @@ describe("standalone script", () => {
     expect((await run(f, "caf\u00e9 noir")).toString()).toBe("hi");
     expect((await run(f, "cafe\u0301 noir")).toString()).toBe("hi");
     expect((await buf(await openInPage(new Blob([f]), "cafe\u0301 noir"))).toString()).toBe("hi");
+  });
+});
+
+describe("error codes", () => {
+  it("wrong password and damage are 'failed'; running out of space or an unreadable file never are", async () => {
+    const f = await lock("x");
+    for (const [bytes, p] of [[f, "wrong"], [f.subarray(0, -2), pw], [Buffer.from("junk"), pw]]) expect(errorCode(await openInPage(new Blob([bytes]), p).catch((e) => e))).toBe("failed");
+    expect(errorCode(new TypeError("Failed to fetch"))).toBe("memory");
+    expect(errorCode(new RangeError("Array buffer allocation failed"))).toBe("memory");
+    expect(errorCode(new DOMException("", "QuotaExceededError"))).toBe("memory");
+    expect(errorCode(new DOMException("", "NotReadableError"))).toBe("read");
+  });
+  it("locking fails if the finished copy can't be read back whole", async () => {
+    const real = Response.prototype.blob;
+    Response.prototype.blob = async function () { const b = await real.call(this); return b.slice(0, b.size - 10); };
+    try { await expect(encryptFile(new Blob([Buffer.alloc(100000)]), pw, undefined, LOW)).rejects.toThrow(); } finally { Response.prototype.blob = real; }
   });
 });

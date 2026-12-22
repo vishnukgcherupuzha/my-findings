@@ -27,13 +27,56 @@ export async function hashFile(file, names = Object.keys(HASHES), onProgress) {
   return Object.fromEntries(names.map((n, i) => [n, bytesToHex(hs[i].digest())]));
 }
 
-/** Encrypt to the age v1 format with a password. @param {Blob} file @returns {Promise<Blob>} */
+/**
+ * What went wrong, as a code the page can explain. The age library throws plain Errors for a wrong password or damage.
+ * Browsers use other kinds for a file they can't read, or for running out of memory or temporary space, so those are
+ * never reported as a bad password. @returns {"read"|"memory"|"failed"}
+ */
+export const errorCode = (e) => (["NotReadableError", "NotFoundError"].includes(e?.name) ? "read" : e?.name === "Error" ? "failed" : "memory");
+
+/**
+ * Collects a stream into a Blob, which the browser may keep on disk. Reads the stream itself rather than handing it to
+ * Response: Response replaces the stream's error with its own, which would hide a wrong password or damage.
+ */
+async function toBlob(stream) {
+  const pipe = new TransformStream(), blob = new Response(pipe.readable).blob();
+  blob.catch(() => {}); // reported below, by the write that fails
+  const from = stream.getReader(), to = pipe.writable.getWriter();
+  try {
+    for (let r = await from.read(); !r.done; r = await from.read()) await to.write(r.value);
+    await to.close();
+  } catch (e) {
+    to.abort(e).catch(() => {});
+    from.cancel(e).catch(() => {});
+    throw e;
+  }
+  return blob;
+}
+
+const decrypter = (password) => {
+  const d = new Decrypter();
+  // As typed first, so files made by other age apps open. The other forms only matter for accented letters.
+  for (const p of new Set([password, password.normalize("NFC"), password.normalize("NFD")])) d.addPassphrase(p);
+  return d;
+};
+
+/**
+ * Encrypt to the age v1 format with a password. Resolves only after the finished copy has been read back and every part
+ * has passed its check, so a copy that the browser failed to keep is never handed over.
+ * @param {Blob} file @returns {Promise<Blob>}
+ */
 export async function encryptFile(file, password, onProgress, workFactor = WORK_FACTOR) {
+  const pw = password.normalize("NFC"); // é can be typed as one character or two; settle on one form
   const e = new Encrypter();
-  e.setPassphrase(password.normalize("NFC")); // é can be typed as one character or two; settle on one form
+  e.setPassphrase(pw);
   e.setScryptWorkFactor(workFactor);
-  const out = await e.encrypt(file.stream().pipeThrough(counted(file.size, onProgress)));
-  return new Response(out).blob();
+  const half = (from) => (done, total) => onProgress?.(from * total + done, total * 2);
+  const out = await toBlob(await e.encrypt(file.stream().pipeThrough(counted(file.size, half(0)))));
+  let size = 0;
+  const back = (await decrypter(pw).decrypt(out.stream())).getReader();
+  for (let r = await back.read(); !r.done; r = await back.read()) half(1)(size += r.value.length, file.size);
+  if (size !== file.size) throw new Error("the locked copy is not complete");
+  return out;
 }
 
 /**
@@ -42,9 +85,5 @@ export async function encryptFile(file, password, onProgress, workFactor = WORK_
  * @param {Blob} file @returns {Promise<Blob>}
  */
 export async function decryptFile(file, password, onProgress) {
-  const d = new Decrypter();
-  // As typed first, so files made by other age apps open. The other forms only matter for accented letters.
-  for (const p of new Set([password, password.normalize("NFC"), password.normalize("NFD")])) d.addPassphrase(p);
-  const out = await d.decrypt(file.stream().pipeThrough(counted(file.size, onProgress)));
-  return new Response(out).blob();
+  return toBlob(await decrypter(password).decrypt(file.stream().pipeThrough(counted(file.size, onProgress))));
 }

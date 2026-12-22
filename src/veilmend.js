@@ -6,7 +6,7 @@ export const VEILMEND = {
   byline: `by ${SITE.name}`,
   full: `Veilmend by ${SITE.name}`,
   base: "/tools/privacy",
-  tagline: "Private privacy tools in your browser",
+  tagline: "Free privacy tools in your browser",
 };
 
 /** True for the /tools/privacy hub and every page under it. */

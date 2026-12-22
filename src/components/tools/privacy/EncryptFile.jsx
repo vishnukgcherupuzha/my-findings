@@ -16,7 +16,7 @@ import "./encrypt-file.css";
 const SCRIPT = "/tools/privacy/veilmend-decrypt.mjs";
 const OPEN_ERRORS = {
   failed: "Wrong password, or the file is damaged. Check caps lock and try again.",
-  memory: "Your browser ran out of memory. Close other tabs, or use the age app on a computer.",
+  memory: "Your browser ran out of space for a file this big. The password isn't the problem. Close this tab, open the page again and retry. Private windows have less space.",
   read: "Your browser couldn't read the file. It may have been moved, or it's still downloading from the cloud.",
 };
 const LOCK_ERRORS = { ...OPEN_ERRORS, failed: "Something went wrong and nothing was saved. Your original file hasn't changed." };
@@ -51,7 +51,7 @@ export default function EncryptFile() {
 
   return job
     ? <Work key={job.n} file={job.file} lock={job.lock} onOther={() => setJob(null)} onFile={open} openError={error} />
-    : <FilePick onFile={open} title="Drop a file to lock it, or a .age file to open it" button="Choose a file" error={error}
+    : <FilePick onFile={open} title="Drop a file to lock it, or a .age file to open it" button="Choose a file" artLabel={["FILE", "LOCKED"]} error={error}
         facts={[["Any file.", "Photos, documents, zips, videos."], ["Opens without us.", "The free age app can open it too."], ["Stays on your device.", "The file and password are never sent."]]} />;
 }
 
@@ -129,7 +129,7 @@ function Work({ file, lock, onOther, onFile, openError }) {
           </>}
           <button type="submit" className="btn primary pick" disabled={!ready}>{lock ? "Lock this file" : "Open this file"}</button>
           {busy && <div className="vef-busy">
-            <p role="status">{busy.share > 0 ? (lock ? "Locking your file" : "Checking and opening your file") : "Turning your password into a key. This takes a few seconds on purpose."}</p>
+            <p role="status">{busy.share > 0 ? (lock ? (busy.share > .5 ? "Checking the locked copy opens" : "Locking your file") : "Checking and opening your file") : "Turning your password into a key. This takes a few seconds on purpose."}</p>
             <Progress label={lock ? "Locking your file" : "Opening your file"} value={busy.share > 0 ? busy.share * 100 : undefined} />
             <Button size="sm" onClick={() => stop.current?.abort()}>Stop</Button>
           </div>}

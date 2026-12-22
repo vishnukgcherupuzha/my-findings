@@ -38,7 +38,7 @@ const groups = [
   { id: "file", title: "Before you send a private file", slugs: ["encrypt-file"],
     extras: extra("protect-pdf", { name: "Protect PDF", url: "/tools/pdf/protect-pdf", note: "Only need a password on a PDF? Any PDF reader can open the result." }) },
   { id: "download", title: "Before you trust a download", slugs: ["file-hash-checker"], extras: [] as Extra[] },
-  { id: "2fa", title: "When you need a login code", slugs: ["2fa-code-generator"], extras: [] as Extra[] },
+  { id: "2fa", title: "When you test a login code", slugs: ["2fa-code-generator"], extras: [] as Extra[] },
   { id: "token", title: "When you debug a sign-in", slugs: ["jwt-decoder"], extras: [] as Extra[] },
 ];
 const placed = new Set(groups.flatMap((g) => g.slugs));
@@ -86,19 +86,19 @@ const guides = part === "guides" ? (await getArticles()).filter((a) => (a.data a
       <ScanSearch size={28} strokeWidth={2} aria-hidden="true" />
       <div>
         <h2 id="vm-review-h">Detection is never perfect: always review</h2>
-        <p>Every tool shows you what it found before anything is removed, so read the result before you share it. Add your own words, such as names or a company, where a tool offers it.</p>
+        <p>Tools that look for personal details show you what they found before anything is removed, so read the result before you share it. Add your own words, such as names or a company, where a tool offers it.</p>
       </div>
     </aside>
 
     <section class="vm-prose" aria-labelledby="vm-how">
       <h2 id="vm-how">How Veilmend stays private</h2>
-      <p>Your photos, PDFs, text and code are read and cleaned on your own phone or computer. Tools that need on-device recognition fetch their model from this site the first time you use them, not from a third party, and other pages stay light.</p>
+      <p>Everything you open, type or paste is handled on your own phone or computer. Tools that need on-device recognition fetch their model from this site the first time you use them, not from a third party, and other pages stay light. The tool pages load no analytics, and a security policy stops them contacting other sites.</p>
       <p>That's also why it's honest to say what Veilmend can't do. It works on the copy you give it. It can't change a file you've already sent, and the result is only as good as the review you give it.</p>
 
       <h2>Covering is not removing</h2>
       <p>A black box drawn on top of a PDF often leaves the words underneath, so anyone can select and copy them.{hasBoxes && " Veilmend's tools cover text with solid boxes by default."}{hasRedact && <> <a href="/tools/pdf/redact-pdf">Redact PDF</a> from Linemend removes the content under each box instead of hiding it.</>}</p>
 
-      <h2>Veilmend vs online redaction services</h2>
+      <h2>Veilmend vs tools that upload</h2>
       <p>Many online tools upload your file to process it. That can be fine, but it means trusting a company with exactly the details you're trying to protect. Veilmend does the work on your device instead. The trade-off is that large files depend on how fast your device is, and it doesn't replace a legal review where redaction really matters.</p>
 
       <h2>Part of a family</h2>
