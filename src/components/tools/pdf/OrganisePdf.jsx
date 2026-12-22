@@ -58,7 +58,7 @@ export default function OrganisePdf({ title = "Drop a PDF anywhere on this page"
       <div className="pk">
         <DropStage input={input} drag={drag} pick={pick} busy={opening} error={error}
           title={title} button="Choose a PDF" seam={seam}
-          facts={[["Stays on your device.", "Nothing is uploaded."], ["Rotate without loss.", "Pages are never turned into images."], ["Undo anything.", `${MOD}+Z to undo, Shift+${MOD}+Z to redo.`]]} />
+          facts={[["Rotate without loss.", "Pages are never turned into images."], ["Undo anything.", `${MOD}+Z to undo, Shift+${MOD}+Z to redo.`]]} />
       </div>
     );
   }

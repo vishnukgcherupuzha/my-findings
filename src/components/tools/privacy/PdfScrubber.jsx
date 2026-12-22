@@ -105,7 +105,7 @@ export default function PdfScrubber() {
     <DropStage input={input} drag={drag} pick={() => inputRef.current?.click()} className="pss-stage"
       busy={state.status === "opening" ? "Opening your PDF" : null} error={state.status === "error" ? state.msg : null}
       title="Drop a PDF anywhere on this page" button="Choose a PDF" seam={["PDF", "Clean"]}
-      facts={[["Stays on your device.", "Nothing is uploaded."], ["You review every match.", "Keep or hide each one."], ["Clean text or clean PDF.", "Ready to paste into AI."]]} />
+      facts={[["You review every match.", "Keep or hide each one."], ["Clean text or clean PDF.", "Ready to paste into AI."]]} />
   );
 }
 

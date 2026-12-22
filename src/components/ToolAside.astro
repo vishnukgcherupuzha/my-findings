@@ -1,12 +1,12 @@
 ---
-// Right-hand panel on wide screens (>=1440px): quick help next to the tool (video, how it works, key points).
-// Each piece of content has one home: tools in the left list, quick help here, detail and FAQ under the tool.
-// ToolAbout hides its How to use / features / related blocks while this panel is visible (see .ta-dup).
+// Quick help (video, how it works, key points), rendered once. ToolLayout's grid places it as the right panel at
+// >=1440px and as a two-column strip under the tool below that. Each piece of content has one home: tools in the
+// left list, quick help here, FAQ and links in ToolAbout. `steps`: a Picmend landing page's own steps.
 import { getTool, toolFeatures } from "../tools.js";
-import ToolIcon from "./ToolIcon.astro";
-import { TUTORIALS, thumb, tutorialUrl } from "../tutorials.js";
-interface Props { slug: string }
+import { TUTORIALS, TUTORIALS_URL, thumb, tutorialUrl } from "../tutorials.js";
+interface Props { slug: string; steps?: string[] }
 const t = getTool(Astro.props.slug);
+const steps = Astro.props.steps ?? t.steps;
 // The PDF editor gets its video tutorial at the top of the panel.
 const video = t.slug === "pdf-editor" ? TUTORIALS[0] : null;
 const feats = toolFeatures(t).slice(0, 4);
@@ -21,16 +21,16 @@ const feats = toolFeatures(t).slice(0, 4);
           <span class="ta-play" aria-hidden="true">▶</span>
         </button>
       </div>
-      <p class="ta-note">Loads from YouTube when you press play. <a href={tutorialUrl(video)}>Chapters and shortcuts</a></p>
+      <p class="ta-note">Loads from YouTube when you press play. <a href={tutorialUrl(video)}>Chapters and shortcuts</a> · <a href={TUTORIALS_URL}>All tutorials</a></p>
     </section>
   )}
   <section>
-    <p class="label">How it works</p>
-    <ol class="ta-steps">{t.steps.map((s) => <li>{s}</li>)}</ol>
+    <h2 class="label" id="tool-howto-h">How it works</h2>
+    <ol class="ta-steps">{steps.map((s) => <li>{s}</li>)}</ol>
   </section>
   {feats.length > 0 && (
     <section>
-      <p class="label">{t.category === "image" ? "Why Picmend" : t.category === "pdf" ? "Why Linemend" : t.category === "privacy" ? "Why Veilmend" : "Why use it"}</p>
+      <h2 class="label">{t.category === "image" ? "Why Picmend" : t.category === "pdf" ? "Why Linemend" : t.category === "privacy" ? "Why Veilmend" : "Why use it"}</h2>
       <ul class="ta-feat">{feats.map((f) => <li>{f}</li>)}</ul>
     </section>
   )}
@@ -49,30 +49,29 @@ const feats = toolFeatures(t).slice(0, 4);
 </script>
 
 <style is:global>
-  .tool-aside { display: none; }
+  /* Under the tool (below 1440px): steps and key points side by side across the centre column. */
+  .tool-aside {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; gap: 24px 48px;
+    margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--hairline); font-size: 15px; line-height: 1.55; color: var(--ink-2);
+  }
+  /* The video is a right-panel extra; below 1440px the page's own tutorial link stands in for it. */
+  .tool-aside .ta-video { display: none; }
   @media (min-width: 1440px) {
     .tool-aside {
-      display: grid; align-content: start; gap: 24px; position: sticky; top: 88px; align-self: start;
+      grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; position: sticky; top: 88px; align-self: start;
       max-height: calc(100dvh - 104px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
-      padding: 4px 4px 24px 0; font-size: 14px; line-height: 1.5; color: var(--ink-2);
+      margin-top: 0; padding: 4px 4px 24px 0; border-top: 0; font-size: 14px; line-height: 1.5;
     }
+    .tool-aside .ta-video { display: grid; }
+    /* The video takes over from the page's text tutorial link on wide screens. */
+    .tool:has(.ta-video):not(:has(.pe)) .tut-link { display: none; }
   }
   .tool-aside section { display: grid; gap: 10px; }
-  .tool-aside p.label { margin: 0; font-size: 12px; }
+  .tool-aside .label { margin: 0; font-size: 12px; }
   .ta-steps { counter-reset: s; list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .ta-steps li { counter-increment: s; display: flex; gap: 10px; align-items: baseline; }
   .ta-steps li::before { content: counter(s); flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 99px; background: var(--lime); color: var(--on-lime); font-weight: 800; font-size: 12px; }
   .ta-feat { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
-  .ta-rel { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-  .ta-rel a { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 8px; border-radius: 12px; color: var(--ink); font-weight: 600; text-decoration: none; }
-  .ta-rel a:hover { background: var(--paper-2); }
-  .ta-rel a:focus-visible, .ta-more:focus-visible, .tool-aside summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .ta-ic { flex: none; width: 28px; height: 28px; display: grid; place-items: center; }
-  .ta-ic .tool-icon { width: 100%; height: 100%; display: block; }
-  .tool-aside details { border-top: 1px solid var(--hairline); padding: 8px 0; }
-  .tool-aside summary { cursor: pointer; color: var(--ink); font-weight: 600; min-height: 28px; }
-  .tool-aside details p { margin: 6px 0 0; }
-  .ta-more { color: var(--ink); font-weight: 700; }
   .ta-player { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
   .ta-player iframe, .ta-poster { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; cursor: pointer; background: #000; }
   .ta-poster img { width: 100%; height: 100%; object-fit: cover; opacity: .85; }
@@ -82,5 +81,4 @@ const feats = toolFeatures(t).slice(0, 4);
   .ta-note { margin: 0; font-size: 12.5px; color: var(--ink-3); }
   .ta-note a { color: var(--ink); font-weight: 600; }
   /* The right panel shows the video, so drop the text link under the tool. */
-  @media (min-width: 1440px) { .tool:has(.ta-video) .tut-link { display: none; } }
 </style>

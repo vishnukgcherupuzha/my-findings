@@ -40,7 +40,7 @@ export default function SplitPdf() {
       <div className="pk">
         <DropStage input={input} drag={drag} pick={pick} busy={opening} error={error}
           title="Drop a PDF anywhere on this page" button="Choose a PDF" seam={["ONE PDF", "MANY"]}
-          facts={[["Stays on your device.", "Nothing is uploaded."], ["Four ways to split.", "Pick pages, ranges, every N pages or single pages."], ["Clear names.", "Several files come as one ZIP."]]} />
+          facts={[["Four ways to split.", "Pick pages, ranges, every N pages or single pages."], ["Clear names.", "Several files come as one ZIP."]]} />
       </div>
     );
   }

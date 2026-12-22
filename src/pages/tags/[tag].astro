@@ -1,6 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { getAllEntries, fmtDate, tagSlug } from "../../lib/content.js";
+import ArticleCard from "../../components/article/ArticleCard.astro";
+import { getAllEntries, tagSlug } from "../../lib/content.js";
 
 export async function getStaticPaths() {
   const all = await getAllEntries();
@@ -8,15 +9,28 @@ export async function getStaticPaths() {
   return tags.map((tag) => ({ params: { tag: tagSlug(tag) }, props: { tag, items: all.filter((e) => e.tags.includes(tag)) } }));
 }
 const { tag, items } = Astro.props;
+// Card tags leave out this page's tag and any tag nearly every card here shares (e.g. "Tools").
+const n = new Map<string, number>();
+for (const e of items) for (const t of e.tags) n.set(t, (n.get(t) ?? 0) + 1);
+const skip = [tag, ...[...n].filter(([, c]) => items.length > 2 && c >= items.length * 0.9).map(([t]) => t)];
 ---
 <Base title={`${tag}: articles and tools`} shareTitle={tag} image={`/og/tag-${tagSlug(tag)}.png`} description={`Everything on vshnoooooo about ${tag}: research articles, explainers and interactive tools.`}>
-  <main class="prose-wrap">
-    <nav class="crumbs"><a href="/">Home</a> / <a href="/articles">Articles</a></nav>
+  <main class="tag-page">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/articles">Articles</a></nav>
     <h1>{tag}</h1>
-    <ul class="article-list">
-      {items.map((e) => (
-        <li><a href={e.url}><span class="label">{e.kind === "tool" ? "Interactive" : "Article"} · {fmtDate(e.date)}</span><h2>{e.title}</h2><p>{e.description}</p></a></li>
-      ))}
+    <p class="count">{items.length} {items.length === 1 ? "item" : "items"}</p>
+    <ul class="cards">
+      {items.map((e) => <li><ArticleCard e={e} skip={skip} level={2} /></li>)}
     </ul>
   </main>
 </Base>
+
+<style>
+  .tag-page { box-sizing: border-box; width: 100%; max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 0 auto; padding: 40px var(--gutter) 56px; }
+  .crumbs { font-size: 13px; color: var(--ink-3); margin-bottom: 18px; }
+  .crumbs a { color: var(--ink-2); }
+  h1 { font-size: clamp(40px, 6vw, 72px); letter-spacing: -.04em; line-height: 1; font-weight: 800; margin: 0 0 8px; }
+  .count { font-size: 14px; color: var(--ink-3); margin: 0 0 20px; }
+  .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  @media (max-width: 640px) { .cards { grid-template-columns: 1fr; } }
+</style>

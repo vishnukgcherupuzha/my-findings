@@ -69,7 +69,6 @@ export default function PdfToImages() {
           <button type="button" className="btn primary pick" onClick={() => inputRef.current?.click()}>Choose a PDF</button>
           {state.status === "error" && <p className="err" role="alert">{state.msg}</p>}
           <ul className="facts">
-            <li><b>Stays on your device.</b> Nothing is uploaded.</li>
             <li><b>PNG, JPG or WebP.</b> 72, 150 or 300 DPI.</li>
             <li><b>Any pages.</b> One image, or a ZIP of many.</li>
           </ul>

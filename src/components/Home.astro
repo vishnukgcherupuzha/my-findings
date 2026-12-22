@@ -1,0 +1,218 @@
+---
+// Home page. Static HTML: the only JS is the typewriter and the spotlight (two tiny inline scripts) plus the finding-card tilt.
+// Decorative loops carry data-deco so Base.astro pauses them off screen and in hidden tabs.
+import { Line } from "./Line.jsx";
+import Icon from "./Icon.jsx";
+import ToolIcon from "./ToolIcon.astro";
+import FindingCard from "./FindingCard.astro";
+import FindingTilt from "./FindingTilt.astro";
+import { TOPICS } from "../topics/index.js";
+import { PROFILE } from "../profile.js";
+import { TOOLS, CATEGORIES } from "../tools.js";
+import { TUTORIALS, TUTORIALS_URL, tutorialUrl, thumb, durationLabel } from "../tutorials.js";
+
+interface Props { articles: { id: string; title: string; description: string; date: string }[]; total: number }
+const { articles, total } = Astro.props;
+const ROW = 4;
+const BAND_TOOLS = 8;
+const roles = PROFILE.roles;
+
+/** Each product band: a pitch with its flagship tool on the left, a sample of its other tools on the right. */
+const BANDS = [
+  { id: "lm", cat: "pdf", brand: "Linemend", flagship: "pdf-editor", cta: "Open the PDF editor", all: "PDF tools",
+    title: "Edit any line of a PDF.", text: "Click a line, retype it, and the layout stays put. Merge, split, compress, sign and convert too.",
+    mark: '<rect x="1" y="1" width="22" height="22" rx="6" fill="var(--lime)" /><path d="M6 8.5h12M6 15.5h6.5M15.5 12.5v6" stroke="var(--on-lime)" stroke-width="2.1" stroke-linecap="round" fill="none" />' },
+  { id: "pm", cat: "image", brand: "Picmend", flagship: "image-editor", cta: "Open the image editor", all: "image tools",
+    title: "Fix a photo in seconds.", text: "Crop, fix light and colour, blur and add text. Remove backgrounds with AI on your device, then compress, resize or convert.",
+    mark: '<rect x="1" y="1" width="22" height="22" rx="6" fill="var(--lime)" /><circle cx="9" cy="9" r="2" fill="var(--on-lime)" /><path d="M4.5 18l5-5 3 3 3-3.5 4 5.5" stroke="var(--on-lime)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" />' },
+  { id: "vm", cat: "privacy", brand: "Veilmend", flagship: "text-scrubber", cta: "Open the text scrubber", all: "privacy tools",
+    title: "Hide personal details before you share.", text: "Remove location data from photos and hide names, emails and card numbers before you paste text into AI. You check every match first.",
+    mark: '<rect x="1" y="1" width="22" height="22" rx="6" fill="var(--lime)" /><path d="M12 4.8l6 2.1v4.4c0 3.7-2.5 6.3-6 7.6-3.5-1.3-6-3.9-6-7.6V6.9z" stroke="var(--on-lime)" stroke-width="2" stroke-linejoin="round" fill="none" /><path d="M9 11.6h6" stroke="var(--on-lime)" stroke-width="2.4" stroke-linecap="round" />' },
+].map((b) => {
+  const all = TOOLS.filter((t) => t.category === b.cat);
+  const flag = all.find((t) => t.slug === b.flagship);
+  return { ...b, count: all.length, href: flag?.url ?? "/tools", hub: CATEGORIES.find((c) => c.id === b.cat)?.url ?? "/tools", tools: all.filter((t) => t !== flag).slice(0, BAND_TOOLS) };
+});
+// Tools no band covers (e.g. Everyday), so the home page still points at them once.
+const banded = new Set(BANDS.map((b) => b.cat));
+const other = TOOLS.filter((t) => !banded.has(t.category));
+
+const MARQUEE = ["AI", "Data", "Jobs", "Future", "Tech", "Culture", "Science", "Money", "Weird Questions", "Heatmaps", "Experiments"];
+---
+<main class="landing home">
+  <div class="dotgrid" aria-hidden="true"></div>
+  <div class="spotlight" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <section class="hero home-wrap" data-deco>
+    <div class="hero-left">
+      <div class="chip"><i class="dot"></i> Free tools, articles & findings</div>
+      <h1 class="hero-title">
+        <span class="hi">Hey, I'm</span>
+        <span class="name">{PROFILE.name}<b>.</b></span>
+      </h1>
+      <p class="role"><span class="mono">&gt;</span> <span id="role-text">{roles[0]}</span><span class="caret"></span></p>
+      <p class="lede">I research questions about AI, work and money with real data, then build the <span class="hl">free tools</span> people actually need: <strong>Linemend</strong> for PDFs, <strong>Picmend</strong> for images and <strong>Veilmend</strong> for privacy. Read the <strong>articles</strong>, play with the <strong>findings</strong>, and use the <strong>tools</strong> right in your browser: nothing uploaded, no sign-up.</p>
+      <ul class="hero-stats">
+        <li><b>{TOOLS.length}</b> free tools</li>
+        <li><b>{total}</b> articles</li>
+        <li><b>{TOPICS.length}</b> findings</li>
+      </ul>
+      <div class="cta">
+        <a href="/tools" class="btn primary">Try the tools <Line name="arrow" size={18} /></a>
+        <a href="/findings" class="btn ghost">Play with the findings</a>
+      </div>
+    </div>
+
+    <div class="orbit" aria-hidden="true">
+      <div class="ring r1"><b><Line name="bot" size={22} /></b></div>
+      <div class="ring r2"><b><Line name="chart" size={22} /></b></div>
+      <div class="ring r3"><b><Line name="telescope" size={22} /></b></div>
+      <div class="core"><Line name="spark" size={34} /></div>
+    </div>
+  </section>
+
+  <div class="bands home-wrap">
+    {BANDS.map((b) => (
+      <section class={`lm-feature ${b.id}-feature`} aria-labelledby={`${b.id}-feature-h`}>
+        <div class="lm-f-txt">
+          <p class="lm-f-kicker"><span class="lm-f-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" set:html={b.mark} /></span><b>{b.brand}</b> by vshnoooooo</p>
+          <h2 id={`${b.id}-feature-h`}>{b.title}</h2>
+          <p>{b.text}</p>
+          <div class="lm-f-cta">
+            <a href={b.href} class="btn primary">{b.cta} <Line name="arrow" size={18} /></a>
+            <a href={b.hub} class="btn ghost">All {b.count} {b.all}</a>
+          </div>
+        </div>
+        <ul class="lm-f-tools" aria-label={`More ${b.brand} tools`}>
+          {b.tools.map((t) => (
+            <li><a href={t.url} class="bt"><ToolIcon slug={t.slug} fallback={t.icon} flat class="bt-ic" /><span>{t.name}</span></a></li>
+          ))}
+        </ul>
+      </section>
+    ))}
+    {other.length > 0 && (
+      <p class="bands-more"><span>Also free: {other.map((t, i) => <>{i > 0 && ", "}<a href={t.url}>{t.name}</a></>)}.</span> <a href="/tools" class="bands-all">See all {TOOLS.length} tools <Line name="arrow" size={14} /></a></p>
+    )}
+  </div>
+
+  <div class="marquee" aria-hidden="true" data-deco>
+    <div class="track">{[...MARQUEE, ...MARQUEE].map((m) => <span>{m} <i></i></span>)}</div>
+  </div>
+
+  {articles.length > 0 && (
+    <section id="articles" class="section row-sec home-wrap">
+      <header class="sec-head row-head">
+        <div><span class="label">01 · Reading</span><h2>Latest <span class="it">articles</span></h2></div>
+        {total > ROW && <a href="/articles" class="btn ghost more">More articles <Line name="arrow" size={16} /></a>}
+      </header>
+      <div class="row-grid">
+        {articles.map((a) => (
+          <a href={`/articles/${a.id}`} class="acard">
+            <div class="a-pv" aria-hidden="true"><b>{a.title.split(/[:?]/)[0]}</b></div>
+            <span class="label">{a.date}</span>
+            <h3>{a.title}</h3>
+            <p>{a.description}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {TUTORIALS.length > 0 && (
+    <section id="tutorials" class="section row-sec home-wrap">
+      <header class="sec-head row-head">
+        <div><span class="label">02 · Watch</span><h2>Video <span class="it">tutorials</span></h2></div>
+        {TUTORIALS.length > ROW && <a href={TUTORIALS_URL} class="btn ghost more">More tutorials <Line name="arrow" size={16} /></a>}
+      </header>
+      <div class="row-grid">
+        {TUTORIALS.slice(0, ROW).map((t) => (
+          <a href={tutorialUrl(t)} class="acard vcard">
+            <div class="v-pv" aria-hidden="true">
+              <img src={thumb(t.id)} alt="" loading="lazy" decoding="async" width="480" height="360" />
+              <span class="v-play">▶</span>
+              <span class="v-dur">{durationLabel(t.duration)}</span>
+            </div>
+            <span class="label">Linemend</span>
+            <h3>{t.name}</h3>
+            <p>{t.summary}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section id="findings" class="section row-sec home-wrap">
+    <header class="sec-head row-head">
+      <div><span class="label">03 · The lab</span><h2>Latest <span class="it">findings</span></h2></div>
+      {TOPICS.length > ROW && <a href="/findings" class="btn ghost more">More findings <Line name="arrow" size={16} /></a>}
+    </header>
+    <div class="row-grid">{TOPICS.slice(0, ROW).map((t, i) => <FindingCard t={t} i={i} />)}</div>
+  </section>
+  <FindingTilt />
+
+  <section class="section about home-wrap">
+    <header class="sec-head">
+      <span class="label">04 · Who's behind this</span>
+      <h2>About <span class="it">me</span></h2>
+    </header>
+    <div class="about-grid">
+      <div class="about-card big">
+        <p>I'm <strong>{PROFILE.name}</strong>, a <span class="hl">lead software engineer</span> by day with 10+ years of shipping web platforms, and a content creator the rest of the time. I research big questions properly, turn the answers into something visual, and build the free tools I wish already existed.</p>
+        <p class="muted">The findings mix real research with my own estimates, so enjoy them, question them, and come argue with me in the comments. The tools are the serious part.</p>
+        <a class="more" href="/about">More about me</a>
+      </div>
+      <div class="about-card stat dark"><Line name="code" size={40} /><span>writes code</span></div>
+      <div class="about-card stat lime"><Line name="play" size={40} /><span>makes reels</span></div>
+      <div class="about-card stat"><Line name="spark" size={40} /><span>asks questions</span></div>
+    </div>
+  </section>
+
+  <section class="section home-wrap">
+    <header class="sec-head">
+      <span class="label">05 · Say hi</span>
+      <h2>Follow the <span class="it">journey</span></h2>
+    </header>
+    <div class="socials">
+      {PROFILE.socials.map((s) => (
+        <a href={s.url} target="_blank" rel="noreferrer" class="social">
+          <Icon name={s.name} size={26} />
+          <div><b>{s.name}</b><span>{s.handle}</span></div>
+          <span class="arrow"><Line name="arrow" size={16} /></span>
+        </a>
+      ))}
+    </div>
+  </section>
+</main>
+
+<script is:inline define:vars={{ roles }}>
+  // Typewriter for the hero role line. Waits while the hero is off screen or the tab is hidden; static with reduced motion.
+  (() => {
+    const el = document.getElementById("role-text"), hero = el && el.closest(".hero");
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let i = 0, text = roles[0], del = false;
+    const tick = () => {
+      if (document.hidden || hero.classList.contains("paused")) return setTimeout(tick, 600);
+      const w = roles[i % roles.length];
+      let wait = del ? 35 : 70;
+      if (!del && text === w) { del = true; wait = 1600; }
+      else if (del && text === "") { del = false; i++; }
+      else text = del ? w.slice(0, text.length - 1) : w.slice(0, text.length + 1);
+      el.textContent = text;
+      setTimeout(tick, wait);
+    };
+    setTimeout(tick, 1600);
+  })();
+</script>
+<script is:inline>
+  // Spotlight glow follows the pointer: a fixed-size layer moved with transform, one update per frame, fine pointers only.
+  (() => {
+    const s = document.querySelector(".spotlight");
+    if (!s || !matchMedia("(pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let x = 0, y = 0, raf = 0;
+    addEventListener("pointermove", (e) => {
+      x = e.clientX; y = e.clientY;
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; s.style.transform = `translate3d(${x}px, ${y}px, 0)`; });
+    }, { passive: true });
+  })();
+</script>

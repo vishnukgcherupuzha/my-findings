@@ -2,13 +2,14 @@
 // Shared layout for Privacy, Terms and Contact: big title, a plain-English summary, then a sticky contents list
 // beside the text on wide screens. Same type pairing as About (Inter 800 headings, Fraunces italic summary).
 // Optional: seoTitle (title tag only, the H1 stays `title`), jsonLd, and crumbs for a breadcrumb trail above the H1.
+// split: on wide screens the header sits on the left and the body on the right (Contact uses it for its cards).
 import Base from "./Base.astro";
 import Breadcrumbs from "../components/Breadcrumbs.astro";
-interface Props { title: string; description: string; lede: string; updated?: string; toc?: [string, string][]; seoTitle?: string; jsonLd?: object[]; crumbs?: [string, string][] }
-const { title, description, lede, updated, toc = [], seoTitle, jsonLd, crumbs } = Astro.props;
+interface Props { title: string; description: string; lede: string; updated?: string; toc?: [string, string][]; seoTitle?: string; jsonLd?: object[]; crumbs?: [string, string][]; split?: boolean }
+const { title, description, lede, updated, toc = [], seoTitle, jsonLd, crumbs, split = false } = Astro.props;
 ---
 <Base title={seoTitle ?? title} description={description} jsonLd={jsonLd}>
-  <main class="lg">
+  <main class:list={["lg", { "lg-split": split }]}>
     <header class="lg-head">
       {crumbs && <Breadcrumbs items={crumbs} />}
       <h1>{title}</h1>
@@ -42,7 +43,7 @@ const { title, description, lede, updated, toc = [], seoTitle, jsonLd, crumbs } 
 </script>
 
 <style is:global>
-  .lg { width: 100%; max-width: 1120px; margin: 0 auto; padding: clamp(40px, 7vw, 96px) clamp(16px, 4vw, 48px) 48px; box-sizing: border-box; }
+  .lg { width: 100%; max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 0 auto; padding: clamp(40px, 7vw, 96px) var(--gutter) 48px; box-sizing: border-box; }
   .lg-head { max-width: 860px; margin-bottom: clamp(32px, 5vw, 64px); }
   .lg-head h1 { font-size: clamp(48px, 9vw, 112px); line-height: .9; letter-spacing: -.05em; font-weight: 800; margin: 0 0 24px; color: var(--ink); }
   .lg-lede { font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 600; font-size: clamp(22px, 2.6vw, 32px); line-height: 1.25; letter-spacing: -.01em; max-width: 30ch; margin: 0; color: var(--ink); }
@@ -63,7 +64,26 @@ const { title, description, lede, updated, toc = [], seoTitle, jsonLd, crumbs } 
     .lg-toc a { border: 1px solid var(--hairline); border-radius: 99px; padding: 6px 14px; }
   }
 
-  .lg-main { max-width: 68ch; font-size: 17px; line-height: 1.7; color: var(--ink-2); }
+  .lg-main { max-width: var(--measure); font-size: 17px; line-height: 1.7; color: var(--ink-2); }
+
+  /* Wide screens: the short version moves to a sticky column right of the text instead of leaving it empty. */
+  @media (min-width: 1280px) {
+    .lg-body.has-toc { grid-template-columns: 200px minmax(0, 1fr); }
+    .lg-body.has-toc .lg-main:has(> #short) { max-width: none; display: grid; grid-template-columns: minmax(0, var(--measure)) minmax(260px, 400px); column-gap: clamp(48px, 5vw, 96px); align-items: start; }
+    .lg-main:has(> #short) > * { grid-column: 1; }
+    .lg-main > #short { grid-column: 2; grid-row: 1 / span 40; position: sticky; top: 96px; padding: 0; }
+    .lg-main > #short + section { margin-top: 0; }
+    .lg-main > #short .lg-short { margin: 0; }
+    /* In its own column the list needs the heading the TOC already gives it. */
+    .lg-main > #short::before { content: "The short version"; display: block; margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--ink-3); }
+  }
+
+  /* Split (Contact): title and lede on the left, the body beside it. */
+  @media (min-width: 1080px) {
+    .lg-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(48px, 6vw, 112px); align-items: start; }
+    .lg-split .lg-head { position: sticky; top: 120px; margin-bottom: 0; }
+    .lg-split .lg-main { max-width: none; }
+  }
   .lg-main section { scroll-margin-top: 96px; padding-top: 8px; }
   .lg-main section + section { margin-top: 48px; }
   .lg-main h2 { font-size: clamp(24px, 2.6vw, 30px); letter-spacing: -.025em; line-height: 1.15; margin: 0 0 14px; color: var(--ink); }

@@ -1,19 +1,45 @@
 ---
+// Site footer. Brand pages (Linemend, Picmend, Veilmend) use a brand header without the main site links, so the
+// footer always carries them: products, the main sections, the small print and the socials.
 import { Wordmark } from "./Line.jsx";
+import Icon from "./Icon.jsx";
 import { SITE } from "../site.js";
+import { PROFILE } from "../profile.js";
 const YEAR = new Date().getFullYear();
 ---
 <footer class="site-foot">
   <Wordmark />
   <span>© {YEAR} {SITE.author} · {SITE.name}</span>
-  <nav class="foot-links" aria-label="Site">
-    <a href="/findings">Findings</a>
+  <nav class="foot-links" aria-label="Products">
+    <a href="/tools/pdf">Linemend PDF tools</a>
+    <a href="/tools/image">Picmend image tools</a>
+    <a href="/tools/privacy">Veilmend privacy tools</a>
+    <a href="/tools/pdf/tutorials">PDF tutorials</a>
+  </nav>
+  <nav class="foot-links" aria-label="Explore">
+    <a href="/tools">All tools</a>
     <a href="/articles">Articles</a>
-    <a href="/tools">Tools</a>
+    <a href="/findings">Findings</a>
     <a href="/about">About</a>
+  </nav>
+  <nav class="foot-links" aria-label="Site">
     <a href="/contact">Contact</a>
     <a href="/privacy">Privacy</a>
     <a href="/terms">Terms</a>
     <a href="/rss.xml">RSS</a>
   </nav>
+  <div class="foot-soc">
+    {PROFILE.socials.map((s) => (
+      <a href={s.url} target="_blank" rel="noreferrer me" title={`${s.name} ${s.handle}`} aria-label={s.name}><Icon name={s.name} size={16} /></a>
+    ))}
+  </div>
 </footer>
+
+<style>
+  /* Same side gutter as the nav, so the footer's edges line up with the header's. */
+  .site-foot { padding-inline: var(--gutter); gap: 12px 28px; }
+  .foot-soc { display: flex; gap: 4px; }
+  .foot-soc a { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-3); }
+  .foot-soc a:hover { color: var(--on-lime); background: var(--lime); }
+  @media (max-width: 760px) { .site-foot { flex-direction: column; align-items: flex-start; } }
+</style>

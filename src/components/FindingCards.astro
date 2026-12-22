@@ -1,0 +1,15 @@
+---
+// All findings plus the "next topic" placeholder (for /findings). Static HTML; tilt via FindingTilt.
+import FindingCard from "./FindingCard.astro";
+import FindingTilt from "./FindingTilt.astro";
+import { TOPICS } from "../topics/index.js";
+---
+<div class="findings">
+  {TOPICS.map((t, i) => <FindingCard t={t} i={i} />)}
+  <div class="finding soon" data-deco>
+    <span class="label">#{String(TOPICS.length + 1).padStart(3, "0")}</span>
+    <h3>Next topic loading<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></h3>
+    <p>Something new is cooking. Follow along so you don't miss it.</p>
+  </div>
+</div>
+<FindingTilt />

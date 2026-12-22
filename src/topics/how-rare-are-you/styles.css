@@ -1,4 +1,4 @@
-.rare { max-width: 1280px; margin: 0 auto; }
+.rare { max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 0 auto; }
 .rare-head h1 { font-size: clamp(40px, 6vw, 80px); font-weight: 800; letter-spacing: -.04em; margin: 10px 0 12px; line-height: 1; }
 .rare-head p { max-width: 620px; font-size: 17px; line-height: 1.6; margin: 0 0 32px; }
 .privacy {

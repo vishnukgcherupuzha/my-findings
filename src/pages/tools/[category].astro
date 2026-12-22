@@ -1,5 +1,6 @@
 ---
 // One page per live category (/tools/pdf, /tools/privacy, ...): H1, intro, tool cards, short FAQ. From src/tools.js.
+// Wide screens: the hub's own text runs at a readable measure with the FAQ (and guides) beside it, not below.
 import Base from "../../layouts/Base.astro";
 import ToolCard from "../../components/ToolCard.astro";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
@@ -17,11 +18,17 @@ const { c } = Astro.props;
 const crumbs: [string, string][] = [["Tools", "/tools"], [c.name, c.url]];
 // Picmend hub extras: the AI privacy page is part of the list, plus popular presets and published guides.
 const isImg = c.id === "image";
-// Veilmend (privacy) hub: brand alt text and pitch here; the landing extras come from VeilmendHub (package C).
+// Veilmend (privacy) hub: its tool cards are grouped by moment, plus the landing extras, all from VeilmendHub.
 const isPriv = c.id === "privacy";
+// Pages with their own long text get the FAQ in a side column; the rest lay the FAQ out across the width.
+const hasBody = isImg || isPriv;
 const listed = [...c.tools.map((t) => ({ name: t.name, url: t.url })), ...(isImg ? [{ name: "How Picmend AI works", url: "/tools/image/ai-privacy" }, { name: "Photo metadata remover", url: "/tools/privacy/remove-photo-metadata" }] : [])];
 const guideIds = new Set(Object.values(TOOL_GUIDES).flat());
+// Three screenshots of different shapes: on wide screens each column is as wide as its image's aspect ratio, so all three share one height.
+const shots = [VARIANT_SHOTS["white-background"], TOOL_SHOTS["compress-image"], TOOL_SHOTS["resize-image"]];
 const guides = isImg ? (await getArticles()).filter((a) => guideIds.has(a.id)) : [];
+// tools.js has no "added" date, so "New" is on nearly every card and says nothing. Keep only Beta / Editor.
+const card = <T extends { tag?: string }>(t: T): T => ({ ...t, tag: t.tag?.split(" · ").filter((x) => x !== "New").join(" · ") || undefined });
 const jsonLd = [
   { "@context": "https://schema.org", "@type": "ItemList", name: c.name, itemListElement: listed.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: `${SITE.url}${t.url}` })) },
   breadcrumbLd([["Home", ""], ...crumbs]),
@@ -30,62 +37,63 @@ const jsonLd = [
 ---
 <Base title={c.title} shareTitle={isImg ? c.h1 : c.name} description={c.description} image={`/og/tools-${c.id}.png`} imageAlt={isImg ? "Picmend: free online image editor and AI background remover that runs in your browser" : isPriv ? "Veilmend: free privacy tools that remove personal details from photos, PDFs and text in your browser" : undefined} jsonLd={jsonLd}>
   <main class="cat-page">
-    <Breadcrumbs items={crumbs} />
-    <h1>{c.h1 ?? c.name}</h1>
-    <p class="lede">{c.intro}</p>
-    {c.id === "pdf" && (
-      <ul class="pitch">
-        <li><b>Edit existing text.</b> Click a line, retype it, keep the layout.</li>
-        <li><b>Nothing uploaded.</b> Files are opened and changed on your device.</li>
-        <li><b>Works offline.</b> Install Linemend and use it without a connection.</li>
-        <li><b>Need help?</b> <a href="/tools/pdf/tutorials">Watch the video tutorials</a>.</li>
-      </ul>
-    )}
-    {c.id === "image" && (
-      <ul class="pitch">
-        <li><b>Full image editor.</b> <a href="/tools/image/image-editor">Crop, adjust light and colour, blur and add text</a>.</li>
-        <li><b>AI on your device.</b> Background removal runs in your browser.</li>
-        <li><b>Nothing uploaded.</b> Photos never leave your device.</li>
-        <li><b>No watermark.</b> No credits, no sign up.</li>
-      </ul>
-    )}
-    {isPriv && (
-      <ul class="pitch">
-        <li><b>Review every match.</b> You see what was found before anything is removed.</li>
-        <li><b>Nothing uploaded.</b> Files, text and code stay on your device.</li>
-        <li><b>Free.</b> No account, no watermark.</li>
-      </ul>
-    )}
-    <DeviceBadge />
-    <div class="grid">{c.tools.map((t) => <ToolCard tool={t} />)}</div>
+    <header class="hub-head">
+      <Breadcrumbs items={crumbs} />
+      <h1>{c.h1 ?? c.name}</h1>
+      <p class="lede">{c.intro}</p>
+      <div class="hh-meta">
+        <span class="hh-n">{c.tools.length} tool{c.tools.length === 1 ? "" : "s"}</span>
+        <DeviceBadge />
+        {c.id === "pdf" && <a class="hh-link" href="/tools/pdf/tutorials">Watch the video tutorials</a>}
+      </div>
+    </header>
+
+    {isPriv ? <VeilmendHub c={c} part="tools" /> : <div class="grid">{c.tools.map((t) => <ToolCard tool={card(t)} />)}</div>}
+
     {isImg && (
       <>
         <section class="presets" aria-labelledby="pm-presets">
           <h2 id="pm-presets">Popular jobs, ready to go</h2>
           <ul class="chips">{VARIANTS.map((v) => <li><a href={variantUrl(v.slug)}>{v.name}</a></li>)}</ul>
         </section>
-        <section class="prose">
-          <h2>How Picmend works</h2>
-          <p>Picmend is a set of image tools that run entirely in your web browser. When you open a photo, your browser decodes it, edits it and saves the result on your own phone or computer. The picture is never sent to a server, so there is nothing to wait for and nothing to delete afterwards. Saved images are fresh files, so GPS location and camera details from the original are not carried across.</p>
-          <p>The AI tools (background remover, magic eraser, upscale and face blur) work the same way. The first time you use one, your browser downloads an open-source model once and keeps it. After that, the AI runs on your own device. <a href="/tools/image/ai-privacy">See how Picmend AI works</a>, including every model, its size and its licence.</p>
-          <div class="hub-shots">
-            {[VARIANT_SHOTS["white-background"], TOOL_SHOTS["compress-image"], TOOL_SHOTS["resize-image"]].map((x) => (
-              <figure><img src={x.src} width={x.w} height={x.h} alt={x.alt} loading="lazy" decoding="async" /><figcaption>{x.alt}.</figcaption></figure>
-            ))}
-          </div>
-          <h2>Which tool do I need?</h2>
-          <ul>
-            <li><b>Change one photo by hand</b>, for example crop it, fix the light, add text or blur a face: use the <a href="/tools/image/image-editor">image editor</a>.</li>
-            <li><b>Cut out a person or product</b>, or put it on a white background: use <a href="/tools/image/remove-background">Remove background</a>.</li>
-            <li><b>A form or email says the file is too big</b>: use <a href="/tools/image/compress-image">Compress image</a> and pick a size such as <a href="/tools/image/compress-image-to-100kb">100 KB</a>.</li>
-            <li><b>You need exact pixels</b>, for Instagram, YouTube or a passport photo: use <a href="/tools/image/resize-image">Resize image</a>.</li>
-            <li><b>A photo won't open</b>, usually an iPhone HEIC or a WebP from a website: use <a href="/tools/image/convert-image">Convert image</a>, or go straight to <a href="/tools/image/heic-to-jpg">HEIC to JPG</a>.</li>
-            <li><b>Remove location and camera data without editing the photo</b>: use the <a href="/tools/privacy/remove-photo-metadata">photo metadata remover</a>.</li>
-          </ul>
-          <p>Compress, resize and convert all take a whole batch at once and give you a ZIP at the end.</p>
-          <h2>Picmend vs online editors</h2>
-          <p>Most online image editors upload your photo to their servers to process it. That's often fine, but it means waiting for uploads, trusting a company with your pictures, and sometimes paying for credits or removing a watermark. Picmend takes the other route: the work happens on your device, there's no account, no watermark and no limit.</p>
-          <p>The trade-off is that very heavy jobs depend on how powerful your device is, and Picmend doesn't do everything a desktop app like Photoshop or GIMP does. It's built for the everyday fixes most people need: a cleaner crop, a smaller file, the right size, a different format, a clear background.</p>
+        <div class="hub-shots" style={`--cols:${shots.map((x) => `minmax(0, ${(x.w / x.h).toFixed(3)}fr)`).join(" ")}`}>
+          {shots.map((x) => (
+            <figure><img src={x.src} width={x.w} height={x.h} alt={x.alt} loading="lazy" decoding="async" /><figcaption>{x.alt}.</figcaption></figure>
+          ))}
+        </div>
+      </>
+    )}
+
+    <div class:list={["hub-body", { split: hasBody }]}>
+      {hasBody && (
+        <div class="hb-main">
+          {isImg && (
+            <section class="prose">
+              <h2>How Picmend works</h2>
+              <p>Picmend is a set of image tools that run entirely in your web browser. When you open a photo, your browser decodes it, edits it and saves the result on your own phone or computer. The picture is never sent to a server, so there is nothing to wait for and nothing to delete afterwards. Saved images are fresh files, so GPS location and camera details from the original are not carried across.</p>
+              <p>The AI tools (background remover, magic eraser, upscale and face blur) work the same way. The first time you use one, your browser downloads an open-source model once and keeps it. After that, the AI runs on your own device. <a href="/tools/image/ai-privacy">See how Picmend AI works</a>, including every model, its size and its licence.</p>
+              <h2>Which tool do I need?</h2>
+              <ul>
+                <li><b>Change one photo by hand</b>, for example crop it, fix the light, add text or blur a face: use the <a href="/tools/image/image-editor">image editor</a>.</li>
+                <li><b>Cut out a person or product</b>, or put it on a white background: use <a href="/tools/image/remove-background">Remove background</a>.</li>
+                <li><b>A form or email says the file is too big</b>: use <a href="/tools/image/compress-image">Compress image</a> and pick a size such as <a href="/tools/image/compress-image-to-100kb">100 KB</a>.</li>
+                <li><b>You need exact pixels</b>, for Instagram, YouTube or a passport photo: use <a href="/tools/image/resize-image">Resize image</a>.</li>
+                <li><b>A photo won't open</b>, usually an iPhone HEIC or a WebP from a website: use <a href="/tools/image/convert-image">Convert image</a>, or go straight to <a href="/tools/image/heic-to-jpg">HEIC to JPG</a>.</li>
+                <li><b>Remove location and camera data without editing the photo</b>: use the <a href="/tools/privacy/remove-photo-metadata">photo metadata remover</a>.</li>
+              </ul>
+              <p>Compress, resize and convert all take a whole batch at once and give you a ZIP at the end.</p>
+              <h2>Picmend vs online editors</h2>
+              <p>Most online image editors upload your photo to their servers to process it. That's often fine, but it means waiting for uploads, trusting a company with your pictures, and sometimes paying for credits or removing a watermark. Picmend takes the other route: the work happens on your device.</p>
+              <p>The trade-off is that very heavy jobs depend on how powerful your device is, and Picmend doesn't do everything a desktop app like Photoshop or GIMP does. It's built for the everyday fixes most people need: a cleaner crop, a smaller file, the right size, a different format, a clear background.</p>
+            </section>
+          )}
+          {isPriv && <VeilmendHub c={c} part="about" />}
+        </div>
+      )}
+      <aside class="hb-side">
+        <section class="faq" aria-labelledby="cat-faq">
+          <h2 id="cat-faq">Frequently asked questions</h2>
+          <dl>{c.faq.map(([q, a]) => <div class="qa"><dt>{q}</dt><dd>{a}</dd></div>)}</dl>
         </section>
         {guides.length > 0 && (
           <section class="guides" aria-labelledby="pm-guides">
@@ -93,40 +101,49 @@ const jsonLd = [
             <ul>{guides.map((g) => <li><a href={`/articles/${g.id}`}>{g.data.title}</a></li>)}</ul>
           </section>
         )}
-      </>
-    )}
-    {isPriv && <VeilmendHub c={c} />}
-    <section class="faq" aria-labelledby="cat-faq">
-      <h2 id="cat-faq">Frequently asked questions</h2>
-      <dl>{c.faq.map(([q, a]) => <><dt>{q}</dt><dd>{a}</dd></>)}</dl>
-    </section>
-    <p class="back"><a href="/tools">See all tools</a></p>
+        {isPriv && <VeilmendHub c={c} part="guides" />}
+        <p class="back"><a href="/tools">See all tools</a></p>
+      </aside>
+    </div>
   </main>
 </Base>
 
 <style>
-  .cat-page { max-width: 1320px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 48px) 64px; }
-  .presets, .prose, .guides { max-width: 820px; margin: 40px 0 0; color: var(--ink-2); line-height: 1.6; }
-  .presets h2, .prose h2, .guides h2 { color: var(--ink); font-size: 24px; letter-spacing: -.02em; margin: 32px 0 10px; }
-  .prose a, .guides a { color: var(--ink); font-weight: 600; }
-  .prose ul, .guides ul { padding-left: 20px; display: grid; gap: 6px; }
-  .hub-shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 20px 0 8px; }
-  .hub-shots figure { margin: 0; }
-  .hub-shots img { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--hairline); }
-  .hub-shots figcaption { font-size: 13px; color: var(--ink-3); margin-top: 6px; line-height: 1.4; }
+  .cat-page { max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 0 auto; padding: 48px var(--gutter) 64px; box-sizing: border-box; }
+  h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.04em; margin: 12px 0 12px; line-height: 1; font-weight: 800; max-width: 22ch; }
+  .lede { font-size: 19px; color: var(--ink-2); max-width: var(--measure); line-height: 1.5; margin: 0 0 16px; }
+  .hh-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+  .hh-n { font: 600 11px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
+  .hh-link { color: var(--lime-deep); font-weight: 700; font-size: 15px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 16px; margin-top: 28px; }
+
+  .presets { margin-top: 48px; }
+  .presets h2, .prose h2, .guides h2, .faq h2 { color: var(--ink); font-size: 24px; letter-spacing: -.02em; margin: 0 0 12px; }
   .chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
   .chips a { display: inline-block; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--hairline); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14.5px; }
   .chips a:hover { border-color: var(--lime-deep); }
   .chips a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.04em; margin: 12px 0 12px; line-height: 1; font-weight: 800; }
-  .lede { font-size: 19px; color: var(--ink-2); max-width: 640px; line-height: 1.5; margin: 0 0 16px; }
-  .pitch { list-style: none; padding: 0; margin: 8px 0 20px; display: flex; flex-wrap: wrap; gap: 8px 24px; color: var(--ink-2); font-size: 15.5px; }
-  .pitch b { color: var(--ink); }
-  .pitch a { color: var(--lime-deep); font-weight: 700; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 32px; }
-  .faq { max-width: 760px; margin-top: 48px; color: var(--ink-2); line-height: 1.6; }
-  .faq h2 { color: var(--ink); font-size: 24px; letter-spacing: -.02em; margin: 0 0 8px; }
-  .faq dt { color: var(--ink); font-weight: 700; margin-top: 12px; }
+  .hub-shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; margin-top: 40px; }
+  @media (min-width: 900px) { .hub-shots { grid-template-columns: var(--cols); align-items: start; } }
+  .hub-shots figure { margin: 0; }
+  .hub-shots img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--hairline); }
+  .hub-shots figcaption { font-size: 13px; color: var(--ink-3); margin-top: 6px; line-height: 1.4; }
+
+  .hub-body { margin-top: 56px; color: var(--ink-2); line-height: 1.6; }
+  .hub-body.split { display: grid; gap: 48px clamp(40px, 5vw, 96px); }
+  @media (min-width: 1100px) { .hub-body.split { grid-template-columns: minmax(0, var(--measure)) minmax(0, 1fr); } }
+  .hb-main { min-width: 0; max-width: var(--measure); }
+  .prose h2:not(:first-child) { margin-top: 32px; }
+  .prose a, .guides a { color: var(--ink); font-weight: 600; }
+  .prose ul, .guides ul { padding-left: 20px; display: grid; gap: 6px; }
+  .split .hb-side { max-width: var(--measure); }
+  .guides { margin-top: 40px; }
+
+  .faq dl { margin: 0; display: grid; gap: 16px; }
+  /* No body text beside it: lay the questions out in columns across the width instead. */
+  .hub-body:not(.split) .faq dl { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 20px 40px; }
+  .faq dt { color: var(--ink); font-weight: 700; }
   .faq dd { margin: 2px 0 0; }
+  .back { margin: 32px 0 0; }
   .back a { color: var(--lime-deep); font-weight: 700; }
 </style>

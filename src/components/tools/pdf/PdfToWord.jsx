@@ -101,7 +101,6 @@ export default function PdfToWord() {
           <button type="button" className="btn primary pick" onClick={() => inputRef.current?.click()}>Choose a PDF</button>
           {state.status === "error" && <p className="err" role="alert">{state.msg}</p>}
           <ul className="facts">
-            <li><b>Stays on your device.</b> Nothing is uploaded.</li>
             <li><b>Looks like the PDF.</b> Same layout, fonts, colours, images.</li>
             <li><b>Editable text.</b> Every line can be changed in Word.</li>
           </ul>

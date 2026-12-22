@@ -19,56 +19,32 @@ const current = bare.startsWith("/tools") ? "tools" : bare.startsWith("/articles
 const lm = isLinemendPath(path.replace(/\.html$/, ""));
 const pm = isPicmendPath(path.replace(/\.html$/, ""));
 const vm = isVeilmendPath(path.replace(/\.html$/, ""));
-const privTools = vm ? getCategory("privacy")?.tools ?? [] : [];
-const imgTools = pm ? getCategory("image")?.tools ?? [] : [];
-const pdfTools = lm ? getCategory("pdf").tools : [];
+const p = path.replace(/\.html$/, "").replace(/\/$/, "") || "/";
+// Brand pages (Veilmend, Picmend, Linemend) get their own header. Hubs show a few top tools; tool pages don't.
 const LM_TOP = ["pdf-editor", "merge-pdf", "split-pdf", "compress-pdf"];
+const brand = vm
+  ? { name: "Veilmend", kind: "privacy", base: "/tools/privacy", top: (getCategory("privacy")?.tools ?? []).slice(0, 4).map((t) => ({ url: t.url, label: t.navName ?? t.name })) }
+  : pm
+    ? { name: "Picmend", kind: "image", base: "/tools/image", top: (getCategory("image")?.tools ?? []).slice(0, 4).map((t) => ({ url: t.url, label: t.navName ?? t.name })) }
+    : lm
+      ? { name: "Linemend", kind: "PDF", base: "/tools/pdf", top: getCategory("pdf").tools.filter((t) => LM_TOP.includes(t.slug)).map((t) => ({ url: t.url, label: t.name.replace(/ PDF$/, "").replace(/^PDF editor$/, "Editor") })) }
+      : null;
+const onTool = /^\/tools\/[^/]+\/[^/]+$/.test(p) && !p.startsWith("/tools/pdf/tutorials");
 const brandLabel = current === "tools" ? "tools" : current === "articles" ? "articles" : current === "findings" && path !== "/" ? "findings" : null;
 ---
-{vm ? (
-<nav class="nav lm-nav" aria-label="Veilmend">
+{brand ? (
+<nav class="nav lm-nav" aria-label={brand.name}>
   <div class="lm-left">
-    <a href="/tools/privacy" class="brand lm-home" aria-label="Veilmend privacy tools home"><VeilmendMark /></a>
+    <a href={brand.base} class="brand lm-home" aria-label={`${brand.name} ${brand.kind} tools home`}>{vm ? <VeilmendMark /> : pm ? <PicmendMark /> : <LinemendMark byline={false} />}</a>
     <a href="/" class="lm-by-link" title="Back to vshnoooooo">by vshnoooooo</a>
   </div>
   <div class="nav-right">
-    {privTools.slice(0, 4).map((t) => (
-      <a href={t.url} class:list={["nav-link lm-tool", { on: path.replace(/\.html$/, "") === t.url }]} aria-current={path.replace(/\.html$/, "") === t.url ? "page" : undefined}>{t.navName ?? t.name}</a>
+    {/* A tool page lists every tool in its sidebar, so the header only links back to the hub there. */}
+    {!onTool && brand.top.map((t) => (
+      <a href={t.url} class:list={["nav-link lm-tool", { on: p === t.url }]} aria-current={p === t.url ? "page" : undefined}>{t.label}</a>
     ))}
-    <a href="/tools/privacy" class:list={["nav-link", { on: path.replace(/\.html$/, "") === "/tools/privacy" }]}>All privacy tools</a>
-    <button class="theme-btn" id="theme-btn" aria-label="Toggle light and dark mode" title="Toggle theme">
-      <span class="knob"><span class="i-moon"><Line name="moon" size={14} stroke={2.4} /></span><span class="i-sun"><Line name="sun" size={14} stroke={2.4} /></span></span>
-    </button>
-  </div>
-</nav>
-) : pm ? (
-<nav class="nav lm-nav" aria-label="Picmend">
-  <div class="lm-left">
-    <a href="/tools/image" class="brand lm-home" aria-label="Picmend image tools home"><PicmendMark /></a>
-    <a href="/" class="lm-by-link" title="Back to vshnoooooo">by vshnoooooo</a>
-  </div>
-  <div class="nav-right">
-    {imgTools.slice(0, 4).map((t) => (
-      <a href={t.url} class:list={["nav-link lm-tool", { on: path.replace(/\.html$/, "") === t.url }]} aria-current={path.replace(/\.html$/, "") === t.url ? "page" : undefined}>{t.navName ?? t.name}</a>
-    ))}
-    <a href="/tools/image" class:list={["nav-link", { on: path.replace(/\.html$/, "") === "/tools/image" }]}>All image tools</a>
-    <button class="theme-btn" id="theme-btn" aria-label="Toggle light and dark mode" title="Toggle theme">
-      <span class="knob"><span class="i-moon"><Line name="moon" size={14} stroke={2.4} /></span><span class="i-sun"><Line name="sun" size={14} stroke={2.4} /></span></span>
-    </button>
-  </div>
-</nav>
-) : lm ? (
-<nav class="nav lm-nav" aria-label="Linemend">
-  <div class="lm-left">
-    <a href="/tools/pdf" class="brand lm-home" aria-label="Linemend PDF tools home"><LinemendMark byline={false} /></a>
-    <a href="/" class="lm-by-link" title="Back to vshnoooooo">by vshnoooooo</a>
-  </div>
-  <div class="nav-right">
-    {pdfTools.filter((t) => LM_TOP.includes(t.slug)).map((t) => (
-      <a href={t.url} class:list={["nav-link lm-tool", { on: path.replace(/\.html$/, "") === t.url }]} aria-current={path.replace(/\.html$/, "") === t.url ? "page" : undefined}>{t.name.replace(/ PDF$/, "").replace(/^PDF editor$/, "Editor")}</a>
-    ))}
-    <a href="/tools/pdf/tutorials" class:list={["nav-link", { on: path.replace(/\.html$/, "").startsWith("/tools/pdf/tutorials") }]} aria-current={path.replace(/\.html$/, "") === "/tools/pdf/tutorials" ? "page" : undefined}>Tutorials</a>
-    <a href="/tools/pdf" class:list={["nav-link", { on: path.replace(/\.html$/, "") === "/tools/pdf" }]}>All PDF tools</a>
+    {lm && !onTool && <a href="/tools/pdf/tutorials" class:list={["nav-link", { on: p.startsWith("/tools/pdf/tutorials") }]} aria-current={p === "/tools/pdf/tutorials" ? "page" : undefined}>Tutorials</a>}
+    <a href={brand.base} class:list={["nav-link", { on: p === brand.base }]} aria-current={p === brand.base ? "page" : undefined}>All {brand.kind} tools</a>
     <button class="theme-btn" id="theme-btn" aria-label="Toggle light and dark mode" title="Toggle theme">
       <span class="knob"><span class="i-moon"><Line name="moon" size={14} stroke={2.4} /></span><span class="i-sun"><Line name="sun" size={14} stroke={2.4} /></span></span>
     </button>

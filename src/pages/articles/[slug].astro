@@ -5,6 +5,7 @@ import AdSlot from "../../components/AdSlot.astro";
 import Subscribe from "../../components/Subscribe.astro";
 import MoreTopics from "../../components/MoreTopics.astro";
 import Sidebar from "../../components/article/Sidebar.astro";
+import Toc from "../../components/article/Toc.astro";
 import { getArticles, getArticlePages, fmtDate, tagSlug } from "../../lib/content.js";
 import { SITE } from "../../site.js";
 
@@ -32,47 +33,56 @@ const SLOT_TOP = import.meta.env.PUBLIC_AD_SLOT_ARTICLE_TOP ?? "";
 const SLOT_END = import.meta.env.PUBLIC_AD_SLOT_ARTICLE_END ?? "";
 ---
 <Base title={d.title} description={d.description} image={d.image ?? `/og/${entry.id}.png`} type="article" published={d.date} updated={d.updated} tags={d.tags} ads={ads} jsonLd={jsonLd}>
-  <div class="article-shell">
-  <main class="prose-wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/articles">Articles</a></nav>
-    {d.sponsored && <p class="label">Sponsored by {d.sponsored}</p>}
-    <h1>{d.title}</h1>
-    <div class="meta">
-      <span>By <a href="/about">{SITE.author}</a></span>
-      <time datetime={d.date.toISOString()}>{fmtDate(d.date)}</time>
-      {d.updated && <span>Updated <time datetime={d.updated.toISOString()}>{fmtDate(d.updated)}</time></span>}
-      <span>{mins} min read</span>
+  <main class="article-shell prose-wrap">
+    <header class="a-head">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/articles">Articles</a></nav>
+      {d.sponsored && <p class="label">Sponsored by {d.sponsored}</p>}
+      <h1>{d.title}</h1>
+      <div class="meta">
+        <span>By <a href="/about">{SITE.author}</a></span>
+        <time datetime={d.date.toISOString()}>{fmtDate(d.date)}</time>
+        {d.updated && <span>Updated <time datetime={d.updated.toISOString()}>{fmtDate(d.updated)}</time></span>}
+        <span>{mins} min read</span>
+      </div>
+      {ads && <AdSlot slot={SLOT_TOP} minHeight={250} />}
+    </header>
+    <Toc headings={headings} />
+    <div class="a-body">
+      <article class="prose"><Content /></article>
+      {d.faq && d.faq.length > 0 && (
+        <section class="faq">
+          <h2 id="faq">Frequently asked questions</h2>
+          {d.faq.map((f) => <><h3>{f.q}</h3><p>{f.a}</p></>)}
+        </section>
+      )}
+      {d.sources.length > 0 && (
+        <section class="sources">
+          <h2>Sources</h2>
+          <ol>{d.sources.map((s) => <li><a href={s.url} rel="noopener" target="_blank">{s.title}</a></li>)}</ol>
+        </section>
+      )}
+      {d.tags.length > 0 && <nav class="tag-list" aria-label="Tags" style="margin-top:28px">{d.tags.map((t) => <a href={`/tags/${tagSlug(t)}`}>{t}</a>)}</nav>}
+      <Subscribe source={`article:${entry.id}`} />
+      {ads && <AdSlot slot={SLOT_END} />}
     </div>
-    {ads && <AdSlot slot={SLOT_TOP} minHeight={250} />}
-    <article class="prose"><Content /></article>
-    {d.faq && d.faq.length > 0 && (
-      <section class="faq">
-        <h2 id="faq">Frequently asked questions</h2>
-        {d.faq.map((f) => <><h3>{f.q}</h3><p>{f.a}</p></>)}
-      </section>
-    )}
-    {d.sources.length > 0 && (
-      <section class="sources">
-        <h2>Sources</h2>
-        <ol>{d.sources.map((s) => <li><a href={s.url} rel="noopener" target="_blank">{s.title}</a></li>)}</ol>
-      </section>
-    )}
-    {d.tags.length > 0 && <nav class="tag-list" aria-label="Tags" style="margin-top:28px">{d.tags.map((t) => <a href={`/tags/${tagSlug(t)}`}>{t}</a>)}</nav>}
-    <Subscribe source={`article:${entry.id}`} />
-    {ads && <AdSlot slot={SLOT_END} />}
+    <Sidebar currentUrl={`/articles/${entry.id}`} tags={d.tags} />
   </main>
-  <Sidebar currentUrl={`/articles/${entry.id}`} tags={d.tags} headings={headings} />
-  </div>
   <MoreTopics tags={d.tags} title="Try an interactive finding" />
 </Base>
 
 <style>
-  .article-shell { max-width: 1180px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 32px); display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; align-items: start; }
-  .article-shell > .prose-wrap { max-width: 760px; width: 100%; margin: 0; padding-left: 0; padding-right: 0; }
-  .article-shell > :global(.rail) { margin-top: 40px; }
-  @media (max-width: 1080px) {
-    .article-shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
-    .article-shell > .prose-wrap { margin: 0 auto; }
-    .article-shell > :global(.rail) { margin: 8px auto 32px; max-width: 760px; width: 100%; }
+  /* Three columns on wide screens, edges in line with the nav: contents | article at a readable measure | read next. */
+  .article-shell.prose-wrap { box-sizing: border-box; width: 100%; max-width: calc(var(--page-max) + 2 * var(--gutter)); padding: 40px var(--gutter) 24px;
+    display: grid; grid-template-columns: clamp(180px, 14vw, 240px) minmax(0, 760px) clamp(240px, 20vw, 340px);
+    grid-template-areas: "toc head rail" "toc body rail"; grid-template-rows: auto 1fr; justify-content: space-between; column-gap: 40px; align-items: start; }
+  .a-head { grid-area: head; }
+  .a-body { grid-area: body; min-width: 0; }
+  .article-shell > :global(.toc) { grid-area: toc; margin-top: 6px; }
+  .article-shell > :global(.rail) { grid-area: rail; margin-top: 6px; }
+  .prose { max-width: var(--measure); }
+  @media (max-width: 1079px) {
+    .article-shell.prose-wrap { max-width: calc(760px + 2 * var(--gutter)); grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "toc" "body" "rail"; grid-template-rows: none; }
+    .article-shell > :global(.toc) { margin: 0 0 28px; }
+    .article-shell > :global(.rail) { margin: 32px 0 8px; }
   }
 </style>

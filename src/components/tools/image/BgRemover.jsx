@@ -125,7 +125,6 @@ export default function BgRemover({ preset = {} } = {}) {
           {!working && <button type="button" className="btn primary pick" onClick={() => inputRef.current?.click()}>Choose photo</button>}
           {st.status === "error" && <div className="tk-alert warn" role="alert">{st.msg} <button type="button" className="btn ghost" onClick={reset}>Try again</button></div>}
           <ul className="facts">
-            <li><b>AI on your device.</b> The photo is never uploaded.</li>
             <li><b>Downloads once.</b> The model is cached, so next time is instant.</li>
             <li><b>Full size, no watermark.</b> Transparent PNG or a new colour.</li>
           </ul>

@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import FindingCards from "../components/FindingCards.jsx";
+import FindingCards from "../components/FindingCards.astro";
 import { TOPICS } from "../topics/index.js";
 import { SITE } from "../site.js";
 const jsonLd = [{ "@context": "https://schema.org", "@type": "ItemList", name: "Interactive findings", itemListElement: TOPICS.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.title, url: `${SITE.url}/${t.slug}` })) }];
@@ -10,12 +10,18 @@ const jsonLd = [{ "@context": "https://schema.org", "@type": "ItemList", name: "
     <span class="label">Findings</span>
     <h1>Findings</h1>
     <p class="lede">Weird questions, real data, turned into games, quizzes and heatmaps you can play with. {TOPICS.length} so far.</p>
-    <FindingCards client:idle />
+    <FindingCards />
   </main>
 </Base>
 
 <style>
-  .findings-page { max-width: 1320px; margin: 0 auto; padding: 64px clamp(16px, 4vw, 48px) 48px; }
+  .findings-page { max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 0 auto; padding: 64px var(--gutter) 48px; }
   h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.04em; margin: 10px 0 12px; line-height: 1; font-weight: 800; }
   .lede { font-size: 19px; color: var(--ink-2); max-width: 620px; line-height: 1.5; margin: 0 0 32px; }
+  /* Wide screens: four columns with the newest finding featured across two, so the grid fills whole rows
+     instead of ending in a half-empty row. */
+  @media (min-width: 1280px) {
+    .findings-page :global(.findings) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .findings-page :global(.findings > .finding:first-child) { grid-column: span 2; }
+  }
 </style>

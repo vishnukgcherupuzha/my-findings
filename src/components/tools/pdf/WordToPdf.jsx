@@ -34,7 +34,7 @@ export default function WordToPdf() {
       <div className="pk">
         <DropStage input={input} drag={drag} pick={pick} error={error}
           title="Drop a Word file to turn it into a PDF" button="Choose a .docx file" seam={["DOCX", "PDF"]}
-          facts={[["Stays on your device.", "Your document is never uploaded."], ["Real text.", "The PDF stays searchable."], ["Preview first.", "Check it before you save."]]} />
+          facts={[["Real text.", "The PDF stays searchable."], ["Preview first.", "Check it before you save."]]} />
       </div>
     );
   }

@@ -31,7 +31,7 @@ const desc = `${SITE.author} researches questions about AI, work, money and the 
         <div class="ab-frame">
           <Image src={photo} alt={`${SITE.author}, smiling outdoors in a cap and a Dragon Ball Z t-shirt`} widths={[420, 640, 900]} sizes="(max-width: 860px) 80vw, 40vw" loading="eager" fetchpriority="high" />
         </div>
-        <svg class="ab-badge" viewBox="0 0 120 120" aria-hidden="true">
+        <svg class="ab-badge" data-deco viewBox="0 0 120 120" aria-hidden="true">
           <defs><path id="ab-circle" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" /></defs>
           <circle cx="60" cy="60" r="58" />
           <text><textPath href="#ab-circle">researcher + toolmaker + researcher + toolmaker +</textPath></text>
@@ -51,7 +51,7 @@ const desc = `${SITE.author} researches questions about AI, work, money and the 
       </article>
       <article class="ab-half workshop">
         <h2>The workshop</h2>
-        <p class="ab-half-lede">Research tells me what people struggle with, so I build the fix. Free, no sign-up, no watermark, and your files never leave your device.</p>
+        <p class="ab-half-lede">Research tells me what people struggle with, so I build the fix. Free, no sign-up, no watermark.</p>
         <ul class="ab-list">
           {tools.map((t) => <li><a href={t.url}><span>{t.name}</span><small>{CATEGORIES.find((c) => c.id === t.category)?.short}</small></a></li>)}
         </ul>
@@ -96,7 +96,7 @@ const desc = `${SITE.author} researches questions about AI, work, money and the 
 </Base>
 
 <style>
-  .ab { --pad: clamp(20px, 5vw, 64px); max-width: 1240px; margin: 0 auto; padding: 0 var(--pad) 96px; }
+  .ab { max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter) 96px; }
 
   /* Hero: full first screen */
   .ab-hero { min-height: calc(100svh - 72px); display: grid; grid-template-columns: 1.15fr .85fr; gap: clamp(28px, 5vw, 72px); align-items: center; padding: 32px 0 48px; }

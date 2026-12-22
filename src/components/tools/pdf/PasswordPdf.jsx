@@ -38,8 +38,8 @@ export default function PasswordPdf({ mode }) {
         <DropStage input={input} drag={drag} pick={pick} busy={busy} error={error}
           title={lock ? "Drop a PDF to password protect it" : "Drop a password-protected PDF"} button="Choose a PDF" seam={lock ? ["PDF", "LOCKED"] : ["LOCKED", "PDF"]}
           facts={lock
-            ? [["Stays on your device.", "The file and password are never uploaded."], ["AES-256.", "The strongest standard PDF encryption."], ["Optional limits.", "Block printing or copying."]]
-            : [["Stays on your device.", "The file and password are never uploaded."], ["You need the password.", "This removes it, it doesn't guess it."], ["Same file.", "Text, images and links stay as they were."]]} />
+            ? [["AES-256.", "The strongest standard PDF encryption."], ["Optional limits.", "Block printing or copying."]]
+            : [["You need the password.", "This removes it, it doesn't guess it."], ["Same file.", "Text, images and links stay as they were."]]} />
       </div>
     );
   }

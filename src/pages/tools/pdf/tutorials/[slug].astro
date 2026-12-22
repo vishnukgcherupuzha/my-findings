@@ -41,17 +41,19 @@ const jsonLd = [
     {[v].map((v) => (
       <article class="video" data-video={v.id}>
         <h1>{v.title}</h1>
-        <div class="player">
-          <button type="button" class="poster" data-play aria-label={`Play video: ${v.title}`}>
-            <img src={thumb(v.id)} alt="" width="480" height="360" />
-            <span class="play" aria-hidden="true">▶</span>
-          </button>
+        <div class="tv-main">
+          <div class="player">
+            <button type="button" class="poster" data-play aria-label={`Play video: ${v.title}`}>
+              <img src={thumb(v.id)} alt="" width="480" height="360" />
+              <span class="play" aria-hidden="true">▶</span>
+            </button>
+          </div>
+          <p class="note">The video loads from YouTube (privacy-enhanced mode) when you press play.</p>
+          <p class="desc">{v.description}</p>
+          <p><a class="cta" href="/pdf/edit">Open the PDF editor</a></p>
         </div>
-        <p class="note">The video loads from YouTube (privacy-enhanced mode) when you press play.</p>
-        <p class="desc">{v.description}</p>
-        <p><a class="cta" href="/pdf/edit">Open the PDF editor</a></p>
 
-        <div class="cols">
+        <div class="tv-side">
           <section>
             <h3>Chapters</h3>
             <ol class="chapters">
@@ -66,12 +68,11 @@ const jsonLd = [
               <tbody>{v.shortcuts.map(([k, a]) => <tr><td><kbd>{k}</kbd></td><td>{a}</td></tr>)}</tbody>
             </table>
           </section>
+          <section>
+            <h3>Good to know</h3>
+            <ul class="tips">{v.tips.map((t) => <li>{t}</li>)}</ul>
+          </section>
         </div>
-
-        <section>
-          <h3>Good to know</h3>
-          <ul class="tips">{v.tips.map((t) => <li>{t}</li>)}</ul>
-        </section>
       </article>
     ))}
 
@@ -113,7 +114,15 @@ const jsonLd = [
 </script>
 
 <style>
-  .tut-page { max-width: 1000px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 48px) 64px; }
+  .tut-page { box-sizing: border-box; width: 100%; max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 0 auto; padding: 48px var(--gutter) 64px; }
+  /* Wide screens: the video on the left, chapters, shortcuts and tips beside it instead of below. */
+  .video { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 48px; }
+  @media (min-width: 1080px) {
+    .video { grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); align-items: start; }
+    .video h1 { grid-column: 1 / -1; }
+    .tv-side > section:first-child h3 { margin-top: 0; }
+    .player { width: min(100%, calc((100dvh - 260px) * 16 / 9)); }
+  }
   h1 { font-size: clamp(28px, 4vw, 44px); letter-spacing: -.03em; margin: 12px 0 20px; line-height: 1.1; font-weight: 800; }
   .more h2 { font-size: 22px; margin: 40px 0 8px; }
   .more a { color: var(--lime-deep); font-weight: 700; }
@@ -125,9 +134,8 @@ const jsonLd = [
   .play { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 76px; height: 54px; border-radius: 14px; background: #e00; color: #fff; font-size: 26px; display: grid; place-items: center; }
   .poster:hover .play, .poster:focus-visible .play { background: #f22; }
   .note { font-size: 13px; color: var(--ink-2); margin: 6px 0 0; }
-  .desc { color: var(--ink-2); line-height: 1.6; }
+  .desc { color: var(--ink-2); line-height: 1.6; max-width: var(--measure); }
   .cta { display: inline-block; background: var(--ink); color: var(--bg, #fff); padding: 10px 18px; border-radius: 999px; font-weight: 700; text-decoration: none; }
-  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 32px; }
   .chapters { list-style: none; padding: 0; margin: 0; }
   .chapters button { background: none; border: 0; padding: 6px 0; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
   .chapters button:hover { color: var(--lime-deep); }

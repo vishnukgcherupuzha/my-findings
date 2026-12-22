@@ -24,5 +24,5 @@ export default function ConvertImage({ preset = {} } = {}) {
     </>
   );
   return <BatchTool opts={o} process={process} options={options} zipName="converted-images.zip" verb="converted"
-    hero={{ title: "Drop photos to convert them", facts: [["HEIC to JPG.", "Open iPhone photos on any computer."], ["PNG, JPG, WebP" + (avif ? ", AVIF." : "."), "Full resolution, batch with ZIP."], ["Private.", "Nothing is uploaded."]] }} />;
+    hero={{ title: "Drop photos to convert them", facts: [["HEIC to JPG.", "Open iPhone photos on any computer."], ["PNG, JPG, WebP" + (avif ? ", AVIF." : "."), "Full resolution, batch with ZIP."]] }} />;
 }
