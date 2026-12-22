@@ -744,7 +744,7 @@ export const ALL_TOOLS = [
     ],
   },
   {
-    slug: "encrypt-file", category: "privacy", status: "live",
+    slug: "encrypt-file", category: "privacy", status: "coming-soon",
     related: ["password-generator", "file-hash-checker", "protect-pdf", "protect-id-photo"],
     icon: "file-key",
     name: "Encrypt a file",
@@ -833,7 +833,7 @@ export const ALL_TOOLS = [
     ],
   },
   {
-    slug: "scam-link-checker", category: "privacy", status: "live",
+    slug: "scam-link-checker", category: "privacy", status: "coming-soon",
     related: ["screenshot-scrubber", "password-generator", "text-scrubber", "file-hash-checker"],
     icon: "link-2-off",
     name: "Scam link checker",
@@ -875,7 +875,7 @@ export const ALL_TOOLS = [
     ],
   },
   {
-    slug: "file-hash-checker", category: "privacy", status: "live",
+    slug: "file-hash-checker", category: "privacy", status: "coming-soon",
     related: ["encrypt-file", "password-generator", "secret-checker", "scam-link-checker"],
     icon: "hash",
     name: "File hash checker",
@@ -914,7 +914,7 @@ export const ALL_TOOLS = [
     ],
   },
   {
-    slug: "2fa-code-generator", category: "privacy", status: "live",
+    slug: "2fa-code-generator", category: "privacy", status: "coming-soon",
     related: ["password-generator", "jwt-decoder", "secret-checker", "encrypt-file"],
     icon: "timer",
     name: "2FA code generator",
@@ -953,7 +953,7 @@ export const ALL_TOOLS = [
     ],
   },
   {
-    slug: "jwt-decoder", category: "privacy", status: "live",
+    slug: "jwt-decoder", category: "privacy", status: "coming-soon",
     related: ["secret-checker", "2fa-code-generator", "text-scrubber", "file-hash-checker"],
     icon: "braces",
     name: "JWT decoder",

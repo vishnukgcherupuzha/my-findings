@@ -26,14 +26,14 @@ test("every worker script these pages can load is served with the strict worker 
 });
 
 test("a .html address goes to the clean one, which has the policy", async ({ request }) => {
-  const r = await request.get("/tools/privacy/encrypt-file.html");
-  expect(r.url()).toMatch(/\/tools\/privacy\/encrypt-file$/);
+  const r = await request.get("/tools/privacy/password-generator.html");
+  expect(r.url()).toMatch(/\/tools\/privacy\/password-generator$/);
   expect(r.headers()["content-security-policy"]).toContain("default-src 'none'");
 });
 
 test("every worker file has a new address, so no copy saved before the policy is reused", () => {
   const rules = (readFileSync("dist/_headers", "utf8").match(/^\/_astro\/.*worker.*$/gim) ?? [])
     .filter((f) => readFileSync(`dist${f}`).length > 1000); // not the small module that only holds a worker's address
-  expect(rules.length).toBeGreaterThanOrEqual(4);
+  expect(rules.length).toBeGreaterThanOrEqual(3); // secret checker, PDF.js, text reader; more once later tools are out
   for (const r of rules) expect(r).toContain(".v2");
 });
