@@ -86,3 +86,20 @@ Next: the user decides whether S1–S3 go back to the coder, or goes straight to
 - ZIP: BatchTool preloads zip.js after the first finished item. The png-to-jpg ZIP flake still shows about 1 in 20 under load (click done, no download, no page error); cause not found.
 - Nits: worker URIError → 404; core.js closes the bitmap on failure and lazy-loads orient.js only for WebP; passport and collage close bitmaps; ocr.js swallows the orphaned rejection after a cancel.
 Next: stage 5/6 re-check, then stage 7 needs the user's explicit "yes, commit and push".
+
+## Delivered 2026-12-22
+- The user approved all five steps. R2 had to be enabled in the dashboard first; the user did that.
+- R2 bucket `picmend-ai` created. 15 files (234.6 MB) uploaded; every one was read back and its sha256 matched.
+- `topic/picmend-expansion` pushed and merged into main (64e7078).
+- Deployed as Worker version 882839db. The AI_ASSETS binding is live.
+- Live checks:
+  - All 12 Picmend pages return 200, and the sitemap returns 200.
+  - `/ai/` serves BlazeFace and the 26.9 MB ORT wasm from R2 with immutable cache and CORP same-origin.
+  - Pages no longer reference huggingface.co or jsDelivr.
+  - Redirects are a single 301.
+- Open:
+  - `/heic-to-jpg/` with a trailing slash returns 404. Page URLs with a trailing slash 307 to the no-slash URL.
+  - `ai-card.webp` still shows a Hugging Face download and needs retaking.
+  - The png-to-jpg ZIP test is flaky, failing about 1 in 20 runs under load.
+  - WebKit editor restore after reload fails; this bug was already there.
+  - The user should check the GTM container for click-text triggers on `/tools/image/*`.
