@@ -124,7 +124,7 @@ export default function PassportMaker() {
     try {
       const src = await decode(file);
       const big = checkPixels(src.width, src.height);
-      if (big) { setBusy(false); return setErr(big); }
+      if (big) { src.close?.(); setBusy(false); return setErr(big); }
       const b = makeBase(src, 0);
       setPhoto({ name: file.name, src, turns: 0 });
       setBase(b); setCut(null); setBgGate(false); setFace(null);
@@ -142,6 +142,9 @@ export default function PassportMaker() {
     place(b, preset, null);
     if (preset.crop && find.s !== "idle") runFind(b, preset);
   }
+
+  // Free the decoded photo when another one replaces it, and on unmount.
+  useEffect(() => { const src = photo?.src; return () => src?.close?.(); }, [photo?.src]);
 
   // Changing document or size re-places the crop for the new shape.
   const lastPreset = useRef(preset.id);

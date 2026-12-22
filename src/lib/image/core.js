@@ -1,11 +1,11 @@
 // Picmend image helpers: decode (incl. iPhone HEIC), resize maths, encode, and "fit under N KB" search.
 // Everything runs in the browser with canvas. Nothing is uploaded.
-import { uprightWebp } from "./convert/orient.js";
 
 export const MIME = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif" };
 export const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif" };
 
 export const isHeic = (file) => /\.(heic|heif)$/i.test(file.name) || /image\/hei[cf]/.test(file.type);
+const isWebp = (file) => /\.webp$/i.test(file?.name ?? "") || file?.type === "image/webp";
 
 /** Rename "photo.HEIC" -> "photo-suffix.jpg". */
 export function outName(name, ext, suffix = "") {
@@ -24,9 +24,15 @@ export async function decode(file) {
     const out = await heic2any({ blob: file, toType: "image/png" });
     blob = Array.isArray(out) ? out[0] : out;
   }
+  let bm;
   try {
-    return await uprightWebp(await createImageBitmap(blob, { imageOrientation: "from-image" }), file);
+    bm = await createImageBitmap(blob, { imageOrientation: "from-image" });
+    if (!isWebp(file)) return bm;
+    // WebP orientation fix-up (and the EXIF reader it needs) loads only when a WebP is opened.
+    const { uprightWebp } = await import("./convert/orient.js");
+    return await uprightWebp(bm, file);
   } catch {
+    bm?.close?.();
     throw new Error("This file isn't an image we can open.");
   }
 }

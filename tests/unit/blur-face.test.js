@@ -59,6 +59,17 @@ describe("applyEffectData: blur", () => {
     for (let y = 20; y < 180; y++) for (let x = 20; x < 179; x++) { const i = (y * 200 + x) * 4; diff += Math.abs(a[i] - a[i + 4]); n++; }
     expect(diff / n).toBeLessThan(12); // raw noise averages ~85
   });
+  it("large boxes (blur on the small grid) still leave no original pixels and come out smooth", () => {
+    const W = 900, H = 700, orig = noise(W, H, { clear: 100 }), out = orig.slice(), box = { x: 20, y: 10, w: 860, h: 680 };
+    applyEffectData(out, W, H, box, { kind: "blur", strength: 0 });
+    const r = compare(orig, out, W, box);
+    expect(r.same).toBeLessThan(0.01);
+    expect(r.open).toBe(0);
+    expect(outsideUnchanged(orig, out, W, H, box)).toBe(true);
+    let diff = 0, n = 0;
+    for (let y = 10; y < 690; y++) for (let x = 20; x < 879; x++) { const i = (y * W + x) * 4; diff += Math.abs(out[i] - out[i + 4]); n++; }
+    expect(diff / n).toBeLessThan(12);
+  });
   it("fills a fully transparent box with an opaque colour", () => {
     const d = flat(40, 40, [0, 0, 0, 0]);
     applyEffectData(d, 40, 40, { x: 0, y: 0, w: 40, h: 40 }, { kind: "blur" });

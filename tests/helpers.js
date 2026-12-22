@@ -7,7 +7,9 @@ export async function openStable(page, url, theme = "light") {
   await page.addInitScript((t) => { try { localStorage.setItem("theme", t); } catch {} }, theme);
   await page.goto(url + (url.includes("?") ? "&" : "?") + "theme=" + theme, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
-  await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important} .dot{animation:none!important}" });
+  // content-visibility:auto lays off-screen cards out only when the full-page capture reaches them, so the page height
+  // depended on timing (/articles came out 23 px shorter in some runs). Lay everything out up front.
+  await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important;content-visibility:visible!important} .dot{animation:none!important}" });
 }
 
 /** Set a file on the (hidden) file input of the current tool. */

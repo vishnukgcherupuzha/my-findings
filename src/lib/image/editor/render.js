@@ -7,7 +7,7 @@
 
 import { applyAdjust, combine } from "./adjust.js";
 import { coverScale, turnedSize } from "./geometry.js";
-import { applyEffect } from "../blur-face/effects.js";
+import { applyEffect, pixelBox } from "../blur-face/effects.js";
 
 export const FONTS = [
   { id: "Inter Variable", label: "Clean", css: '"Inter Variable", Inter, system-ui, sans-serif', weight: 600 },
@@ -63,19 +63,39 @@ export function renderTone(geo, doc) {
   return c;
 }
 
+// Blurred/pixelated boxes, cached per `base` canvas (a new tone canvas means a new picture, so a fresh cache) and per
+// object id, keyed on the whole-pixel rect, mode and amount. Dragging a text box then redraws a blur box from cache.
+const redactCache = new WeakMap();
+
+/** The effect for one box as its own canvas, computed from the untouched `base`, cached. */
+function redacted(base, o, r) {
+  let byId = redactCache.get(base);
+  if (!byId) redactCache.set(base, (byId = new Map()));
+  const key = `${r.x},${r.y},${r.w},${r.h},${o.mode},${o.amount ?? 60}`, hit = byId.get(o.id);
+  if (hit?.key === key) return hit.canvas;
+  const c = mk(r.w, r.h), cx = c.getContext("2d", { willReadFrequently: true });
+  cx.drawImage(base, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+  applyEffect(cx, { x: 0, y: 0, w: r.w, h: r.h }, { kind: o.mode === "pixelate" ? "pixelate" : "blur", strength: o.amount ?? 60 });
+  if (byId.size > 64) byId.clear();
+  byId.set(o.id, { key, canvas: c });
+  return c;
+}
+
 /** Pixelate or blur a rectangle of `base` onto ctx. Rect in canvas pixels. */
 function redact(ctx, base, o, s) {
   const r = norm(o), x = r.x * s, y = r.y * s, w = r.w * s, h = r.h * s;
   if (w < 1 || h < 1) return;
-  ctx.save();
-  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-  if (o.mode === "solid") { ctx.fillStyle = o.color ?? "#111"; ctx.fillRect(x, y, w, h); }
-  else {
-    // Filter-free blur/pixelate (same result in every browser, no original pixel kept), from the untouched `base`.
-    ctx.drawImage(base, x, y, w, h, x, y, w, h);
-    applyEffect(ctx, { x, y, w, h }, { kind: o.mode === "pixelate" ? "pixelate" : "blur", strength: o.amount ?? 60 });
+  if (o.mode === "solid") {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.fillStyle = o.color ?? "#111"; ctx.fillRect(x, y, w, h);
+    ctx.restore();
+    return;
   }
-  ctx.restore();
+  // Filter-free blur/pixelate (same result in every browser, no original pixel kept), from the untouched `base`.
+  // The box is grown to whole pixels and drawn unclipped and opaque, so no edge pixel is blended with the original.
+  const p = pixelBox({ x, y, w, h }, base.width, base.height);
+  if (p) ctx.drawImage(redacted(base, o, p), p.x, p.y);
 }
 
 /** Normalise a rect that may have negative width/height (from dragging up/left). */

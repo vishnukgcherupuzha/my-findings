@@ -29,7 +29,8 @@ const ROUTES = [
 const AI_TYPES = { wasm: "application/wasm", mjs: "text/javascript", js: "text/javascript", json: "application/json" };
 async function aiAsset(request, env, url) {
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
-  const key = decodeURIComponent(url.pathname.slice("/ai/".length));
+  let key;
+  try { key = decodeURIComponent(url.pathname.slice("/ai/".length)); } catch { return new Response("not found", { status: 404 }); } // malformed %-escape
   if (!key || key.includes("..") || !env.AI_ASSETS) return new Response("not found", { status: 404 });
   const obj = request.method === "HEAD" ? await env.AI_ASSETS.head(key) : await env.AI_ASSETS.get(key, { range: request.headers, onlyIf: request.headers });
   if (!obj) return new Response("not found", { status: 404 });

@@ -90,8 +90,13 @@ export default function BatchTool({ opts, process, options, hero, zipName, verb,
   const ok = items.filter((i) => i.blob && !i.error);
   const picker = <input ref={inputRef} type="file" accept={accept} multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ""; }} />;
 
+  // Load the ZIP code as soon as the first photo is done, so the click doesn't wait on a module download (a long
+  // wait before the save can outlive the click's user activation and the browser may then block the download).
+  const zipMod = useRef(null);
+  useEffect(() => { if (ok.length && !zipMod.current) zipMod.current = import("../../../lib/zip.js"); }, [ok.length]);
+
   async function downloadAll() {
-    const { makeZip } = await import("../../../lib/zip.js");
+    const { makeZip } = await (zipMod.current ??= import("../../../lib/zip.js"));
     save(await makeZip(ok.map((i) => ({ name: i.outName, blob: i.blob }))), zipName); // makeZip makes names safe and unique
   }
   function clear() { items.forEach((i) => i.thumb && URL.revokeObjectURL(i.thumb)); run.current++; setItems([]); setBusy(false); }

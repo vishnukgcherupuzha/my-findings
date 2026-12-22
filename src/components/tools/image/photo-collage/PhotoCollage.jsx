@@ -107,6 +107,15 @@ export default function PhotoCollage() {
   }
   const drag = useFileDrop((_f, all) => add(all));
 
+  // Free decoded photos once they leave the collage (removed or "Start again"), and all of them on unmount.
+  const live = useRef([]);
+  useEffect(() => {
+    const now = photos.map((p) => p.src);
+    for (const s of live.current) if (!now.includes(s)) s.close?.();
+    live.current = now;
+  }, [photos]);
+  useEffect(() => () => { for (const s of live.current) s.close?.(); }, []);
+
   // Preview size follows the stage width; the canvas is drawn at device pixels.
   useEffect(() => {
     const el = stage.current;

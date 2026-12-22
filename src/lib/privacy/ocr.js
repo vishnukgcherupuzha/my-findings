@@ -71,6 +71,8 @@ export async function recognise(image, { lang = "eng", onProgress, signal } = {}
     const { data } = await worker.recognize(image, {}, { blocks: true, text: false });
     return flatten(data);
   })();
+  // Once stopped, `run` rejects when its worker is terminated and nobody awaits it any more: swallow that one.
+  run.catch(() => {});
   try { return await Promise.race([run, stop]); } finally { progressCb = null; }
 }
 

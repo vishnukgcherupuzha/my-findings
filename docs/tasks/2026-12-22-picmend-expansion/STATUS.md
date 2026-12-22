@@ -71,3 +71,18 @@ F writes the final copy once the tools work.
   - /tools/image/upscale-image stays as the existing editor variant page. Numbers are in handoff/E.md.
 - F (SEO and content) is working in the lead tree. Then: refresh all baselines with `=all`, run the full suite, then the fresh reviewer.
 - F (SEO/content): done in the lead tree (handoff/F.md). Intent fixes, nav sections (Edit/AI/Optimise/Convert/ID photos incl. E's tools), hub, home band, ai-privacy, 19 articles, tests/redirects.spec.js. Lint OK, vitest 636, build OK, Playwright redirects+seo-gaps+tools+tool-nav desktop 99/99. Trailing-slash old URLs 404 locally (reported, not changed). Visual baselines not refreshed.
+
+## Stage 6 review (2026-12-22)
+06-review.md: 0 blocking, 3 should-fix, 4 nits.
+- S1: the pure-JS blur in the editor's `redact()` re-runs every frame. A big box costs about 0.5 s per frame.
+- S2: visual baselines are not green. qr-code-generator on desktop fails 8/8 (sidebar scrollIntoView timing). /articles on desktop varies by 23 px.
+- S3: verify the GTM container has no click-text triggers on tool pages.
+- The png-to-jpg ZIP flake was not reproduced in 200 runs. The WebKit editor restore bug is confirmed pre-existing (it also fails on main).
+Next: the user decides whether S1–S3 go back to the coder, or goes straight to stage 7 (needs an explicit "yes, commit and push").
+
+## Stage 4 loop 1 (review fixes, 2026-12-22)
+- S1: effects.js blur runs its box-blur passes on a small grid (8 samples per cell), fuses composite+shrink, inline xorshift noise. 2000×1500 box: 459 → 53 ms (400×300: 21 → 2.6 ms). editor/render.js caches each redaction per tone canvas + object id (key: whole-pixel rect, mode, amount), drawn unclipped. New large-box unit test.
+- S2: ToolNav sets scrollLeft/scrollTop on its own scrollers (no window scroll), now and after fonts.ready. openStable forces content-visibility:visible (the /articles height depended on capture timing). Baselines refreshed with =all (22 PNGs: /articles + mobile pill-row offsets).
+- ZIP: BatchTool preloads zip.js after the first finished item. The png-to-jpg ZIP flake still shows about 1 in 20 under load (click done, no download, no page error); cause not found.
+- Nits: worker URIError → 404; core.js closes the bitmap on failure and lazy-loads orient.js only for WebP; passport and collage close bitmaps; ocr.js swallows the orphaned rejection after a cancel.
+Next: stage 5/6 re-check, then stage 7 needs the user's explicit "yes, commit and push".

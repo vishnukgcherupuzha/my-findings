@@ -4,7 +4,7 @@
 //
 // Every effect first composites the box over its own opaque average colour, so a transparent hole in a PNG can
 // never show what is behind it, and the output inside the box is always fully opaque.
-// Blur = shrink to a few cells (most detail is gone), smooth back up, three box-blur passes (close to a Gaussian),
+// Blur = shrink to a few cells (most detail is gone), three box-blur passes on a small grid (close to a Gaussian), smooth up,
 // then a little noise, so the box can't be "un-blurred" by deconvolution and no pixel keeps its exact value.
 
 /** @typedef {{ x: number, y: number, w: number, h: number }} Box */
@@ -39,6 +39,47 @@ export const blurCells = (strength) => Math.round(14 - 11 * clamp01(strength));
 /** Pixelate block size: at least 8 px and at least a twelfth of the longer side, bigger with strength. */
 export const pixelBlock = (w, h, strength) => Math.max(8, Math.ceil(Math.max(w, h) / (12 - 6 * clamp01(strength))));
 
+/** Blur grid samples per cell (see the blur branch of applyEffectData). */
+const GRID = 8;
+
+/** Bilinear sample positions along one axis: for each of `n` output pixels, the two source indices and the weight. */
+function axis(n, m) {
+  const i0 = new Int32Array(n), i1 = new Int32Array(n), t = new Float32Array(n);
+  for (let p = 0; p < n; p++) {
+    const f = Math.max(0, Math.min(m - 1, ((p + 0.5) * m) / n - 0.5));
+    i0[p] = Math.floor(f); i1[p] = Math.min(m - 1, i0[p] + 1); t[p] = f - i0[p];
+  }
+  return { i0, i1, t };
+}
+
+/**
+ * Bilinear upscale of a gw*gh RGB float grid into the box of an RGBA buffer, opaque, plus noise of 2-5 levels per
+ * channel, never zero, turned inwards at 0 and 255, so even a flat area changes and no pixel keeps its exact value.
+ * One random word per pixel: 3 bits per channel (2 for size, 1 for sign). Seeded from the box, so no shimmer.
+ */
+function upscaleNoisy(data, W, r, img, gw, gh) {
+  // xorshift32, inline: a function call per pixel costs more than the rest of this loop.
+  let st = (rng((r.x * 73856093) ^ (r.y * 19349663) ^ (r.w * 83492791) ^ r.h)() * 4294967296) >>> 0 || 1;
+  const xs = axis(r.w, gw), i0 = xs.i0, i1 = xs.i1, t = xs.t, row = new Float32Array(gw * 3);
+  for (let y = 0; y < r.h; y++) {
+    const fy = Math.max(0, Math.min(gh - 1, ((y + 0.5) * gh) / r.h - 0.5)), y0 = Math.floor(fy), ty = fy - y0;
+    const top = y0 * gw * 3, bot = Math.min(gh - 1, y0 + 1) * gw * 3;
+    for (let q = 0; q < gw * 3; q++) row[q] = img[top + q] + (img[bot + q] - img[top + q]) * ty;
+    let i = ((r.y + y) * W + r.x) * 4;
+    for (let x = 0; x < r.w; x++, i += 4) {
+      const a = i0[x] * 3, b = i1[x] * 3, tx = t[x];
+      st ^= st << 13; st ^= st >>> 17; st ^= st << 5;
+      let bits = st >>> 0;
+      for (let k = 0; k < 3; k++) {
+        const v = Math.round(row[a + k] + (row[b + k] - row[a + k]) * tx), n = 2 + (bits & 3);
+        data[i + k] = bits & 4 ? (v + n > 255 ? v - n : v + n) : (v - n < 0 ? v + n : v - n);
+        bits >>>= 3;
+      }
+      data[i + 3] = 255;
+    }
+  }
+}
+
 /** Small deterministic PRNG (mulberry32), seeded from the box so the preview doesn't shimmer. */
 function rng(seed) {
   let a = seed >>> 0;
@@ -56,13 +97,7 @@ function rng(seed) {
  * A fully transparent box gets mid grey.
  */
 function opaqueRgb(data, W, r) {
-  const n = r.w * r.h, out = new Float32Array(n * 3);
-  let sr = 0, sg = 0, sb = 0, sa = 0;
-  for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) {
-    const i = ((r.y + y) * W + r.x + x) * 4, a = data[i + 3];
-    sr += data[i] * a; sg += data[i + 1] * a; sb += data[i + 2] * a; sa += a;
-  }
-  const avg = sa ? [sr / sa, sg / sa, sb / sa] : [128, 128, 128];
+  const out = new Float32Array(r.w * r.h * 3), avg = average(data, W, r);
   for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) {
     const i = ((r.y + y) * W + r.x + x) * 4, k = data[i + 3] / 255, o = (y * r.w + x) * 3;
     out[o] = data[i] * k + avg[0] * (1 - k);
@@ -72,17 +107,31 @@ function opaqueRgb(data, W, r) {
   return out;
 }
 
-/** Area-average a w*h RGB float image down to sw*sh. */
-function shrink(src, w, h, sw, sh) {
-  const out = new Float32Array(sw * sh * 3);
+/** Alpha-weighted average colour of the box; mid grey if it is fully transparent. */
+function average(data, W, r) {
+  let sr = 0, sg = 0, sb = 0, sa = 0;
+  for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) {
+    const i = ((r.y + y) * W + r.x + x) * 4, a = data[i + 3];
+    sr += data[i] * a; sg += data[i + 1] * a; sb += data[i + 2] * a; sa += a;
+  }
+  return sa ? [sr / sa, sg / sa, sb / sa] : [128, 128, 128];
+}
+
+/** Area-average the box of an RGBA buffer, composited over its average colour, straight down to sw*sh RGB floats. */
+function shrinkBox(data, W, r, sw, sh) {
+  const avg = average(data, W, r), out = new Float32Array(sw * sh * 3);
   for (let j = 0; j < sh; j++) {
-    const y0 = Math.floor((j * h) / sh), y1 = Math.max(y0 + 1, Math.floor(((j + 1) * h) / sh));
+    const y0 = Math.floor((j * r.h) / sh), y1 = Math.max(y0 + 1, Math.floor(((j + 1) * r.h) / sh));
     for (let i = 0; i < sw; i++) {
-      const x0 = Math.floor((i * w) / sw), x1 = Math.max(x0 + 1, Math.floor(((i + 1) * w) / sw));
-      let r = 0, g = 0, b = 0;
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const o = (y * w + x) * 3; r += src[o]; g += src[o + 1]; b += src[o + 2]; }
-      const n = (x1 - x0) * (y1 - y0), o = (j * sw + i) * 3;
-      out[o] = r / n; out[o + 1] = g / n; out[o + 2] = b / n;
+      const x0 = Math.floor((i * r.w) / sw), x1 = Math.max(x0 + 1, Math.floor(((i + 1) * r.w) / sw));
+      let R = 0, G = 0, B = 0, A = 0;
+      for (let y = y0; y < y1; y++) {
+        let p = ((r.y + y) * W + r.x + x0) * 4;
+        for (let x = x0; x < x1; x++, p += 4) { const a = data[p + 3]; R += data[p] * a; G += data[p + 1] * a; B += data[p + 2] * a; A += a; }
+      }
+      // sum(c*k + avg*(1-k)) with k = a/255
+      const n = (x1 - x0) * (y1 - y0), rest = n - A / 255, o = (j * sw + i) * 3;
+      out[o] = (R / 255 + avg[0] * rest) / n; out[o + 1] = (G / 255 + avg[1] * rest) / n; out[o + 2] = (B / 255 + avg[2] * rest) / n;
     }
   }
   return out;
@@ -143,8 +192,8 @@ export function applyEffectData(data, W, H, box, { kind = "blur", strength = DEF
     return data;
   }
 
-  const rgb = opaqueRgb(data, W, r);
   if (kind === "pixelate") {
+    const rgb = opaqueRgb(data, W, r);
     const s = pixelBlock(r.w, r.h, strength);
     for (let by = 0; by < r.h; by += s) for (let bx = 0; bx < r.w; bx += s) {
       const ex = Math.min(r.w, bx + s), ey = Math.min(r.h, by + s);
@@ -157,22 +206,16 @@ export function applyEffectData(data, W, H, box, { kind = "blur", strength = DEF
     return data;
   }
 
-  // Blur.
+  // Blur. The box-blur passes run on a small grid (GRID samples per cell), not on every pixel, so the cost grows with
+  // the cell count; only the final smooth upscale and the noise touch each pixel. The look is the same: by then the
+  // picture is a few cells wide and bilinear from 8 samples per cell can't be told from a full-size blur.
   const cells = blurCells(strength), long = Math.max(r.w, r.h), f = long / cells;
   const sw = Math.min(r.w, Math.max(2, Math.round(r.w / f))), sh = Math.min(r.h, Math.max(2, Math.round(r.h / f)));
-  const img = grow(shrink(rgb, r.w, r.h, sw, sh), sw, sh, r.w, r.h);
-  const rad = Math.max(1, Math.round(f / 2));
-  for (let p = 0; p < 3; p++) { boxPass(img, r.w, r.h, rad, true); boxPass(img, r.w, r.h, rad, false); }
-  // Noise of 2-5 levels per channel, never zero, turned inwards at 0 and 255, so even a flat area changes.
-  const rand = rng((r.x * 73856093) ^ (r.y * 19349663) ^ (r.w * 83492791) ^ r.h);
-  for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) {
-    const o = (y * r.w + x) * 3, c = [0, 0, 0];
-    for (let k = 0; k < 3; k++) {
-      const v = Math.round(img[o + k]), n = 2 + Math.floor(rand() * 4), up = rand() < 0.5;
-      c[k] = up ? (v + n > 255 ? v - n : v + n) : (v - n < 0 ? v + n : v - n);
-    }
-    put(x, y, c[0], c[1], c[2]);
-  }
+  const gw = Math.min(r.w, sw * GRID), gh = Math.min(r.h, sh * GRID);
+  const img = grow(shrinkBox(data, W, r, sw, sh), sw, sh, gw, gh);
+  const rad = Math.max(1, Math.round((f / 2) * (gw / r.w)));
+  for (let p = 0; p < 3; p++) { boxPass(img, gw, gh, rad, true); boxPass(img, gw, gh, rad, false); }
+  upscaleNoisy(data, W, r, img, gw, gh);
   return data;
 }
 
