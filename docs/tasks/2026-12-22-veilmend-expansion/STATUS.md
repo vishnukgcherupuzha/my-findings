@@ -6,7 +6,7 @@
 |---|---|
 | Shared pieces, security policy, no analytics on tool pages | Done |
 | A password generator | Merged |
-| B encrypt a file | Merged. Release blocked: not yet tested against the official `age` program (needs the user's yes to download it) |
+| B encrypt a file | Merged. Tested both ways against the official `age` program, see below |
 | C ID photo protector | Merged. HEIC opens in Safari only; other browsers point to the HEIC to JPG tool |
 | D scam link checker | Merged |
 | E file hash, 2FA, JWT | Merged |
@@ -21,6 +21,12 @@
 
 Hashes matched on every pass. The page says when the browser ran out of space and doesn't blame the password. Limit: 2047 MB on computers, 200 MB on phones (untested).
 
+## Encrypt a file: against the official `age` program
+Version 1.4.0 from its GitHub releases page, SHA-256 matched the published one. 31 of 31 checks pass.
+- 8 sizes (0 bytes to 200 MB, including one byte either side of a chunk) and 3 passwords (spaces, symbols, accents, Malayalam, emoji): ours opens in `age`, theirs opens in the page's code and in our script. Contents matched every time.
+- `age` refuses our file with a wrong password, a changed byte, a missing last chunk or a changed header. Our code refuses theirs with a wrong password, a changed byte or a cut.
+- Files saved from the real page in Chromium, Firefox and WebKit open in `age`, and the reverse.
+
 ## Checks after merging C
 - Lint, type check and build pass. 975 of 975 unit tests pass.
 - `protect-id-photo`, `scam-link-checker`, `2fa-code-generator`, `veilmend-policy`, `tool-nav`: pass in desktop, mobile, Firefox and WebKit (picture paste skipped in Firefox and WebKit).
@@ -30,8 +36,14 @@ Hashes matched on every pass. The page says when the browser ran out of space an
 - Turning or changing a page while a copy was being saved could put covers in the wrong place. Any change now cancels the save. Test added; it failed before the fix.
 - A HEIC picture made the scam link checker and 2FA tool wait forever, because the policy blocks heic2any. They now open it in Safari's engine and show a message elsewhere.
 
+## Reviews
+Security: 17 findings, product: 19. All fixed except N5, which is a release step. See the fix tables in `06-review-*.md`.
+
+## Checks after the fixes (30b3c24)
+- 1,034 unit tests, lint, types and build pass. Full browser suite passes in desktop, mobile, Firefox and WebKit, except `image-editor.spec.js:18` in WebKit, which also fails on main.
+
 ## Next
-1. Full browser suite. 2. Two fresh reviews (security; product and SEO), fixes, re-test. 3. Four releases, each needing the user's yes.
+1. A fresh reviewer checks the fixes. 2. Prepare release 1 and ask the user. 3. Releases 2 to 4, each needing the user's yes.
 
 ## For the user
 - Open reportfraud.police.uk and Get Safe Online's website checker by hand before release 2: both block automated reading.
