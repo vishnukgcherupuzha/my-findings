@@ -26,12 +26,13 @@ Stage: Phase 0 done (shared pieces, local base commit). Phase 1 agents next. Bri
   - About 10 "Hugging Face/jsDelivr" copy spots and the "transparent becomes white" claims are fixed after S1.
   - To ask the user: the remove-background FAQ claims "remove.bg closed in December 2026", which is unverified and outside this task.
 
-## Next
-After S1–S3: lint, typecheck, tests and build, then a local commit. Then the agents A–E start in worktrees, and F writes copy.
+## Phase 1 (started 2026-12-22, base fb63291)
+Agents A to E run in worktrees on branches topic/picmend-a…e. Playwright ports: A 4501, B 4502, C 4503, D 4504, E 4505. Shared-file patches go to handoff/<X>.md.
+F writes the final copy once the tools work.
 
 ## Open issues
-- US and India passport values are not verified yet. B is checking them in Chrome.
 - The R2 bucket and uploads happen only at delivery, after the user says yes.
+- The user approved the remove-bg-alternative rewrite (2026-12-22). A content agent is doing it in this tree; the tools.js FAQ line is updated to "closed on 1 December 2026 and now redirects to Canva".
 
 ## Phase 0 checks (2026-12-22)
 - Lint OK, typecheck 0 errors, vitest 529 passed, build OK.

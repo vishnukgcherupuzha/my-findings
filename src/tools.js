@@ -783,7 +783,7 @@ export const ALL_TOOLS = [
     features: ["AI runs on your device", "Transparent PNG at full resolution", "Swap in white, black or any colour", "Before and after slider", "No watermark, no credits"],
     steps: ["Drop a photo (JPG, PNG, WebP or HEIC).", "Wait a few seconds while the AI finds the subject. The first run downloads the model once.", "Download a transparent PNG, or pick a background colour first."],
     faq: [
-      ["Is this a free remove.bg alternative?", "Yes. remove.bg closed in December 2026. This works the same way but the AI runs in your browser, so it's free, unlimited and private."],
+      ["Is this a free remove.bg alternative?", "Yes. The standalone remove.bg site closed on 1 December 2026 and now redirects to Canva. This does the same job, but the AI runs in your browser, so it's free, unlimited and private."],
       ["Why is the first run slower?", "Your browser downloads the AI model once (44 MB, or 25 MB for the people-only Quick model) and keeps it, so later photos are quick, even offline."],
       ["What works best?", "People, pets and products with a clear subject. Very busy scenes or fine hair on a similar-coloured background can leave rough edges."],
       ["Is the output full size?", "Yes. The cut-out keeps your photo's original width and height."],
