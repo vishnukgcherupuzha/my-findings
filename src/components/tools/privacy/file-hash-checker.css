@@ -1,0 +1,32 @@
+/* File hash checker (Veilmend). Match and no match always carry an icon and words, never colour alone. */
+.fhx { display: grid; gap: 16px; }
+.fhx :is(.tk-alert, .vm-review, .hint) { margin: 0; }
+.fhx .tk-alert svg { flex: none; margin-top: 1px; }
+.fhx-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px 12px 18px; }
+.fhx.drag .fhx-bar { outline: 2px dashed var(--vm-rose-deep); outline-offset: 3px; }
+.fhx-file { flex: 1 1 200px; display: grid; min-width: 0; }
+.fhx-file b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fhx-file span { font-size: 14px; color: var(--ink-2); }
+
+.fhx-grid { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 1100px) { .fhx-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
+.fhx-card { display: grid; gap: 10px; min-width: 0; padding: clamp(16px, 2vw, 22px); }
+.fhx-card h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; font-weight: 800; }
+.fhx-card label { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.fhx-card textarea { min-height: 104px; }
+/* The brand tint is close to the "no match" colour, so a match gets its own green. */
+.fhx .tk-alert.ok { background: #dff0c8; color: #20380c; }
+[data-theme="dark"] .fhx .tk-alert.ok { background: #22380f; color: #def3c2; }
+.fhx-v b { font-size: 18px; }
+.fhx-v p { margin: 4px 0 0; }
+.fhx-ask { display: grid; gap: 10px; justify-items: start; }
+
+.fhx-card ul { list-style: none; margin: 0; padding: 0; }
+.fhx-card li { display: grid; gap: 8px; padding: 12px 0; border-top: 1px dashed var(--hairline); }
+.fhx-card li:first-child { border-top: 0; padding-top: 2px; }
+.fhx-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.fhx-row h3 { margin: 0; font-size: 16px; }
+.fhx-row .ui-btn { margin-left: auto; }
+.fhx-card code { display: block; padding: 8px 10px; border: var(--edge-ctl); border-radius: var(--radius-ctl); background: var(--paper); font: 13px/1.6 "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace; color: var(--ink); overflow-wrap: anywhere; }
+.fhx-prog { display: grid; grid-template-columns: 1fr 4ch; align-items: center; gap: 12px; font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; }
+@media (pointer: coarse), (max-width: 767px) { .fhx .ui-btn { min-height: 44px; } }

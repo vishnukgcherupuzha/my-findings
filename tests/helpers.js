@@ -77,3 +77,32 @@ export async function makeBigJpeg(page, w, h, quality = 0.85) {
   }, [w, h, quality]);
   return Buffer.from(b64, "base64");
 }
+
+/** Collects console text and blocked-by-policy errors from now on. Call before page.goto. */
+export function watchConsole(page) {
+  const lines = [];
+  page.on("console", (m) => lines.push(m.text()));
+  page.on("pageerror", (e) => lines.push(String(e)));
+  return lines;
+}
+
+/**
+ * Proves secrets were not kept or shown where they shouldn't be: storage, IndexedDB, Cache Storage, cookies, URL, history
+ * state, title and console. Also fails on any Content-Security-Policy violation. Pair it with expectNoUserDataLeaves.
+ * @param {import("@playwright/test").Page} page @param {string[]} lines from watchConsole @param {string[]} secrets
+ */
+export async function expectNothingKept(page, lines, secrets) {
+  const state = await page.evaluate(async () => {
+    const dbs = (await indexedDB.databases?.().catch(() => [])) ?? [];
+    const cached = [];
+    if ("caches" in window) for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) cached.push(r.url);
+    let opfs = [];
+    try { for await (const n of (await navigator.storage.getDirectory()).keys()) opfs.push(n); } catch { opfs = []; }
+    return { text: JSON.stringify({ ls: { ...localStorage }, ss: { ...sessionStorage }, cookie: document.cookie, url: location.href, history: history.state, title: document.title, cached, dbs }), dbs: dbs.length, opfs };
+  });
+  const seen = `${state.text}\n${lines.join("\n")}`;
+  for (const s of secrets) for (const v of [s, encodeURIComponent(s)]) expect(seen.includes(v), `"${v}" found in storage, URL, title or console`).toBe(false);
+  expect(state.dbs, "IndexedDB databases").toBe(0);
+  expect(state.opfs, "private file system entries").toEqual([]);
+  expect(lines.filter((l) => /Content.Security.Policy|Refused to/i.test(l)), "security policy violations").toEqual([]);
+}

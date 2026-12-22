@@ -1,0 +1,25 @@
+/* JWT decoder (Veilmend). */
+.jdx { --jdx-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace; display: grid; gap: 16px; }
+.jdx :is(.tk-alert, .vm-review, .hint) { margin: 0; }
+.jdx .tk-alert svg, .jdx-empty svg { flex: none; margin-top: 2px; }
+.jdx .hint a { color: var(--ink); text-underline-offset: 3px; }
+.jdx-card { display: grid; gap: 12px; align-content: start; min-width: 0; padding: clamp(16px, 2vw, 22px); }
+.jdx-card header { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 34px; }
+.jdx-card h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; font-weight: 800; }
+.jdx-card label { margin-bottom: -6px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.jdx-card textarea { min-height: 128px; overflow-wrap: anywhere; word-break: break-all; }
+.jdx-empty { display: flex; justify-content: center; gap: 10px; margin: 0; padding: 28px 16px; border: 1.5px dashed var(--ctl-line); border-radius: 16px; font-size: 15px; color: var(--ink-2); }
+
+.jdx-sum { display: grid; gap: 10px; }
+.jdx-sum p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font-size: 15px; color: var(--ink-2); }
+.jdx-card dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 14px 20px; margin: 0; padding-top: 14px; border-top: 1px dashed var(--hairline); }
+.jdx-card dt { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.jdx-card dt code { margin-left: 4px; font: 12.5px var(--jdx-mono); color: var(--ink-3); }
+.jdx-card dd { display: grid; gap: 4px; margin: 4px 0 0; font-size: 14px; color: var(--ink-2); }
+.jdx-card dd b { font-size: 17px; color: var(--ink); }
+.jdx-card dd small { margin-left: 6px; font-size: 12.5px; color: var(--ink-3); }
+
+.jdx-grid { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 1000px) { .jdx-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } }
+.jdx-card pre { max-height: 60dvh; margin: 0; padding: 12px 14px; overflow: auto; border: var(--edge-ctl); border-radius: 14px; background: var(--paper); color: var(--ink); font: 13.5px/1.6 var(--jdx-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (pointer: coarse), (max-width: 767px) { .jdx .ui-btn, .jdx .linkish { min-height: 44px; } }

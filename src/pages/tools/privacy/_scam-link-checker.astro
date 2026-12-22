@@ -1,0 +1,9 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import ScamLinkChecker from "../../../components/tools/privacy/ScamLinkChecker.jsx";
+import "../../../components/ui/ui.css";
+import "../../../components/tools/kit.css";
+---
+<ToolLayout slug="scam-link-checker">
+  <ScamLinkChecker client:only="react" />
+</ToolLayout>

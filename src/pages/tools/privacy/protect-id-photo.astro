@@ -1,0 +1,11 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import ProtectIdPhoto from "../../../components/tools/privacy/ProtectIdPhoto.jsx";
+import "../../../components/ui/ui.css";
+import "../../../components/tools/kit.css";
+import "../../../components/tools/pdf/stage.css";
+import "../../../components/tools/veilmend.css";
+---
+<ToolLayout slug="protect-id-photo">
+  <ProtectIdPhoto client:only="react" />
+</ToolLayout>

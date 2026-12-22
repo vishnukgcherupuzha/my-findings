@@ -25,8 +25,8 @@ const BANDS = [
     title: "Edit any line of a PDF.", text: "Click a line, retype it, and the layout stays put. Merge, split, compress, sign and convert too." },
   { id: "pm", cat: "image", brand: "Picmend", flagship: "image-editor", cta: "Open the image editor", all: "image tools",
     title: "Fix a photo in seconds.", text: "Crop, fix light and colour, add text or a watermark. Remove backgrounds, blur faces and copy text with AI on your device. Make passport photos and collages, then compress, resize or convert." },
-  { id: "vm", cat: "privacy", brand: "Veilmend", flagship: "text-scrubber", cta: "Open the text scrubber", all: "privacy tools",
-    title: "Hide personal details before you share.", text: "Remove location data from photos and hide names, emails and card numbers before you paste text into AI. You check every match first." },
+  { id: "vm", cat: "privacy", brand: "Veilmend", flagship: "protect-id-photo", cta: "Protect a copy of your ID", all: "privacy tools",
+    title: "Keep private things private.", text: "Stamp a copy of your ID before you send it, make a strong password, and hide names and card numbers before you paste text into AI. It all happens on your device." },
 ].map((b) => {
   const all = TOOLS.filter((t) => t.category === b.cat);
   const flag = all.find((t) => t.slug === b.flagship);

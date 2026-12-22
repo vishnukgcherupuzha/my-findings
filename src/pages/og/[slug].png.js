@@ -50,7 +50,7 @@ export async function getStaticPaths() {
       : c.id === "image"
       ? { title: "Private image tools in your browser", kicker: `Edit photos, remove backgrounds with on-device AI, compress, resize and convert. ${c.tools.length} free tools, nothing uploaded.`, label: "Image tools", icon: c.icon, chips: TOOL_PERKS, picmend: true }
       : c.id === "privacy"
-      ? { title: "Hide personal details before you share", kicker: `Strip hidden photo data and hide personal details before you share. ${c.tools.length} free tools, nothing uploaded.`, label: "Privacy tools", icon: c.icon, chips: TOOL_PERKS, veilmend: true }
+      ? { title: "Keep private things private", kicker: `Protect your ID, make passwords and hide personal details. ${c.tools.length} free tools, nothing uploaded.`, label: "Privacy tools", icon: c.icon, chips: TOOL_PERKS, veilmend: true }
       : { title: c.name, kicker: `${c.tagline} ${c.tools.length} free tools that run in your browser.`, label: "Free tools", icon: c.icon, chips: TOOL_PERKS, brand: "tools" } })),
     ...TOOLS.map((t) => ({ params: { slug: `tool-${t.slug}` }, props: { title: t.name, kicker: t.promise || t.blurb, label: `Free tool · ${cat(t.category)?.short ?? ""}`, icon: t.icon, toolSlug: t.slug, chips: TOOL_PERKS, brand: "tools", linemend: t.category === "pdf", picmend: t.category === "image", veilmend: t.category === "privacy" } })),
     ...VARIANTS.map((v) => { const t = ALL_TOOLS.find((x) => x.slug === v.tool); return { params: { slug: `variant-${v.slug}` }, props: { title: v.h1, kicker: v.sub || v.description, label: `Free tool · ${cat(t?.category)?.short ?? "Images"}`, icon: t?.icon ?? "image", toolSlug: v.tool, chips: TOOL_PERKS, brand: "tools", picmend: true } }; }),

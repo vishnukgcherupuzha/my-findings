@@ -1,0 +1,10 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import FileHashChecker from "../../../components/tools/privacy/FileHashChecker.jsx";
+import "../../../components/ui/ui.css";
+import "../../../components/tools/pdf/stage.css";
+import "../../../components/tools/kit.css";
+---
+<ToolLayout slug="file-hash-checker">
+  <FileHashChecker client:only="react" />
+</ToolLayout>

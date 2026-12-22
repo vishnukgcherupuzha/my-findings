@@ -1,0 +1,38 @@
+/* 2FA code generator (Veilmend). */
+.tgx { --tgx-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace; display: grid; gap: 16px; }
+.tgx :is(.tk-alert, .vm-review, .hint) { margin: 0; }
+.tgx .tk-alert svg { flex: none; margin-top: 2px; }
+.tgx .hint b { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tgx-grid { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 1000px) { .tgx-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+.tgx-card { display: grid; gap: 14px; min-width: 0; padding: clamp(16px, 2vw, 22px); }
+.tgx-card h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; font-weight: 800; }
+.tgx-card header { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 34px; }
+.tgx.drag .tgx-card:first-child { outline: 2px dashed var(--vm-rose-deep); outline-offset: 3px; }
+.tgx :is(label, .tgx-l) { display: block; margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.tgx-key { display: grid; grid-template-columns: minmax(0, 1fr) 46px; gap: 8px; }
+.tgx-key button { display: grid; place-items: center; min-height: 46px; padding: 0; cursor: pointer; }
+.tgx-key input { font-family: var(--tgx-mono); }
+.tgx-key + .hint { margin-top: 6px; }
+.tgx-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.tgx-set { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; min-width: 0; margin: 0; padding: 14px 0 0; border: 0; border-top: 1px dashed var(--hairline); }
+.tgx-set legend { float: left; grid-column: 1 / -1; width: 100%; padding: 0; font-size: 16px; font-weight: 700; }
+.tgx-set legend span { display: block; margin-top: 2px; font-size: 13.5px; font-weight: 400; color: var(--ink-3); }
+.tgx-set .hint { grid-column: 1 / -1; }
+.tgx-set :is(select, input) { min-height: 46px; box-sizing: border-box; }
+.tgx-seg { display: grid; grid-template-columns: 1fr 1fr; min-height: 46px; box-sizing: border-box; }
+.tgx-seg button { font: inherit; font-weight: 600; cursor: pointer; }
+
+.tgx-who { margin: 0; font-weight: 600; color: var(--ink-2); overflow-wrap: anywhere; }
+.tgx-code { display: flex; gap: .3em; margin: 0; font: 700 clamp(44px, 13vw, 68px)/1.1 var(--tgx-mono); letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.tgx-code.long { font-size: clamp(36px, 10vw, 54px); }
+.tgx-bar { height: 12px; box-sizing: border-box; border: var(--edge-2); border-radius: 99px; background: var(--paper-2); overflow: hidden; }
+.tgx-bar i { display: block; height: 100%; background: var(--vm-rose); transform-origin: left; transition: transform .25s linear; }
+@media (prefers-reduced-motion: reduce) { .tgx-bar i { transition: none; } }
+.tgx-left, .tgx-next, .tgx-empty { margin: 0; font-size: 15px; color: var(--ink-2); }
+.tgx-left b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.tgx-next code { display: inline-flex; gap: .4em; margin-left: 6px; font: 600 16px var(--tgx-mono); color: var(--ink); }
+.tgx-empty { padding: 28px 16px; border: 1.5px dashed var(--ctl-line); border-radius: 16px; background: var(--paper); text-align: center; }
+@media (pointer: coarse), (max-width: 767px) { .tgx .ui-btn { min-height: 44px; } }
+@media (max-width: 480px) { .tgx-set { grid-template-columns: minmax(0, 1fr) 124px minmax(0, .8fr); gap: 10px; } }

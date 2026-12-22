@@ -1,0 +1,12 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import EncryptFile from "../../../components/tools/privacy/EncryptFile.jsx";
+import "../../../components/ui/ui.css";
+import "../../../components/tools/pdf/stage.css";
+import "../../../components/tools/kit.css";
+import "../../../components/tools/pdf/kit/pdfkit.css";
+import "../../../components/tools/pdf/stamp.css";
+---
+<ToolLayout slug="encrypt-file">
+  <EncryptFile client:only="react" />
+</ToolLayout>

@@ -22,7 +22,9 @@ const links = [
   ["Reddit", `https://www.reddit.com/submit?url=${e(url)}&title=${e(t.title)}`],
   ["Email", `mailto:?subject=${e(`Try this: ${t.name}`)}&body=${e(`${text}\n\n${url}`)}`],
 ];
-const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
+// Veilmend pages load no third-party code, so no Turnstile there (the honeypot and the Worker checks still apply).
+// No page uses Turnstile today. Before setting TURNSTILE_SECRET, let the Worker accept these pages without a token, or their messages will fail.
+const sitekey = t.category === "privacy" ? "" : import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 ---
 <p class="te-quiet">Something not working? <button type="button" class="js-open" data-focus="feedback">Send feedback</button></p>
 <div class="te-fab" role="group" aria-label="Share or send feedback" hidden data-dodge={t.category === "privacy" ? "" : undefined}>
@@ -214,6 +216,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
       // Let the browser's save prompt / print dialog appear first.
       setTimeout(() => { if (!dlg.open && !document.querySelector("dialog[open]")) dlg.showModal(); }, 900);
     });
+    addEventListener("pagehide", () => { where.textContent = ""; where.hidden = true; }); // it holds a file name
     hide.addEventListener("change", () => {
       note.hidden = !hide.checked;
       try { if (hide.checked) localStorage.setItem(KEY, "1"); else localStorage.removeItem(KEY); } catch {}
@@ -221,7 +224,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     dlg.querySelectorAll(".js-done-close").forEach((b) => b.addEventListener("click", () => dlg.close()));
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
     const post = (data: Record<string, unknown>) =>
-      fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, page: location.href, ...data }) })
+      fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, page: location.origin + location.pathname, ...data }) })
         .then((r) => r.json().catch(() => ({ ok: r.ok })));
     form.querySelectorAll<HTMLButtonElement>(".js-done-vote").forEach((b) => b.addEventListener("click", () => {
       helpful = b.dataset.v!;
@@ -277,7 +280,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     const status = form.querySelector<HTMLElement>(".status")!;
     let helpful: string | null = null;
     const post = (data: Record<string, unknown>) =>
-      fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, page: location.href, ...data }) })
+      fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, page: location.origin + location.pathname, ...data }) })
         .then((r) => r.json().catch(() => ({ ok: r.ok })));
     form.querySelectorAll<HTMLButtonElement>(".js-vote").forEach((b) => b.addEventListener("click", () => {
       helpful = b.dataset.v!;

@@ -1,0 +1,9 @@
+/* Encrypt a file (Veilmend). Layout comes from the PDF password screen (.pwst); only the extras are here. */
+.vef .hint { margin: -8px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.vef :is(.hint, .facts) a { color: var(--ink); text-underline-offset: 3px; }
+.vef-agree { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.45; cursor: pointer; }
+.vef-agree .tk-check { width: 24px; height: 24px; }
+.vef-busy { display: grid; gap: 10px; width: 100%; justify-items: start; }
+.vef-busy p { margin: 0; font-weight: 600; }
+.vef-name { margin: -8px 0 0; max-width: 100%; overflow-wrap: anywhere; color: var(--ink-2); }
+.vef h2:focus { outline: none; }
