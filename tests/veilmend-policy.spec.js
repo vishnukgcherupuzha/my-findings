@@ -1,7 +1,7 @@
 // Every page under /tools/privacy/ loads under the strict policy: no violations, no other site contacted, no analytics tag.
 import { test, expect } from "./fixtures.js";
 import { watchConsole, watchRequests } from "./helpers.js";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 for (const f of readdirSync("src/pages/tools/privacy").filter((x) => x.endsWith(".astro") && !x.startsWith("_"))) {
   const url = `/tools/privacy/${f.replace(".astro", "")}`;
@@ -15,3 +15,12 @@ for (const f of readdirSync("src/pages/tools/privacy").filter((x) => x.endsWith(
     expect(reqs.map((r) => r.url).filter((u) => !/^(data|blob):/.test(u) && new URL(u).origin !== origin)).toEqual([]);
   });
 }
+
+test("every worker script these pages can load is served with the strict worker policy", async ({ request }) => {
+  const { workersFor, WORKER_POLICY } = await import("../scripts/veilmend-csp.mjs");
+  const htmls = readdirSync("dist/tools/privacy").filter((f) => f.endsWith(".html")).map((f) => readFileSync(`dist/tools/privacy/${f}`, "utf8"));
+  const workers = workersFor(htmls, "dist/_astro");
+  expect(workers.some((w) => w.startsWith("secretChecker.worker"))).toBe(true);
+  expect(workers.some((w) => w.startsWith("pdf.worker"))).toBe(true);
+  for (const w of workers) expect((await request.get(`/_astro/${w}`)).headers()["content-security-policy"], w).toBe(WORKER_POLICY);
+});

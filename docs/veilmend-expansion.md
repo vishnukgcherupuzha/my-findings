@@ -45,7 +45,7 @@ After a successful save, dispatch `tool:done` like the other tools do.
 
 ## Security policy
 `scripts/veilmend-csp.mjs` writes a strict policy for every page under `/tools/privacy/` at build time, and `tests/serve.mjs` applies it. These pages can't contact another site, run `eval` or load a remote script. If a library breaks under it, **don't loosen the policy**: report it.
-Name any new worker file `veil-<something>.worker.js` so it gets a policy too.
+Every worker script these pages can load gets its own policy, found at build time. Keep `worker` in the file name.
 
 ## Tests every tool needs
 - Import `test` from `tests/fixtures.js`: it blocks analytics. Never remove that.

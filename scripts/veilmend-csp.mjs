@@ -1,7 +1,7 @@
 // Build step (called from astro.config.mjs after the build): adds a strict Content-Security-Policy for every page under
 // /tools/privacy/ to dist/_headers, so the browser itself blocks anything these pages might send to, or load from,
 // another site. Each page's inline scripts are allowed by hash, never with 'unsafe-inline'. Workers follow the policy on
-// their own response, not the page's, so our workers (named veil-*) get a rule too.
+// their own response, not the page's, so every worker script a page can reach gets a rule of its own.
 import { createHash } from "node:crypto";
 import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -34,16 +34,34 @@ export const pagePolicy = (hashes) => [
 ].join("; ");
 export const WORKER_POLICY = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'";
 
+const fileNames = (text) => text.match(/[\w@.-]+\.m?js\b/g) ?? [];
+
+/** Every worker script reachable from these pages: follows script names from the HTML through the built files. */
+export function workersFor(htmls, astroDir) {
+  const built = new Set(readdirSync(astroDir));
+  const queue = htmls.flatMap(fileNames), seen = new Set();
+  while (queue.length) {
+    const f = queue.pop();
+    if (!built.has(f) || seen.has(f)) continue;
+    seen.add(f);
+    queue.push(...fileNames(readFileSync(join(astroDir, f), "utf8")));
+  }
+  return [...seen].filter((f) => /worker/i.test(f)).sort();
+}
+
 export function writeVeilmendCsp(distUrl) {
   const dist = fileURLToPath(distUrl);
   const pages = readdirSync(join(dist, "tools/privacy")).filter((f) => f.endsWith(".html"));
   const lines = ["", "# Veilmend: written by scripts/veilmend-csp.mjs"];
-  for (const f of pages) {
-    const value = `  Content-Security-Policy: ${pagePolicy(inlineHashes(readFileSync(join(dist, "tools/privacy", f), "utf8")))}`;
+  const htmls = pages.map((f) => readFileSync(join(dist, "tools/privacy", f), "utf8"));
+  for (const [i, f] of pages.entries()) {
+    const value = `  Content-Security-Policy: ${pagePolicy(inlineHashes(htmls[i]))}`;
     if (value.length > LINE_MAX) throw new Error(`Security policy for ${f} is ${value.length} characters; Cloudflare allows ${LINE_MAX}.`);
     lines.push(`/tools/privacy/${f.replace(/\.html$/, "")}`, value);
   }
-  lines.push("/_astro/veil-*", `  Content-Security-Policy: ${WORKER_POLICY}`);
+  const workers = workersFor(htmls, join(dist, "_astro"));
+  if (!workers.length) throw new Error("No worker scripts found for the Veilmend pages; check workersFor().");
+  for (const w of workers) lines.push(`/_astro/${w}`, `  Content-Security-Policy: ${WORKER_POLICY}`);
   appendFileSync(join(dist, "_headers"), `${lines.join("\n")}\n`);
   return pages.length;
 }
