@@ -1,0 +1,9 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import TotpGenerator from "../../../components/tools/privacy/TotpGenerator.jsx";
+import "../../../components/ui/ui.css";
+import "../../../components/tools/kit.css";
+---
+<ToolLayout slug="2fa-code-generator">
+  <TotpGenerator client:only="react" />
+</ToolLayout>
