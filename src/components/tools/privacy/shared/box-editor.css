@@ -1,0 +1,13 @@
+/* Boxes over a picture (BoxEditor.jsx). The parent sets --ssx-accent and is position: relative. */
+.ssx-overlay { position: absolute; inset: 0; touch-action: pan-y pinch-zoom; }
+.ssx-overlay.draw { cursor: crosshair; touch-action: none; }
+.ssx-box { position: absolute; box-sizing: border-box; border: 2px solid var(--ssx-accent, var(--vm-rose-deep, var(--lime-deep))); border-radius: 2px; cursor: move; touch-action: none; outline: none; }
+.ssx-box.off { border-style: dashed; border-color: var(--ink-3); background: rgba(255, 255, 255, .08); }
+.ssx-box.sel { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ssx-accent, var(--vm-rose-deep, var(--lime-deep))); z-index: 2; }
+.ssx-box:focus-visible { box-shadow: 0 0 0 2px var(--paper), 0 0 0 5px var(--ink); z-index: 2; }
+/* Handles: small dot in fixed colours (the picture does not change with the theme), bigger invisible hit area (::before) so touch is easy without hiding the text. */
+.ssx-h { --hs: 12px; position: absolute; width: var(--hs); height: var(--hs); border-radius: 99px; background: var(--brand-vm); border: 1.5px solid var(--on-brand); box-sizing: border-box; touch-action: none; }
+.ssx-h::before { content: ""; position: absolute; inset: -10px; border-radius: 99px; }
+.ssx-h.nw { left: calc(var(--hs) / -2); top: calc(var(--hs) / -2); cursor: nwse-resize; } .ssx-h.se { right: calc(var(--hs) / -2); bottom: calc(var(--hs) / -2); cursor: nwse-resize; }
+.ssx-h.ne { right: calc(var(--hs) / -2); top: calc(var(--hs) / -2); cursor: nesw-resize; } .ssx-h.sw { left: calc(var(--hs) / -2); bottom: calc(var(--hs) / -2); cursor: nesw-resize; }
+@media (pointer: coarse) { .ssx-h { --hs: 16px; } .ssx-h::before { inset: -14px; } }

@@ -4,7 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Firefox and WebKit run the Picmend and Veilmend tool specs (the image tools are the ones that must work in every
 // browser for this release). Linemend PDF specs run in Chromium only for now; see docs/tasks/2026-12-22-picmend-expansion/STATUS.md.
-const CROSS_BROWSER = [/image-editor\.spec\.js/, /privacy-tools\.spec\.js/, /screenshot-scrubber\.spec\.js/, /secret-checker\.spec\.js/, /tools\.spec\.js/, /tool-nav\.spec\.js/, /tool-layout\.spec\.js/, /picmend[\w-]*\.spec\.js/, /(heic|webp|png)-to-jpg\.spec\.js/, /passport[\w-]*\.spec\.js/, /blur-face\.spec\.js/, /image-to-text\.spec\.js/, /watermark-image\.spec\.js/, /photo-collage\.spec\.js/, /favicon-generator\.spec\.js/, /upscale-image\.spec\.js/, /convert[\w-]*\.spec\.js/];
+const CROSS_BROWSER = [/image-editor\.spec\.js/, /privacy-tools\.spec\.js/, /veilmend[\w-]*\.spec\.js/, /password-generator\.spec\.js/, /encrypt-file\.spec\.js/, /protect-id-photo\.spec\.js/, /scam-link-checker\.spec\.js/, /file-hash-checker\.spec\.js/, /2fa-code-generator\.spec\.js/, /jwt-decoder\.spec\.js/, /screenshot-scrubber\.spec\.js/, /secret-checker\.spec\.js/, /tools\.spec\.js/, /tool-nav\.spec\.js/, /tool-layout\.spec\.js/, /picmend[\w-]*\.spec\.js/, /(heic|webp|png)-to-jpg\.spec\.js/, /passport[\w-]*\.spec\.js/, /blur-face\.spec\.js/, /image-to-text\.spec\.js/, /watermark-image\.spec\.js/, /photo-collage\.spec\.js/, /favicon-generator\.spec\.js/, /upscale-image\.spec\.js/, /convert[\w-]*\.spec\.js/];
 const PORT = Number(process.env.PORT) || 4410;
 export default defineConfig({
   testDir: "tests",

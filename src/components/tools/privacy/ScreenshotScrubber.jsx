@@ -5,11 +5,13 @@
 import { UploadArt } from "../UploadArt.jsx";
 import { Progress, Stamp } from "../Progress.jsx";
 import { Nudge } from "../Nudge.jsx";
+import { BoxOverlay, boxStep } from "./shared/BoxEditor.jsx";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useFileDrop } from "../pdf/useFileDrop.js";
 import { detect } from "../../../lib/detect/index.js";
 import { buildText, findingsToBoxes, lineBoxes, faceBoxes, scaleOcr, clampRect, fitArea, ocrScale } from "../../../lib/privacy/boxes.js";
 import { paint, render } from "../../../lib/privacy/paint.js";
+import { save } from "../../../lib/image/core.js";
 import { cleanExport } from "../../../lib/privacy/clean-export.js";
 import { FACES_AVAILABLE, findFaces } from "../../../lib/privacy/faces-adapter.js";
 
@@ -18,14 +20,6 @@ const MODES = [["solid", "Solid"], ["pixelate", "Pixelate"], ["blur", "Blur"]];
 const isIOS = () => typeof navigator !== "undefined" && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 const PREVIEW_MAX = 1800; // preview canvas pixels on the long side
 let seq = 0;
-
-function save(blob, name) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = name;
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  dispatchEvent(new CustomEvent("tool:done", { detail: { file: name } }));
-}
 
 async function decode(file) {
   if (!file.size) throw new Error("This file is empty.");
@@ -63,7 +57,6 @@ export default function ScreenshotScrubber() {
   const [status, setStatus] = useState("");
   const full = useRef(null);
   const preview = useRef(null);
-  const overlay = useRef(null);
   const inputRef = useRef(null);
   const abortRef = useRef(null);
 
@@ -191,63 +184,7 @@ export default function ScreenshotScrubber() {
     setStatus(f.length ? `${f.length} face${f.length === 1 ? "" : "s"} found` : "No faces found. Draw a box over any you can see.");
   };
 
-  // Pointer: drag a box to move it, a corner handle to resize, or the picture (in draw mode) to add a box.
-  const gesture = useRef(null);
-  const toImg = (e) => {
-    const r = overlay.current.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * size.w, y: ((e.clientY - r.top) / r.height) * size.h };
-  };
-  const onPointerDown = (e) => {
-    if (!img || e.button > 0) return;
-    const p = toImg(e);
-    const handle = e.target.closest("[data-handle]");
-    const boxEl = e.target.closest("[data-box]");
-    if (handle || boxEl) {
-      const id = (handle || boxEl).closest("[data-box]").dataset.box;
-      const b = boxes.find((x) => x.id === id);
-      if (!b) return;
-      setSel(id);
-      gesture.current = { kind: handle ? "resize" : "move", corner: handle?.dataset.handle, id, p0: p, b0: { x: b.x, y: b.y, w: b.w, h: b.h }, moved: false };
-    } else if (drawMode) {
-      gesture.current = { kind: "draw", p0: p, id: null };
-    } else { setSel(null); return; }
-    overlay.current.setPointerCapture(e.pointerId);
-    e.preventDefault();
-  };
-  const onPointerMove = (e) => {
-    const g = gesture.current;
-    if (!g) return;
-    const p = toImg(e), dx = p.x - g.p0.x, dy = p.y - g.p0.y;
-    if (Math.abs(dx) + Math.abs(dy) > 2) g.moved = true;
-    if (g.kind === "draw") {
-      if (!g.moved) return;
-      if (!g.id) g.id = addBox({ x: g.p0.x, y: g.p0.y, w: dx, h: dy }, false).id;
-      else update(g.id, clampRect({ x: g.p0.x, y: g.p0.y, w: dx, h: dy }, size));
-    } else if (g.kind === "move") {
-      update(g.id, clampRect({ ...g.b0, x: g.b0.x + dx, y: g.b0.y + dy }, size));
-    } else {
-      const { x, y, w, h } = g.b0, c = g.corner;
-      const x1 = c.includes("w") ? x + dx : x, y1 = c.includes("n") ? y + dy : y;
-      const x2 = c.includes("e") ? x + w + dx : x + w, y2 = c.includes("s") ? y + h + dy : y + h;
-      update(g.id, clampRect({ x: x1, y: y1, w: x2 - x1, h: y2 - y1 }, size));
-    }
-  };
-  const onPointerUp = () => {
-    const g = gesture.current; gesture.current = null;
-    if (g?.kind === "draw" && g.id) { setStatus("Box added"); setDrawMode(false); }
-  };
-
-  const step = Math.max(1, Math.round(Math.max(size.w, size.h) / 200));
-  const onBoxKey = (e, b) => {
-    const k = e.key, n = e.shiftKey ? step * 10 : step;
-    const dir = { ArrowLeft: [-n, 0], ArrowRight: [n, 0], ArrowUp: [0, -n], ArrowDown: [0, n] }[k];
-    if (dir) {
-      e.preventDefault();
-      update(b.id, (o) => clampRect(e.altKey ? { ...o, w: o.w + dir[0], h: o.h + dir[1] } : { ...o, x: o.x + dir[0], y: o.y + dir[1] }, size));
-    } else if (k === "Delete" || k === "Backspace") { e.preventDefault(); remove(b.id); }
-    else if (k === " " || k === "Enter") { e.preventDefault(); update(b.id, (o) => ({ on: !o.on })); }
-    else if (k === "Escape") { setSel(null); e.currentTarget.blur(); }
-  };
+  const step = boxStep(size);
 
   // ---------- export ----------
   const [exporting, setExporting] = useState(false);
@@ -326,18 +263,9 @@ export default function ScreenshotScrubber() {
           </div>
           <div className="ssx-frame">
             <canvas ref={preview} className="ssx-img" role="img" aria-label={`Preview of ${img.name} with ${onCount} box${onCount === 1 ? "" : "es"} applied`} />
-            <div ref={overlay} className={`ssx-overlay${drawMode ? " draw" : ""}`}
-              onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
-              {boxes.map((b) => (
-                <div key={b.id} id={`${uid}-b-${b.id}`} data-box={b.id} role="button" tabIndex={0} aria-pressed={b.on}
-                  aria-label={`${b.label}${b.value ? `: ${b.value}` : ""}. ${b.on ? `Covered, ${b.mode}` : "Not covered"}. Arrow keys move, Alt with arrows resizes, Space turns on or off, Delete removes.`}
-                  className={`ssx-box k-${b.kind}${b.on ? "" : " off"}${sel === b.id ? " sel" : ""}`}
-                  style={{ left: `${(b.x / size.w) * 100}%`, top: `${(b.y / size.h) * 100}%`, width: `${(b.w / size.w) * 100}%`, height: `${(b.h / size.h) * 100}%` }}
-                  onFocus={() => setSel(b.id)} onKeyDown={(e) => onBoxKey(e, b)}>
-                  {sel === b.id && ["nw", "ne", "sw", "se"].map((c) => <span key={c} data-handle={c} className={`ssx-h ${c}`} aria-hidden="true" />)}
-                </div>
-              ))}
-            </div>
+            <BoxOverlay idPrefix={uid} boxes={boxes} size={size} selected={sel} drawing={drawMode}
+              onSelect={setSel} onChange={update} onRemove={remove} onAdd={(r) => addBox(r, false).id}
+              onDrawn={() => { setStatus("Box added"); setDrawMode(false); }} />
             {reading && (
               <div className="ssx-reading" role="status">
                 <Progress label="Reading the picture" value={progress * 100} />

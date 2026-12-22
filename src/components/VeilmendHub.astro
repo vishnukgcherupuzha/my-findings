@@ -24,6 +24,7 @@ const extra = (slug: string, e: Omit<Extra, "slug" | "brand" | "icon"> & { icon?
 const noNew = <T extends { tag?: string }>(t: T): T => ({ ...t, tag: t.tag?.split(" · ").filter((x) => x !== "New").join(" · ") || undefined });
 
 const groups = [
+  { id: "id", title: "Before you send your ID", slugs: ["protect-id-photo"], extras: [] as Extra[] },
   { id: "photo", title: "Before you share a photo", slugs: ["remove-photo-metadata"],
     // Picmend's blur faces tool, cross-listed while it is live.
     extras: extra("blur-face", { name: "Blur faces", url: "/tools/image/blur-face", note: "Find faces, then cover them and number plates.", icon: "image" }) },
@@ -32,6 +33,13 @@ const groups = [
   { id: "pdf", title: "Before you send a PDF", slugs: ["pdf-scrubber"],
     extras: extra("redact-pdf", { name: "Redact PDF", url: "/tools/pdf/redact-pdf", note: "Remove the text and images under the boxes you draw, not just cover them." }) },
   { id: "code", title: "Before you commit code", slugs: ["secret-checker"], extras: [] as Extra[] },
+  { id: "link", title: "Before you tap a link", slugs: ["scam-link-checker"], extras: [] as Extra[] },
+  { id: "password", title: "When you need a password", slugs: ["password-generator"], extras: [] as Extra[] },
+  { id: "file", title: "Before you send a private file", slugs: ["encrypt-file"],
+    extras: extra("protect-pdf", { name: "Protect PDF", url: "/tools/pdf/protect-pdf", note: "Only need a password on a PDF? Any PDF reader can open the result." }) },
+  { id: "download", title: "Before you trust a download", slugs: ["file-hash-checker"], extras: [] as Extra[] },
+  { id: "2fa", title: "When you need a login code", slugs: ["2fa-code-generator"], extras: [] as Extra[] },
+  { id: "token", title: "When you debug a sign-in", slugs: ["jwt-decoder"], extras: [] as Extra[] },
 ];
 const placed = new Set(groups.flatMap((g) => g.slugs));
 const rest = TOOLS.filter((t) => t.category === c.id && !placed.has(t.slug)).map((t) => t.slug);
