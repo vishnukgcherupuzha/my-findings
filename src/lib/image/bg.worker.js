@@ -1,13 +1,17 @@
 // Background removal worker. Runs an open-licence segmentation model with transformers.js (ONNX Runtime Web).
-// Models (downloaded once from Hugging Face, then cached by the browser):
+// Models (downloaded once from this site, then cached by the browser):
 //   best:  onnx-community/ormbg-ONNX (Apache-2.0, ISNet-based), any subject, ~44 MB int8 (wasm) / 88 MB fp16 (webgpu)
 //   quick: Xenova/modnet (Apache-2.0), people/portraits, ~13 MB
 import { pipeline, env, RawImage } from "@huggingface/transformers";
+import { HF_HOST, ORT_WASM_PATHS } from "../ai/assets.js";
 
+// Everything loads from this site (/ai/*, see src/lib/ai/assets.js): the models under a Hugging Face-style path, so
+// transformers.js only needs a new host, and the ONNX Runtime wasm (~27 MB, kept in R2 as it is over the 25 MiB asset limit).
 env.allowLocalModels = false;
-// The ONNX Runtime wasm is ~27 MB, over Cloudflare's 25 MiB asset limit, so load it from jsDelivr (pinned version).
-const ORT = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${env.backends.onnx.versions?.web ?? "1.31.0-dev.20260914-8d85527a0"}/dist/`;
-env.backends.onnx.wasm.wasmPaths = { mjs: `${ORT}ort-wasm-simd-threaded.asyncify.mjs`, wasm: `${ORT}ort-wasm-simd-threaded.asyncify.wasm` };
+env.allowRemoteModels = true;
+env.remoteHost = `${self.location.origin}${HF_HOST}`;
+env.remotePathTemplate = "{model}/resolve/{revision}/";
+env.backends.onnx.wasm.wasmPaths = { mjs: self.location.origin + ORT_WASM_PATHS.mjs, wasm: self.location.origin + ORT_WASM_PATHS.wasm };
 const MODELS = {
   best: { id: "onnx-community/ormbg-ONNX", dtype: { wasm: "int8", webgpu: "fp16" } },
   quick: { id: "Xenova/modnet", dtype: { wasm: "fp32", webgpu: "fp16" } },

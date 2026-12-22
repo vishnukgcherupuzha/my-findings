@@ -9,13 +9,21 @@ compatibility_date = "2026-12-01"
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "404-page"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/ai/*"]
 
 [[d1_databases]]
 binding = "DB"
 database_name = "my-findings"
 database_id = "450b0ee9-0593-4643-b0d4-8f4e4989c63b"
 migrations_dir = "migrations"
+
+# Picmend AI models and ONNX Runtime wasm, served at /ai/* by worker/index.js (list in src/lib/ai/assets.js).
+# The bucket and its files are set up at delivery only, with permission:
+#   npx wrangler r2 bucket create picmend-ai
+#   npm run ai:fetch && node scripts/upload-ai-assets.mjs
+[[r2_buckets]]
+binding = "AI_ASSETS"
+bucket_name = "picmend-ai"
 
 [observability]
 enabled = true

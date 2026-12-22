@@ -1,4 +1,5 @@
 import path from "node:path";
+import { expect } from "@playwright/test";
 export const fixture = (name) => path.join(import.meta.dirname, "fixtures", name);
 
 /** Open a page in a fixed theme and wait until fonts and lazy content have settled. */
@@ -6,7 +7,9 @@ export async function openStable(page, url, theme = "light") {
   await page.addInitScript((t) => { try { localStorage.setItem("theme", t); } catch {} }, theme);
   await page.goto(url + (url.includes("?") ? "&" : "?") + "theme=" + theme, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
-  await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important} .dot{animation:none!important}" });
+  // content-visibility:auto lays off-screen cards out only when the full-page capture reaches them, so the page height
+  // depended on timing (/articles came out 23 px shorter in some runs). Lay everything out up front.
+  await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important;content-visibility:visible!important} .dot{animation:none!important}" });
 }
 
 /** Set a file on the (hidden) file input of the current tool. */
@@ -24,4 +27,53 @@ export const ANALYTICS = /^https:\/\/([a-z0-9-]+\.)*(googletagmanager|google-ana
 /** Abort analytics requests so tests never hit (or wait on) third-party analytics. They never leave the browser. */
 export async function blockAnalytics(page) {
   await page.route(ANALYTICS, (r) => r.abort());
+}
+
+/** Collects every request the page makes from now on. Call before page.goto; set `reqs.length = 0` to start counting later. */
+export function watchRequests(page) {
+  const reqs = [];
+  page.on("request", (r) => {
+    const body = r.postDataBuffer();
+    reqs.push({ url: r.url(), method: r.method(), headers: r.headers(), body: body ? body.toString("latin1") : "", size: body ? body.length : 0 });
+  });
+  return reqs;
+}
+
+/**
+ * Proves nothing the user gave the page left it. Fails if any file name or text sample (as typed, URL-encoded,
+ * or for names also base64) appears in a request URL, header or body; if any request body is over 4 KB;
+ * or if any request goes to a host other than the page origin. Analytics is ignored: the test fixture aborts it.
+ */
+export function expectNoUserDataLeaves(page, reqs, { names = [], text = [] } = {}) {
+  const origin = new URL(page.url()).origin;
+  const b64 = (s) => Buffer.from(s, "utf8").toString("base64");
+  const needles = [...new Set([
+    ...[...names, ...text].flatMap((n) => [n, encodeURIComponent(n), encodeURIComponent(n).replace(/%20/g, "+")]),
+    ...names.map(b64),
+  ])].filter(Boolean);
+  const bad = [];
+  for (const r of reqs) {
+    if (/^(data|blob):/.test(r.url) || ANALYTICS.test(r.url)) continue;
+    const where = [r.url, JSON.stringify(r.headers), r.body];
+    for (const n of needles) if (where.some((s) => s.includes(n))) bad.push(`${r.method} ${r.url}: contains ${JSON.stringify(n)}`);
+    if (r.size > 4096) bad.push(`${r.method} ${r.url}: body is ${r.size} bytes`);
+    if (new URL(r.url).origin !== origin) bad.push(`${r.method} ${r.url}: leaves the origin ${origin}`);
+  }
+  expect(bad, "requests carrying user data or leaving the site").toEqual([]);
+}
+
+/** Makes a large JPEG in the browser (too big to commit as a fixture). Returns a Buffer for setInputFiles. */
+export async function makeBigJpeg(page, w, h, quality = 0.85) {
+  const b64 = await page.evaluate(async ([w, h, q]) => {
+    const c = new OffscreenCanvas(w, h), x = c.getContext("2d");
+    const g = x.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, "#2a6"); g.addColorStop(0.5, "#fc3"); g.addColorStop(1, "#36c");
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.fillStyle = "#fff"; x.fillRect(0, 0, Math.ceil(w / 20), Math.ceil(h / 20)); // top-left marker
+    const blob = await c.convertToBlob({ type: "image/jpeg", quality: q });
+    const u = new Uint8Array(await blob.arrayBuffer());
+    let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+    return btoa(s);
+  }, [w, h, quality]);
+  return Buffer.from(b64, "base64");
 }

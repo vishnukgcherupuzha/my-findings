@@ -1,6 +1,6 @@
 // Real screenshots of the Picmend AI tools for the image articles: a background-removal before/after and the AI model card.
 // Usage: npx astro dev --port 4431, then node scripts/picmend-shots-ai.mjs <photo.jpg> [bg|card...]
-// The photo must be freely licensed. The first run downloads the AI model from Hugging Face, so allow a few minutes.
+// The photo must be freely licensed. The first run downloads the AI model from the site (/ai/*), so allow a few minutes.
 // Saves 912px-wide WebP files to public/picmend/shots/.
 import { chromium } from "@playwright/test";
 import sharp from "sharp";

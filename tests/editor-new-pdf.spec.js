@@ -1,5 +1,5 @@
 // PDF editor "New PDF": toolbar button + Ctrl/Cmd+O open the picker; unsaved edits ask Download & close / Discard / Cancel.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { fixture, upload } from "./helpers.js";
 
 test.beforeEach(({ page }) => { page.on("dialog", (d) => { throw new Error(`native dialog: ${d.message()}`); }); });

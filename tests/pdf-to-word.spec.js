@@ -1,5 +1,5 @@
 // PDF to Word: upload -> .docx download with one section per page and the PDF's text.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 import { fixture, upload, hideDoneModal } from "./helpers.js";

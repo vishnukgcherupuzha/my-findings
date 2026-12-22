@@ -1,6 +1,6 @@
 // /articles search: filters cards in the browser, combines with the topic chips, deep links via ?q=, and every
 // article link stays in the HTML response (crawlable, works without JS).
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 const visible = (page) => page.locator(".cards > li:not([hidden])");
 

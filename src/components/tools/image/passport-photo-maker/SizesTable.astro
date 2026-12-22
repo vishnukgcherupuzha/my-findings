@@ -1,0 +1,71 @@
+---
+// Passport photo sizes reference (/tools/image/passport-photo-size). Built from the maker's presets.js at build
+// time, so the table and the tool can never disagree. No JavaScript on this page.
+import { PRESETS, DPI } from "../../../../lib/image/passport/presets.js";
+import { outputSize } from "../../../../lib/image/passport/geometry.js";
+const date = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const rows = PRESETS.map((p) => {
+  const out = outputSize(p);
+  const size = p.kind === "print" ? (p.widthIn ? `${p.widthIn} × ${p.heightIn} in (${p.widthMm} × ${p.heightMm} mm)` : `${p.widthMm} × ${p.heightMm} mm`) : "Digital";
+  const px = p.kind === "print" ? `${out!.w} × ${out!.h} at ${DPI} dpi` : out ? `${out.w} × ${out.h}` : p.minPx ? `At least ${p.minPx.w} × ${p.minPx.h}, maximum not published` : "Not published";
+  const head = p.head ? `${p.head.minMm} to ${p.head.maxMm} mm, chin to crown` : p.facePct ? `Face ${p.facePct.min} to ${p.facePct.max}% of the photo` : p.crop ? "Not published" : "None: GOV.UK crops it";
+  const file = p.kind === "print" ? "Printed photo" : [
+    p.fileSize?.minKB || p.fileSize?.maxMB ? [p.fileSize.minKB ? `${p.fileSize.minKB} KB` : "not published", p.fileSize.maxMB ? `${p.fileSize.maxMB} MB` : "not published"].join(" to ") : "Size not published",
+    p.formats ?? "format not published",
+  ].join("; ");
+  return { p, size, px, head, file };
+});
+---
+<section class="pps" aria-labelledby="pps-h">
+  <div class="pps-cta">
+    <h2 id="pps-h">Passport photo sizes</h2>
+    <a class="btn primary pps-go" href="/tools/image/passport-photo-maker">Make one with the passport photo maker</a>
+  </div>
+  <div class="pps-scroll" role="region" aria-label="Passport photo sizes table" tabindex="0">
+    <table class="pps-t">
+      <thead>
+        <tr><th scope="col">Country and use</th><th scope="col">Size</th><th scope="col">Pixels</th><th scope="col">Head height</th><th scope="col">Background</th><th scope="col">File size and format</th><th scope="col">Source</th><th scope="col">Last checked</th></tr>
+      </thead>
+      <tbody>
+        {rows.map(({ p, size, px, head, file }) => (
+          <tr id={`size-${p.id}`}>
+            <th scope="row">{p.label}<small>{p.scope}</small></th>
+            <td data-l="Size">{size}</td><td data-l="Pixels">{px}</td><td data-l="Head height">{head}</td><td data-l="Background">{p.backgroundText}</td><td data-l="File size and format">{file}</td>
+            <td data-l="Source"><span><a href={p.source.url} rel="noopener" target="_blank">{p.source.title}</a>{p.moreSources?.map((s) => <><br /><a href={s.url} rel="noopener" target="_blank">{s.title}</a></>)}</span></td>
+            <td data-l="Last checked"><time datetime={p.lastChecked}>{date(p.lastChecked)}</time></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="pps-note">"Not published" means the official page we checked does not give that value. Rules change: the official page always wins over this table.</p>
+  <p class="pps-uk">Full UK guide, printed and digital: <a href="/articles/uk-passport-photo-size">UK passport photo size</a>.</p>
+</section>
+
+<style>
+  .pps { display: grid; gap: 14px; margin: 8px 0 24px; container-type: inline-size; }
+  .pps-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+  .pps-cta h2 { margin: 0; font-size: 24px; letter-spacing: -.02em; color: var(--ink); }
+  .pps-go { font-size: 17px; padding: 14px 22px; text-decoration: none; }
+  .pps-go:focus-visible, .pps a:focus-visible, .pps-scroll:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .pps-scroll { overflow-x: auto; border: 1px solid var(--hairline); border-radius: 20px; background: var(--surface); }
+  .pps-t { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
+  .pps-t th, .pps-t td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--hairline); }
+  .pps-t thead th { font-size: 12.5px; font-weight: 700; color: var(--ink-3); background: var(--paper-2); }
+  .pps-t tbody tr:last-child > * { border-bottom: 0; }
+  .pps-t tbody th { color: var(--ink); font-weight: 700; min-width: 180px; }
+  .pps-t tbody th small { display: block; font-weight: 400; font-size: 12.5px; color: var(--ink-3); margin-top: 4px; }
+  .pps-t a { color: var(--ink); }
+  /* Narrow: each country becomes a card of label/value pairs, so nothing hides behind a sideways scroll. */
+  @container (max-width: 1000px) {
+    .pps-t thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .pps-t, .pps-t tbody, .pps-t tr, .pps-t th, .pps-t td { display: block; }
+    .pps-t tbody tr { padding: 6px 0; border-bottom: 1px solid var(--hairline); }
+    .pps-t tbody tr:last-child { border-bottom: 0; }
+    .pps-t th, .pps-t td { border-bottom: 0; padding: 6px 16px; }
+    .pps-t td { display: grid; grid-template-columns: minmax(110px, 30%) minmax(0, 1fr); gap: 12px; }
+    .pps-t td::before { content: attr(data-l); font-size: 12.5px; font-weight: 700; color: var(--ink-3); }
+  }
+  .pps-note, .pps-uk { margin: 0; font-size: 14px; color: var(--ink-3); }
+  .pps-uk a { color: var(--ink); font-weight: 700; }
+</style>

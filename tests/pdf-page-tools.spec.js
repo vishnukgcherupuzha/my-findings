@@ -1,7 +1,7 @@
 // Merge, Split and Organise PDF: real browser flows on the production build. Every output is opened again with
 // PDF.js and pdf-lib to check page order, count and rotation, and copies are kept in test-output/pdf-tools/ so they
 // can be opened in a desktop PDF viewer. Every test also checks that no file data leaves the browser.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { PDFDocument } from "pdf-lib";

@@ -1,14 +1,9 @@
 ---
-// Picmend landing page: copy, FAQ and SEO live in src/picmendVariants.js ("passport-photo-size").
-import { getVariant } from "../../../picmendVariants.js";
+// Passport photo sizes: a reference page (no tool on it). Copy, FAQ and SEO live in src/picmendVariants.js
+// ("passport-photo-size"); the table is built from the passport maker's presets.
 import ToolLayout from "../../../layouts/ToolLayout.astro";
-import ResizeImage from "../../../components/tools/image/ResizeImage.jsx";
-import "../../../components/ui/ui.css";
-import "../../../components/tools/pdf/stage.css";
-import "../../../components/tools/kit.css";
-import "../../../components/tools/image/image.css";
-import "../../../components/tools/picmend.css";
+import SizesTable from "../../../components/tools/image/passport-photo-maker/SizesTable.astro";
 ---
-<ToolLayout slug="resize-image" variant="passport-photo-size">
-  <ResizeImage client:only="react" preset={getVariant("passport-photo-size").preset} />
+<ToolLayout slug="passport-photo-maker" variant="passport-photo-size">
+  <SizesTable />
 </ToolLayout>

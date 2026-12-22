@@ -1,5 +1,5 @@
 // Cloudflare Worker entry. Static files in ./dist are served by Workers Assets;
-// only /api/* reaches this code (see run_worker_first in wrangler.toml).
+// only /api/* and /ai/* reach this code (see run_worker_first in wrangler.toml).
 import * as subscribe from "./subscribe.js";
 import * as feedback from "./feedback.js";
 import * as views from "./views.js";
@@ -24,9 +24,40 @@ const ROUTES = [
   [/^\/api\/admin\/subscribers\/(\d+)\/remove$/, "POST", admin.removeSubscriber, (m) => ({ id: m[1] })],
 ];
 
+// Picmend AI models and ONNX Runtime wasm (src/lib/ai/assets.js), served same-origin from the R2 bucket "picmend-ai".
+// The key is the path without "/ai/". Files never change under the same name, so they are cached for a year.
+const AI_TYPES = { wasm: "application/wasm", mjs: "text/javascript", js: "text/javascript", json: "application/json" };
+async function aiAsset(request, env, url) {
+  if (request.method !== "GET" && request.method !== "HEAD") return new Response("method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
+  let key;
+  try { key = decodeURIComponent(url.pathname.slice("/ai/".length)); } catch { return new Response("not found", { status: 404 }); } // malformed %-escape
+  if (!key || key.includes("..") || !env.AI_ASSETS) return new Response("not found", { status: 404 });
+  const obj = request.method === "HEAD" ? await env.AI_ASSETS.head(key) : await env.AI_ASSETS.get(key, { range: request.headers, onlyIf: request.headers });
+  if (!obj) return new Response("not found", { status: 404 });
+  const headers = new Headers({
+    "content-type": AI_TYPES[key.split(".").pop()] ?? "application/octet-stream",
+    "cache-control": "public, max-age=31536000, immutable",
+    "cross-origin-resource-policy": "same-origin",
+    "accept-ranges": "bytes",
+    etag: obj.httpEtag,
+  });
+  if (request.method === "HEAD") return new Response(null, { headers: { ...Object.fromEntries(headers), "content-length": String(obj.size) } });
+  if (!("body" in obj)) return new Response(null, { status: 304, headers }); // If-None-Match matched
+  const r = obj.range;
+  if (r && request.headers.has("range")) {
+    const start = r.offset ?? (r.suffix != null ? obj.size - r.suffix : 0), len = r.length ?? (r.suffix ?? obj.size - start);
+    headers.set("content-range", `bytes ${start}-${start + len - 1}/${obj.size}`);
+    headers.set("content-length", String(len));
+    return new Response(obj.body, { status: 206, headers });
+  }
+  headers.set("content-length", String(obj.size));
+  return new Response(obj.body, { headers });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/ai/")) return aiAsset(request, env, url);
     if (url.pathname.startsWith("/api/")) {
       // Basic CSRF guard: state-changing requests must come from this site.
       const origin = request.headers.get("Origin");

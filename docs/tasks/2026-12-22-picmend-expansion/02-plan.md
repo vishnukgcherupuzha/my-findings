@@ -1,0 +1,70 @@
+# Picmend expansion — Phase 0 plan
+
+## Context
+Grow Picmend (/tools/image) with new tools and search landing pages while keeping the promise: free, no sign-up, no watermark, files stay on the device. Phase 0 found that much of it already exists, and that the privacy promise is broken today: every AI model loads from huggingface.co and the ONNX runtime WASM loads from cdn.jsdelivr.net. The aim is to reuse the existing engines, fix self-hosting site-wide, ship the new tools with parallel agents in worktrees, and ask for one push/deploy approval at the end.
+
+## Decisions taken (from your answers)
+- Self-host **new and existing** models and WASM. Files over Cloudflare's 25 MiB static-asset limit go into an R2 bucket, served same-origin under `/ai/*` by the Worker.
+- **One combined approval.** Your brief becomes `01-brief.md`, and this plan plus the design doc are stages 2 and 3. I stop again before any commit, push, deploy or R2 upload.
+- **One push/deploy request at the end**, after all waves are integrated on a single branch.
+- `/blur-face` is rebuilt in place, with no new `/blur-faces` URL. `/passport-photo-size` becomes a sizes reference page that points to the new maker. `/upscale-image` is rebuilt in place as a dedicated upscaler. 4x is two 2x passes with the existing Swin2SR model.
+
+## What exists and will be reused
+| Need | Existing piece |
+|---|---|
+| Decode/encode, HEIC, orientation, quality, `bg` fill | `src/lib/image/core.js` (`decode`, `encode`, `layout`, `isHeic`, `canEncodeAvif`, `outName`, `save`) |
+| Batch UI + ZIP | `src/components/tools/image/BatchTool.jsx`, `src/lib/zip.js` `makeZip` |
+| Model download, progress, cache | `src/lib/image/editor/fetch-model.js`, `Ai.jsx` (`AiCard`, `AiProgress`, `AiChip`), `AI_MODELS` in `ai.js` |
+| Faces | `src/lib/image/editor/faces.js` (BlazeFace, tiled), `findFaces` |
+| Blur/pixelate | `src/lib/image/editor/render.js`, `renderExport` |
+| Upscale | `upscale.worker.js` (Swin2SR x2, 256 px tiles), `upscale2x(bmp,onProgress,signal)` |
+| OCR | `src/lib/privacy/ocr.js` (tesseract.js 7, self-hosted, `public/ocr/tessdata-fast-eng`), `ocr-flatten.js` |
+| Metadata strip | `src/lib/metadata/strip.js` |
+| Pages/SEO | `ToolLayout.astro`, `src/tools.js` (`toolSeo`, `breadcrumbLd`, `faqLd`, `relatedTools`, `REDIRECTS`), `src/picmendVariants.js` (`variantSeo` incl. HowTo), `src/pages/og/[slug].png.js`, `src/assets/tool-icons/*.svg` |
+| Privacy/GA test helpers | `tests/helpers.js` (`blockAnalytics`, `ANALYTICS`), `watchRequests`/`leaks` in `tests/privacy-tools.spec.js` |
+
+**Overlap found:** `heic-to-jpg`, `webp-to-jpg`, `png-to-jpg`, `blur-face`, `upscale-image` and `passport-photo-size` are already live, and their URLs stay. The converter pages all pass the same preset, transparency is always filled white, and their copy is similar. No OCR, watermark (image), collage or favicon pages exist.
+
+**Gaps to fix:** models and ORT are not self-hosted. Only 1 of 22 spec files blocks GA. Playwright runs Chromium only. Variant pages have no OG image of their own. Nothing detects number plates.
+
+## Phase 0 (lead, on `topic/picmend-expansion` from main)
+1. Task folder `docs/tasks/2026-12-22-picmend-expansion/`: `01-brief.md` (your brief plus these decisions), `02-plan.md` (this plan), `03-design.md`, `STATUS.md`. Also write **`docs/picmend-expansion.md`** as you asked, holding the shared interfaces, file ownership, slugs/titles, and model/library choices with licence and size.
+2. Shared pieces, built before any agent starts:
+   - **Self-hosting `/ai/*`.** Add `src/lib/ai/assets.js` as a single table of `{id, path:"/ai/...", bytes, sha256, licence, source}`. Add a Worker route `/ai/*` that reads from the R2 binding `AI_ASSETS` with immutable cache headers (`wrangler.toml`: R2 binding, `run_worker_first` gains `/ai/*`). Add `scripts/fetch-ai-assets.mjs`, which downloads the pinned files once, checks their sha256 and stages them in `.ai-assets/` (gitignored); `wrangler r2 object put` runs only at delivery, with your permission. Assets ≤ 25 MiB, such as the BlazeFace model, stay in `public/ai/`. Point `bg`, `erase` and `upscale` workers, `faces.js` and `ai.js` at `/ai/...`, and set transformers.js `env.allowRemoteModels=false` with `localModelPath="/ai/models/"`. Local dev and tests serve `.ai-assets/` through `tests/serve.mjs` and wrangler's local R2.
+   - **Model loader:** add `src/lib/ai/load.js` with `loadAsset(id,{onProgress,signal})`, generalised from `fetch-model.js` with the same cache, sha check and cancel. Add a `<ModelGate id>` React wrapper (size, licence, consent, progress, cancel, error) built from `AiCard`/`AiProgress`.
+   - **Converter presets:** extend `ConvertImage` preset to `{format, quality, from?: mime[], fill?: "#hex"|"picker", metaNote}`. Pass `bg` to `encode`. Add a fill-colour picker shown only when the output can't hold transparency and an input has alpha. Show a clear line that metadata is **removed** and orientation is baked in.
+   - **Batch/ZIP:** `BatchTool` stays the batch engine. Add `allowedTypes`, a per-file size limit, clear errors for corrupt, huge and unsupported files (`src/lib/image/errors.js`), and folder-safe names in `makeZip`.
+   - **Page template:** `ToolLayout` gains optional `limits[]` ("honest limits" block) and per-variant OG (`og/[slug].png.js` builds `variant-<slug>`).
+   - **Tests:** add `tests/fixtures.js` exporting a `test` whose `context` always blocks GA. Switch every spec to import it. Add a `navigator.webdriver` guard around GTM in `Base.astro`. Add Playwright `firefox` and `webkit` projects (functional specs only; visual screenshots stay on Chromium). Move `watchRequests`/`leaks` to `tests/helpers.js` as `expectNoUserDataLeaves(page, {names, textSamples})`, which also covers request bodies, URLs and beacons.
+3. Run lint, typecheck, unit tests and build, then make one local commit on the topic branch that the agent worktrees branch from (a local commit only, never pushed).
+
+## Phase 1 — parallel agents (each in `isolation: worktree`, branch `topic/picmend-<x>`)
+Only the lead edits shared files: `src/tools.js`, `src/picmendVariants.js`, nav/hub/home, `astro.config.mjs`, `wrangler.toml`, `package.json`, `src/lib/ai/assets.js`, `ToolLayout`, `BatchTool`, `core.js` and `tests/helpers.js`. Each agent writes its registry/variant entries, assets rows and new icons list to `docs/tasks/.../handoff/<agent>.md`, and the lead pastes them in. Each agent owns `src/components/tools/image/<tool>/`, `src/lib/image/<tool>/`, its page file(s), `tests/<tool>.spec.js`, `tests/unit/<tool>.test.js` and `src/assets/tool-icons/<slug>.svg`.
+
+| Agent | Pages | Notes |
+|---|---|---|
+| **A** converters | `heic-to-jpg`, `webp-to-jpg`, `png-to-jpg` (existing URLs), `convert-image` stays the general page | Presets: HEIC (quality 90, accepts .heic/.heif), WebP (quality 90; animated WebP: first frame plus a warning), PNG (fill picker, default white). Batch, quality and ZIP come from the shared pieces. Each page gets its own intro, steps and FAQs written for its own users (iPhone sharing, WebP downloads from websites, transparent logos), and links both ways with `convert-image`. Uses fixtures `photo.heic`, `photo-iphone-rot6.jpg`, `photo-rot6.webp` and a new transparent PNG. |
+| **B** passport | new `passport-photo-maker`; `passport-photo-size` → reference page | `src/lib/image/passport/presets.js` holds `{id, label, kind:"print"|"digital", sizeMm|px, headMm|facePct, background[], dpi, source, lastChecked}`. **First step: verify every value in Chrome** on GOV.UK (already confirmed: 35×45 mm, head 29–34 mm, cream or light grey; digital ≥600×750 px, 50 KB–10 MB), travel.state.gov (the fetcher got 403) and Passport Seva (the site needs JS), plus UK digital and India print rules separately. Anything that can't be verified is left out and reported to you, not guessed. Default mode crops, rotates and scales only. BlazeFace suggests the crop, and draggable crown/chin guides follow the preset's head range. Warnings cover head size, tilt (eye line), blur (Laplacian variance), shadows (left/right face luma), resolution and background (border colour distance), with "retake" advice for a wrong background. Print sheets: 4×6 in and A4 at 300 DPI, cut guides, a "print at 100%" note, PNG/JPG/PDF (pdf-lib, already a dependency). A separate "CV, ID badge or other non-official use" mode adds background change with the existing bg remover and a rejection warning. Banned words: guaranteed/approved/compliant. Wording: "checked against published size rules". |
+| **C** blur | `blur-face` rebuilt in place | Uses `findFaces` (BlazeFace, tiled) for detection. An editable box layer lets users add, move, resize, delete and nudge boxes with the keyboard. Effects are blur, pixelate and solid cover, each from `render.js`; solid cover is recommended for sensitive content. The export bakes in the pixels and re-encodes (metadata stripped), and a "check the result" step must be ticked before download. **Plates:** look for an Apache/MIT/BSD detector under 10 MB with acceptable accuracy. Most plate models are YOLO-based (AGPL), so if no permissive model passes, plates are manual boxes and the page says so. Cross-links go to the Veilmend screenshot scrubber and metadata remover, and the agent also connects `faces-adapter.js` (`FACES_AVAILABLE`) only if that is inside its scope. Handoff, no shared edits. |
+| **D** OCR | new `image-to-text` | Reuses `src/lib/privacy/ocr.js` and extends it with a language parameter and the language files table. Runs in the tesseract worker. English ships first. Hindi and Malayalam (`tessdata_fast`, Apache-2.0) are self-hosted in `public/ocr/` and switched on only if the sample accuracy is acceptable, with results reported. Input by paste, drop, camera (`capture`) or batch. Output: copy text, TXT download, and low-confidence words highlighted (confidence < 60). |
+| **E** small tools | new `watermark-image`, `photo-collage`, `favicon-generator`; `upscale-image` rebuilt last | Canvas only, no new libraries. Favicon: a small ICO writer (PNG-in-ICO) of our own, 16/32/48 ICO plus 180/192/512 PNG, `site.webmanifest` and an HTML snippet, zipped with `makeZip`. Upscale: the existing worker, 2x/4x (two passes), WebGPU tried first with WASM fallback (keeping the earlier finding that WebGPU was slower; the faster one is chosen by a quick probe), an input megapixel cap per device memory (`navigator.deviceMemory`), tile progress, and cancel. A go/no-go is measured with 4x CPU throttle on mobile emulation, and I'll ask you to try it on a real mid-range phone. If it is too slow or unstable, it is left out with a written reason, and the existing editor-variant page stays as is. |
+| **F** SEO/content | all of the above, plus hub, home, articles | Research first: one intent per page and a table checking that no two pages compete. Then the final copy, once each tool works: title, meta, H1, steps, limits, FAQs, related tools, OG. Schema: self-canonical, BreadcrumbList, WebApplication matching the visible content, FAQPage from the visible FAQ, no ratings. Checks that the main copy is in the pre-rendered HTML. Updates the hub chips/cards, home band, nav and links from relevant articles (`blur-faces-in-photo`, `upscale-image-free`, `uk-passport-photo-size`, convert articles). British English. Verifies that every `REDIRECTS` entry, e.g. `/tools/pdf-editor`, gives one 301 to the final URL, with the trailing-slash case added. Writes copy into handoff files, and the lead applies the edits to `tools.js` and `picmendVariants.js`. |
+
+**Model/library choices** (exact sizes and sha256 recorded in `docs/picmend-expansion.md` once downloaded):
+- Licences already recorded: tesseract.js 7 (Apache-2.0), tessdata_fast eng/hin/mal (Apache-2.0, ~2 MB each), BlazeFace short range (Apache-2.0, 0.23 MB) with `@mediapipe/tasks-vision` WASM (Apache-2.0, 13.8 MB, already same-origin), Swin2SR lightweight x2 (Apache-2.0, ~8 MB), onnxruntime-web (MIT, ~27 MB, moved to R2), ORMBG/MODNet/MI-GAN (licences already in `AI_MODELS`), pdf-lib (MIT).
+- **New dependencies: none expected.** A plate model would be the only one, and only if Agent C finds a permissive one.
+
+## Phase 2 — integrate and review
+1. The lead merges in release order, one branch at a time: A → B → C → D → E (watermark, collage, favicon, then upscale) → F. After each merge: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, plus the Playwright specs for that tool.
+2. A fresh `reviewer` agent that wrote none of the code checks every tool with real fixtures (iPhone HEIC, transparent PNG, rotated photos, a 40 MP JPG, corrupt and unsupported files, no-face and many-face photos) at desktop and Pixel 7 sizes, in Chromium, Firefox and WebKit. It also checks privacy (network test per tool: no file bytes, names or extracted text leave the page; all model/WASM requests are same-origin), a11y (axe plus a keyboard-only pass), SEO tags, JSON-LD, internal links and the sitemap, and that existing pages gain no extra JS (bundle size before/after for every route). Findings go back to the owner, with up to 3 rounds before escalating to you.
+3. Lighthouse runs on new pages with `--blocked-url-patterns` covering GTM/GA.
+
+## Verification (end-to-end)
+- `npm run lint && npm run typecheck && npm test && npm run build`
+- `npx playwright test` across desktop, mobile, firefox and webkit. Each new tool has a functional spec plus `expectNoUserDataLeaves`, and a spec asserts that zero requests go to non-same-origin hosts except GTM, which is blocked.
+- Redirect spec: every `REDIRECTS` source gives a single 301 to the final URL.
+- Bundle check: `dist/` JS per existing route matches main ±1 KB.
+- Manual pass via `npm run dev:all`, with preview links given to you.
+
+## Delivery (needs your explicit "yes, commit and push")
+A summary of what was built, what was reused, what was left out and why, test results, new URLs and the Search Console list. On approval: create the R2 bucket, upload `/ai/*` assets, push the branch, merge to main and deploy. Each of these is a remote action and waits for that yes.

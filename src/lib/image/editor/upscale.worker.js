@@ -1,12 +1,16 @@
 // Upscale worker. Swin2SR lightweight x2 (Apache-2.0, Conde et al.) with transformers.js, downloaded once from
-// Hugging Face. The photo is done in 256 px tiles that overlap, blended at the seams, so memory stays small and
+// this site. The photo is done in 256 px tiles that overlap, blended at the seams, so memory stays small and
 // progress can be shown. Cancel = the page terminates this worker.
 import { pipeline, env, RawImage } from "@huggingface/transformers";
+import { HF_HOST, ORT_WASM_PATHS } from "../../ai/assets.js";
 
+// Everything loads from this site (/ai/*, see src/lib/ai/assets.js): the models under a Hugging Face-style path, so
+// transformers.js only needs a new host, and the ONNX Runtime wasm (~27 MB, kept in R2 as it is over the 25 MiB asset limit).
 env.allowLocalModels = false;
-// The ONNX Runtime wasm is ~27 MB, over Cloudflare's 25 MiB asset limit, so load it from jsDelivr (pinned version).
-const ORT = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${env.backends.onnx.versions?.web ?? "1.31.0-dev.20260914-8d85527a0"}/dist/`;
-env.backends.onnx.wasm.wasmPaths = { mjs: `${ORT}ort-wasm-simd-threaded.asyncify.mjs`, wasm: `${ORT}ort-wasm-simd-threaded.asyncify.wasm` };
+env.allowRemoteModels = true;
+env.remoteHost = `${self.location.origin}${HF_HOST}`;
+env.remotePathTemplate = "{model}/resolve/{revision}/";
+env.backends.onnx.wasm.wasmPaths = { mjs: self.location.origin + ORT_WASM_PATHS.mjs, wasm: self.location.origin + ORT_WASM_PATHS.wasm };
 const MODEL = "Xenova/swin2SR-lightweight-x2-64";
 const TILE = 256, OVERLAP = 32;
 let up;

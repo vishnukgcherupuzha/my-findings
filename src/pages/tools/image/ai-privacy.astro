@@ -15,15 +15,17 @@ const sizeOf = (m: { size: { wasm: number; webgpu: number } }) => (m.size.wasm =
 const live = models.filter((m) => m.status === "live");
 const faq: [string, string][] = [
   ["Is my photo uploaded when I use a Picmend AI tool?", "No. The AI runs inside your browser, on your graphics chip or processor. Your photo is never sent to us or anyone else."],
-  ["Where does the AI model come from?", "Your browser downloads the model file from Hugging Face, a public library of open-source AI models. The AI runtime (ONNX Runtime) comes from jsDelivr, and the face finder engine comes from this site. None of these downloads carries any part of your photo, and your photo is never sent anywhere."],
+  ["Where does the AI model come from?", "Your browser downloads the model file from this site. The models are open-source ones first published on Hugging Face, and we keep our own copy so no other server is involved. The AI runtime (ONNX Runtime) and the face finder engine come from this site too. None of these downloads carries any part of your photo, and your photo is never sent anywhere."],
   ["Does it work offline?", "Usually, after the first use. The model is stored in your browser's cache. The AI runtime and the face finder engine sit in the browser's normal cache, which the browser can clear on its own. If it has, the next run needs a connection again."],
   ["How big is the download?", `${live.map((m) => `${m.tool} is about ${sizeOf(m)}`).join(". ")}. It is downloaded once, and you see the size before anything comes down.`],
   ["Can I delete the models?", "Yes. In the image editor, the chip icon in the top bar opens AI models on this device. It lists every model and how much space it uses, and lets you delete any of them. Clearing your browser's site data removes them too."],
+  ["Which tools use the face finder?", "Blur faces, the passport photo maker and Hide faces in the image editor all use the same face finder. It is downloaded once and shared between them."],
+  ["How does Image to text read my picture?", "It uses Tesseract, an open-source text reader (Apache-2.0). Its engine and the language files for English, Hindi and Malayalam come from this site, and each language file downloads only when you first read text in that language. Your picture and the text found in it stay on your device."],
   ["Are my photos used to train AI?", "No. We don't use your photos to train anything. We never see them."],
 ];
 const jsonLd = [
   breadcrumbLd([["Home", ""], ...crumbs]),
-  { "@context": "https://schema.org", "@type": "Article", headline: title, description, dateModified: new Date("2026-12-21").toISOString(), author: { "@type": "Person", "@id": `${SITE.url}/#person`, name: SITE.author, url: `${SITE.url}/about` }, publisher: { "@type": "Person", name: SITE.author }, mainEntityOfPage: `${SITE.url}${path}` },
+  { "@context": "https://schema.org", "@type": "Article", headline: title, description, dateModified: new Date("2026-12-22").toISOString(), author: { "@type": "Person", "@id": `${SITE.url}/#person`, name: SITE.author, url: `${SITE.url}/about` }, publisher: { "@type": "Person", name: SITE.author }, mainEntityOfPage: `${SITE.url}${path}` },
   faqLd(faq),
 ];
 ---
@@ -34,7 +36,7 @@ const jsonLd = [
   crumbs={crumbs}
   jsonLd={jsonLd}
   lede="Your photo stays on your device. Only the AI model is downloaded, once, and you see what it is before it comes down."
-  updated="21 Dec 2026"
+  updated="22 Dec 2026"
   toc={[["short", "The short version"], ["how", "What happens when you tap an AI tool"], ["models", "Every model we use"], ["control", "You're in control"], ["faq", "Questions"]]}
 >
   <section id="short" aria-label="The short version">
@@ -50,7 +52,7 @@ const jsonLd = [
     <h2>What happens when you tap an AI tool</h2>
     <ol>
       <li>We show a card explaining the tool: what it does, the model behind it, how big the download is, and what it's not good at.</li>
-      <li>If you say yes, your browser downloads the model file from Hugging Face, a public library of open-source AI models. The AI runtime (ONNX Runtime) comes from jsDelivr, and Hide faces loads its face finder engine from this site. These downloads carry no part of your photo.</li>
+      <li>If you say yes, your browser downloads the model file from this site, along with the AI runtime (ONNX Runtime) and, for the face finder, its engine. The models are open-source ones first published on Hugging Face; we keep our own copy, so no other server is involved. These downloads carry no part of your photo.</li>
       <li>The model is stored in your browser's cache so next time it starts quickly. It usually works offline too, unless the browser has cleared its normal cache.</li>
       <li>Your photo is processed on your device. Background removal uses WebGPU (your graphics chip) when it can, otherwise WebAssembly (your processor). The eraser, upscaler and face finder always use your processor.</li>
       <li>The result appears in the editor as a step in your history. Undo removes it.</li>

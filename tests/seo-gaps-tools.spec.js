@@ -1,5 +1,5 @@
 // New Linemend tools: Fill PDF form, Word to PDF, and the Organise intent pages.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { fixture, upload } from "./helpers.js";
 
 test("fill-pdf: lists fields and downloads a filled PDF", async ({ page }) => {

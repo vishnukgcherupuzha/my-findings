@@ -7,8 +7,9 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { Button } from "../../ui/Button.jsx";
 import { useFileDrop } from "../pdf/useFileDrop.js";
 import { decode, kb, save, layout, draw, toBlob } from "../../../lib/image/core.js";
+import { IMAGE_ACCEPT, MAX_BYTES, MAX_PIXELS, checkFile, checkPixels, explainDecodeError } from "../../../lib/image/errors.js";
 
-export const ACCEPT = "image/jpeg,image/png,image/webp,image/avif,image/gif,image/bmp,.heic,.heif";
+export const ACCEPT = IMAGE_ACCEPT;
 let seq = 0;
 const CONCURRENCY = 2;
 const ROW = 76; // px, fixed row height for the virtual list
@@ -21,9 +22,12 @@ async function thumb(src) {
 
 /**
  * @param {{ opts: any, process: (src: ImageBitmap, file: File, opts: any) => Promise<{ blob: Blob, name: string, note?: string, w: number, h: number }>,
- *   options: import("react").ReactNode, hero: { title: string, facts: [string, string][], art?: import("react").ReactNode }, zipName: string, verb: string }} p
+ *   options: import("react").ReactNode, hero: { title: string, facts: [string, string][], art?: import("react").ReactNode }, zipName: string, verb: string,
+ *   accept?: string, maxBytes?: number, maxPixels?: number }} p
+ * Files that fail `checkFile` (type, size) get an error row and are never decoded. Decode failures and photos over
+ * `maxPixels` get a plain message on their row; the other photos carry on.
  */
-export default function BatchTool({ opts, process, options, hero, zipName, verb }) {
+export default function BatchTool({ opts, process, options, hero, zipName, verb, accept = ACCEPT, maxBytes = MAX_BYTES, maxPixels = MAX_PIXELS }) {
   const [items, setItemsState] = useState([]);
   const itemsRef = useRef(new Map());
   const setItems = (f) => setItemsState((s) => { const n = typeof f === "function" ? f(s) : f; itemsRef.current = new Map(n.map((x) => [x.id, x])); return n; });
@@ -45,7 +49,9 @@ export default function BatchTool({ opts, process, options, hero, zipName, verb 
         const it = queue.shift();
         let src;
         try {
-          src = await decode(it.file);
+          try { src = await decode(it.file); } catch (e) { throw new Error(explainDecodeError(e, it.file)); }
+          const big = checkPixels(src.width, src.height, maxPixels);
+          if (big) throw new Error(big);
           const r = await process(src, it.file, o);
           if (id !== run.current) return;
           const prev = itemsRef.current.get(it.id);
@@ -63,29 +69,35 @@ export default function BatchTool({ opts, process, options, hero, zipName, verb 
   }
 
   function add(files) {
-    const fresh = [...(files || [])].map((file) => ({ id: ++seq, file, name: file.name, before: file.size }));
+    const fresh = [...(files || [])].map((file) => {
+      const error = checkFile(file, { accept, maxBytes });
+      return { id: ++seq, file, name: file.name, before: file.size, error, bad: !!error };
+    });
     if (!fresh.length) return;
     setItems((s) => [...s, ...fresh]);
-    work(fresh, opts);
+    work(fresh.filter((f) => !f.bad), opts);
   }
   // Re-run everything when options change (debounced for sliders).
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
-    const t = setTimeout(() => setItems((s) => { if (s.length) work(s, opts); return s; }), 250);
+    const t = setTimeout(() => setItems((s) => { const good = s.filter((x) => !x.bad); if (good.length) work(good, opts); return s; }), 250);
     return () => clearTimeout(t);
   }, [JSON.stringify(opts)]);
   useEffect(() => () => { run.current++; itemsRef.current.forEach((i) => i.thumb && URL.revokeObjectURL(i.thumb)); }, []);
 
   const drag = useFileDrop((_f, all) => add(all));
   const ok = items.filter((i) => i.blob && !i.error);
-  const picker = <input ref={inputRef} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ""; }} />;
+  const picker = <input ref={inputRef} type="file" accept={accept} multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ""; }} />;
+
+  // Load the ZIP code as soon as the first photo is done, so the click doesn't wait on a module download (a long
+  // wait before the save can outlive the click's user activation and the browser may then block the download).
+  const zipMod = useRef(null);
+  useEffect(() => { if (ok.length && !zipMod.current) zipMod.current = import("../../../lib/zip.js"); }, [ok.length]);
 
   async function downloadAll() {
-    const { makeZip } = await import("../../../lib/zip.js");
-    const names = new Set();
-    const files = ok.map((i) => { let n = i.outName, k = 2; while (names.has(n)) n = i.outName.replace(/(\.[^.]+)?$/, `-${k++}$1`); names.add(n); return { name: n, blob: i.blob }; });
-    save(await makeZip(files), zipName);
+    const { makeZip } = await (zipMod.current ??= import("../../../lib/zip.js"));
+    save(await makeZip(ok.map((i) => ({ name: i.outName, blob: i.blob }))), zipName); // makeZip makes names safe and unique
   }
   function clear() { items.forEach((i) => i.thumb && URL.revokeObjectURL(i.thumb)); run.current++; setItems([]); setBusy(false); }
   function remove(id) { const it = itemsRef.current.get(id); if (it?.thumb) URL.revokeObjectURL(it.thumb); setItems((s) => s.filter((x) => x.id !== id)); }

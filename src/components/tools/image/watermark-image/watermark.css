@@ -1,0 +1,24 @@
+/* Add a watermark: options extras and the live preview. Builds on image.css (.pm-*). */
+.wm-text { flex: 1 1 220px; min-width: 0; max-width: 360px; padding-right: 0; }
+.wm-text input { width: 100%; text-align: left; padding: 0 12px; }
+.wm-check { display: inline-flex; align-items: center; gap: 7px; margin-left: 6px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.wm-check input { margin: 0; accent-color: var(--lime-deep); }
+.wm-logo-btn { flex: none; }
+.wm-logo-name { min-width: 0; font-size: 13px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wm-err { flex-basis: 100%; margin: 6px 0 0; }
+
+/* 9-point position grid */
+.wm-grid { display: grid; grid-template-columns: repeat(3, 22px); gap: 3px; padding: 4px; border-radius: 10px; background: var(--paper-2); }
+.wm-cell { position: relative; display: block; width: 22px; height: 16px; cursor: pointer; }
+.wm-cell input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.wm-cell span { position: absolute; inset: 0; pointer-events: none; border-radius: 4px; background: var(--surface); box-shadow: 0 0 0 1px var(--hairline) inset; }
+.wm-cell input:checked + span { background: var(--lime-deep); box-shadow: none; }
+.wm-cell input:focus-visible + span { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+
+/* Preview */
+.wm-prev { flex-basis: 100%; margin: 8px 0 4px; display: grid; gap: 8px; justify-items: center; }
+.wm-prev canvas { display: block; max-width: 100%; max-height: min(56vh, 560px); width: auto; height: auto; border-radius: 14px; box-shadow: 0 0 0 1px var(--hairline); }
+.wm-prev figcaption { font-size: 13px; color: var(--ink-3); text-align: center; }
+
+.wm-art { position: relative; }
+.wm-art b { position: absolute; right: 8%; bottom: 8%; font: 700 13px/1 "Inter Variable", Inter, sans-serif; color: #fff; opacity: .75; text-shadow: 0 1px 2px rgba(0,0,0,.4); }

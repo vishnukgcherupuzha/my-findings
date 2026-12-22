@@ -1,5 +1,5 @@
 // RSS feed: valid basics, every item links to a page that exists, links match the canonical URL.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 test("rss feed items all open real pages", async ({ request }) => {
   const res = await request.get("/rss.xml");

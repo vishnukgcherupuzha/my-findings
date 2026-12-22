@@ -34,3 +34,7 @@ subscribers.csv
 /playwright-report/
 /blob-report/
 /test-output/
+
+# Picmend self-hosted AI files (npm run ai:fetch), uploaded to R2 at delivery
+.ai-assets/
+.claude/worktrees/

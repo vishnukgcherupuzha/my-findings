@@ -14,8 +14,9 @@ function writeAppSw(distUrl, { base, name, cachePrefix, fallback, icons }) {
   const pages = readdirSync(appDir).filter((f) => f.endsWith(".html")).map((f) => `${base}${f.replace(/\.html$/, "")}`);
   const assets = new Set();
   const queue = [];
-  // Files over 8 MB (Picmend's face finder engine) are not precached: they load only when that tool is first used.
-  const add = (u) => { u = u.replace(/[?#].*$/, ""); if (u.startsWith("/_astro/") && !assets.has(u) && existsSync(join(dist, u)) && statSync(join(dist, u)).size <= 8e6) { assets.add(u); queue.push(u); } };
+  // Files over 8 MB (Picmend's face finder engine) and the OCR engine cores (about 4 MB each, needed only by image to
+  // text and the screenshot scrubber) are not precached: they load only when that tool is first used.
+  const add = (u) => { u = u.replace(/[?#].*$/, ""); if (u.startsWith("/_astro/") && !/^\/_astro\/tesseract-core-/.test(u) && !assets.has(u) && existsSync(join(dist, u)) && statSync(join(dist, u)).size <= 8e6) { assets.add(u); queue.push(u); } };
   const html = pages.map((p) => readFileSync(join(dist, `${p}.html`), "utf8"));
   for (const h of html) for (const m of h.matchAll(/(?:src|href|component-url|renderer-url)="(\/_astro\/[^"]+)"/g)) add(m[1]);
   while (queue.length) {
@@ -44,6 +45,7 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return; // analytics, ads etc. go straight to the network
+  if (url.pathname.startsWith("/ai/")) return; // AI models: large, cached by the AI code itself (Cache Storage)
   const path = url.pathname.replace(/\\.html$/, "");
   // Pages: network first so updates show up, cached copy when offline.
   if (req.mode === "navigate" || PAGES.has(path)) {

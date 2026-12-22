@@ -1,6 +1,6 @@
 // Secret checker: paste, review, jump to line, copy and download the redacted copy, open a file, reject a binary.
 // The full fake keys must never appear in the page HTML, console, storage or any request. Fake keys only.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { readFile } from "node:fs/promises";
 import { hideDoneModal, blockAnalytics } from "./helpers.js";
 

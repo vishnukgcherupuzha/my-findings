@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { SITE } from "./src/site.js";
 import { REDIRECTS } from "./src/tools.js";
 import { writeLinemendSw, writePicmendSw } from "./scripts/linemend-sw.mjs";
+import { serveAiAsset } from "./scripts/serve-ai-assets.mjs";
 
 // Permanent (301) redirects from old tool URLs, written to dist/_redirects from src/tools.js so they never drift.
 // Cloudflare Workers static assets apply this file before serving files. Internal links always use the new URLs.
@@ -16,7 +17,7 @@ const toolRedirects = {
     "astro:build:done": ({ dir }) => {
       const lines = REDIRECTS.flatMap((r) => [`${r.from} ${r.to} 301`, `${r.from}.html ${r.to} 301`]);
       writeFileSync(new URL("_redirects", dir), lines.join("\n") + "\n");
-      // Picmend: the ONNX Runtime wasm is loaded from jsDelivr (see src/lib/image/bg.worker.js); drop the bundled copy, it's over the 25 MiB asset limit.
+      // Picmend: the ONNX Runtime wasm is loaded from /ai/ort/ (R2, see src/lib/ai/assets.js); drop the unused bundled copy, it's over the 25 MiB asset limit.
       const astroDir = new URL("_astro/", dir);
       for (const f of readdirSync(astroDir)) if (/^ort-wasm.*\.wasm$/.test(f) && statSync(new URL(f, astroDir)).size > 20e6) rmSync(new URL(f, astroDir));
       const sw = writeLinemendSw(dir);
@@ -24,6 +25,14 @@ const toolRedirects = {
       const pmSw = writePicmendSw(dir);
       console.log(`[picmend] service worker ${pmSw.version}: ${pmSw.count} files precached`);
     },
+  },
+};
+
+// In `astro dev`, serve Picmend's AI models and ONNX Runtime wasm (/ai/*) from .ai-assets/, like the Worker does from R2.
+const aiAssets = {
+  name: "picmend-ai-assets",
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => { serveAiAsset(req, res).then((done) => done || next(), next); });
   },
 };
 
@@ -50,6 +59,6 @@ export default defineConfig({
   // In `astro dev`, send /api/* to the local Worker (`npm run dev:api`, port 8787) so login, admin and subscribe work.
   // optimizeDeps: pre-bundle the lazily imported tool libraries at dev startup, so the first drop doesn't hit
   // Vite's "504 Outdated Optimize Dep" and fail.
-  vite: { server: { proxy: { "/api": "http://localhost:8787" } }, optimizeDeps: { include: ["exifr", "qrcode-generator"] } },
+  vite: { plugins: [aiAssets], server: { proxy: { "/api": "http://localhost:8787" } }, optimizeDeps: { include: ["exifr", "qrcode-generator"] } },
   prefetch: { prefetchAll: false, defaultStrategy: "hover" },
 });

@@ -1,5 +1,5 @@
 // Picmend AI: download a model file once and keep it in the browser cache. Works in the page and in workers.
-// Uses the same "transformers-cache" Cache Storage as transformers.js, keyed by the Hugging Face URL, so
+// Uses the same "transformers-cache" Cache Storage as transformers.js, keyed by the /ai/hf/{repo}/... URL, so
 // Settings lists and deletes these models the same way.
 
 /** Fetch a model file with progress. Resolves to an ArrayBuffer. onProgress({ phase: "download", loaded, total }) */

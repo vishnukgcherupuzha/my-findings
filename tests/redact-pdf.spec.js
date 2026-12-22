@@ -1,6 +1,6 @@
 // Redact PDF happy path in a real browser: open, search, find personal details, draw a box, review, export.
 // All personal data is made up.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { readFileSync } from "node:fs";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 

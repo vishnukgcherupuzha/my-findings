@@ -1,0 +1,12 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import FaviconGenerator from "../../../components/tools/image/favicon-generator/FaviconGenerator.jsx";
+import "../../../components/ui/ui.css";
+import "../../../components/tools/pdf/stage.css";
+import "../../../components/tools/kit.css";
+import "../../../components/tools/image/image.css";
+import "../../../components/tools/picmend.css";
+---
+<ToolLayout slug="favicon-generator">
+  <FaviconGenerator client:only="react" />
+</ToolLayout>

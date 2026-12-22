@@ -1,12 +1,14 @@
 ---
-// Picmend landing page: copy, FAQ and SEO live in src/picmendVariants.js ("blur-face").
-import { getVariant } from "../../../picmendVariants.js";
+// Picmend: blur faces and number plates. Copy, FAQ and SEO live in src/tools.js ("blur-face").
 import ToolLayout from "../../../layouts/ToolLayout.astro";
-import ImageEditor from "../../../components/tools/image-editor/ImageEditor.jsx";
+import BlurFace from "../../../components/tools/image/blur-face/BlurFace.jsx";
+import "../../../components/ui/ui.css";
 import "../../../components/tools/pdf/stage.css";
+import "../../../components/tools/kit.css";
+import "../../../components/tools/image/image.css";
 import "../../../components/tools/picmend.css";
-import "../../../components/tools/image-editor/editor.css";
+import "../../../components/tools/image/blur-face/blur-face.css";
 ---
-<ToolLayout slug="image-editor" variant="blur-face">
-  <ImageEditor client:only="react" preset={getVariant("blur-face").preset} />
+<ToolLayout slug="blur-face">
+  <BlurFace client:only="react" />
 </ToolLayout>

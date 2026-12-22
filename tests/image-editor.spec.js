@@ -1,5 +1,5 @@
 // Picmend image editor: open a photo, edit with every core tool, save, and prove nothing is uploaded.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { blockAnalytics, hideDoneModal } from "./helpers.js";
 
 /** A 1200×800 JPEG made in the page, so the test needs no binary fixture. */

@@ -1,5 +1,5 @@
 // Protect then Unlock in a real browser: qpdf WASM loads, encrypts, and decrypts.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { readFileSync } from "node:fs";
 import { PDFDocument } from "pdf-lib";
 

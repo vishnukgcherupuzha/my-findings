@@ -87,6 +87,17 @@
 .pmx .pm-range::-moz-range-thumb { width: 16px; height: 16px; border: 0; background: var(--thumb); box-shadow: var(--thumb-sh); }
 .pmx .pm-range:hover::-webkit-slider-thumb { transform: scale(1.12); }
 .pmx .pm-val { color: var(--sky-2); font-size: 13px; }
+.pmx .pm-fsw { color: var(--text-2); }
+.pmx .pm-fsw-c, .pmx .pm-fsw-pick { box-shadow: 0 0 0 1px var(--line-2) inset; border-color: var(--line-2); }
+.pmx .pm-meta-note { color: var(--text-3); }
+/* ModelGate: the editor's AI card and progress strip, inline on a tool page. */
+.pm-gate { display: grid; place-items: center; padding: 24px 10px; }
+.pm-gate .ie-card { animation: none; box-shadow: var(--shadow); }
+.pm-gate-prog { width: min(480px, 100%); outline: none; }
+.pm-gate svg.lucide { width: 19px; height: 19px; flex: none; stroke-width: 1.75; }
+.pm-gate .ie-aichip svg.lucide, .pm-gate .ie-card-foot svg.lucide { width: 13px; height: 13px; }
+.pm-gate-err { width: min(480px, 100%); box-sizing: border-box; padding: 16px; border-radius: 15px; background: var(--panel); border: 1px solid var(--line-2); color: var(--text); }
+.pm-gate-err p { margin: 0 0 12px; }
 .pmx .pm-link.on { color: var(--sky-ink); background: var(--sky-soft); }
 .pmx .pm-link:hover, .pmx .pm-li-x:hover { background: var(--panel-3); color: var(--text); }
 .pmx .pm-sw { border: 0; box-shadow: 0 0 0 1px rgba(255,255,255,.14) inset; }

@@ -1,5 +1,5 @@
 // Custom AlertModal / PromptModal: never a native browser dialog, keyboard accessible, themed.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { fixture, openStable, upload } from "./helpers.js";
 
 test.beforeEach(({ page }) => { page.on("dialog", (d) => { throw new Error(`native ${d.type()} dialog shown: ${d.message()}`); }); });

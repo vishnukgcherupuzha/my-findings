@@ -1,5 +1,5 @@
 // Password-protected PDFs: wrong password retries, right password opens. Uses whatever dialog the tool shows.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { fixture, upload } from "./helpers.js";
 
 /** Answer the password request. Works with the native prompt today and the custom PromptModal later. */
