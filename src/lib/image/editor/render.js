@@ -7,6 +7,7 @@
 
 import { applyAdjust, combine } from "./adjust.js";
 import { coverScale, turnedSize } from "./geometry.js";
+import { applyEffect } from "../blur-face/effects.js";
 
 export const FONTS = [
   { id: "Inter Variable", label: "Clean", css: '"Inter Variable", Inter, system-ui, sans-serif', weight: 600 },
@@ -66,31 +67,13 @@ export function renderTone(geo, doc) {
 function redact(ctx, base, o, s) {
   const r = norm(o), x = r.x * s, y = r.y * s, w = r.w * s, h = r.h * s;
   if (w < 1 || h < 1) return;
-  const amt = Math.max(1, (o.amount ?? 60) / 100);
   ctx.save();
   ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   if (o.mode === "solid") { ctx.fillStyle = o.color ?? "#111"; ctx.fillRect(x, y, w, h); }
-  else if (o.mode === "pixelate") {
-    const cell = Math.max(2, Math.round(Math.max(w, h) / (6 + 40 * (1 - amt * 0.9)) ));
-    const tw = Math.max(1, Math.round(w / cell)), th = Math.max(1, Math.round(h / cell));
-    const t = mk(tw, th), tx = t.getContext("2d");
-    tx.drawImage(base, x, y, w, h, 0, 0, tw, th);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(t, 0, 0, tw, th, x, y, w, h);
-  } else {
-    // Blur: Canvas filter where supported (Chrome, Firefox), otherwise heavy down/up-sampling (Safari).
-    const px = Math.max(4, Math.round(Math.min(w, h) * 0.12 * amt));
-    const pad = px * 2;
-    if ("filter" in ctx && ctx.filter === "none") {
-      ctx.filter = `blur(${px}px)`;
-      ctx.drawImage(base, x - pad, y - pad, w + pad * 2, h + pad * 2, x - pad, y - pad, w + pad * 2, h + pad * 2);
-      ctx.filter = "none";
-    } else {
-      const k = Math.max(2, px / 2), tw = Math.max(1, Math.round(w / k)), th = Math.max(1, Math.round(h / k));
-      const t = mk(tw, th); t.getContext("2d").drawImage(base, x, y, w, h, 0, 0, tw, th);
-      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(t, 0, 0, tw, th, x, y, w, h);
-    }
+  else {
+    // Filter-free blur/pixelate (same result in every browser, no original pixel kept), from the untouched `base`.
+    ctx.drawImage(base, x, y, w, h, x, y, w, h);
+    applyEffect(ctx, { x, y, w, h }, { kind: o.mode === "pixelate" ? "pixelate" : "blur", strength: o.amount ?? 60 });
   }
   ctx.restore();
 }

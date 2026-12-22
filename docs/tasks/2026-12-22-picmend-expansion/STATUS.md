@@ -42,3 +42,31 @@ F writes the final copy once the tools work.
   2. Image editor: in WebKit the canvas does not come back after a reload (session restore). The lead looks at this during review.
 - Linemend PDF specs fail in Firefox/WebKit (pdf-editor-reflow, redact-pdf, contact clipboard permission, tool-engage pill). These problems already existed and are outside this task; they run in Chromium only for now.
 - remove.bg: the claim was checked (closed 1 Dec 2026, redirects to Canva). The `remove-bg-alternative.mdx` article still treats it as live. I offered the user a rewrite and am waiting for the answer.
+
+## Phase 2 integration (lead tree, uncommitted)
+- A (converters): merged. Shared patches applied:
+  - WebP orientation in `core.decode` (Chrome and Firefox ignore EXIF in WebP; Safari applies it).
+  - Animated WebP note.
+  - Fill-picker CSS clash fixed (`pm-sw` → `pm-fsw`).
+  - Per-preset hero facts.
+  - Converter baselines refreshed with `--update-snapshots=all`. The hero change was only about 4k px, right at the threshold, so plain update kept the old images.
+- C (blur-face): merged. It is now its own tool.
+  - `effects.js` is wired into `privacy/paint.js` and `editor/render.js`, which fixes the WebKit blur privacy bug.
+  - Variant removed and siblings replaced.
+  - faces-adapter is NOT wired yet: it needs a ModelGate first, otherwise the scrubber downloads 14 MB with no notice.
+- D (image-to-text): merged from 9bf1dd1. English, Hindi and Malayalam ship (98–100% on clean synthetic text). The Picmend SW no longer precaches the tesseract cores.
+- `image-core.test` category check is order-insensitive now.
+- Agents A and C did not commit: AGENTS.md says no commit without the user's explicit permission. Integration therefore copies their files into this tree. The user has been asked whether local, unpushed commits on topic branches are allowed.
+- Fixture bugs (lead to fix): `tests/fixtures/photo-rot6.webp` has two VP8X chunks; `photo.heic` is a 24-byte stub. A added real fixtures under `tests/fixtures/{heic,webp}-to-jpg/`.
+- B (passport): merged.
+  - The maker covers UK print/digital, US print, India online (abroad) and India print.
+  - passport-photo-size is now an Article-schema reference page.
+  - faces.js now also returns keypoints.
+  - Icon and guide conflicts were resolved by keeping both sides.
+  - The face tests use a synthetic face drawn on a canvas.
+- Visual baselines must be refreshed with `--update-snapshots=all`. A plain update skips diffs under the 0.2% threshold, such as one new sidebar item, and leaves stale images.
+- Flaky: in `convert-pages` png-to-jpg the ZIP click sometimes gives no download (1 in 16 runs). This goes to the review stage.
+- E: merged watermark-image, photo-collage and favicon-generator (files plus tools.js entries).
+  - Upscaler: NO-GO. A 512 px image at 2x takes 59 s unthrottled on Pixel 7 emulation and an estimated ~235 s at 4x CPU throttle, against a 90 s limit. WebGPU could not be measured headless.
+  - /tools/image/upscale-image stays as the existing editor variant page. Numbers are in handoff/E.md.
+- F (SEO and content) is working in the lead tree. Then: refresh all baselines with `=all`, run the full suite, then the fresh reviewer.

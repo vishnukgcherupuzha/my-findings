@@ -46,7 +46,9 @@ export async function detectFaces(canvas, getModel) {
         const m = 2, cut = (b.originX < m && ox > 0) || (b.originY < m && oy > 0) || (b.originX + b.width > img.width - m && ox + img.width < W) || (b.originY + b.height > img.height - m && oy + img.height < H);
         if (cut || b.width > img.width * 0.4) continue;
       }
-      found.push({ x: b.originX + ox, y: b.originY + oy, w: b.width, h: b.height, score: d.categories?.[0]?.score ?? 0 });
+      // keypoints (BlazeFace: eyes, nose tip, mouth, ears) in canvas pixels; the passport maker uses the eyes for tilt.
+      const keypoints = (d.keypoints || []).map((k) => ({ x: k.x * img.width + ox, y: k.y * img.height + oy }));
+      found.push({ x: b.originX + ox, y: b.originY + oy, w: b.width, h: b.height, score: d.categories?.[0]?.score ?? 0, keypoints });
     }
   };
   run(canvas, 0, 0);

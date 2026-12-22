@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import BatchTool, { ACCEPT, Group, Row, Seg } from "./BatchTool.jsx";
 import { canEncodeAvif, draw, encode, EXT, layout, outName } from "../../../lib/image/core.js";
+import { webpNote } from "../../../lib/image/convert/webp-anim.js";
 
 const LABEL = { "image/heic": "HEIC", "image/heif": "HEIF", "image/png": "PNG", "image/jpeg": "JPG", "image/webp": "WebP", "image/avif": "AVIF", "image/gif": "GIF", "image/bmp": "BMP" };
 const ACC = { "image/heic": ".heic,.heif,image/heic,image/heif", "image/heif": ".heic,.heif,image/heic,image/heif", "image/jpeg": "image/jpeg,.jpg,.jpeg" };
@@ -37,7 +38,8 @@ export default function ConvertImage({ preset = {} } = {}) {
     const a = jpg && !NO_ALPHA.test(file.type) && hasAlpha(src);
     if (a) setAlpha(true);
     const blob = await encode(src, { mime: opts.format, quality: opts.quality / 100, bg: jpg ? opts.bg : undefined });
-    return { blob, w: src.width, h: src.height, outName: outName(file.name, EXT[opts.format]), hasAlpha: a, note: a ? "transparency filled" : undefined };
+    const note = [await webpNote(file), a && "transparency filled"].filter(Boolean).join(" · ") || undefined;
+    return { blob, w: src.width, h: src.height, outName: outName(file.name, EXT[opts.format]), hasAlpha: a, note };
   }, []);
 
   const fmts = [["image/jpeg", "JPG"], ["image/png", "PNG"], ["image/webp", "WebP"], ...(avif ? [["image/avif", "AVIF"]] : [])];
@@ -55,16 +57,16 @@ export default function ConvertImage({ preset = {} } = {}) {
         <Group label="Background">
           <div className="pm-fill" role="radiogroup" aria-label="Background for transparent areas">
             {SWATCHES.map(([v, t]) => (
-              <label key={v} className="pm-sw">
+              <label key={v} className="pm-fsw">
                 <input type="radio" name={name} value={v} checked={o.bg === v} onChange={() => setBg(v)} />
-                <span className="pm-sw-c" style={{ background: v }} aria-hidden="true" />{t}
+                <span className="pm-fsw-c" style={{ background: v }} aria-hidden="true" />{t}
               </label>
             ))}
-            <label className="pm-sw">
+            <label className="pm-fsw">
               <input type="radio" name={name} value="custom" checked={isCustom} onChange={() => setBg(custom)} />
-              <span className="pm-sw-c" style={{ background: custom }} aria-hidden="true" />Custom
+              <span className="pm-fsw-c" style={{ background: custom }} aria-hidden="true" />Custom
             </label>
-            <input type="color" className="pm-sw-pick" value={custom} aria-label="Custom background colour"
+            <input type="color" className="pm-fsw-pick" value={custom} aria-label="Custom background colour"
               onChange={(e) => { setCustom(e.target.value); setBg(e.target.value); }} />
           </div>
         </Group>
@@ -78,5 +80,7 @@ export default function ConvertImage({ preset = {} } = {}) {
   const out = fmts.find(([v]) => v === o.format)?.[1] ?? "JPG";
   return <BatchTool opts={o} process={process} options={options} zipName="converted-images.zip" verb="converted" accept={accept}
     hero={{ title: labels ? `Drop ${join(labels)} photos to turn them into ${out}` : "Drop photos to convert them",
-      facts: [["HEIC to JPG.", "Open iPhone photos on any computer."], ["PNG, JPG, WebP" + (avif ? ", AVIF." : "."), "Full resolution, batch with ZIP."]] }} />;
+      facts: labels
+        ? [["Full resolution.", "Same width and height, turned the right way up."], ["Batch.", "Convert many at once and download a ZIP."]]
+        : [["HEIC to JPG.", "Open iPhone photos on any computer."], ["PNG, JPG, WebP" + (avif ? ", AVIF." : "."), "Full resolution, batch with ZIP."]] }} />;
 }

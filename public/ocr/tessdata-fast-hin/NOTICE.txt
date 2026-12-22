@@ -1,0 +1,9 @@
+# OCR language data
+
+`hin.traineddata.gz`: Hindi LSTM model from tesseract-ocr/tessdata_fast, gzipped (`gzip -9 -n`).
+
+- Source: https://github.com/tesseract-ocr/tessdata_fast/blob/main/hin.traineddata (repo HEAD 8741641, fetched 2026-12-22)
+- SHA-256 of the uncompressed file: `4c73ffc59d497c186b19d1e90f5d721d678ea6b2e277b719bee4e2af12271825` (1,122,751 bytes; 923,147 gzipped)
+- Licence: Apache-2.0 (same as tesseract.js and tesseract.js-core)
+
+Served from our own site by `src/lib/privacy/ocr.js`, loaded only when Image to text reads a picture in Hindi.

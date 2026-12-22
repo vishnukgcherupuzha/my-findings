@@ -1,5 +1,6 @@
 // Picmend image helpers: decode (incl. iPhone HEIC), resize maths, encode, and "fit under N KB" search.
 // Everything runs in the browser with canvas. Nothing is uploaded.
+import { uprightWebp } from "./convert/orient.js";
 
 export const MIME = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif" };
 export const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif" };
@@ -24,7 +25,7 @@ export async function decode(file) {
     blob = Array.isArray(out) ? out[0] : out;
   }
   try {
-    return await createImageBitmap(blob, { imageOrientation: "from-image" });
+    return await uprightWebp(await createImageBitmap(blob, { imageOrientation: "from-image" }), file);
   } catch {
     throw new Error("This file isn't an image we can open.");
   }
