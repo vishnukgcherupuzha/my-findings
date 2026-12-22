@@ -195,6 +195,28 @@ describe("found by the security review", () => {
     for (let r = one(hide("https://evil-shop.test/x")).next; r; r = r.next) sites.push(r.site);
     expect(sites.at(-1)).toBe("evil-shop.test");
   });
+  const hopsOf = (l) => { const out = []; for (let r = one(l).next; r; r = r.next) out.push(r.site); return out; };
+  it.each(["%252F", "%253F", "%2523", "%25252F", "%5C", "%255C"])("reads the address as each stage of decoding leaves it: %s before an @", (c) => {
+    const l = `https://www.google.com/url?q=https://www.bbc.co.uk${c}@royalmail.parcel-fee.example/`;
+    expect(one(l).level, l).toBe("strong");
+    expect(one(`https://www.google.com/${encodeURIComponent(`https://www.bbc.co.uk${c}@royalmail.parcel-fee.example/`)}`).level).toBe("strong");
+  });
+  it.each(["+", "%20", "++", "%2B%20", "%09"])("treats an address behind only spaces as a destination: %s", (c) => {
+    expect(hopsOf(`https://www.google.com/url?q=${c}https://evil-shop.test/x`)).toEqual(["evil-shop.test"]);
+  });
+  it("names an address in a message, without calling it a destination", () => {
+    const r = one("https://wa.me/?text=Look%20at%20https://evil-shop.test/news");
+    expect(r.level).toBe("none");
+    expect(r.signs.find((s) => s.id === "mentions").title).toContain("evil-shop.test");
+  });
+  it("reads https: without its slashes, as browsers do", () => {
+    expect(links("https://www.bbc.co.uk,https:evil-shop.test/x")).toHaveLength(2);
+    expect(hopsOf("https://www.google.com/url?q=https:evil-shop.test/x")).toEqual(["evil-shop.test"]);
+    expect(hopsOf("https://www.google.com/url?a=1;q=https:evil-shop.test/x")).toEqual(["evil-shop.test"]);
+  });
+  it("keeps a comma inside a user name as part of one link", () => {
+    for (const u of ["https:@", "https:x@", "https:x,y@"]) expect(checkText(`https://www.paypal.com,${u}evil-shop.test/`).results.map((r) => r.site), u).toEqual(["evil-shop.test"]);
+  });
   it("isn't fooled by a longer lookalike of an address already read", () => {
     const pad = "a".repeat(90);
     expect(one("https://www.google.com/url?q=https://royalmail.parcel-fee.example.bbc.co.uk/&z=1;https://royalmail.parcel-fee.example").level).toBe("strong");

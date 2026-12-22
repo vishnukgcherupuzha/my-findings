@@ -141,24 +141,33 @@ function ipSigns(host, raw) {
   return out;
 }
 
-/** Undo %-coding, however many layers there are. A paste is at most 50,000 characters and every layer makes it shorter.
+/** The text at every stage of undoing its %-coding, first to last. Each one matters: a browser stops at one of them, and
+ *  "bbc.co.uk%2F@evil.test" is evil.test before the last stage and bbc.co.uk after it. Every stage is shorter than the one before.
  *  @param {string} s */
-function decodeAll(s) {
-  for (let i = 0; i < 40 && /%[0-9a-f]{2}/i.test(s); i++) {
+function layers(s) {
+  const all = [s];
+  while (all.length < 40 && /%[0-9a-f]{2}/i.test(s)) {
     const was = s;
     try { s = decodeURIComponent(s); } catch { s = s.replace(/%([0-7][0-9a-f])/gi, (_, h) => String.fromCharCode(parseInt(h, 16))); } // one bad code mustn't stop the rest
     if (s === was) break;
+    all.push(s);
   }
-  return s;
+  return all;
 }
-/** The decoded value, or what its base64 holds if that is a link. @param {string} v */
-function unwrap(v) {
-  const s = decodeAll(v);
+/** What a value's base64 holds, if that is a link. @param {string} s */
+function fromBase64(s) {
   for (const t of /^a1/.test(s) ? [s, s.slice(2)] : [s]) { // Bing puts "a1" in front
     if (!/^[\w+/-]{12,}={0,2}$/.test(t)) continue;
     try { const b = atob(t.replace(/-/g, "+").replace(/_/g, "/")); if (/^(?:https?:)?\/\//i.test(b)) return b; } catch { /* not base64 */ }
   }
   return s;
+}
+/** @param {string} link */
+const hostOf = (link) => { try { return new URL(link).host; } catch { return link; } };
+/** Adds a destination unless an earlier stage of the same value already went to that site. @param {Set<string>} out @param {string[]} found */
+function addNew(out, found) {
+  const hosts = new Set();
+  for (const f of found) { const h = hostOf(f); if (!hosts.has(h)) { hosts.add(h); out.add(f); } }
 }
 
 const RANK = { none: 0, some: 1, strong: 2 };
@@ -166,27 +175,36 @@ const MAX_PARTS = 200, MAX_INSIDE = 12, MAX_DEPTH = 3; // parts of an address lo
 
 /** A destination in one "name=value" part. @param {string} p @param {Set<string>} out */
 function fromPart(p, out) {
-  const eq = p.indexOf("=");
-  const name = eq < 0 ? "" : p.slice(0, eq), v = unwrap(p.slice(eq + 1)).trim();
-  if (/^(?:https?:[\\/]|javascript:|data:[a-z]*[/;,])/i.test(v) || APP.exec(v)?.index === 0) out.add(v);
-  else if (/^[\\/]{2}[^\\/]/.test(v) && realEnding(v.replace(/^[\\/]+/, "").split(/[\\/?#:]/)[0].toLowerCase())) out.add(`https:${v}`);
-  else if (REDIRECT_NAMES.test(name) && /^[\w-]+(?:\.[\w-]+)+(?:[/?#]|$)/.test(v) && !/\.(?:html?|php|aspx?|jsp)$/i.test(v) && realEnding(v.split(/[/?#]/)[0].toLowerCase())) out.add(`https://${v}`);
+  const eq = p.indexOf("="), name = eq < 0 ? "" : p.slice(0, eq);
+  const found = [];
+  for (const layer of layers(p.slice(eq + 1))) {
+    const v = fromBase64(layer).replace(/^[\s+]+/, "").trimEnd(); // "+" is a space here, and browsers drop leading ones
+    const bare = v.replace(/^https?:/i, "");
+    if (/^(?:https?:[\\/]|javascript:|data:[a-z]*[/;,])/i.test(v) || APP.exec(v)?.index === 0) found.push(v);
+    else if (/^[\\/]{2}[^\\/]/.test(v) && realEnding(v.replace(/^[\\/]+/, "").split(/[\\/?#:]/)[0].toLowerCase())) found.push(`https:${v}`);
+    else if ((bare !== v || REDIRECT_NAMES.test(name)) && /^[\w-]+(?:\.[\w-]+)+(?:[/?#:]|$)/.test(bare) && !/\.(?:html?|php|aspx?|jsp)$/i.test(bare) && realEnding(bare.split(/[/?#:]/)[0].toLowerCase())) found.push(`https://${bare}`);
+  }
+  addNew(out, found);
 }
 
-/** Last look: any web address in the decoded text that the steps above didn't pick up, whatever separates it.
- *  One that follows a space is only words in a message, so it counts only if it has warning signs itself.
- *  @param {string} text @param {Set<string>} out @returns {string[]} the ones that follow a space */
+/** Last look, at every stage of decoding: any web address the steps above didn't pick up, whatever separates it.
+ *  One that comes after words is part of a message, not a destination: it is named, and counts if it has warning signs itself.
+ *  @param {string} text @param {Set<string>} out @returns {string[]} the ones that come after words */
 function sweep(text, out) {
   /** @param {string} s */
-  const addresses = (s) => [...s.matchAll(/https?:[\\/]+[^\\/]/gi)].map((m) => ({ at: m.index, t: s.slice(m.index).split(/[\s&;|,"'<>]/)[0] }));
-  const s = decodeAll(text), said = [];
+  const addresses = (s) => [...s.matchAll(/https?:(?:[\\/]+[^\\/]|(?=[\w-]+\.[\w.-]*[a-z]{2}))/gi)].map((m) => ({ at: m.index, t: s.slice(m.index).split(/[\s&;|,"'<>]/)[0] }))
+    .filter(({ t }) => /^https?:[\\/]/i.test(t) || realEnding(t.replace(/^https?:/i, "").split(/[\\/?#:]/)[0].toLowerCase()));
+  const said = [];
   // Whole addresses are compared: "https://a.test" isn't the "https://a.test.other.example" already found.
-  const known = new Set([...out].flatMap((o) => { const d = decodeAll(o); return [d, ...addresses(d).map((x) => x.t)]; }));
-  for (const { at, t } of addresses(s)) {
-    if (known.has(t)) continue;
-    known.add(t);
-    if (/[\s+]/.test(s[at - 1] ?? "")) said.push(t); else out.add(t);
-    if (out.size + said.length > MAX_INSIDE) break; // already more than will be checked, which is reported
+  const known = new Set([...out].flatMap((o) => layers(o).flatMap((d) => [d, ...addresses(d).map((x) => x.t)])));
+  for (const s of layers(text)) {
+    for (const { at, t } of addresses(s)) {
+      if (known.has(t)) continue;
+      known.add(t);
+      const before = (layers(s.slice(Math.max(0, at - 200), at)).at(-1) ?? "").split(/[=&?#;|,/]/).at(-1) ?? "";
+      if (/[\p{L}\p{N}].*[\s+]$/su.test(before)) said.push(t); else out.add(t);
+      if (out.size + said.length > MAX_INSIDE) return said; // already more than will be checked, which is reported
+    }
   }
   return said;
 }
@@ -198,11 +216,15 @@ function hiddenTargets(url) {
   const out = new Set();
   const pairs = `${url.search.slice(1)}&${url.hash.slice(1).replace(/^[^?]*\?/, "")}`.split("&");
   for (const p of pairs.slice(0, MAX_PARTS)) fromPart(p, out);
-  const path = unwrap(url.pathname);
-  const at = path.search(/https?:\/{1,2}[^/]/i);
-  if (at > 0) out.add(path.slice(at).replace(/^(https?:)\/{1,2}/i, "$1//").replace(/__.*$/s, ""));
-  const amp = /(?:^|\.)google\.[a-z.]+$/.test(url.hostname) ? /^\/amp\/(?:s\/)?([^/]+\.[^/]+.*)$/i.exec(path) : null; // Google's copy of someone else's page
-  if (amp) out.add(`https://${amp[1]}`);
+  const google = /(?:^|\.)google\.[a-z.]+$/.test(url.hostname);
+  const inPath = [];
+  for (const path of layers(url.pathname)) {
+    const at = path.search(/https?:\/{1,2}[^/]/i);
+    if (at > 0) inPath.push(path.slice(at).replace(/^(https?:)\/{1,2}/i, "$1//").replace(/__.*$/s, ""));
+    const amp = google ? /^\/amp\/(?:s\/)?([^/]+\.[^/]+.*)$/i.exec(path) : null; // Google's copy of someone else's page
+    if (amp) inPath.push(`https://${amp[1]}`);
+  }
+  addNew(out, inPath);
   const said = sweep(url.pathname + url.search + url.hash, out);
   return { list: [...out], said, cut: pairs.length > MAX_PARTS };
 }
@@ -211,30 +233,35 @@ function hiddenTargets(url) {
 function insideApp(rest) {
   /** @type {Set<string>} */
   const out = new Set();
-  const whole = unwrap(rest), parts = rest.split(/[?&|#;]/);
+  const parts = rest.split(/[?&|#;]/);
   for (const p of parts.slice(0, MAX_PARTS)) fromPart(p, out);
-  for (const t of whole.split(/(?=https?:[\\/])/i)) if (/^https?:[\\/]+[^\\/]/i.test(t)) out.add(t.split(/[&|\s]/)[0]);
-  const bare = whole.replace(/^[\\/]+/, ""), host = bare.split(/[\\/?#:|]/)[0].toLowerCase();
-  if (host.includes(".") && realEnding(host)) out.add(`https://${bare}`);
+  const found = [];
+  for (const layer of layers(rest)) {
+    const bare = layer.replace(/^[\\/]+/, ""), host = bare.split(/[\\/?#:|]/)[0].toLowerCase();
+    if (host.includes(".") && realEnding(host)) found.push(`https://${bare}`);
+  }
+  addNew(out, found);
   const said = sweep(rest, out);
   return { list: [...out], said, cut: parts.length > MAX_PARTS };
 }
 
 /** Check the addresses found inside a link. Anything not read is reported as missed, never passed over.
  *  @param {{ list: string[], said: string[], cut: boolean }} found @param {number} depth @param {{ n: number }} left
- *  @returns {{ results: Result[], missed: boolean }} */
+ *  @returns {{ results: Result[], named: string[], missed: boolean }} */
 function checkInside({ list, said, cut }, depth, left) {
   /** @type {Result[]} */
-  const results = [];
-  if (depth >= MAX_DEPTH) return { results, missed: cut || list.length + said.length > 0 };
+  const results = [], /** @type {string[]} */ named = [];
+  if (depth >= MAX_DEPTH) return { results, named, missed: cut || list.length + said.length > 0 };
   for (const [i, target] of [...list, ...said].entries()) {
-    if (left.n <= 0) return { results, missed: true };
+    if (left.n <= 0) return { results, named, missed: true };
     left.n--;
     const r = checkLink(target, { depth: depth + 1, left });
-    if (i < list.length || r.level !== "none") results.push(r);
+    if (i < list.length || r.level !== "none") results.push(r); else named.push(r.site);
   }
-  return { results, missed: cut };
+  return { results, named, missed: cut };
 }
+/** @param {string[]} sites @returns {Sign} */
+const mentions = (sites) => ({ id: "mentions", level: "note", title: `The text in it mentions ${clip([...new Set(sites)].join(", "), 80)}`, detail: "That address is part of a message inside the link. We checked its name too." });
 /** @returns {Sign} */
 const crowded = () => ({ id: "crowded", level: "some", title: "Too many addresses packed inside", detail: "We stopped before reading them all. Ordinary links don't look like this." });
 
@@ -280,9 +307,10 @@ export function checkLink(link, { shown = link, hidden = [], defanged = false, d
     out.kind = "code";
     const installs = /^(?:ms-|itms|search|view-source|intent)/i.test(link);
     signs.push({ id: "app", level: installs ? "strong" : "some", title: "Opens an app, not a website", detail: installs ? "Links like this can install something or open a file straight in a program. Companies don't send them in messages." : `It starts with "${clip(app[0], 34)}", which hands over to an app on your device. We can't tell what the app would do with it.` });
-    const { results, missed } = checkInside(insideApp(link.slice(link.indexOf(":") + 1)), depth, left);
+    const { results, named, missed } = checkInside(insideApp(link.slice(link.indexOf(":") + 1)), depth, left);
     out.next = [...results].sort((a, b) => RANK[b.level] - RANK[a.level])[0] ?? null;
     if (out.next?.level === "strong") signs.push({ id: "redirect", level: "strong", title: `Contains the address ${clip(out.next.site || "of something that isn't a website")}`, detail: "That address has strong warning signs of its own." });
+    if (named.length) signs.push(mentions(named));
     if (missed) signs.push(crowded());
     return done();
   }
@@ -351,7 +379,7 @@ export function checkLink(link, { shown = link, hidden = [], defanged = false, d
   if (url.protocol === "http:" && scheme === "http") signs.push({ id: "http", level: "note", title: "Not encrypted (http)", detail: "Others on the network could read what you send. Don't type passwords or card details into a page like this." });
 
   // Destinations hidden inside the link: check them all and show the most worrying.
-  const { results, missed } = checkInside(hiddenTargets(url), depth, left);
+  const { results, named, missed } = checkInside(hiddenTargets(url), depth, left);
   const outer = REAL.find((r) => under(ascii, r.domain))?.brand, wrapped = WRAPPERS.test(ascii);
   const rank = { strong: 3, some: 2, note: 1 };
   /** @type {{ next: Result, level: "strong"|"some"|"note" } | null} */
@@ -367,6 +395,7 @@ export function checkLink(link, { shown = link, hidden = [], defanged = false, d
     const where = clip(worst.next.site || "something that isn't a website");
     signs.push({ id: "redirect", level: worst.level, title: `Sends you on to ${where}`, detail: wrapped ? "An email or chat service wrapped the original link. Judge it by where it goes next." : "The real destination is tucked inside the link, behind a different site's name." });
   }
+  if (named.length) signs.push(mentions(named));
   if (missed) signs.push(crowded());
   return done();
 }
