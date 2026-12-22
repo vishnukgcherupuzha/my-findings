@@ -30,7 +30,7 @@ export async function hashFile(file, names = Object.keys(HASHES), onProgress) {
 /** Encrypt to the age v1 format with a password. @param {Blob} file @returns {Promise<Blob>} */
 export async function encryptFile(file, password, onProgress, workFactor = WORK_FACTOR) {
   const e = new Encrypter();
-  e.setPassphrase(password);
+  e.setPassphrase(password.normalize("NFC")); // é can be typed as one character or two; settle on one form
   e.setScryptWorkFactor(workFactor);
   const out = await e.encrypt(file.stream().pipeThrough(counted(file.size, onProgress)));
   return new Response(out).blob();
@@ -43,7 +43,8 @@ export async function encryptFile(file, password, onProgress, workFactor = WORK_
  */
 export async function decryptFile(file, password, onProgress) {
   const d = new Decrypter();
-  d.addPassphrase(password);
+  // As typed first, so files made by other age apps open. The other forms only matter for accented letters.
+  for (const p of new Set([password, password.normalize("NFC"), password.normalize("NFD")])) d.addPassphrase(p);
   const out = await d.decrypt(file.stream().pipeThrough(counted(file.size, onProgress)));
   return new Response(out).blob();
 }
