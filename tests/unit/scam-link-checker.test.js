@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { BRANDS } from "../../src/lib/privacy/links/brands.js";
+import { ADVICE } from "../../src/lib/privacy/links/advice.js";
+import { CONFUSABLES } from "../../src/lib/privacy/links/confusables.js";
+import { NOT_SAFE, VERDICT, checkLink, checkText, reveal } from "../../src/lib/privacy/links/check.js";
+import { MAX_LINKS, MAX_TEXT, extractLinks } from "../../src/lib/privacy/links/extract.js";
+import { distance, fold, onlyLures, skeleton } from "../../src/lib/privacy/links/names.js";
+import { toUnicode } from "../../src/lib/privacy/links/punycode.js";
+import { HOLD_GENUINE, HOLD_TRICKS, TUNE_GENUINE, TUNE_TRICKS } from "./scam-link-checker.set.js";
+
+const links = (t) => extractLinks(t).links.map((l) => l.text);
+const ids = (l) => checkText(l).results[0].signs.map((s) => s.id);
+const site = (l) => checkText(l).results[0].site;
+
+describe("the test sets", () => {
+  it("has at least 60 of each to tune on", () => { expect(TUNE_TRICKS.length).toBeGreaterThanOrEqual(60); expect(TUNE_GENUINE.length).toBeGreaterThanOrEqual(60); });
+  it.each(TUNE_TRICKS)("flags %s (%s)", (l) => expect(checkText(l).level).not.toBe("none"));
+  it.each([...TUNE_GENUINE, ...HOLD_GENUINE])("doesn't flag %s", (l) => expect(checkText(l).level).toBe("none"));
+  it("misses only the two held-out tricks nothing in the name gives away", () => {
+    expect(HOLD_TRICKS.filter(([l]) => checkText(l).level === "none").map(([, k]) => k)).toEqual(["no brand at all (expected miss)", "brand only in the path (expected miss)"]);
+  });
+  it("uses no trick address that could be somebody's site", () => {
+    for (const [l, k] of [...TUNE_TRICKS, ...HOLD_TRICKS]) {
+      if (/short link|redirect|free hosting|backslash|data:|javascript/.test(k)) continue;
+      const r = checkText(l).results[0];
+      expect(r.kind === "ip" || /\.(?:example|test)$/.test(r.host), l).toBe(true);
+    }
+  });
+});
+
+describe("wording", () => {
+  const all = [...TUNE_TRICKS.map(([l]) => l), ...HOLD_TRICKS.map(([l]) => l), ...TUNE_GENUINE, ...HOLD_GENUINE].flatMap((l) => checkText(l).results).flatMap((r) => r.signs.flatMap((s) => [s.title, s.detail]));
+  it("has exactly three results and never vouches for a link", () => {
+    expect(Object.values(VERDICT)).toEqual(["Strong warning signs", "Some warning signs", "No warning signs found"]);
+    expect(NOT_SAFE).toBe("This does not mean the link is safe.");
+    for (const t of all) expect(t).not.toMatch(/\b(?:safe|verified|legit|legitimate|trusted|trustworthy|secure)\b(?![.-]\w)/i);
+  });
+  it("only links to official UK sites in the advice, one address per marked phrase", () => {
+    const ok = /^https:\/\/(?:www\.)?(?:ncsc\.gov\.uk|gov\.uk|ofcom\.org\.uk|stopscamsuk\.org\.uk|reportfraud\.police\.uk|scotland\.police\.uk|citizensadvice\.org\.uk|psr\.org\.uk)\//;
+    for (const s of ADVICE.flatMap((a) => a.steps)) { expect((s.text.match(/\[/g) ?? []).length).toBe((s.links ?? []).length); for (const l of s.links ?? []) expect(l).toMatch(ok); }
+  });
+});
+
+describe("finding links", () => {
+  it("reads whole messages", () => {
+    expect(links("Royal Mail: pay at https://royalmail-fee.example/pay?id=1. Or visit www.evri.com, thanks!")).toEqual(["https://royalmail-fee.example/pay?id=1", "www.evri.com"]);
+    expect(links("(see https://a.example/x_(y)) and [link](https://b.example/z)")).toEqual(["https://a.example/x_(y)", "https://b.example/z"]);
+    expect(links("<a href=\"https://c.example/?a=1&amp;b=2\">www.paypal.com</a>")).toEqual(["https://c.example/?a=1&amp;b=2", "www.paypal.com"]);
+    expect(links("Link:parcel.example/a,b.example")).toEqual(["parcel.example/a,b.example"]);
+  });
+  it("undoes hxxp and [.]", () => {
+    for (const t of ["hxxps://a.b.example/x", "hXXps://a[.]b[.]example/x", "h**ps://a(.)b{.}example/x", "hxxps[:]//a[dot]b[dot]example/x"]) expect(links(t), t).toEqual(["https://a.b.example/x"]);
+  });
+  it("joins links split by characters you can't see, and shows where they were", () => {
+    for (const c of ["\u200b", "\u200c", "\u200d", "\u2060", "\ufeff", "\u00ad", "\u202e", "\ufe0f"]) {
+      const { links: [l] } = extractLinks(`pay https://roy${c}almail-fee.example now`);
+      expect(l.text).toBe("https://royalmail-fee.example");
+      expect(reveal(l.shown)).toBe("https://roy[hidden]almail-fee.example");
+    }
+    expect(ids("\u200ehttps://www.evri.com/track\u200e")).not.toContain("bidi"); // outside the link: ordinary in chat apps
+  });
+  it("leaves ordinary writing alone", () => {
+    for (const t of ["", "   ", "No links here. Honest.", "Thanks.It was great", "Mr.Smith at 10.30", "notes.md and archive.zip", "me@royalmail.com", "john.smith@gmail.com", "v1.2.3.4", "e.g. this", "metadata: fine", "£1.99", "javascript: the good parts"]) expect(links(t), t).toEqual([]);
+  });
+  it("keeps the @ trick apart from an email address", () => {
+    expect(site("www.paypal.com@login.example")).toBe("login.example");
+    expect(site("paypal.com@login.example/pay")).toBe("login.example");
+  });
+});
+
+describe("the real site name", () => {
+  it.each([
+    ["https://www.royalmail.com.redelivery.example/x", "redelivery.example"], ["https://a.b.co.uk/", "b.co.uk"], ["https://someone.github.io/x", "someone.github.io"],
+    ["https://www.gov.uk/", "www.gov.uk"], ["http://3405803777/", "203.0.113.1"], ["http://0313.0.0161.01/", "203.0.113.1"], ["http://0xCB007101/", "203.0.113.1"],
+    ["https://PAYPAL.example./", "paypal.example"], ["https://user:pw@x.example:444/", "x.example"],
+  ])("%s is %s", (l, want) => expect(site(l)).toBe(want));
+  it("shows both forms of an international name", () => {
+    const r = checkText("https://p\u0430ypal.example/").results[0];
+    expect([r.site, r.siteAscii]).toEqual(["p\u0430ypal.example", new URL("https://p\u0430ypal.example").hostname]);
+    expect(checkText(`https://${r.siteAscii}/`).results[0].site).toBe(r.site);
+  });
+  it("decodes punycode the way the browser encodes it", () => {
+    for (const h of ["m\u00fcnchen.de", "\u4f8b\u3048.jp", "\u0430\u0440\u0440\u04cf\u0435.example", "b\u00fccher-\u00e4.example", "\ud55c\uad6d.kr", "\u{20bb7}.jp"]) expect(toUnicode(new URL(`https://${h}`).hostname)).toBe(h);
+    for (const bad of ["xn--", "xn--a", "xn--99999999999", "xn--\u00e9"]) expect(() => toUnicode(bad)).not.toThrow();
+  });
+});
+
+describe("signs", () => {
+  it.each([
+    ["https://www.paypal.com@x.example", "at"], ["http://203.0.113.9/", "ip"], ["http://192.168.1.1/", "ip-home"], ["http://[::1]/", "ip-home"], ["http://3405803777/", "ip-disguised"], ["http://0x7f.1/", "ip-disguised"],
+    ["https://x.example:8080/", "port"], ["https://bit.ly/abc", "short"], ["https://roy\u200balmail.example", "invisible"], ["https://x.example/\u202efdp.exe", "bidi"], ["https://%72oyalmail.example/", "coded-host"],
+    ["https://\uff50\uff41\uff59pal.com/", "dressed-up"], ["https://m\u00fcnchen.de", "international"], ["https://bank.com.login.example/", "decoy"], ["https://docs.google.com/forms/d/x", "publish"], ["https://x.pages.dev/", "hosted"], ["http://x.example/", "http"],
+    ["https://exa mple", "broken"], [`https://${"a.".repeat(200)}example/`, "too-long"],
+  ])("%s has %s", (l, id) => expect(id === "broken" ? checkLink(l).signs.map((s) => s.id) : ids(l)).toContain(id));
+  it("standard ports aren't unusual", () => { expect(ids("https://x.example:443/")).not.toContain("port"); expect(ids("http://x.example:80/")).not.toContain("port"); });
+  it("follows destinations hidden inside, however they are coded", () => {
+    for (const l of ["https://a.example/?url=https://royalmail-fee.example", "https://a.example/?url=https%3A%2F%2Froyalmail-fee.example", "https://a.example/?x=1&next=%252F%252Froyalmail-fee.example", "https://a.example/#/go?to=royalmail-fee.example/x",
+      `https://a.example/?u=${btoa("https://royalmail-fee.example/")}`, "https://a.example/r/https://royalmail-fee.example/"]) {
+      const r = checkText(l).results[0];
+      expect([r.site, r.next?.site, r.level], l).toEqual(["a.example", "royalmail-fee.example", "strong"]);
+    }
+    const nest = checkText("https://a.example/?u=https%3A%2F%2Fb.example%2F%3Fu%3Dhttps%253A%252F%252Fhmrc-refund.example").results[0];
+    expect([nest.next.site, nest.next.next.site, nest.level]).toEqual(["b.example", "hmrc-refund.example", "strong"]);
+    expect(checkText("https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fwww.evri.com%2F&data=05").level).toBe("none");
+  });
+  it("names a foreign letter that looks the same on screen", () => { expect(checkText("https://p\u0430ypal.example").results[0].signs.find((s) => s.id === "lookalike").detail).toContain("a Cyrillic letter"); });
+  it("puts the worst link first", () => { const r = checkText("https://www.evri.com https://bit.ly/x https://evri-fee.example"); expect(r.results.map((x) => x.level)).toEqual(["strong", "some", "none"]); expect(r.level).toBe("strong"); });
+});
+
+describe("names", () => {
+  it("folds lookalikes together", () => { for (const w of ["paypa1", "paypal", "p\u0430ypal", "PAYPAL", "p\u00e1ypal"]) expect(fold(w)).toBe("paypal"); expect(fold("arnazon")).toBe("amazon"); expect(skeleton("\u0430\u0440\u0440\u04cf\u0435")).toBe("apple"); });
+  it("counts edits, with a swap as one", () => { expect(distance("natwset", "natwest", 2)).toBe(1); expect(distance("abc", "abc", 1)).toBe(0); expect(distance("abcdef", "uvwxyz", 2)).toBe(3); });
+  it("splits bait words", () => { expect(onlyLures("securelogin")).toBe(true); expect(onlyLures("mybank")).toBe(false); expect(onlyLures("sports")).toBe(false); expect(onlyLures("")).toBe(false); });
+  it("keeps Unicode's licence with its data", () => { expect(readFileSync("src/lib/privacy/links/confusables.js", "utf8")).toContain("UNICODE LICENSE V3"); expect(CONFUSABLES.get("\u0430")).toBe("a"); });
+  it("every brand's own addresses raise nothing", () => { for (const b of BRANDS) for (const d of b.domains) for (const h of [d, `www.${d}`, `help.${d}`]) expect(checkLink(`https://${h}/`).level, h).toBe("none"); });
+});
+
+describe("hostile input", () => {
+  const inTime = (label, text, ms = 1500) => { const t = performance.now(); const r = checkText(text); expect(performance.now() - t, label).toBeLessThan(ms); return r; };
+  it("caps very long text and long lists, and says so", () => {
+    expect(inTime("long", "a ".repeat(MAX_TEXT)).cut).toBe(true);
+    const many = inTime("many", Array.from({ length: 400 }, (_, i) => `https://royalmail-${i}.example/`).join(" "));
+    expect([many.results.length, many.more]).toEqual([MAX_LINKS, true]);
+  });
+  it("stays quick on text built to stall pattern matching", () => {
+    const n = MAX_TEXT;
+    for (const s of ["a", "a.", "a-", ".", "-", "@", "a@", "%25", "%", "(", ")", "[.]", "[dot]", "https:", "https://", "https://a.example/?u=", "h", "hxxp", "data:", "1.", "0x1.", "\u200b", "\u200ba", "\u202e.", "\u0430.", "xn--", "login", "a.b@", "//", "\\", "&u=", "__", "](", "'"])
+      { inTime(JSON.stringify(s), s.repeat(Math.floor(n / s.length))); inTime(`${JSON.stringify(s)} in a link`, `https://x.example/${s.repeat(Math.floor((n - 20) / s.length))}`); inTime(`${JSON.stringify(s)} as host`, `https://${s.repeat(Math.floor((n - 20) / s.length))}.example`); }
+  }, 30_000);
+  it("treats HTML as text", () => {
+    const r = checkText("https://x.example/<img src=x onerror=alert(1)>").results[0];
+    expect(r.shown).toBe("https://x.example/");
+    expect(checkText("https://x.example/?q=%3Cscript%3E").results[0].shown).toBe("https://x.example/?q=%3Cscript%3E");
+  });
+  it("never throws on noise", () => {
+    let seed = 7; const rnd = (n) => (seed = (seed * 48271) % 2147483647) % n;
+    const bits = ["https://", "http:", "//", ".", "@", ":", "%", "%2", "%2F", "xn--", "[", "]", "::", "example", "test", "com", "co.uk", "paypal", "\u202e", "\u200b", "\u0430", "\ud83d", "\udc00", "0x", "999", "/", "\\", "?u=", "#", "&", "=", " ", "\n", "data:", "\u3002"];
+    for (let i = 0; i < 20000; i++) { const s = Array.from({ length: 1 + rnd(12) }, () => bits[rnd(bits.length)]).join(""); expect(() => checkText(s), JSON.stringify(s)).not.toThrow(); }
+  });
+});

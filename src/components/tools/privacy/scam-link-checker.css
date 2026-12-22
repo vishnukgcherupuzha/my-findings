@@ -1,0 +1,84 @@
+/* Scam link checker (Veilmend). The result is a shape plus words: triangle strong, diamond some, ring none. No green and
+   no tick anywhere, because no result means "safe". */
+.slc { --slc-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace; display: grid; gap: 16px; }
+.slc.vmx, .slc .vm-sev { --vm-sev-low: #BDB6BB; }
+[data-theme="light"] :is(.slc.vmx, .slc .vm-sev) { --vm-sev-low: #615C60; } /* plain grey: the site's muted ink leans green */
+.slc > *, .slc-results > *, .slc-link > * { min-width: 0; }
+.slc.drag .slc-in { outline: 2px dashed var(--vm-rose-deep); outline-offset: 4px; }
+.slc :is(.tk-alert, .vm-review) { margin: 0; }
+.slc .tk-alert svg { flex: none; margin-top: 2px; }
+.slc-mem { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+.slc-mem svg { flex: none; margin-top: 2px; }
+.slc-mem b { color: var(--ink); }
+
+.slc-in { display: grid; gap: 12px; }
+.slc-in .tsx-link { white-space: nowrap; }
+.slc-in textarea { min-height: 170px; font: 16px/1.55 "Inter Variable", Inter, system-ui, sans-serif; overflow-wrap: anywhere; }
+.slc-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.slc-hint { flex: 1 1 240px; font-size: 13.5px; color: var(--ink-3); }
+.slc-busy p { margin: 0 0 10px; font-weight: 600; }
+
+.slc-results { display: grid; gap: 16px; }
+.slc-verdict { --tone: var(--vm-sev-low); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 20px; padding: clamp(16px, 3vw, 26px); }
+.tool-main .slc-verdict.wb-panel.wb-panel.lift { box-shadow: 3px 3px 0 var(--tone); }
+.slc-verdict.strong { --tone: var(--vm-sev-high); }
+.slc-verdict.some { --tone: var(--vm-sev-med); }
+.slc-verdict h2 { margin: 0; font-size: clamp(24px, 3.4vw, 32px); line-height: 1.15; letter-spacing: -.03em; font-weight: 800; }
+.slc-verdict h2:focus { outline: none; }
+.slc-verdict p { margin: 6px 0 0; line-height: 1.5; color: var(--ink); }
+.slc-verdict .slc-meta { font-size: 14px; color: var(--ink-3); }
+.slc-mark { width: 44px; height: 40px; background: var(--tone); }
+.slc-verdict.strong .slc-mark { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.slc-verdict.some .slc-mark { height: 44px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.slc-verdict.none .slc-mark { width: 38px; height: 38px; background: none; border: 5px solid var(--tone); border-radius: 50%; }
+
+.slc-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.slc-link { display: grid; gap: 14px; padding: clamp(16px, 3vw, 26px); }
+.slc-link > h3 { justify-self: start; margin: 0; font-size: 13.5px; }
+.slc-label { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.slc-site { margin: -8px 0 0; font-size: clamp(25px, 4.4vw, 42px); line-height: 1.15; font-weight: 800; letter-spacing: -.03em; overflow-wrap: anywhere; color: var(--ink); }
+.slc-code { margin: -4px 0 0; font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; }
+.slc-code span, .slc-full code, .slc-hop code { font-family: var(--slc-mono); font-variant-ligatures: none; font-size: 13.5px; }
+.slc-full { display: grid; gap: 6px; }
+.slc-full > span { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.slc-full code, .slc-hop code { display: block; max-height: 9.6em; overflow: auto; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: var(--radius-ctl); background: var(--paper); color: var(--ink); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: isolate; }
+.slc-full small { font-size: 13px; color: var(--ink-3); }
+
+.slc-hop { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 14px 0; border-block: 1px dashed var(--hairline); }
+.slc-hop > svg { margin-top: 2px; color: var(--ink-2); }
+.slc-hop > div { display: grid; gap: 12px; }
+.slc-hop .slc-site { font-size: clamp(21px, 3.2vw, 30px); }
+
+.slc-signs { list-style: none; margin: 0; padding: 0; display: grid; }
+.slc-signs li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 4px 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--hairline); }
+.slc-signs li:last-child { padding-bottom: 0; }
+.slc-signs .vm-sev { justify-self: start; }
+.slc-signs b { font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.slc-signs p { margin: 2px 0 0; max-width: var(--measure); line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+.slc-notes { padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+.slc-notes h4 { margin: 0 0 6px; font-size: 14px; color: var(--ink-2); }
+.slc-notes ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; max-width: var(--measure); overflow-wrap: anywhere; }
+.slc-notes b { color: var(--ink); }
+.slc-notsafe { margin: 0; font-weight: 650; }
+
+.slc-advice { margin-top: 12px; }
+.slc-advice h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+.slc-advice > p { margin: 4px 0 14px; font-size: 14.5px; color: var(--ink-2); }
+.slc-advice-list { display: grid; gap: 10px; }
+.slc-advice details { padding: 0; border: var(--edge-2); border-radius: 14px; box-shadow: none; }
+.slc-advice summary { padding: 13px 18px; font-weight: 700; font-size: 16px; cursor: pointer; }
+.slc-advice summary:focus-visible { border-radius: 14px; }
+.slc-advice ul { margin: 0; padding: 0 18px 16px 36px; display: grid; gap: 8px; line-height: 1.5; color: var(--ink-2); }
+.slc-advice a { color: var(--ink); text-decoration-color: var(--vm-rose-deep); text-underline-offset: 3px; overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .slc-acts { display: grid; }
+  .slc-hint { flex: none; }
+  .slc-verdict { grid-template-columns: auto minmax(0, 1fr); }
+  .slc-verdict .ui-btn { grid-column: 1 / -1; }
+  .slc-mark { width: 34px; height: 31px; }
+  .slc-verdict.some .slc-mark { height: 34px; }
+  .slc-verdict.none .slc-mark { width: 30px; height: 30px; border-width: 4px; }
+  .slc-signs li { grid-template-columns: 1fr; }
+}
+@media (forced-colors: active) { .slc-mark { background: CanvasText; forced-color-adjust: none; } }

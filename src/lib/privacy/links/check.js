@@ -1,0 +1,293 @@
+// The scam link checks. Everything is worked out from the text of the link: nothing is opened, fetched or looked up.
+// Three results only, and none of them says a link is safe.
+import { parse } from "tldts";
+import { BRANDS } from "./brands.js";
+import { BIDI, HIDDEN, extractLinks, realEnding } from "./extract.js";
+import { distance, fold, isLure, onlyLures, skeleton } from "./names.js";
+import { toUnicode } from "./punycode.js";
+
+/** @typedef {"strong"|"some"|"none"} Level */
+/** @typedef {{ id: string, level: "strong"|"some"|"note", title: string, detail: string }} Sign */
+/** @typedef {{ shown: string, site: string, siteAscii: string, host: string, kind: "site"|"ip"|"code"|"broken", level: Level, signs: Sign[], short: boolean, next: Result | null }} Result
+ *  site: the part someone has to register; siteAscii: its xn-- form when different; next: a destination hidden inside the link */
+
+export const VERDICT = { strong: "Strong warning signs", some: "Some warning signs", none: "No warning signs found" };
+export const NOT_SAFE = "This does not mean the link is safe.";
+
+const SHORTENERS = new Set(("bit.ly bitly.com j.mp tinyurl.com t.co goo.gl ow.ly is.gd v.gd buff.ly cutt.ly rebrand.ly rb.gy shorturl.at short.gy tiny.cc t.ly lnkd.in bl.ink s.id qrco.de adf.ly soo.gd " +
+  "clck.ru x.gd urlz.fr shorte.st tr.ee trib.al dlvr.it smarturl.it shorturl.asia u.to surl.li kutt.it t2m.io snip.ly me2.do qr.ae tny.im 2no.co fb.me amzn.to amzn.eu a.co ebay.us apple.co msft.it aka.ms g.co forms.gle").split(" "));
+// Services that wrap every link in a message, so the wrapper itself says nothing.
+const WRAPPERS = /(?:^|\.)(?:safelinks\.protection\.outlook\.com|urldefense\.com|urldefense\.proofpoint\.com|slack-redir\.net|l\.facebook\.com|l\.instagram\.com|lm\.facebook\.com)$/;
+// Real sites where anyone can publish a page or form.
+const PUBLISH = new Set(["docs.google.com", "sites.google.com", "drive.google.com", "forms.office.com", "forms.cloud.microsoft", "storage.googleapis.com"]);
+const REDIRECT_NAMES = /^(?:url|u|q|uri|link|to|go|goto|out|r|redir|redirect|redirect_?ur[il]|redirect_?to|next|target|dest|destination|continue|return|return_?(?:url|to)|returnurl|forward|location|page|adurl|service)$/i;
+const PLAIN_ENDINGS = /^(?:com|org|net|info|biz|eu|[a-z]{2}|(?:co|com|org|net|ac|gov|ltd|plc|me)\.[a-z]{2})$/;
+
+/** @param {string} host */
+const under = (host, /** @type {string} */ domain) => host === domain || host.endsWith(`.${domain}`);
+/** @param {string} host */
+const suffixOf = (host) => parse(host, { allowPrivateDomains: true, extractHostname: false, validateHostname: false });
+/** @param {string} s @param {number} n */
+const clip = (s, n = 60) => (s.length > n ? `${s.slice(0, n)}…` : s);
+/** Hidden characters written out, so what is shown is what is there. @param {string} s */
+export const reveal = (s) => s.replace(HIDDEN, "[hidden]");
+
+// Brand addresses as word lists, longest first: "royalmail.com" to ["royalmail", "com"].
+const REAL = BRANDS.flatMap((b) => b.domains.map((d) => ({ brand: b, domain: d, words: d.split(/[.-]/) }))).sort((a, b) => b.words.length - a.words.length);
+const NAMES = BRANDS.flatMap((b) => b.names.map((n) => ({ brand: b, name: n, folded: fold(n) }))).sort((a, b) => b.name.length - a.name.length);
+
+// Real words that contain, or sit a letter or two from, a brand name. Found by running the rules over popular real sites.
+const ORDINARY = new Set("cloud finance license licence lloyd revolution".split(" "));
+// These turn up by accident inside other words once lookalike letters are folded ("schoolcloud", "reklama5").
+const WHOLE_ONLY = new Set(["icloud", "klarna"]);
+
+/** One slip away from the name (two in long names). In short names a changed letter usually makes a different real word
+ *  (minted, testo, email), so there only a missing, extra or swapped letter counts. @param {string} w @param {string} name */
+function nearMiss(w, name) {
+  if (w.length < 5 || ORDINARY.has(w) || w === name) return false;
+  const s = skeleton(w), max = name.length >= 10 ? 2 : 1;
+  if (distance(s, name, max) > max) return false;
+  return name.length >= 7 || s.length !== name.length || [...s].sort().join("") === [...name].sort().join("");
+}
+
+/** Say what was swapped: a foreign letter can look the same on screen, so it has to be named. @param {string} seen @param {string} name */
+function swapNote(seen, name) {
+  const odd = [...seen].find((c) => c > "\u007f");
+  if (!odd) return `"${clip(seen)}" is not "${name}". Letters or numbers have been swapped for ones that look alike.`;
+  const script = scriptsOf(odd)[0];
+  return `It reads like "${name}", but the "${odd}" in it is ${script && script !== "Latin" ? `a ${script} letter` : "a different letter"}, so it's another site altogether.`;
+}
+
+/** @param {string[]} hay @param {string[]} needle */
+const hasRun = (hay, needle) => hay.some((_, i) => i + needle.length <= hay.length && needle.every((w, j) => hay[i + j] === w));
+
+/** Does this name borrow a brand's? @param {string[]} site registered name's words @param {string[]} subs words to the left of it @param {string} ending */
+function brandSigns(site, subs, ending) {
+  const words = [...site, ...subs];
+  const joined = site.join("");
+  const lure = words.some((w) => isLure(w) || onlyLures(w));
+  /** @type {{ level: "strong"|"some", title: string, detail: string, id: string }[]} */
+  const hits = [];
+  for (const { brand, name, folded } of NAMES) {
+    const where = clip(site.join("-"));
+    // The brand's name, spelt correctly, in an address that isn't on its list.
+    if (joined === name) {
+      const plain = PLAIN_ENDINGS.test(ending);
+      if (brand.common && plain) continue;
+      hits.push({ id: "brand-elsewhere", level: plain || brand.common ? "some" : "strong", title: `Not an address we know for ${brand.name}`, detail: `It uses the name ${brand.name} but ends in .${ending}. The address we have listed is ${brand.domains[0]}. It could be a site they run for another country, or a copy.` });
+      break;
+    }
+    const alone = words.includes(name);
+    const glued = words.some((w) => (w.startsWith(name) && onlyLures(w.slice(name.length))) || (w.endsWith(name) && onlyLures(w.slice(0, -name.length))));
+    const inside = !brand.common && name.length >= 6 && name !== "icloud" && [joined, ...subs].some((w) => w.replace("revolution", "").includes(name));
+    if (alone || glued || inside) {
+      const bait = lure || glued;
+      if (brand.common && !bait) continue;
+      hits.push({ id: "brand-inside", level: bait && !brand.common ? "strong" : "some", title: `Uses the name ${brand.name}, but isn't on their address`, detail: `The site is ${where}.${ending}. The address we have listed for ${brand.name} is ${brand.domains[0]}. Anyone can put a well-known name inside their own web address.` });
+      break;
+    }
+    // Lookalike letters or digits: paypa1, arnazon, pаypal with a Cyrillic a.
+    const seen = [joined, ...words].find((w) => w !== name && (fold(w) === folded || (!brand.common && name.length >= 6 && !WHOLE_ONLY.has(name) && !w.includes(name) && fold(w).includes(folded))));
+    if (seen && name.length > 2 && !(brand.common && name.length < 5 && /^[a-z]+$/.test(seen))) {
+      hits.push({ id: "lookalike", level: "strong", title: `Made to look like ${brand.name}`, detail: swapNote(seen, name) });
+      break;
+    }
+    // Near-miss spelling. Everyday words are left out: too many real names sit one letter away.
+    if ((!brand.common || brand.spell) && name.length >= 5 && !WHOLE_ONLY.has(name)) {
+      const near = [joined, ...words].find((w) => nearMiss(w, name));
+      if (near) {
+        hits.push({ id: "misspelt", level: lure ? "strong" : "some", title: `Looks like a misspelling of ${brand.name}`, detail: `"${clip(near)}" is a letter or two away from "${name}". The address we have listed is ${brand.domains[0]}.` });
+        break;
+      }
+    }
+  }
+  return hits;
+}
+
+/** Scripts used in a word, ignoring digits and marks. @param {string} w */
+const SCRIPTS = ["Latin", "Cyrillic", "Greek", "Armenian", "Hebrew", "Arabic", "Han", "Hiragana", "Katakana", "Hangul", "Bopomofo", "Thai", "Devanagari", "Cherokee", "Georgian", "Lisu", "Coptic"]
+  .map((s) => /** @type {[string, RegExp]} */ ([s, new RegExp(`\\p{Script=${s}}`, "u")]));
+const scriptsOf = (/** @type {string} */ w) => SCRIPTS.filter(([, re]) => re.test(w)).map(([s]) => s);
+const NORMAL_MIX = [["Han", "Hiragana", "Katakana", "Latin"], ["Han", "Hangul", "Latin"], ["Han", "Bopomofo", "Latin"]];
+
+/** @param {string} hostUni @param {string} hostAscii @param {string} rawHost @returns {Sign[]} */
+function letterSigns(hostUni, hostAscii, rawHost) {
+  /** @type {Sign[]} */
+  const out = [];
+  const odd = hostUni.split(".").filter((l) => /[\u0080-\uffff]/.test(l));
+  if (/(?:^|\.)xn--/.test(hostUni)) out.push({ id: "bad-code", level: "some", title: "Contains a coded name that can't be read", detail: "Part of the address starts with xn--, the code for international letters, but it doesn't decode to a real name." });
+  if (!odd.length) {
+    if (/[\u0080-\uffff]/.test(rawHost.normalize("NFC").replace(/[\u3002\uFF0E\uFF61]/g, "."))) out.push({ id: "dressed-up", level: "some", title: "Written in unusual letter shapes", detail: `The browser turns these characters into plain letters: ${clip(hostAscii)}. Genuine senders don't write addresses this way.` });
+    return out;
+  }
+  const mixed = odd.find((l) => { const s = scriptsOf(l); return s.length > 1 && !NORMAL_MIX.some((ok) => s.every((x) => ok.includes(x))); });
+  const copy = odd.find((l) => { const s = scriptsOf(l); return !s.includes("Latin") && /[a-z]$/.test(hostUni) && /^[a-z0-9-]+$/.test(skeleton(l)); });
+  if (mixed) out.push({ id: "mixed-script", level: "strong", title: "Mixes letters from different alphabets", detail: `"${clip(mixed)}" combines ${scriptsOf(mixed).join(" and ")} letters. They can look identical but lead to a different site.` });
+  else if (copy) out.push({ id: "copy-script", level: "some", title: "Uses foreign letters that look like English ones", detail: `"${clip(copy)}" is written in ${scriptsOf(copy)[0] ?? "another"} letters that read as "${clip(skeleton(copy))}" at a glance.` });
+  else out.push({ id: "international", level: "note", title: "Uses international letters", detail: "That's normal for many languages. Check that it's the spelling you expect." });
+  return out;
+}
+
+/** @param {string} host as the browser reads it @param {string} raw as written @returns {Sign[] | null} null when not an IP address */
+function ipSigns(host, raw) {
+  const v6 = host.startsWith("[");
+  if (!v6 && !/^\d+\.\d+\.\d+\.\d+$/.test(host)) return null;
+  /** @type {Sign[]} */
+  const out = [];
+  const home = v6 ? /^\[(?:::1|f[cd]|fe[89ab])/i.test(host) : /^(?:10\.|127\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(host);
+  if (!v6 && raw !== host) out.push({ id: "ip-disguised", level: "strong", title: "Hides a number address", detail: `"${clip(raw)}" is another way of writing ${host}. There is no ordinary reason to do that in a message.` });
+  if (home) out.push({ id: "ip-home", level: "some", title: "Points to a device on a local network", detail: "Addresses like this are used for things such as your own router. A company would never send you one." });
+  else out.push({ id: "ip", level: "strong", title: "A number address instead of a name", detail: "Real organisations use a website name. A bare number hides who is behind the site." });
+  return out;
+}
+
+/** Undo %-coding a few times over, then base64 if the result is a link. @param {string} v */
+function unwrap(v) {
+  let s = v.slice(0, 4096);
+  for (let i = 0; i < 4 && /%[0-9a-f]{2}/i.test(s); i++) { try { s = decodeURIComponent(s); } catch { break; } }
+  if (/^[\w+/-]{12,}={0,2}$/.test(s)) {
+    try { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/")); if (/^(?:https?:)?\/\//i.test(b)) return b; } catch { /* not base64 */ }
+  }
+  return s;
+}
+
+/** A destination tucked inside the link. @param {URL} url @returns {string | null} */
+function hiddenTarget(url) {
+  const pairs = `${url.search.slice(1)}&${url.hash.slice(1).replace(/^[^?]*\?/, "")}`.split("&").slice(0, 60);
+  for (const p of pairs) {
+    const eq = p.indexOf("=");
+    const name = eq < 0 ? "" : p.slice(0, eq), v = unwrap(p.slice(eq + 1)).trim();
+    if (/^(?:https?:[\\/]|javascript:|data:[a-z]*[/;,])/i.test(v)) return v;
+    if (/^[\\/]{2}[^\\/]/.test(v) && realEnding(v.replace(/^[\\/]+/, "").split(/[\\/?#:]/)[0].toLowerCase())) return `https:${v}`;
+    if (REDIRECT_NAMES.test(name) && /^[\w-]+(?:\.[\w-]+)+(?:[/?#]|$)/.test(v) && !/\.(?:html?|php|aspx?|jsp)$/i.test(v) && realEnding(v.split(/[/?#]/)[0].toLowerCase())) return `https://${v}`;
+  }
+  const path = unwrap(url.pathname);
+  const at = path.search(/https?:\/{1,2}[^/]/i);
+  if (at > 0) return path.slice(at).replace(/^(https?:)\/{1,2}/i, "$1//").replace(/__.*$/s, "");
+  return null;
+}
+
+/** @param {Sign[]} signs @returns {Level} */
+const levelOf = (signs) => (signs.some((s) => s.level === "strong") ? "strong" : signs.some((s) => s.level === "some") ? "some" : "none");
+
+/** Check one link. @param {string} link @param {{ shown?: string, hidden?: number[], defanged?: boolean, depth?: number }} [o] @returns {Result} */
+export function checkLink(link, { shown = link, hidden = [], defanged = false, depth = 0 } = {}) {
+  /** @type {Sign[]} */
+  const signs = [];
+  /** @type {Result} */
+  const out = { shown: reveal(shown), site: "", siteAscii: "", host: "", kind: "site", level: "none", signs, short: false, next: null };
+  const done = () => {
+    const order = { strong: 0, some: 1, note: 2 };
+    signs.sort((a, b) => order[a.level] - order[b.level]);
+    out.level = levelOf(signs);
+    return out;
+  };
+  if (defanged) signs.push({ id: "defanged", level: "note", title: "Written so it can't be tapped", detail: "Someone replaced parts of the link, such as http with hxxp. We read it as the original link." });
+
+  const scheme = (/^([a-z][a-z0-9+.-]*):/i.exec(link)?.[1] ?? "").toLowerCase();
+  const hasScheme = /^(?:https?|ftp)$/.test(scheme);
+  // Where the site name sits in the text, so hidden characters in it can be told from ones further along.
+  const lead = hasScheme ? (/^[a-z]+:[\\/]*/i.exec(link)?.[0].length ?? 0) : 0;
+  const authority = link.slice(lead).split(/[\\/?#]/)[0];
+  if (hidden.length) {
+    if (BIDI.test(shown)) signs.push({ id: "bidi", level: "strong", title: "Hidden characters change the reading direction", detail: "They can make an address or file name appear backwards, so you see something other than what's there." });
+    else if (["javascript", "data"].includes(scheme) || hidden.some((i) => i <= lead + authority.length)) signs.push({ id: "invisible", level: "strong", title: "Invisible characters in the site name", detail: "They break up words so that filters, and people, don't spot them." });
+    else signs.push({ id: "invisible", level: "some", title: "Invisible characters in the link", detail: "Some apps add these to long links. Scammers also use them to get past filters." });
+  }
+
+  if (/^(?:data|javascript|vbscript|file|blob)$/.test(scheme)) {
+    out.kind = "code";
+    const what = scheme === "file" ? ["Points to a file, not a website", "It tries to open something on a device or network. Never open one of these from a message."]
+      : scheme === "data" || scheme === "blob" ? ["Carries a whole page inside the link", "There is no website behind it, so nothing shows who made it. It's a known way to show a fake sign-in page."]
+        : ["Runs code instead of opening a website", "Pasting it into your browser could let someone act as you on the page you're on."];
+    signs.push({ id: "scheme", level: "strong", title: what[0], detail: what[1] });
+    return done();
+  }
+
+  /** @type {URL} */
+  let url;
+  try { url = new URL(hasScheme ? link : `https://${link}`); } catch {
+    out.kind = "broken";
+    signs.push({ id: "broken", level: "some", title: "Not a complete web address", detail: "A browser couldn't open it as written. Part may be missing, or it was made to confuse filters." });
+    return done();
+  }
+  const ascii = url.hostname.replace(/\.$/, "");
+  if (authority.length > 1000 || ascii.length > 253) { // 253 is the longest name the web allows
+    out.kind = "broken";
+    signs.push({ id: "too-long", level: "some", title: "Too long to be a real web address", detail: "Website names stop at 253 characters. This may be damaged, or made to hide something at the end." });
+    return done();
+  }
+  const uni = toUnicode(ascii);
+  const rawHost = authority.slice(authority.lastIndexOf("@") + 1).replace(/(?<=[^:]|\]):\d*$/, "").replace(/\.$/, "").toLowerCase();
+  out.host = uni;
+
+  if (url.username || url.password) {
+    const who = clip(authority.slice(0, authority.lastIndexOf("@")).replace(/%[0-9a-f]{2}/gi, (c) => { try { return decodeURIComponent(c); } catch { return c; } }));
+    signs.push({ id: "at", level: "strong", title: "Uses the @ trick", detail: `Browsers ignore everything before the @, so "${who}" is only there to be read. The link really goes to ${clip(uni)}.` });
+  }
+  if (authority.length + lead < link.length && link.slice(0, lead + authority.length + 1).includes("\\")) signs.push({ id: "backslash", level: "some", title: "Uses backslashes in the address", detail: "Web addresses use forward slashes. Apps read backslashes differently, so what you see may not be where it goes." });
+  if (url.port) signs.push({ id: "port", level: "some", title: `Uses an unusual port (${url.port})`, detail: "Websites for the public almost never need a number like this after the name." });
+
+  const ip = ipSigns(ascii, rawHost);
+  if (ip) {
+    out.kind = "ip"; out.site = ascii;
+    signs.push(...ip);
+  } else {
+    const s = suffixOf(uni), ending = s.publicSuffix ?? "";
+    out.site = s.domain ?? uni;
+    const count = out.site.split(".").length;
+    const siteAscii = ascii.split(".").slice(-count).join(".");
+    if (siteAscii !== out.site) out.siteAscii = siteAscii;
+    if (/%[0-9a-f]{2}/i.test(rawHost)) signs.push({ id: "coded-host", level: "some", title: "Hides the site name in % codes", detail: `Written out, it reads ${clip(uni)}.` });
+    signs.push(...letterSigns(uni, ascii, rawHost.replace(/%[0-9a-f]{2}/gi, "")));
+
+    const owner = REAL.find((r) => under(ascii, r.domain));
+    out.short = SHORTENERS.has(ascii.replace(/^www\./, ""));
+    if (out.short) signs.push({ id: "short", level: "some", title: "A short link: the destination is hidden", detail: "We don't look it up, so we can't tell where it goes. Reach the organisation another way: type its address yourself or use its app." });
+    else if (owner) {
+      const names = [...new Set(REAL.filter((r) => r.domain === owner.domain).map((r) => r.brand.name))];
+      signs.push({ id: "listed", level: "note", title: `On our list for ${names[0]}`, detail: `${owner.domain} is an address ${names[0]} uses. A real site can still be hacked or misused, so check what the message asks for.` });
+      if (PUBLISH.has(ascii)) signs.push({ id: "publish", level: "note", title: "Anyone can publish here", detail: "This part of the site holds pages, files and forms made by its users, not by the company." });
+    } else {
+      const left = uni === ending ? "" : ending ? uni.slice(0, -ending.length - 1) : uni;
+      const labels = left.split(".").filter((l) => l !== "www");
+      const words = labels.flatMap((l) => l.split("-")).filter(Boolean);
+      const fake = REAL.find((r) => r.words.length > 1 && r.domain !== "live.com" && hasRun(words, r.words));
+      if (fake) {
+        signs.push({ id: "fake-address", level: "strong", title: `Contains ${fake.domain}, but goes somewhere else`, detail: `Only the end of a site name counts. This one belongs to whoever registered ${clip(out.site)}, not ${fake.brand.name}.` });
+      } else {
+        const site = (labels.at(-1) ?? "").split("-").filter(Boolean), subs = labels.slice(0, -1).flatMap((l) => l.split("-")).filter(Boolean);
+        signs.push(...brandSigns(site, subs, ending));
+        const decoy = labels.slice(1).find((l, i) => /^(?:com|co|net|org|gov|uk)$/.test(l) ? i < labels.length - 2 : /^(?:com|co|net|org|gov|uk)-/.test(l));
+        if (decoy) signs.push({ id: "decoy", level: "some", title: "Looks like one address placed inside another", detail: `The middle of the name reads like a full web address. The site itself is ${clip(out.site)}.` });
+      }
+      if (s.isPrivate) signs.push({ id: "hosted", level: "note", title: `Hosted on ${ending}`, detail: `Anyone can put a site there. It isn't run or checked by the owners of ${ending}.` });
+    }
+  }
+  if (url.protocol === "http:" && scheme === "http") signs.push({ id: "http", level: "note", title: "Not encrypted (http)", detail: "Others on the network could read what you send. Don't type passwords or card details into a page like this." });
+
+  // A destination hidden inside the link: check that one too.
+  const target = depth < 3 ? hiddenTarget(url) : null;
+  if (target) {
+    const next = checkLink(target, { depth: depth + 1 });
+    const same = next.site === out.site && next.kind === "site";
+    const outer = REAL.find((r) => under(ascii, r.domain))?.brand, inner = REAL.find((r) => under(next.host, r.domain));
+    if (!(same || (outer && inner && outer.domains.includes(inner.domain))) || next.level !== "none") {
+      out.next = next;
+      const wrapped = WRAPPERS.test(ascii);
+      const where = clip(next.site || "something that isn't a website");
+      const level = next.level === "strong" ? "strong" : next.level === "some" ? "some" : inner || wrapped ? "note" : "some";
+      signs.push({ id: "redirect", level, title: `Sends you on to ${where}`, detail: wrapped ? "An email or chat service wrapped the original link. Judge it by where it goes next." : "The real destination is tucked inside the link, behind a different site's name." });
+    }
+  }
+  return done();
+}
+
+const RANK = { none: 0, some: 1, strong: 2 };
+
+/** Check everything in a paste. @param {string} text */
+export function checkText(text) {
+  const { links, cut, more } = extractLinks(text);
+  const results = links.map((l) => checkLink(l.text, l)).sort((a, b) => RANK[b.level] - RANK[a.level]);
+  return { results, cut, more, level: /** @type {Level} */ (results[0]?.level ?? "none") };
+}
