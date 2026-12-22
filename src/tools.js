@@ -768,7 +768,8 @@ export const ALL_TOOLS = [
       "Download the result, and share the password a different way from the file.",
     ],
     limits: [
-      // [CHECK] Add the tested size limit first, for example: "Files up to <size> in <browser>, and <size> on iPhone. Bigger files are refused."
+      "Files up to 2 GB on a computer, tested in Chrome, Firefox and Safari's engine. Private windows in Chrome have less room and may refuse files near 1 GB.",
+      "Files up to 200 MB on phones and tablets. We set that lower because we haven't tested bigger ones there.",
       "A lost password can't be recovered, by us or by anyone else.",
       "It makes a locked copy. The original file stays on your device until you delete it.",
       "The file's name and size aren't hidden. Rename the file first if the name gives something away.",
@@ -783,7 +784,7 @@ export const ALL_TOOLS = [
       ["Should I use this or Protect PDF?", "Use Protect PDF if the file is a PDF and the other person just wants to open it in a normal PDF reader. Use this for any other type of file, or when both of you are happy to use an age app or this page."],
       ["Why won't my locked file open?", "Either the password is wrong or the file was damaged or changed. The page can't tell which. Check for capital letters and extra spaces, then download the locked file again and retry."],
       ["Is my file uploaded to encrypt it?", "No. The file is read and locked by your own browser, and the page is blocked from contacting other sites. We never receive the file, its name or the password."],
-      ["Does it work on a phone?", "Yes, in a current browser. A phone has less memory than a computer, so use a computer for very large files."], // [CHECK] phones tested
+      ["Does it work on a phone?", "It should, in a current browser, for files up to 200 MB. A phone has less memory than a computer, so use a computer for bigger files."],
     ],
   },
   {

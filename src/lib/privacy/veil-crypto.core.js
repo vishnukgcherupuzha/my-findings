@@ -53,6 +53,18 @@ async function toBlob(stream) {
   return blob;
 }
 
+const SLICE = 8 * 1024 * 1024;
+/** Reads a Blob back a slice at a time: WebKit can't stream a finished Blob of 1 GB. A read that fails here means space ran out. */
+const readBack = (blob) => {
+  let at = 0;
+  return new ReadableStream({
+    async pull(c) {
+      if (at >= blob.size) return c.close();
+      try { c.enqueue(new Uint8Array(await blob.slice(at, at += SLICE).arrayBuffer())); } catch { throw new RangeError("could not read the copy back"); }
+    },
+  });
+};
+
 const decrypter = (password) => {
   const d = new Decrypter();
   // As typed first, so files made by other age apps open. The other forms only matter for accented letters.
@@ -73,7 +85,7 @@ export async function encryptFile(file, password, onProgress, workFactor = WORK_
   const half = (from) => (done, total) => onProgress?.(from * total + done, total * 2);
   const out = await toBlob(await e.encrypt(file.stream().pipeThrough(counted(file.size, half(0)))));
   let size = 0;
-  const back = (await decrypter(pw).decrypt(out.stream())).getReader();
+  const back = (await decrypter(pw).decrypt(readBack(out))).getReader();
   for (let r = await back.read(); !r.done; r = await back.read()) half(1)(size += r.value.length, file.size);
   if (size !== file.size) throw new Error("the locked copy is not complete");
   return out;

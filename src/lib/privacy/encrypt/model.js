@@ -24,7 +24,7 @@ export const openedName = (name) => (/.\.age$/i.test(name) ? name.slice(0, -4) :
 
 const MB = 1024 * 1024;
 /** Largest file each browser handled in our own tests, both ways (see handoff/B.md). Phones are untested, so lower. */
-export const LIMITS = { chromium: 2048 * MB, firefox: 2048 * MB, webkit: 2048 * MB, phone: 200 * MB };
+export const LIMITS = { chromium: 2047 * MB, firefox: 2047 * MB, webkit: 2047 * MB, phone: 200 * MB };
 export function limitFor(ua, touchMac = false) {
   if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua) || touchMac) return LIMITS.phone;
   if (/Firefox\//.test(ua)) return LIMITS.firefox;
