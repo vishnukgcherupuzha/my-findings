@@ -2,7 +2,7 @@
 // Runs against the static production build so the Astro dev toolbar and HMR don't affect screenshots.
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 4410;
+const PORT = Number(process.env.PORT) || 4410;
 export default defineConfig({
   testDir: "tests",
   testIgnore: ["unit/**"], // Vitest unit tests (npm test)

@@ -41,5 +41,5 @@ export default function CompressImage({ preset = {} } = {}) {
     </>
   );
   return <BatchTool opts={o} process={process} options={options} zipName="compressed-images.zip" verb="compressed"
-    hero={{ title: "Drop photos to shrink them", facts: [["Hit a size.", "Pick 100 KB or 200 KB for forms and email."], ["Batch.", "Do a whole folder, get a ZIP."], ["Private.", "Nothing is uploaded, and GPS data is dropped."]] }} />;
+    hero={{ title: "Drop photos to shrink them", facts: [["Hit a size.", "Pick 100 KB or 200 KB for forms and email."], ["Batch.", "Do a whole folder, get a ZIP."], ["No location.", "GPS data is dropped."]] }} />;
 }

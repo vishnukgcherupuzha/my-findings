@@ -68,8 +68,8 @@ export default function StampPdf({ mode }) {
         <DropStage input={input} drag={drag} pick={pick} busy={busy} error={error}
           title="Drop a PDF anywhere on this page" button="Choose a PDF" seam={isNum ? ["PDF", "1 2 3"] : ["PDF", "STAMPED"]}
           facts={isNum
-            ? [["Stays on your device.", "Nothing is uploaded."], ["Six positions.", "Three styles, any start number."], ["See it first.", "Every page previews live."]]
-            : [["Stays on your device.", "Nothing is uploaded."], ["Any text.", "Draft, Confidential, your name."], ["See it first.", "Adjust opacity on a live preview."]]} />
+            ? [["Six positions.", "Three styles, any start number."], ["See it first.", "Every page previews live."]]
+            : [["Any text.", "Draft, Confidential, your name."], ["See it first.", "Adjust opacity on a live preview."]]} />
       </div>
     );
   }

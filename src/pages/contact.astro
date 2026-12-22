@@ -1,7 +1,6 @@
 ---
 import Legal from "../layouts/Legal.astro";
 import { SITE } from "../site.js";
-import { PROFILE } from "../profile.js";
 const routes = [
   { to: SITE.feedbackEmail, title: "Tool feedback", body: "Bugs, ideas, or a tool you wish existed.", subject: "Tool feedback" },
   { to: SITE.email, title: "Questions and privacy", body: "Corrections, general questions, or a request to see or delete your data.", subject: "Question" },
@@ -9,6 +8,7 @@ const routes = [
 ];
 ---
 <Legal
+  split
   title="Contact"
   description={`Get in touch with ${SITE.author} about ${SITE.name}: tool feedback, corrections, privacy requests and sponsorships.`}
   lede="One person reads every message. Pick the address that fits and you'll hear back, usually within a few days."
@@ -26,7 +26,6 @@ const routes = [
     ))}
   </ul>
   <p class="ct-alt">Using a tool right now? The <b>Feedback</b> button at the bottom of every tool page is the quickest way to reach me.</p>
-  <p class="ct-alt">Or find me on {PROFILE.socials.map((l, i) => <>{i > 0 && (i === PROFILE.socials.length - 1 ? " and " : ", ")}<a href={l.url} target="_blank" rel="noopener me">{l.name}</a></>)}.</p>
 </Legal>
 <script>
   document.querySelectorAll<HTMLButtonElement>(".ct-copy").forEach((b) => b.addEventListener("click", async () => {

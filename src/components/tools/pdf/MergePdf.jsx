@@ -102,7 +102,7 @@ export default function MergePdf() {
       <div className="pk">
         <DropStage input={input} drag={drag} pick={pick} error={problems.join(" ")}
           title="Drop your PDFs anywhere on this page" button="Choose PDFs" seam={["PDF + PDF", "ONE PDF"]}
-          facts={[["Stays on your device.", "Nothing is uploaded."], ["Any order.", "Drag files or use Move up and Move down."], ["Pick pages.", "Use all of a file or just some pages."]]} />
+          facts={[["Any order.", "Drag files or use Move up and Move down."], ["Pick pages.", "Use all of a file or just some pages."]]} />
       </div>
     );
   }

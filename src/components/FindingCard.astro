@@ -1,0 +1,21 @@
+---
+// One finding card (static HTML). Shared by the home page row and /findings. The hover tilt is FindingTilt.astro.
+import { Line } from "./Line.jsx";
+import { TOPICS } from "../topics/index.js";
+
+interface Props { t: (typeof TOPICS)[number]; i: number }
+const { t, i } = Astro.props;
+---
+<a href={`/${t.slug}`} class="finding" data-tilt>
+  <div class="f-top">
+    <span class="label">#{String(TOPICS.length - i).padStart(3, "0")}</span>
+    <span class="label">{t.date}</span>
+  </div>
+  {t.preview && <div class="f-preview" aria-hidden="true">{t.preview.map((c) => <i style={`background:${c}`} />)}</div>}
+  <h3>{t.title}</h3>
+  <p>{t.summary}</p>
+  <div class="f-foot">
+    <div class="tags">{t.tags.map((g) => <span>{g}</span>)}</div>
+    <span class="arrow"><Line name="arrow" size={18} /></span>
+  </div>
+</a>

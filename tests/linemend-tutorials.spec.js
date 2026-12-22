@@ -30,6 +30,6 @@ test("home page has a tutorials section and Linemend nav has Tutorials", async (
 test("pdf hub and editor link to tutorials", async ({ page }) => {
   for (const url of ["/tools/pdf", "/tools/pdf/pdf-editor"]) {
     await page.goto(url);
-    await expect(page.locator('a[href="/tools/pdf/tutorials"]').first()).toBeVisible();
+    await expect(page.locator('a[href="/tools/pdf/tutorials"]:visible').first()).toBeVisible();
   }
 });

@@ -14,7 +14,7 @@ const others = TOPICS.map((t, i) => ({ t, n: TOPICS.length - i }))
 const picks = others.slice(0, limit);
 ---
 {picks.length > 0 && (
-  <section class="more-topics" aria-labelledby="more-topics-h">
+  <section class:list={["more-topics", picks.length <= 3 && "mt-side"]} aria-labelledby="more-topics-h">
     <header class="mt-head">
       <div>
         <span class="label">Keep exploring</span>
@@ -43,7 +43,7 @@ const picks = others.slice(0, limit);
 )}
 
 <style>
-  .more-topics { max-width: 1320px; margin: 40px auto 0; padding: 0 clamp(16px, 4vw, 48px); }
+  .more-topics { box-sizing: border-box; width: 100%; max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 40px auto 0; padding: 0 var(--gutter); }
   .mt-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
   .mt-head h2 { font-size: clamp(30px, 4vw, 46px); margin: 6px 0 0; letter-spacing: -.035em; line-height: 1; font-weight: 800; }
   .mt-all { font-weight: 600; color: var(--ink); text-decoration: none; padding: 10px 16px; border-radius: 99px; background: var(--sage-soft); }
@@ -53,5 +53,11 @@ const picks = others.slice(0, limit);
   .mt-card:hover { transform: translateY(-4px); border-color: var(--lime-deep); }
   .mt-card h3 { font-size: 22px; }
   .mt-why { font: 600 11px "JetBrains Mono", monospace; padding: 3px 10px; border-radius: 99px; background: var(--lime); color: var(--on-lime); }
+  /* Three cards or fewer: on wide screens the heading sits beside them instead of leaving half a row empty. */
+  @media (min-width: 1280px) {
+    .mt-side { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 40px; align-items: start; }
+    .mt-side .mt-head { flex-direction: column; align-items: flex-start; margin: 0; }
+    .mt-side .mt-grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  }
   @media (max-width: 600px) { .mt-grid { grid-template-columns: 1fr; gap: 12px; } .mt-card { padding: 18px; } .mt-card p, .mt-card .f-preview { display: none; } }
 </style>

@@ -42,7 +42,7 @@ export default function FillPdf() {
       <div className="pk">
         <DropStage input={input} drag={drag} pick={pick} busy={busy} error={error}
           title="Drop a PDF form to fill it in" button="Choose a PDF" seam={["BLANK", "FILLED"]}
-          facts={[["Stays on your device.", "Your answers are never uploaded."], ["Real form fields.", "Text, ticks, options and dropdowns."], ["Flat form?", "We'll point you to the right tool."]]} />
+          facts={[["Real form fields.", "Text, ticks, options and dropdowns."], ["Flat form?", "We'll point you to the right tool."]]} />
       </div>
     );
   }

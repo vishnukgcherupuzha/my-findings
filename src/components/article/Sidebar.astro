@@ -1,84 +1,36 @@
 ---
-// Right rail on article pages: table of contents, related reads ranked by shared tags, then all tags.
-// Mixes articles and interactive findings so the rail is never empty.
-import { getAllEntries, tagSlug } from "../../lib/content.js";
-interface Props { currentUrl: string; tags: string[]; headings: { depth: number; slug: string; text: string }[] }
-const { currentUrl, tags, headings } = Astro.props;
+// Right rail on article pages: other articles ranked by shared tags, then newest. Interactive findings are offered
+// once, below the article (MoreTopics), and the table of contents lives in Toc.astro.
+import { getAllEntries } from "../../lib/content.js";
+interface Props { currentUrl: string; tags: string[] }
+const { currentUrl, tags } = Astro.props;
 const lower = tags.map((t) => t.toLowerCase());
-const all = (await getAllEntries()).filter((e) => e.url !== currentUrl);
-const ranked = all
+const related = (await getAllEntries())
+  .filter((e) => e.kind === "article" && e.url !== currentUrl)
   .map((e) => ({ ...e, shared: e.tags.filter((g) => lower.includes(g.toLowerCase())).length }))
-  .sort((a, b) => b.shared - a.shared || b.date.valueOf() - a.date.valueOf());
-const related = ranked.slice(0, 5);
-const toc = headings.filter((h) => h.depth === 2);
-const allTags = [...new Set(all.flatMap((e) => e.tags).concat(tags))].sort();
+  .sort((a, b) => b.shared - a.shared || b.date.valueOf() - a.date.valueOf())
+  .slice(0, 5);
 ---
-<aside class="rail" aria-label="More to read">
-  {toc.length > 2 && (
-    <nav class="box toc" aria-labelledby="toc-h" data-toc-box>
-      <h2 id="toc-h">On this page</h2>
-      <ol data-toc-list>{toc.map((h) => <li><a href={`#${h.slug}`} data-toc={h.slug}>{h.text}</a></li>)}</ol>
-    </nav>
-  )}
-  <section class="box" aria-labelledby="rel-h">
+<aside class="rail" aria-labelledby="rel-h">
+  <section class="box">
     <h2 id="rel-h">Read next</h2>
     <ul class="rel">
-      {related.map((e) => (
-        <li>
-          <a href={e.url}>
-            <span class="kind" data-kind={e.kind}>{e.kind === "tool" ? "Interactive" : "Article"}</span>
-            <span class="t">{e.title}</span>
-          </a>
-        </li>
-      ))}
+      {related.map((e) => <li><a href={e.url}><span class="t">{e.title}</span></a></li>)}
     </ul>
-    <a class="all" href="/articles">Browse everything</a>
-  </section>
-  <section class="box" aria-labelledby="tags-h">
-    <h2 id="tags-h">Topics</h2>
-    <div class="tags">{allTags.map((t) => <a href={`/articles?tag=${tagSlug(t)}`} class:list={[lower.includes(t.toLowerCase()) && "on"]}>{t}</a>)}</div>
+    <a class="all" href="/articles">All articles</a>
   </section>
 </aside>
-<script>
-  // Rebuild the list from the rendered page so component headings (e.g. each tool section) are included.
-  const list = document.querySelector("[data-toc-list]");
-  if (list) {
-    const hs = [...document.querySelectorAll<HTMLElement>(".prose h2")].map((h) => ({ id: h.id || h.closest<HTMLElement>("[id]")?.id, text: h.textContent?.trim() })).filter((h) => h.id && h.text);
-    list.innerHTML = "";
-    for (const h of hs) { const li = document.createElement("li"); const a = document.createElement("a"); a.href = `#${h.id}`; a.dataset.toc = h.id!; a.textContent = h.text!; li.append(a); list.append(li); }
-  }
-  // Highlight the section currently in view.
-  const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-toc]")];
-  if (links.length && "IntersectionObserver" in window) {
-    const io = new IntersectionObserver((es) => {
-      for (const e of es) if (e.isIntersecting) links.forEach((l) => l.classList.toggle("cur", l.dataset.toc === e.target.id));
-    }, { rootMargin: "-20% 0px -70% 0px" });
-    links.forEach((l) => { const el = document.getElementById(l.dataset.toc!); if (el) io.observe(el); });
-  }
-</script>
 <style>
-  .rail { position: sticky; top: 84px; display: grid; gap: 16px; max-height: calc(100dvh - 100px); overflow-y: auto; scrollbar-width: thin; padding-bottom: 8px; }
+  .rail { position: sticky; top: 84px; }
   .box { padding: 18px 18px 16px; border-radius: 20px; background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); }
-  h2 { margin: 0 0 10px; font-size: 15px; letter-spacing: -.01em; color: var(--ink); }
-  .toc ol, .toc :global(ol) { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--hairline); }
-  .toc :global(a) { display: block; padding: 5px 0 5px 12px; margin-left: -2px; border-left: 2px solid transparent; font-size: 14px; line-height: 1.35; color: var(--ink-2); text-decoration: none; }
-  .toc :global(a:hover) { color: var(--ink); }
-  .toc :global(a.cur) { color: var(--ink); font-weight: 600; border-left-color: var(--lime-deep); }
-  :global([data-theme="dark"]) .toc :global(a.cur) { border-left-color: var(--lime); }
+  h2 { margin: 0 0 6px; font-size: 15px; letter-spacing: -.01em; color: var(--ink); }
   .rel { list-style: none; margin: 0; padding: 0; display: grid; }
   .rel li + li { border-top: 1px solid var(--hairline); }
-  .rel a { display: grid; gap: 3px; padding: 10px 0; text-decoration: none; color: var(--ink); }
+  .rel a { display: block; padding: 10px 0; text-decoration: none; color: var(--ink); }
   .rel a:hover .t { text-decoration: underline; text-decoration-color: var(--lime-deep); text-underline-offset: 3px; }
-  .kind { font-size: 12px; font-weight: 600; color: var(--ink-3); }
-  .kind[data-kind="tool"] { color: var(--lime-deep); }
-  :global([data-theme="dark"]) .kind[data-kind="tool"] { color: var(--lime); }
   .t { font-size: 15px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
   .all { display: inline-block; margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--lime-deep); }
   :global([data-theme="dark"]) .all { color: var(--lime); }
-  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
-  .tags a { font-size: 13px; padding: 4px 10px; border-radius: 99px; background: var(--sage-soft); color: var(--ink-2); text-decoration: none; }
-  .tags a:hover { color: var(--ink); }
-  .tags a.on { background: var(--lime); color: var(--on-lime); }
   a:focus-visible { outline: 2px solid var(--lime-deep); outline-offset: 2px; border-radius: 6px; }
-  @media (max-width: 1080px) { .rail { position: static; max-height: none; overflow: visible; } .toc { display: none; } }
+  @media (max-width: 1079px) { .rail { position: static; } }
 </style>

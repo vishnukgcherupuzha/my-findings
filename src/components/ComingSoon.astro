@@ -20,9 +20,10 @@ const s = SECTIONS.find((x) => x.id === id)!;
 </Base>
 
 <style>
-  .soon-page { max-width: 1320px; margin: 0 auto; padding: 64px clamp(16px, 4vw, 48px) 0; }
+  .soon-page { max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 0 auto; padding: 64px var(--gutter) 0; }
   .soon-badge { display: inline-flex; align-items: center; gap: 8px; font: 600 12px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .08em; padding: 6px 12px; border-radius: 99px; background: var(--lime); color: var(--on-lime); }
-  .soon-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: soonpulse 1.4s infinite; }
+  .soon-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: soonpulse 1.4s 4; }
+  @media (prefers-reduced-motion: reduce) { .soon-badge .dot { animation: none; } }
   @keyframes soonpulse { 50% { opacity: .3; } }
   h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.04em; margin: 16px 0 12px; line-height: 1.02; font-weight: 800; }
   .soon-lede { font-size: 19px; color: var(--ink-2); max-width: 620px; line-height: 1.5; margin: 0 0 24px; }

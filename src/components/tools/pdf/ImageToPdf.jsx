@@ -112,7 +112,6 @@ export default function ImageToPdf() {
             <ul className="facts">
               <li><b>One page per image,</b> in the order you add them.</li>
               <li><b>Need more control?</b> Crop, resize and rearrange in the PDF editor.</li>
-              <li><b>Stays on your device.</b> Nothing is uploaded.</li>
             </ul>
           </div>
         )}

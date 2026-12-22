@@ -18,7 +18,7 @@ export const VARIANTS = [
     title: "HEIC to JPG converter, free, no upload",
     description: "Convert iPhone HEIC photos to JPG in your browser. Batch convert a whole album and download a ZIP. Free, no upload, no sign up, full resolution kept.",
     h1: "HEIC to JPG converter",
-    sub: "Turn iPhone photos into JPGs that open on any computer, website or form. Your photos stay on your device.",
+    sub: "Turn iPhone photos into JPGs that open on any computer, website or form.",
     intro: [
       "iPhones and many newer Android phones save photos as HEIC (also called HEIF). It keeps files roughly half the size of a JPG, but plenty of Windows apps, older software and upload forms refuse to open it. Converting to JPG fixes that in one step.",
       "Drop your HEIC files below and they come out as JPGs at the same width and height. You can drop one photo or a few hundred, then download them one by one or as a single ZIP. The conversion runs inside your browser. In Safari it uses the built-in HEIC support, and in other browsers it loads a small decoder, so the photos themselves are never sent to a server.",

@@ -1,4 +1,4 @@
-.ai-jobs { max-width: 1320px; margin: 0 auto; }
+.ai-jobs { max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 0 auto; }
 .jobs-head h1 { font-size: clamp(38px, 5.6vw, 76px); font-weight: 800; letter-spacing: -.04em; margin: 10px 0 12px; line-height: 1.02; }
 .jobs-head p { max-width: 640px; font-size: 17px; line-height: 1.6; margin: 0 0 28px; }
 .ai-jobs .small { font-size: 13px; line-height: 1.5; }

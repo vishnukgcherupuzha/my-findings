@@ -3,13 +3,21 @@
 // Filtering is progressive: without JS every card shows, and /articles?tag=<slug> deep links work.
 import Base from "../../layouts/Base.astro";
 import ComingSoon from "../../components/ComingSoon.astro";
-import { getAllEntries, fmtDate, tagSlug, PRODUCTS } from "../../lib/content.js";
+import ArticleCard from "../../components/article/ArticleCard.astro";
+import { getAllEntries, tagSlug, PRODUCTS } from "../../lib/content.js";
 const entries = (await getAllEntries()).filter((e) => e.kind === "article");
 // Grouped Linemend, Picmend, Veilmend, Other. Empty groups are skipped.
 const groups = PRODUCTS.map((p) => ({ ...p, items: entries.filter((e) => e.product === p.id) })).filter((g) => g.items.length);
 const counts = new Map<string, number>();
 for (const e of entries) for (const t of e.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
-const tags = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+// Topic chips that add nothing are left out: a tag on (nearly) every article is the same as "All", and a tag that
+// picks (nearly) the same articles as a product chip ("PDF" vs "Linemend") repeats it. ?tag= deep links still filter.
+const near = (a: number, b: number, both: number) => both / Math.max(a, b) >= 0.9;
+const redundant = new Set([...counts].filter(([t, n]) => near(n, entries.length, n)
+  || groups.some((g) => near(n, g.items.length, g.items.filter((e) => e.tags.includes(t)).length))).map(([t]) => t));
+const tags = [...counts].filter(([t]) => !redundant.has(t)).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+// Search text per card: lowercase, accents removed, so the browser matches with a plain substring check.
+const fold = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 ---
 {entries.length === 0 ? (
   <ComingSoon id="articles" />
@@ -22,6 +30,11 @@ const tags = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     </header>
 
     <div class="filters" data-filters>
+      <div class="search">
+        <label for="lib-q" class="ui-sr-only">Search articles</label>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="lib-q" type="search" data-q placeholder="Search guides, e.g. compress PDF" autocomplete="off" enterkeyhint="search" />
+      </div>
       <div class="chips prod" role="group" aria-label="Product">
         <button type="button" data-product="" aria-pressed="true">All <span>{entries.length}</span></button>
         {groups.map((g) => <button type="button" data-product={g.id} aria-pressed="false">{g.name} <span>{g.items.length}</span></button>)}
@@ -32,31 +45,23 @@ const tags = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       </div>
     </div>
 
-    <p class="count" aria-live="polite" data-count>{entries.length} results</p>
+    <p class="count" data-count>{entries.length} results</p>
+    <p class="ui-sr-only" aria-live="polite" data-live></p>
 
     {groups.map((g) => (
       <section class="grp" data-group={g.id} aria-labelledby={`grp-${g.id}`}>
         <h2 class="grp-h" id={`grp-${g.id}`}>{g.url ? <a href={g.url}>{g.name}</a> : g.name} <small>{g.sub}</small></h2>
         <ul class="cards">
           {g.items.map((e) => (
-            <li data-tags={e.tags.map(tagSlug).join(" ")} data-product={g.id}>
-              <a href={e.url}>
-                <div class="pv txt" aria-hidden="true"><b>{e.title.split(/[:?]/)[0]}</b></div>
-                <div class="meta">
-                  <span class="kind">{g.id === "other" ? "Article" : g.name}</span>
-                  <time datetime={e.date.toISOString()}>{fmtDate(e.date)}</time>
-                </div>
-                <h3>{e.title}</h3>
-                <p>{e.description}</p>
-                <div class="tg">{e.tags.map((t) => <span>{t}</span>)}</div>
-              </a>
+            <li data-tags={e.tags.map(tagSlug).join(" ")} data-product={g.id} data-text={fold([e.title, e.description, ...e.tags].join(" "))}>
+              <ArticleCard e={e} skip={[...redundant]} showKind={false} />
             </li>
           ))}
         </ul>
       </section>
     ))}
     <div class="more" data-more hidden><button type="button" data-more-btn>Show more</button></div>
-    <p class="empty" data-empty hidden>Nothing matches yet. <button type="button" data-reset>Show everything</button></p>
+    <p class="empty" data-empty hidden><span data-empty-msg>Nothing matches yet.</span> <button type="button" data-reset>Show everything</button></p>
   </main>
 </Base>
 )}
@@ -72,78 +77,122 @@ const tags = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     const count = document.querySelector("[data-count]")!;
     const empty = document.querySelector<HTMLElement>("[data-empty]")!;
     const more = document.querySelector<HTMLElement>("[data-more]")!;
-    const q = new URLSearchParams(location.search);
-    const state = { tag: q.get("tag") || "", product: q.get("product") || "", limit: PAGE };
+    const emptyMsg = document.querySelector("[data-empty-msg]")!;
+    const live = document.querySelector("[data-live]")!;
+    const input = document.querySelector<HTMLInputElement>("[data-q]")!;
+    const params = new URLSearchParams(location.search);
+    const state = { tag: params.get("tag") || "", product: params.get("product") || "", q: params.get("q") || "", limit: PAGE };
+    input.value = state.q;
+    const fold = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
     let matches: HTMLLIElement[] = [];
+    // Re-observing makes the observer report the marker's current position, so if "Show more" is already near the
+    // viewport after a filter change (or a load), the next batch still loads without needing a scroll.
+    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && loadMore(), { rootMargin: "800px 0px" });
     const render = () => {
       const shown = new Set(matches.slice(0, state.limit));
       for (const c of cards) c.hidden = !shown.has(c);
       for (const g of groups) g.hidden = !g.querySelector(".cards > li:not([hidden])");
       more.hidden = matches.length <= state.limit;
+      io.unobserve(more);
+      io.observe(more);
+    };
+    // Screen readers hear the count once typing pauses, not on every keystroke; chip clicks announce at once.
+    let liveTimer = 0;
+    const announce = (delay: number) => {
+      clearTimeout(liveTimer);
+      liveTimer = window.setTimeout(() => { live.textContent = count.textContent; }, delay);
     };
     const apply = () => {
       root.querySelectorAll<HTMLButtonElement>("[data-tag]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tag === state.tag)));
       root.querySelectorAll<HTMLButtonElement>("[data-product]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.product === state.product)));
-      matches = cards.filter((c) => (!state.tag || c.dataset.tags!.split(" ").includes(state.tag)) && (!state.product || c.dataset.product === state.product));
+      // Every word of the query must appear somewhere in the card's title, summary or tags ("pdf comp" finds "Compress a PDF").
+      const words = fold(state.q).split(/\s+/).filter(Boolean);
+      matches = cards.filter((c) => (!state.tag || c.dataset.tags!.split(" ").includes(state.tag)) && (!state.product || c.dataset.product === state.product)
+        && words.every((w) => c.dataset.text!.includes(w)));
       state.limit = PAGE;
       render();
       const n = matches.length;
-      count.textContent = `${n} result${n === 1 ? "" : "s"}`;
+      const query = state.q.trim();
+      count.textContent = `${n} result${n === 1 ? "" : "s"}${query ? ` for “${query}”` : ""}`;
+      emptyMsg.textContent = query ? `Nothing matches “${query}”.` : "Nothing matches yet.";
       empty.hidden = n > 0;
       const u = new URL(location.href);
       state.tag ? u.searchParams.set("tag", state.tag) : u.searchParams.delete("tag");
       state.product ? u.searchParams.set("product", state.product) : u.searchParams.delete("product");
+      query ? u.searchParams.set("q", query) : u.searchParams.delete("q");
       history.replaceState(null, "", u);
     };
     const loadMore = () => { if (matches.length > state.limit) { state.limit += PAGE; render(); } };
     document.querySelector("[data-more-btn]")!.addEventListener("click", loadMore);
-    new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && loadMore(), { rootMargin: "800px 0px" }).observe(more);
     root.addEventListener("click", (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
       if (!b) return;
       if (b.dataset.tag !== undefined) state.tag = b.dataset.tag;
       if (b.dataset.product !== undefined) state.product = b.dataset.product;
       apply();
+      announce(0);
     });
-    document.querySelector("[data-reset]")?.addEventListener("click", () => { state.tag = ""; state.product = ""; apply(); });
+    let timer = 0;
+    const search = () => { clearTimeout(timer); state.q = input.value; apply(); };
+    input.addEventListener("input", () => { clearTimeout(timer); timer = window.setTimeout(search, 80); announce(450); });
+    input.addEventListener("keydown", (e) => {
+      // Enter just closes the on-screen keyboard; results are already showing.
+      if (e.key === "Enter") { e.preventDefault(); search(); announce(0); input.blur(); return; }
+      if (e.key !== "Escape" || !input.value) return;
+      e.preventDefault();
+      input.value = "";
+      search();
+      announce(0);
+    });
+    // "/" jumps to the search box, unless you are already typing somewhere.
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement;
+      if (t.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])")) return;
+      e.preventDefault();
+      input.focus();
+    });
+    document.querySelector("[data-reset]")?.addEventListener("click", () => {
+      state.tag = ""; state.product = ""; state.q = input.value = "";
+      clearTimeout(timer);
+      apply();
+      announce(0);
+      input.focus();
+    });
     apply();
   }
 </script>
 
 <style>
-  .lib { max-width: 1180px; margin: 0 auto; padding: 56px clamp(16px, 4vw, 32px) 48px; }
+  .lib { box-sizing: border-box; width: 100%; max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 0 auto; padding: 56px var(--gutter) 48px; }
   h1 { font-size: clamp(40px, 6vw, 72px); letter-spacing: -.04em; line-height: 1; font-weight: 800; margin: 0 0 12px; }
   .lede { font-size: 19px; color: var(--ink-2); max-width: 600px; line-height: 1.5; margin: 0 0 28px; }
   .lede a { color: inherit; text-decoration-color: var(--lime-deep); text-underline-offset: 3px; }
 
   .filters { position: sticky; top: 64px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 12px 0;
-    background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--hairline); }
+    background: var(--paper); border-bottom: 1px solid var(--hairline); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips button { border: 1px solid var(--hairline); background: var(--surface); padding: 6px 12px; border-radius: 99px; font: 500 13.5px inherit; font-family: inherit; color: var(--ink-2); cursor: pointer; transition: border-color .12s; }
   .chips button:hover { border-color: var(--lime-deep); color: var(--ink); }
   .chips button[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: var(--on-lime); font-weight: 700; }
   .filters span { opacity: .6; font-size: .9em; margin-left: 2px; }
+  .search { position: relative; flex: 1 1 100%; max-width: 460px; }
+  .search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--ink-3); pointer-events: none; }
+  .search input { display: block; width: 100%; height: 42px; box-sizing: border-box; padding: 0 14px 0 40px; border: 1px solid var(--hairline); border-radius: 99px;
+    background: var(--surface); color: var(--ink); font-family: inherit; font-size: 15px; font-weight: 500; transition: border-color .12s; }
+  .search input::placeholder { color: var(--ink-3); opacity: 1; }
+  .search input:hover { border-color: var(--lime-deep); }
+  .search input:focus-visible { outline: 2px solid var(--lime-deep); outline-offset: 2px; border-color: var(--lime-deep); }
+  .search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; cursor: pointer; background: var(--ink-3);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 4l-8 8' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 4l-8 8' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+  .search input::-webkit-search-cancel-button:hover { background: var(--ink); }
   button:focus-visible { outline: 2px solid var(--lime-deep); outline-offset: 2px; }
   .count { font-size: 14px; color: var(--ink-3); margin: 16px 0 12px; }
 
-  .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
-  .cards a { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 14px 14px 18px; border-radius: 22px; background: var(--surface);
-    border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); color: var(--ink); text-decoration: none; transition: transform .15s, border-color .15s; box-sizing: border-box; }
-  .cards a:hover { transform: translateY(-2px); border-color: var(--lime-deep); }
-  .pv { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; height: 96px; padding: 8px; border-radius: 14px; background: var(--paper-2); margin-bottom: 4px; }
-  .pv i { border-radius: 5px; }
-  .pv.txt { display: flex; align-items: flex-end; padding: 14px 16px; background: var(--solid); color: var(--on-solid); position: relative; overflow: hidden; }
-  .pv.txt::after { content: ""; position: absolute; right: -30px; top: -30px; width: 120px; height: 120px; border-radius: 50%; background: var(--lime); opacity: .9; }
-  .pv.txt b { position: relative; z-index: 1; font-size: 20px; letter-spacing: -.02em; line-height: 1.1; max-width: 75%; }
-  .meta, .cards h3, .cards p, .tg { padding: 0 6px; }
-  .meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-3); }
-  .kind { font-weight: 700; }
-  .cards h3 { margin: 0; font-size: 21px; letter-spacing: -.02em; line-height: 1.2; }
-  .cards p { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; flex: 1; }
-  .tg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-  .tg span { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: var(--sage-soft); color: var(--ink-2); }
+  .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
   .cards li[hidden], .grp[hidden] { display: none; }
-  .cards > li { content-visibility: auto; contain-intrinsic-size: auto 360px; }
+  .cards > li { content-visibility: auto; contain-intrinsic-size: auto 240px; }
   .grp { margin-top: 28px; }
   .grp-h { margin: 0 0 14px; font-size: clamp(24px, 3vw, 32px); letter-spacing: -.03em; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .grp-h a { color: inherit; text-decoration: none; }
@@ -154,6 +203,5 @@ const tags = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
   .more button { border: 1px solid var(--hairline); background: var(--surface); padding: 10px 20px; border-radius: 99px; font: 700 15px inherit; font-family: inherit; color: var(--ink); cursor: pointer; }
   .empty { margin: 32px 0; color: var(--ink-2); }
   .empty button { border: 0; background: none; color: var(--lime-deep); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
-  @media (max-width: 640px) { .filters { position: static; } .cards { grid-template-columns: 1fr; } }
-  @media (prefers-reduced-motion: reduce) { .cards a { transition: none; } .cards a:hover { transform: none; } }
+  @media (max-width: 640px) { .filters { position: static; } .search { max-width: none; } .search input { font-size: 16px; } .cards { grid-template-columns: 1fr; } }
 </style>

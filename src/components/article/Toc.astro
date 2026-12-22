@@ -1,0 +1,55 @@
+---
+// "On this page" for article pages. Wide screens: a sticky left column, always open. Below 1080px it sits under the
+// title as a collapsed <details>, so the article starts right away.
+interface Props { headings: { depth: number; slug: string; text: string }[] }
+const toc = Astro.props.headings.filter((h) => h.depth === 2);
+---
+{toc.length > 2 && (
+  <details class="toc" open data-toc-box>
+    <summary>On this page</summary>
+    <ol data-toc-list>{toc.map((h) => <li><a href={`#${h.slug}`} data-toc={h.slug}>{h.text}</a></li>)}</ol>
+  </details>
+)}
+<script>
+  const box = document.querySelector<HTMLDetailsElement>("[data-toc-box]");
+  const list = box?.querySelector("[data-toc-list]");
+  if (box && list) {
+    // Rebuild the list from the rendered page so component headings (e.g. each tool section) are included.
+    const hs = [...document.querySelectorAll<HTMLElement>(".prose h2")].map((h) => ({ id: h.id || h.closest<HTMLElement>("[id]")?.id, text: h.textContent?.trim() })).filter((h) => h.id && h.text);
+    list.innerHTML = "";
+    for (const h of hs) { const li = document.createElement("li"); const a = document.createElement("a"); a.href = `#${h.id}`; a.dataset.toc = h.id!; a.textContent = h.text!; li.append(a); list.append(li); }
+    // Collapsed on narrow screens; always open as a side column on wide ones.
+    const wide = matchMedia("(min-width: 1080px)");
+    const sync = () => { box.open = wide.matches; };
+    sync();
+    wide.addEventListener("change", sync);
+    box.querySelector("summary")!.addEventListener("click", (e) => { if (wide.matches) e.preventDefault(); });
+    list.addEventListener("click", (e) => { if (!wide.matches && (e.target as HTMLElement).closest("a")) box.open = false; });
+    // Highlight the section currently in view.
+    const links = [...list.querySelectorAll<HTMLAnchorElement>("[data-toc]")];
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => {
+        for (const e of es) if (e.isIntersecting) links.forEach((l) => l.classList.toggle("cur", l.dataset.toc === e.target.id));
+      }, { rootMargin: "-20% 0px -70% 0px" });
+      links.forEach((l) => { const el = document.getElementById(l.dataset.toc!); if (el) io.observe(el); });
+    }
+  }
+</script>
+<style>
+  .toc { position: sticky; top: 84px; max-height: calc(100dvh - 100px); overflow-y: auto; scrollbar-width: thin; }
+  summary { list-style: none; margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  summary::-webkit-details-marker { display: none; }
+  ol { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--hairline); }
+  .toc :global(a) { display: block; padding: 5px 0 5px 12px; margin-left: -2px; border-left: 2px solid transparent; font-size: 14px; line-height: 1.35; color: var(--ink-2); text-decoration: none; }
+  .toc :global(a:hover) { color: var(--ink); }
+  .toc :global(a.cur) { color: var(--ink); font-weight: 600; border-left-color: var(--lime-deep); }
+  :global([data-theme="dark"]) .toc :global(a.cur) { border-left-color: var(--lime); }
+  .toc :global(a:focus-visible), summary:focus-visible { outline: 2px solid var(--lime-deep); outline-offset: 2px; border-radius: 6px; }
+  @media (max-width: 1079px) {
+    .toc { position: static; max-height: none; overflow: visible; padding: 12px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--card-border); }
+    summary { margin: 0; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    summary::after { content: "+"; font-size: 18px; font-weight: 600; letter-spacing: 0; }
+    .toc[open] summary { margin-bottom: 10px; }
+    .toc[open] summary::after { content: "−"; }
+  }
+</style>

@@ -1,5 +1,5 @@
 ---
-// /tools hub: category cards, then every live tool under its category heading. All generated from src/tools.js.
+// /tools hub: a compact jump bar of the categories, then every live tool under its category heading. All generated from src/tools.js.
 import Base from "../layouts/Base.astro";
 import MoreTopics from "../components/MoreTopics.astro";
 import ToolCard from "../components/ToolCard.astro";
@@ -14,7 +14,7 @@ import VeilmendMark from "../components/VeilmendMark.astro";
 import lmRaw from "../assets/brand/linemend-logo.svg?raw";
 import pmRaw from "../assets/brand/picmend-logo.svg?raw";
 import vmRaw from "../assets/brand/veilmend-logo.svg?raw";
-// Brand logos for the category cards: drop the ground shadow, crop to the tile, give gradients unique ids.
+// Brand logos for the jump bar: drop the ground shadow, crop to the tile, give gradients unique ids.
 const tile = (raw: string, id: string) => raw.replace(/<ellipse class="lm-shadow"[^>]*\/>/, "").replace('viewBox="0 0 120 120"', 'viewBox="16 16 90 90" aria-hidden="true" focusable="false"').replace(/id="sh"/g, `id="${id}"`).replace(/url\(#sh\)/g, `url(#${id})`);
 const LOGOS: Record<string, string> = { pdf: tile(lmRaw, "cat-lm-sh"), image: tile(pmRaw, "cat-pm-sh"), privacy: tile(vmRaw, "cat-vm-sh") };
 // Order on this page: Linemend, Picmend, Veilmend, then the small helpers under "Other tools".
@@ -22,6 +22,8 @@ const ORDER = ["pdf", "image", "privacy"];
 const cats = [...CATEGORIES].sort((a, b) => (ORDER.indexOf(a.id) + 1 || 99) - (ORDER.indexOf(b.id) + 1 || 99));
 const branded = cats.filter((c) => c.brand);
 const others = cats.filter((c) => !c.brand);
+// tools.js has no "added" date, so "New" is on nearly every card and says nothing. Keep only Beta / Editor.
+const card = <T extends { tag?: string }>(t: T): T => ({ ...t, tag: t.tag?.split(" · ").filter((x) => x !== "New").join(" · ") || undefined });
 const jsonLd = [
   { "@context": "https://schema.org", "@type": "ItemList", name: "Free browser tools", itemListElement: TOOLS.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: `${SITE.url}${t.url}` })) },
   breadcrumbLd([["Home", ""], ["Tools", "/tools"]]),
@@ -30,30 +32,35 @@ const count = (n: number) => `${n} tool${n === 1 ? "" : "s"}`;
 ---
 <Base title="Free online tools: Linemend PDF, Picmend image, Veilmend privacy" shareTitle="Free tools" description="Free tools that run in your browser: Linemend PDF editor and converters, Picmend image editor and background remover, Veilmend privacy tools and a QR code generator. No upload." image="/og/tools.png" jsonLd={jsonLd}>
   <main class="tools-page">
-    <span class="label">Tools</span>
-    <h1>Tools</h1>
-    <p class="lede"><b>Linemend</b> for PDFs, <b>Picmend</b> for images, <b>Veilmend</b> for privacy, plus a few small helpers. All free, all in your browser. No sign up, and your files and text never leave your device.</p>
-    <DeviceBadge />
+    <header class="hub-head">
+      <div class="hh-txt">
+        <span class="label">Tools</span>
+        <h1>Tools</h1>
+        <p class="lede"><b>Linemend</b> for PDFs, <b>Picmend</b> for images, <b>Veilmend</b> for privacy, plus a few small helpers. All free, with no sign up.</p>
+        <DeviceBadge />
+      </div>
 
-    <ul class="cats" aria-label="Tool categories">
-      {cats.map((c) => (
-        <li>
-          <a class="cat" href={c.url}>
-            {LOGOS[c.id] ? <span class="c-ic c-logo" set:html={LOGOS[c.id]} /> : <span class="c-ic"><Icon name={c.icon} size={26} /></span>}
-            <span class="c-txt">{c.brand ? <b>{c.brand} <small>{c.name}</small></b> : <b>{c.name}</b>}<span>{c.tagline}</span></span>
-            <span class="c-n">{count(c.tools.length)}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
+      {/* Jump bar: in-page links to each section below. Each section heading links to its hub page. */}
+      <ul class="cats" aria-label="Jump to a category">
+        {cats.map((c) => (
+          <li>
+            <a class="cat" href={`#g-${c.brand ? c.id : "other"}`}>
+              {LOGOS[c.id] ? <span class="c-ic c-logo" set:html={LOGOS[c.id]} /> : <span class="c-ic"><Icon name={c.icon} size={22} /></span>}
+              <span class="c-txt"><b>{c.brand ?? c.name}</b><span>{c.tagline}</span></span>
+              <span class="c-n">{count(c.tools.length)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </header>
 
     {branded.map((c) => (
       <section class="group" aria-labelledby={`g-${c.id}`}>
         <div class="g-head">
-          <h2 id={`g-${c.id}`}><a href={c.url}>{c.id === "pdf" ? <LinemendMark size={34} byline={false} /> : c.id === "privacy" ? <VeilmendMark size={34} /> : <PicmendMark size={34} />} <span class="g-sub">{c.name}</span></a></h2>
-          <a class="g-all" href={c.url}>All {c.brand} tools <Icon name="arrow" size={16} /></a>
+          <h2 id={`g-${c.id}`}><a href={c.url}>{c.id === "pdf" ? <LinemendMark size={34} byline={false} /> : c.id === "privacy" ? <VeilmendMark size={34} /> : <PicmendMark size={34} />} <span class="g-sub">{c.name}</span><Icon name="arrow" size={20} /></a></h2>
+          <p class="g-tag">{c.tagline}</p>
         </div>
-        <div class="grid">{c.tools.map((t) => <ToolCard tool={t} level={3} />)}</div>
+        <div class="grid">{c.tools.map((t) => <ToolCard tool={card(t)} level={3} />)}</div>
       </section>
     ))}
 
@@ -62,8 +69,8 @@ const count = (n: number) => `${n} tool${n === 1 ? "" : "s"}`;
         <div class="g-head"><h2 id="g-other">Other tools</h2></div>
         {others.map((c) => (
           <div class="sub">
-            <div class="g-head"><h3><a href={c.url}>{c.name}</a></h3><a class="g-all" href={c.url}>{c.name} page <Icon name="arrow" size={16} /></a></div>
-            <div class="grid">{c.tools.map((t) => <ToolCard tool={t} level={4} />)}</div>
+            <div class="g-head"><h3><a href={c.url}>{c.name}<Icon name="arrow" size={18} /></a></h3><p class="g-tag">{c.tagline}</p></div>
+            <div class="grid">{c.tools.map((t) => <ToolCard tool={card(t)} level={4} />)}</div>
           </div>
         ))}
       </section>
@@ -73,29 +80,34 @@ const count = (n: number) => `${n} tool${n === 1 ? "" : "s"}`;
 </Base>
 
 <style>
-  .tools-page { max-width: 1320px; margin: 0 auto; padding: 64px clamp(16px, 4vw, 48px) 0; }
+  .tools-page { max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 0 auto; padding: 64px var(--gutter) 0; box-sizing: border-box; }
+  .hub-head { display: grid; gap: 28px 64px; align-items: end; }
+  @media (min-width: 1100px) { .hub-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); } .cats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.04em; margin: 10px 0 12px; line-height: 1; font-weight: 800; }
-  .lede { font-size: 19px; color: var(--ink-2); max-width: 620px; line-height: 1.5; margin: 0 0 16px; }
-  .cats { list-style: none; padding: 0; margin: 28px 0 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-  .cat { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 20px; background: var(--surface); border: 1px solid var(--hairline); color: inherit; text-decoration: none; height: 100%; box-sizing: border-box; transition: border-color .15s; }
+  .lede { font-size: 19px; color: var(--ink-2); max-width: var(--measure); line-height: 1.5; margin: 0 0 16px; }
+  .cats { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 10px; }
+  .cat { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--hairline); color: inherit; text-decoration: none; height: 100%; box-sizing: border-box; transition: border-color .15s; }
   .cat:hover { border-color: var(--lime-deep); }
   .cat:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  .c-ic { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 16px; background: var(--lime); color: var(--on-lime); }
+  .c-ic { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--lime); color: var(--on-lime); }
   .c-logo { background: none; border-radius: 0; }
   .c-logo :global(svg) { display: block; width: 100%; height: 100%; }
-  .c-txt { flex: 1; display: grid; gap: 2px; min-width: 0; }
-  .c-txt b { font-size: 18px; letter-spacing: -.01em; }
-  .c-txt span { color: var(--ink-2); font-size: 14.5px; }
+  .c-txt { flex: 1; display: grid; gap: 1px; min-width: 0; }
+  .c-txt b { font-size: 16px; letter-spacing: -.01em; }
+  .c-txt span { color: var(--ink-2); font-size: 13.5px; line-height: 1.35; }
   .c-n { flex: none; font: 600 11px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
-  .group { margin-top: 48px; }
-  .g-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-bottom: 16px; }
-  .g-head h2 { margin: 0; font-size: clamp(26px, 3vw, 36px); letter-spacing: -.03em; }
+  .group { margin-top: 56px; scroll-margin-top: 80px; }
+  .g-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-bottom: 18px; }
+  .g-head h2 { margin: 0; font-size: clamp(26px, 3vw, 36px); letter-spacing: -.03em; scroll-margin-top: 80px; }
   .g-head h2 a, .g-head h3 a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .g-head h3 a { gap: 8px; }
+  .g-head a :global(svg) { color: var(--lime-deep); transition: transform .15s; }
+  .g-head a:hover :global(svg) { transform: translateX(3px); }
+  .g-head a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
   .g-sub { font-size: 16px; font-weight: 600; color: var(--ink-3); letter-spacing: 0; line-height: 1; padding: 4px 10px; border: 1px solid var(--hairline); border-radius: 99px; }
-  .c-txt small { display: block; font: 600 11px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); margin-top: 2px; }
-  .sub { margin-top: 24px; }
+  .g-tag { margin: 0; color: var(--ink-2); font-size: 15.5px; }
+  .sub { margin-top: 20px; }
   .sub h3 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
-  .g-all { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--lime-deep); text-decoration: none; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-  @media (prefers-reduced-motion: reduce) { .cat { transition: none; } }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+  @media (prefers-reduced-motion: reduce) { .cat, .g-head a :global(svg) { transition: none; } .g-head a:hover :global(svg) { transform: none; } }
 </style>

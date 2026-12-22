@@ -30,12 +30,12 @@ const jsonLd = [
 ---
 <Base title={t.title} description={t.summary} image={`/og/${t.slug}.png`} published={new Date(t.date)} tags={t.tags} jsonLd={jsonLd}>
   {/* Astro needs each hydrated component used literally, so list them explicitly. */}
-  {s === "ai-jobs" && <AiJobs client:load />}
-  {s === "ai-tools-cost" && <AiToolsCost client:load />}
-  {s === "how-rare-are-you" && <HowRare client:load />}
-  {s === "how-ai-thinks" && <HowAiThinks client:load />}
-  {s === "how-ai-edits-video" && <HowAiEditsVideo client:load />}
-  {s === "your-rung-2036" && <YourRung client:load />}
+  {s === "ai-jobs" && <AiJobs client:idle />}
+  {s === "ai-tools-cost" && <AiToolsCost client:idle />}
+  {s === "how-rare-are-you" && <HowRare client:idle />}
+  {s === "how-ai-thinks" && <HowAiThinks client:idle />}
+  {s === "how-ai-edits-video" && <HowAiEditsVideo client:idle />}
+  {s === "your-rung-2036" && <YourRung client:idle />}
   <MoreTopics current={s} tags={t.tags} />
   <div class="prose-wrap" style="padding-top:0"><Subscribe source={`tool:${s}`} /></div>
 </Base>

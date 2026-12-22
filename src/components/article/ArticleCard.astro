@@ -1,0 +1,43 @@
+---
+// One article (or finding) card, shared by /articles and /tags/<tag>. The brand logo marks the product, so the
+// card states the title once. `skip` drops tags that every card in the list would repeat (e.g. "Tools").
+import { fmtDate } from "../../lib/content.js";
+interface Entry { kind: string; url: string; title: string; description: string; date: Date; tags: string[]; product: string }
+// `showKind` off where a group heading above already names the product.
+interface Props { e: Entry; skip?: string[]; level?: 2 | 3; showKind?: boolean }
+const { e, skip = [], level = 3, showKind = true } = Astro.props;
+const BRANDS: Record<string, string> = { linemend: "Linemend", picmend: "Picmend", veilmend: "Veilmend" };
+const brand = BRANDS[e.product];
+const kind = brand ?? (e.kind === "tool" ? "Interactive" : "Article");
+const icon = brand ? `/${e.product}/favicon.svg` : "/favicon.svg";
+const lower = skip.map((t) => t.toLowerCase());
+const tags = e.tags.filter((t) => !lower.includes(t.toLowerCase()));
+const H = level === 2 ? "h2" : "h3";
+---
+<a href={e.url} class="acard" data-brand={brand ? e.product : "other"}>
+  <span class="ac-top">
+    <img src={icon} alt="" width="36" height="36" loading="lazy" decoding="async" />
+    {showKind && <span class="ac-kind">{kind}</span>}
+    <time datetime={e.date.toISOString()}>{fmtDate(e.date)}</time>
+  </span>
+  <H class="ac-t">{e.title}</H>
+  <p>{e.description}</p>
+  {tags.length > 0 && <span class="ac-tg">{tags.map((t) => <span>{t}</span>)}</span>}
+</a>
+
+<style>
+  .acard { display: flex; flex-direction: column; gap: 10px; height: 100%; box-sizing: border-box; padding: 16px 18px 18px; border-radius: 20px;
+    background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); color: var(--ink); text-decoration: none;
+    transition: transform .15s, border-color .15s; }
+  .acard:hover { transform: translateY(-2px); border-color: var(--lime-deep); }
+  .acard:focus-visible { outline: 2px solid var(--lime-deep); outline-offset: 2px; }
+  .ac-top { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-3); }
+  .ac-top img { flex: none; width: 36px; height: 36px; border-radius: 10px; }
+  .ac-kind { font-weight: 700; color: var(--ink-2); }
+  .ac-top time { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .ac-t { margin: 0; font-size: 19px; letter-spacing: -.02em; line-height: 1.22; font-weight: 800; }
+  .acard p { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; flex: 1; }
+  .ac-tg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ac-tg span { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: var(--sage-soft); color: var(--ink-2); }
+  @media (prefers-reduced-motion: reduce) { .acard { transition: none; } .acard:hover { transform: none; } }
+</style>

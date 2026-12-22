@@ -1,7 +1,8 @@
 ---
-// Crawlable, visible copy under each tool: how to use (3 steps), about, FAQ and related tools.
+// Crawlable, visible copy under each tool: FAQ, plus screenshot, limits, presets, guides and tools from other
+// categories beside it. Steps and key points live in ToolAside (rendered once); the meta description stays in <head>.
 // The tools render client-side only, so this is the text search engines and link previews can read.
-import { getTool, toolFaq, toolFeatures, relatedTools } from "../tools.js";
+import { getTool, toolFaq, relatedTools, TOOLS } from "../tools.js";
 import ToolIcon from "./ToolIcon.astro";
 import { existsSync } from "node:fs";
 import { variantsForTool, variantUrl, TOOL_GUIDES, TOOL_SHOTS } from "../picmendVariants.js";
@@ -9,8 +10,8 @@ import { getArticles } from "../lib/content.js";
 interface Props { slug: string }
 const t = getTool(Astro.props.slug);
 const faq = toolFaq(t);
-const feats = toolFeatures(t);
-const related = relatedTools(t.slug, Math.max(4, t.related?.length ?? 0));
+// ToolNav already lists this category, so only suggest tools from the other categories (hand-picked ones first).
+const related = relatedTools(t.slug, TOOLS.length).filter((r) => r.category !== t.category).slice(0, 4);
 // TODO(demo): record the editor demo and save it as public/linemend/pdf-editor-demo.webm (1280x720) with a poster frame
 // public/linemend/pdf-editor-demo.webp. Until the file exists nothing is shown (no empty placeholder box).
 // Picmend: preset landing pages and published guides for this tool (unpublished guide slugs are skipped).
@@ -20,78 +21,83 @@ const guideIds = TOOL_GUIDES[t.slug] || [];
 const guides = guideIds.length ? (await getArticles()).filter((a) => guideIds.includes(a.id)).sort((a, b) => guideIds.indexOf(a.id) - guideIds.indexOf(b.id)) : [];
 const hasDemo = !!t.demo && existsSync(new URL(`../../public${t.demo.src}`, import.meta.url));
 ---
-<section class="tool-about" aria-labelledby="tool-howto-h">
+<section class="tool-about" aria-labelledby="tool-faq-h">
   {t.demo && hasDemo && (
     <figure class="demo">
       <video class="demo-box" src={t.demo.src} poster={t.demo.poster} width={t.demo.width} height={t.demo.height} autoplay muted loop playsinline preload="none" aria-label={t.demo.alt} />
       <figcaption>{t.demo.alt}</figcaption>
     </figure>
   )}
-  <div class="ta-dup">
-    <h2 id="tool-howto-h">{t.limits ? "How it works" : `How to use ${t.name}`}</h2>
-    <ol class="howto">{t.steps.map((s) => <li>{s}</li>)}</ol>
+  <div class="ta-main">
+    <h2 id="tool-faq-h">Frequently asked questions</h2>
+    <dl>{faq.map(([q, a]) => <div><dt>{q}</dt><dd>{a}</dd></div>)}</dl>
+    {t.guide && <p class="guide-link">Step-by-step guide with screenshots: <a href={t.guide}>{t.guide.includes("free-pdf-tools") ? "Free PDF tools guide" : "Read the guide"}</a></p>}
   </div>
-  {t.guide && <p class="guide-link">Step-by-step guide with screenshots: <a href={t.guide}>{t.guide.includes("free-pdf-tools") ? "Free PDF tools guide" : "Read the guide"}</a></p>}
-  <h2>About {t.name}</h2>
-  <p>{t.description}</p>
-  {shot && <figure class="pm-shot"><img src={shot.src} width={shot.w} height={shot.h} alt={shot.alt} loading="lazy" decoding="async" /><figcaption>{shot.alt}.</figcaption></figure>}
-  {feats.length > 0 && <ul class="feat ta-dup">{feats.map((f) => <li>{f}</li>)}</ul>}
-  {t.limits && (
-    <>
-      <h2>What {t.category === "privacy" ? "Veilmend" : "Linemend"} can't do yet</h2>
-      <ul class="limits">{t.limits.map((l) => <li>{l}</li>)}</ul>
-    </>
-  )}
-  {presets.length > 0 && (
-    <>
-      <h2>Popular presets</h2>
-      <ul class="pm-chips">{presets.map((v) => <li><a href={variantUrl(v.slug)}>{v.name}</a></li>)}</ul>
-    </>
-  )}
-  {guides.length > 0 && (
-    <>
-      <h2>Guides</h2>
-      <ul class="pm-guides">{guides.map((g) => <li><a href={`/articles/${g.id}`}>{g.data.title}</a></li>)}</ul>
-    </>
-  )}
-  <h2 id="tool-faq-h">Frequently asked questions</h2>
-  <dl>{faq.map(([q, a]) => <><dt>{q}</dt><dd>{a}</dd></>)}</dl>
-  {related.length > 0 && (
-    <div class="ta-dup">
-      <h2>Related tools</h2>
-      <ul class="related">
-        {related.map((r) => (
-          <li><a href={r.url}><span class="r-ic"><ToolIcon slug={r.slug} fallback={r.icon} flat /></span><span><b>{r.name}</b><small>{r.blurb}</small></span></a></li>
-        ))}
-      </ul>
-    </div>
-  )}
+  <div class="ta-side">
+    {shot && <figure class="pm-shot"><img src={shot.src} width={shot.w} height={shot.h} alt={shot.alt} loading="lazy" decoding="async" /><figcaption>{shot.alt}.</figcaption></figure>}
+    {t.limits && (
+      <div>
+        <h2>What {t.category === "privacy" ? "Veilmend" : "Linemend"} can't do yet</h2>
+        <ul class="limits">{t.limits.map((l) => <li>{l}</li>)}</ul>
+      </div>
+    )}
+    {presets.length > 0 && (
+      <div>
+        <h2>Popular presets</h2>
+        <ul class="pm-chips">{presets.map((v) => <li><a href={variantUrl(v.slug)}>{v.name}</a></li>)}</ul>
+      </div>
+    )}
+    {guides.length > 0 && (
+      <div>
+        <h2>Guides</h2>
+        <ul class="pm-guides">{guides.map((g) => <li><a href={`/articles/${g.id}`}>{g.data.title}</a></li>)}</ul>
+      </div>
+    )}
+    {related.length > 0 && (
+      <div>
+        <h2>More tools</h2>
+        <ul class="related">
+          {related.map((r) => (
+            <li><a href={r.url}><span class="r-ic"><ToolIcon slug={r.slug} fallback={r.icon} flat /></span><span><b>{r.name}</b><small>{r.blurb}</small></span></a></li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </div>
 </section>
 
 <style>
-  /* Shown in the right panel on wide screens, so not repeated here. */
-  @media (min-width: 1440px) { :global(.tool:has(.tool-aside)) .ta-dup { display: none; } }
-  .tool-about { max-width: 820px; margin: 24px auto 48px; padding: 0 clamp(16px, 4vw, 48px); color: var(--ink-2); line-height: 1.6; }
-  .tool-about h2 { color: var(--ink); font-size: 22px; letter-spacing: -.02em; margin: 32px 0 8px; }
-  .tool-about dt { color: var(--ink); font-weight: 700; margin-top: 12px; }
-  .tool-about dd { margin: 2px 0 0; }
-  .howto { counter-reset: step; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-  .howto li { counter-increment: step; display: flex; gap: 12px; align-items: baseline; }
-  .howto li::before { content: counter(step); flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 99px; background: var(--lime); color: var(--on-lime); font-weight: 800; font-size: 14px; }
+  /* Two columns across the centre column: FAQ at a readable measure, links and extras beside it. */
+  .tool-about { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 56px; margin: 48px 0; color: var(--ink-2); line-height: 1.6; }
+  @container (min-width: 760px) {
+    .tool-about { grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); }
+    .demo { grid-column: 1 / -1; }
+  }
+  .ta-main { min-width: 0; max-width: var(--measure); }
+  .ta-side { min-width: 0; display: grid; align-content: start; gap: 8px; }
+  .tool-about h2 { color: var(--ink); font-size: 22px; letter-spacing: -.02em; margin: 24px 0 8px; }
+  .ta-main h2:first-child, .ta-side > :first-child > h2:first-child { margin-top: 0; }
+  .ta-side > .pm-shot:first-child { margin-top: 0; }
+  .tool-about dl { margin: 0; }
+  .tool-about dl > div { padding: 12px 0; border-bottom: 1px solid var(--hairline); }
+  .tool-about dl > div:last-child { border-bottom: 0; }
+  .tool-about dt { color: var(--ink); font-weight: 700; }
+  .tool-about dd { margin: 4px 0 0; }
   .demo { margin: 0 0 8px; }
   .demo-box { width: 100%; height: auto; aspect-ratio: 16/9; max-width: 1280px; display: grid; place-items: center; border-radius: 16px; border: 1px dashed var(--hairline); background: var(--paper-2); color: var(--ink-3); font: 600 13px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .08em; }
   .demo figcaption { font-size: 13.5px; margin-top: 6px; color: var(--ink-3); }
   .pm-chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
   .pm-chips a { display: inline-block; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--hairline); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14.5px; }
   .pm-chips a:hover { border-color: var(--lime-deep); }
-  .pm-guides { padding-left: 20px; }
+  .pm-guides { padding-left: 20px; margin: 0; }
   .pm-guides a { color: var(--ink); font-weight: 600; }
-  .pm-shot { margin: 16px 0 0; }
+  .pm-shot { margin: 24px 0 0; }
   .pm-shot img { width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--hairline); }
   .pm-shot figcaption { font-size: 13.5px; color: var(--ink-3); margin-top: 6px; }
+  .guide-link { margin: 16px 0 0; }
   .guide-link a { color: var(--ink); font-weight: 700; }
-  .limits { padding-left: 20px; display: grid; gap: 6px; }
-  .related { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+  .limits { padding-left: 20px; margin: 0; display: grid; gap: 6px; }
+  .related { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px; }
   .related a { display: flex; gap: 12px; padding: 14px; border-radius: 16px; border: 1px solid var(--hairline); color: inherit; text-decoration: none; height: 100%; box-sizing: border-box; }
   .related a:hover { border-color: var(--lime-deep); }
   .related a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }

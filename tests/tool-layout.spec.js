@@ -21,7 +21,9 @@ for (const url of PAGES) {
         await expect(page.locator("nav.tool-nav")).toBeInViewport();
         await expect(aside).toBeInViewport();
       } else {
-        await expect(aside).toBeHidden();
+        // Below 1440px the same quick help sits under the tool (rendered once, moved by the grid).
+        const [m, a] = await Promise.all([page.locator(".tool-main").boundingBox(), aside.boundingBox()]);
+        expect(a.y).toBeGreaterThanOrEqual(m.y + m.height - 1);
       }
       if (w >= 900) {
         const nav = await page.locator("nav.tool-nav").evaluate((n) => ({ oy: getComputedStyle(n).overflowY, pos: getComputedStyle(n).position }));

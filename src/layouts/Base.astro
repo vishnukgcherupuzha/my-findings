@@ -61,11 +61,16 @@ const loadAds = ads && SITE.adsenseClient;
 <!doctype html>
 <html lang={SITE.locale} data-brand={pm ? "picmend" : lm ? "linemend" : vm ? "veilmend" : undefined}>
   <head>
-    <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-PWKXBCTW"></script>
     <script is:inline>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
+      // GTM waits until the page has loaded and the main thread is idle, so it never competes with the first paint.
+      (function () {
+        var go = function () { var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-PWKXBCTW'; document.head.appendChild(s); };
+        var idle = function () { if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 200); };
+        if (document.readyState === 'complete') idle(); else addEventListener('load', idle, { once: true });
+      })();
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -129,5 +134,16 @@ const loadAds = ads && SITE.adsenseClient;
     <slot />
     {footer && <Footer />}
     {(lm || pm) && <LinemendInstall />}
+    <script is:inline>
+      // Decorative loops ([data-deco], .soon-badge) pause off screen (class "paused") and while the tab is hidden.
+      (function () {
+        var els = document.querySelectorAll('[data-deco], .soon-badge');
+        if (els.length && 'IntersectionObserver' in window) {
+          var io = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('paused', !e.isIntersecting); }); });
+          els.forEach(function (el) { io.observe(el); });
+        }
+        document.addEventListener('visibilitychange', function () { document.documentElement.classList.toggle('deco-paused', document.hidden); });
+      })();
+    </script>
   </body>
 </html>

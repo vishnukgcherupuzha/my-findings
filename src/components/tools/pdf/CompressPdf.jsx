@@ -121,7 +121,6 @@ export default function CompressPdf() {
           <button type="button" className="btn primary pick" onClick={() => inputRef.current?.click()}>Choose a PDF</button>
           {state.status === "error" && <p className="err" role="alert">{state.msg}</p>}
           <ul className="facts">
-            <li><b>Stays on your device.</b> Nothing is uploaded.</li>
             <li><b>Text stays text.</b> Only images are shrunk (except Max).</li>
             <li><b>Up to 50 MB.</b> Any number of pages.</li>
           </ul>

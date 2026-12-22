@@ -75,7 +75,6 @@ export default function RedactPdf() {
           <button type="button" className="btn primary pick" onClick={() => inputRef.current?.click()}>Choose a PDF</button>
           {state.status === "error" && <p className="err" role="alert"><WarnIcon /> {state.msg}</p>}
           <ul className="facts">
-            <li><b>Stays on your device.</b> Nothing is uploaded.</li>
             <li><b>Removed, not covered.</b> Every page is rebuilt as an image.</li>
             <li><b>You review it.</b> Every box is listed before you save.</li>
           </ul>
