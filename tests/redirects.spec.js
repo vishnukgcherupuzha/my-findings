@@ -1,12 +1,11 @@
 // Every REDIRECTS entry (src/tools.js, written to dist/_redirects) is one 301 hop straight to a page that exists.
 // A chain (old URL -> another redirect -> page) wastes crawl budget and loses signals, so the target must answer 200 itself.
-// Trailing-slash forms (/tools/pdf-editor/) are not covered: dist/_redirects lists exact paths only, and tests/serve.mjs
-// answers 404 for them, so they are not a single hop here (see docs/tasks/2026-12-22-picmend-expansion/handoff/F.md).
+// Trailing-slash forms (/heic-to-jpg/) are listed in dist/_redirects too, so they are one hop as well.
 import { test, expect } from "./fixtures.js";
 import { REDIRECTS } from "../src/tools.js";
 
 for (const r of REDIRECTS) {
-  for (const from of [r.from, `${r.from}.html`]) {
+  for (const from of [r.from, `${r.from}/`, `${r.from}.html`]) {
     test(`${from} is one 301 to ${r.to}`, async ({ request }) => {
       const res = await request.get(from, { maxRedirects: 0 });
       expect(res.status()).toBe(301);

@@ -15,7 +15,9 @@ const toolRedirects = {
   name: "tool-redirects",
   hooks: {
     "astro:build:done": ({ dir }) => {
-      const lines = REDIRECTS.flatMap((r) => [`${r.from} ${r.to} 301`, `${r.from}.html ${r.to} 301`]);
+      // Each old URL also gets its trailing-slash form (/heic-to-jpg/): Cloudflare matches _redirects paths exactly, so
+      // without it the slash version 404s instead of going straight to the page in one hop.
+      const lines = REDIRECTS.flatMap((r) => [`${r.from} ${r.to} 301`, `${r.from}/ ${r.to} 301`, `${r.from}.html ${r.to} 301`]);
       writeFileSync(new URL("_redirects", dir), lines.join("\n") + "\n");
       // Picmend: the ONNX Runtime wasm is loaded from /ai/ort/ (R2, see src/lib/ai/assets.js); drop the unused bundled copy, it's over the 25 MiB asset limit.
       const astroDir = new URL("_astro/", dir);
