@@ -71,17 +71,22 @@ const jsonLd = [
             <section class="prose">
               <h2>How Picmend works</h2>
               <p>Picmend is a set of image tools that run entirely in your web browser. When you open a photo, your browser decodes it, edits it and saves the result on your own phone or computer. The picture is never sent to a server, so there is nothing to wait for and nothing to delete afterwards. Saved images are fresh files, so GPS location and camera details from the original are not carried across.</p>
-              <p>The AI tools (background remover, magic eraser, upscale and face blur) work the same way. The first time you use one, your browser downloads an open-source model once and keeps it. After that, the AI runs on your own device. <a href="/tools/image/ai-privacy">See how Picmend AI works</a>, including every model, its size and its licence.</p>
+              <p>The AI tools (background remover, magic eraser, upscale, the face finder behind Blur faces and the passport photo maker, and the text reader in Image to text) work the same way. The first time you use one, your browser downloads an open-source model once, from this site, and keeps it. After that, the AI runs on your own device. <a href="/tools/image/ai-privacy">See how Picmend AI works</a>, including every model, its size and its licence.</p>
               <h2>Which tool do I need?</h2>
               <ul>
-                <li><b>Change one photo by hand</b>, for example crop it, fix the light, add text or blur a face: use the <a href="/tools/image/image-editor">image editor</a>.</li>
+                <li><b>Change one photo by hand</b>, for example crop it, fix the light or add text: use the <a href="/tools/image/image-editor">image editor</a>.</li>
+                <li><b>Hide faces or number plates before you post</b>: use <a href="/tools/image/blur-face">Blur faces</a>. Faces are found for you, and you check the result before it downloads.</li>
                 <li><b>Cut out a person or product</b>, or put it on a white background: use <a href="/tools/image/remove-background">Remove background</a>.</li>
                 <li><b>A form or email says the file is too big</b>: use <a href="/tools/image/compress-image">Compress image</a> and pick a size such as <a href="/tools/image/compress-image-to-100kb">100 KB</a>.</li>
-                <li><b>You need exact pixels</b>, for Instagram, YouTube or a passport photo: use <a href="/tools/image/resize-image">Resize image</a>.</li>
+                <li><b>You need exact pixels</b>, for Instagram or a YouTube thumbnail: use <a href="/tools/image/resize-image">Resize image</a>.</li>
+                <li><b>A form wants a passport photo</b>: use the <a href="/tools/image/passport-photo-maker">passport photo maker</a>. To check the numbers first, see <a href="/tools/image/passport-photo-size">passport photo sizes</a>.</li>
+                <li><b>You need the words in a picture</b>, from a screenshot, photo or scan: use <a href="/tools/image/image-to-text">Image to text</a>.</li>
+                <li><b>Put your name or logo on photos</b>: use <a href="/tools/image/watermark-image">Add a watermark</a>. <b>Several photos in one picture</b>: use the <a href="/tools/image/photo-collage">photo collage maker</a>.</li>
+                <li><b>Your website needs icons</b>: the <a href="/tools/image/favicon-generator">favicon generator</a> makes favicon.ico and every size from one image.</li>
                 <li><b>A photo won't open</b>, usually an iPhone HEIC or a WebP from a website: use <a href="/tools/image/convert-image">Convert image</a>, or go straight to <a href="/tools/image/heic-to-jpg">HEIC to JPG</a>.</li>
                 <li><b>Remove location and camera data without editing the photo</b>: use the <a href="/tools/privacy/remove-photo-metadata">photo metadata remover</a>.</li>
               </ul>
-              <p>Compress, resize and convert all take a whole batch at once and give you a ZIP at the end.</p>
+              <p>Compress, resize, convert and watermark all take a whole batch at once and give you a ZIP at the end.</p>
               <h2>Picmend vs online editors</h2>
               <p>Most online image editors upload your photo to their servers to process it. That's often fine, but it means waiting for uploads, trusting a company with your pictures, and sometimes paying for credits or removing a watermark. Picmend takes the other route: the work happens on your device.</p>
               <p>The trade-off is that very heavy jobs depend on how powerful your device is, and Picmend doesn't do everything a desktop app like Photoshop or GIMP does. It's built for the everyday fixes most people need: a cleaner crop, a smaller file, the right size, a different format, a clear background.</p>

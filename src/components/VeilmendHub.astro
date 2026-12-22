@@ -25,8 +25,8 @@ const noNew = <T extends { tag?: string }>(t: T): T => ({ ...t, tag: t.tag?.spli
 
 const groups = [
   { id: "photo", title: "Before you share a photo", slugs: ["remove-photo-metadata", "screenshot-scrubber"],
-    // Picmend's blur preset is a variant page of the image editor, so link it while the editor is live.
-    extras: extra("image-editor", { name: "Blur faces", url: "/tools/image/blur-face", note: "Find and blur every face automatically.", icon: "image" }) },
+    // Picmend's blur faces tool, cross-listed while it is live.
+    extras: extra("blur-face", { name: "Blur faces", url: "/tools/image/blur-face", note: "Find faces, then cover them and number plates.", icon: "image" }) },
   { id: "ai", title: "Before you paste into AI", slugs: ["text-scrubber"], extras: [] as Extra[] },
   { id: "pdf", title: "Before you send a PDF", slugs: ["pdf-scrubber"],
     extras: extra("redact-pdf", { name: "Redact PDF", url: "/tools/pdf/redact-pdf", note: "Remove the text and images under the boxes you draw, not just cover them." }) },

@@ -1,7 +1,8 @@
 ---
-title: "UK passport photo size: how to resize it correctly"
-description: "The UK passport photo size for printed and online applications, checked against GOV.UK. Resize and crop your photo free in your browser, nothing uploaded."
+title: "UK passport photo size: printed and digital rules"
+description: "The UK passport photo size for printed and online applications, checked against GOV.UK, and how to make a printed one at home. Free, nothing uploaded."
 date: 2026-12-21
+updated: 2026-12-22
 tags: ["Tools", "Image", "Guide"]
 product: picmend
 draft: false
@@ -23,15 +24,15 @@ faq:
   - q: "How old can my passport photo be?"
     a: "GOV.UK says the photo must have been taken in the last month, and you need a new photo for each new passport even if you look the same."
   - q: "Is Picmend an official passport photo service?"
-    a: "No. Picmend is a free resizer. GOV.UK is the authority on passport photo rules, so always check its page before you apply."
+    a: "No. Picmend is a free passport photo maker, and it can't promise your photo will pass. GOV.UK is the authority on passport photo rules, so always check its page before you apply."
 ---
 import LinemendCallout from "../../components/article/LinemendCallout.astro";
 
-A printed UK passport photo must be **45 mm high by 35 mm wide**, with your head (crown to chin) between 29 mm and 34 mm. For an online application you need a digital photo at least **600 × 750 pixels** and between **50 KB and 10 MB**, and GOV.UK asks you not to crop it yourself. Use Picmend's [UK passport photo resizer](/tools/image/passport-photo-size) for the printed size, and always check the rules on GOV.UK before you apply.
+A printed UK passport photo must be **45 mm high by 35 mm wide**, with your head (crown to chin) between 29 mm and 34 mm. For an online application you need a digital photo at least **600 × 750 pixels** and between **50 KB and 10 MB**, and GOV.UK asks you not to crop it yourself. To make a printed one at home, use Picmend's [passport photo maker](/tools/image/passport-photo-maker), and always check the rules on GOV.UK before you apply.
 
 > **GOV.UK is the authority.** Everything below is based on the official [Get a passport photo](https://www.gov.uk/photos-for-passports) guidance, checked on 21 December 2026. Rules can change, so read the official page before you submit anything. Picmend is not an official service.
 
-<LinemendCallout brand="picmend" slugs={["passport-photo-size", "crop-image", "compress-image-to-100kb"]} />
+<LinemendCallout brand="picmend" slugs={["passport-photo-maker", "passport-photo-size", "compress-image-to-100kb"]} />
 
 ## Quick answer
 
@@ -67,23 +68,21 @@ GOV.UK's guidance splits into rules that apply to every photo and rules for each
 - File size between **50 KB and 10 MB**.
 - If you take it on your own device, **include your head, shoulders and upper body, and don't crop it**. The online service crops it for you.
 
-GOV.UK also says photos from a booth or shop (which come with a code) are more likely to be approved than photos taken on your own device.
+GOV.UK also says photos from a booth or shop (which come with a code) are less likely to be rejected than photos taken on your own device.
 
 ## Printed vs digital: which do you need?
 
 If you're applying **online**, you need a digital photo. You can get one from a photo booth or shop with a code, or take one during the application with someone's help. In this case, don't resize or crop anything yourself. Just make sure the photo is big enough (600 × 750 px or more) and between 50 KB and 10 MB. If your file is over 10 MB, which is rare, our [compress image](/tools/image/compress-image) tool can bring it down without changing the pixel size much. Don't push it below 50 KB.
 
-If you're using a **paper form**, you need two identical printed photos at exactly 35 × 45 mm. This is where a resizer helps: you can crop a good photo to the right shape and print it at a shop or at home.
+If you're using a **paper form**, you need two identical printed photos at exactly 35 × 45 mm. This is where a passport photo maker helps: you can crop a good photo to the right shape with your head the right size, and print it at a shop or at home.
 
-## Step by step: resize a photo to 35 × 45 mm
+## Step by step: make a 35 × 45 mm photo
 
 1. **Take the photo.** Stand about a metre and a half from a plain, light wall, with even light on your face. Ask someone else to take it at eye level.
-2. **Open the [UK passport photo resizer](/tools/image/passport-photo-size).** The size is already set to 827 × 1063 pixels, which is 35 × 45 mm at 600 dpi.
-3. **Drop your photo** and keep **Crop** selected, so the frame is filled without stretching your face.
-4. **Check the head size.** In a 1063-pixel-tall image, 29 to 34 mm works out at roughly 685 to 803 pixels from crown to chin. If your head is too small, crop in closer around your head and shoulders with the [crop tool](/tools/image/crop-image) first, then resize again.
-5. **Download the JPG** and print it at 35 × 45 mm. Many photo kiosks let you print several on one sheet. Make sure the printing service doesn't scale it to "fit".
-
-<img src="/picmend/shots/passport.webp" width="912" height="355" alt="Picmend resize tool with the Passport UK/EU 35×45 mm preset selected, Crop on, and a sample portrait photo resized to 827×1063 pixels, 173 KB, ready to download" loading="lazy" decoding="async" />
+2. **Open the [passport photo maker](/tools/image/passport-photo-maker)** and choose **UK print** as the document.
+3. **Drop your photo.** The face finder suggests a crop. Drag and zoom until the top of your head sits on the top-of-head guide and your chin on the chin guide, or press **Fit crop to guides**. Press **Straighten** if your head is tilted.
+4. **Read the checks.** The maker estimates head size, tilt, sharpness, shadows, background and resolution. If any say so, retake the photo rather than editing it.
+5. **Download.** Get the single photo at 35 × 45 mm (300 dpi), or a 4 × 6 in or A4 print sheet as JPG or PDF. Print at 100% or "actual size", never "fit to page", and measure one photo with a ruler before you cut.
 
 Your photo is processed in your browser and never uploaded, which is worth knowing for something as personal as an ID photo.
 
@@ -118,7 +117,7 @@ These are the problems that come up again and again, based on the GOV.UK rules:
 
 ## Visa photos are different
 
-Visa and foreign passport photos follow **each country's own rules**, and they're often different from the UK's. Sizes, background colours and head sizes vary, and some countries ask for a particular dpi or file size. Picmend's resize tool also has a **US 2 × 2 inch** preset (1200 × 1200 px), but always confirm the size on the official government or embassy site of the country you're applying to before you print or upload anything. {/* VERIFY: if adding any specific visa sizes, cite the official government page for each */}
+Visa and foreign passport photos follow **each country's own rules**, and they're often different from the UK's. Sizes, background colours and head sizes vary, and some countries ask for a particular dpi or file size. For US and Indian passports, see [passport photo sizes](/tools/image/passport-photo-size), which lists each size with its official source. The passport photo maker has presets for both. For anything else, confirm the size on the official government or embassy site of the country you're applying to before you print or upload anything. {/* VERIFY: if adding any specific visa sizes, cite the official government page for each */}
 
 ## Related guides
 

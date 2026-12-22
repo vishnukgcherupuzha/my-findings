@@ -942,7 +942,7 @@ export const ALL_TOOLS = [
       "Only the UK, US and India are included. Visa photos and other countries' rules differ.",
     ],
     faq: [
-      ["Can I make a passport photo at home?", "Yes, for printed photos and many online forms. You need a plain light background, even light, and someone else to take the photo straight on. The maker crops it to size and prints a sheet you can cut out."],
+      ["Can I make a passport photo at home?", "For online applications, yes: you need a plain light background, even light and someone else to take the photo straight on. For printed photos it depends on the rules. The UK says a printed photo must not be cut down from a larger picture, so use a booth or shop for a UK paper form. Where cropping is allowed, the maker crops it to size and prints a sheet you can cut out."],
       ["What size is a UK passport photo?", "45 mm high by 35 mm wide, with 29 to 34 mm from chin to crown, according to GOV.UK. Every size is in the passport photo sizes table."],
       ["What size is a US passport photo?", "2 × 2 inches (51 × 51 mm), with your head 1 to 1⅜ inches (25 to 35 mm) from the bottom of the chin to the top of the head, on a white or off-white background, according to travel.state.gov."],
       ["What does India's online passport application need?", "For applications made abroad through an Indian embassy or consulate, the photo is 630 × 810 pixels on a white background, with the face taking up 80 to 85% of the photo, according to the Consulate General of India in New York. No file size limit is published there. If you apply at a Passport Seva Kendra in India, your photo is taken at the counter."],

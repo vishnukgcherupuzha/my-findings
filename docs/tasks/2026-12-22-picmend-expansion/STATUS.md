@@ -70,3 +70,4 @@ F writes the final copy once the tools work.
   - Upscaler: NO-GO. A 512 px image at 2x takes 59 s unthrottled on Pixel 7 emulation and an estimated ~235 s at 4x CPU throttle, against a 90 s limit. WebGPU could not be measured headless.
   - /tools/image/upscale-image stays as the existing editor variant page. Numbers are in handoff/E.md.
 - F (SEO and content) is working in the lead tree. Then: refresh all baselines with `=all`, run the full suite, then the fresh reviewer.
+- F (SEO/content): done in the lead tree (handoff/F.md). Intent fixes, nav sections (Edit/AI/Optimise/Convert/ID photos incl. E's tools), hub, home band, ai-privacy, 19 articles, tests/redirects.spec.js. Lint OK, vitest 636, build OK, Playwright redirects+seo-gaps+tools+tool-nav desktop 99/99. Trailing-slash old URLs 404 locally (reported, not changed). Visual baselines not refreshed.

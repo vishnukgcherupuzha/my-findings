@@ -30,7 +30,7 @@ export const PRESETS = [
     background: [{ name: "cream", hex: "#f2ead3" }, { name: "light grey", hex: "#d4d4d2" }],
     backgroundText: "plain cream or light grey",
     minPx: null, fileSize: null, formats: null,
-    scope: "For paper applications and photo booths.",
+    scope: "For paper applications. GOV.UK says a printed photo must not be cut down from a larger picture, so a home photo cropped here may be refused; a photo booth or shop is safer. Applying online? Use the UK online preset instead.",
     notes: [
       "Taken in the last month.",
       "No glasses unless you have to wear them, and never sunglasses or tinted glasses.",
