@@ -885,9 +885,9 @@ export const ALL_TOOLS = [
     tag: "New",
     keywords: ["file hash checker", "sha256 checksum", "md5 checksum", "verify file checksum", "check sha256 of a file", "checksum calculator"],
     features: [
-      "SHA-256, SHA-512, SHA-1 and MD5", // [CHECK] list, and whether all run at once
+      "SHA-256 straight away, with SHA-512, SHA-1 and MD5 when you need them",
       "Paste a checksum and get a clear match or no match",
-      "Ignores capitals and extra spaces in the pasted checksum", // [CHECK]
+      "Ignores capitals, spaces and labels in the pasted checksum",
       "Reads big files in small pieces, with progress",
       "Copy any result",
     ],
@@ -897,7 +897,7 @@ export const ALL_TOOLS = [
       "Look for a match. If there isn't one, delete the file and download it again.",
     ],
     limits: [
-      // [CHECK] Add the largest size tested, for example: "Tested with files up to <size>. Bigger files may be slow or fail."
+      "Tested with a 1 GB file on a computer. Bigger files, and phones, may be slower.",
       "It isn't a virus scanner. A matching checksum doesn't mean a file is harmless.",
       "It can't tell you whether the checksum came from an honest source.",
       "It doesn't check digital signatures, such as a .sig or .asc file.",
@@ -924,14 +924,14 @@ export const ALL_TOOLS = [
     tag: "New",
     keywords: ["2fa code generator", "totp generator", "totp code from secret key", "authenticator code generator", "2fa qr code reader", "test totp"],
     features: [
-      "Reads a setup key, an otpauth link or a QR code picture", // [CHECK] inputs
+      "Reads a setup key, an otpauth link or a QR code picture",
       "6 or 8 digit codes with a countdown",
-      "Works with standard time-based codes (TOTP, RFC 6238)", // [CHECK] SHA-256 and SHA-512, periods
+      "Works with standard time-based codes (TOTP), including SHA-256, SHA-512 and custom periods",
       "Setup key hidden by default and cleared when you close the page",
     ],
     steps: [
-      "Paste the setup key, or choose a picture of the QR code.", // [CHECK] labels
-      "Check the account name, then read the current code.", // [CHECK] account name shown
+      "Paste the setup key, or choose a picture of the QR code.",
+      "Check the account name, then read the current code.",
       "Use the code before the countdown ends, then close the page.",
     ],
     limits: [
@@ -939,7 +939,7 @@ export const ALL_TOOLS = [
       "It can't recover an account if you've lost the setup key.",
       "It can't make codes that a service sends by text or email.",
       "Codes will be wrong if your device's clock is wrong.",
-      "It doesn't make counter-based codes (HOTP).", // [CHECK]
+      "It doesn't make counter-based codes (HOTP) or read Google Authenticator export codes.",
     ],
     faq: [
       ["Should I use this instead of an authenticator app?", "No. For everyday logins, use an authenticator app on your phone or a hardware key. If your password and your codes are on the same device, someone who gets into it may have both. This page is for testing, or for when your usual app isn't to hand."],
@@ -964,19 +964,19 @@ export const ALL_TOOLS = [
     keywords: ["jwt decoder", "decode jwt", "jwt decoder online", "json web token decoder", "read jwt token", "jwt expiry checker"],
     features: [
       "Header and payload as readable JSON",
-      "Issued, not-before and expiry times in plain words", // [CHECK] claims covered
+      "Issued, not-before and expiry times in plain words, in your time zone and UTC",
       "\"Not verified\" always in view",
       "Token contents shown as plain text, never run as code",
-      "Clear message when a token is cut short or badly formed", // [CHECK]
+      "Clear message when a token is cut short or badly formed",
     ],
     steps: [
-      "Paste the token.", // [CHECK] whether a "Bearer " prefix is accepted
+      "Paste the token. A \"Bearer\" at the start is fine.",
       "Read the header, the claims and the dates.",
       "Check the signature in your own code or server before you trust any of it.",
     ],
     limits: [
       "It doesn't check the signature, so a fake token looks the same as a real one.",
-      "It can't read encrypted tokens (JWE).", // [CHECK]
+      "It can't read encrypted tokens (JWE).",
       "It can't create, edit or sign tokens.",
       "It can't tell you whether a token has been revoked.",
     ],

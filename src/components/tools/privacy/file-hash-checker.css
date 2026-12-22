@@ -2,7 +2,6 @@
 .fhx { display: grid; gap: 16px; }
 .fhx :is(.tk-alert, .vm-review, .hint) { margin: 0; }
 .fhx .tk-alert svg { flex: none; margin-top: 1px; }
-.fhx-pick .ua :is(rect[rx="10"], text) { display: none; } /* the shared artwork says "PDF"; this tool takes any file */
 .fhx-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px 12px 18px; }
 .fhx.drag .fhx-bar { outline: 2px dashed var(--vm-rose-deep); outline-offset: 3px; }
 .fhx-file { flex: 1 1 200px; display: grid; min-width: 0; }

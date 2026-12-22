@@ -185,6 +185,7 @@ export function Results({ result, source, onCopy, onDownload, copied, onAgain, o
           <ol>
             <li><b>Rotate or revoke every real key listed.</b> Make a new one in the provider's dashboard and switch your app to it. Removing a key from a file doesn't un-leak it.</li>
             <li><b>Check your git history.</b> If the file was ever committed, the key is still in old commits and any clones or forks. Treat it as exposed.</li>
+            {findings.some((f) => /jwt/i.test(f.rule)) && <li><b>Found a JSON Web Token?</b> The <a href="/tools/privacy/jwt-decoder">JWT decoder</a> shows when it expires. Paste it only if you need to.</li>}
             <li><b>Look for other copies.</b> Logs, CI output, chat messages, tickets and screenshots often hold the same key.</li>
             <li><b>Keep secrets out of code.</b> Use environment variables or a secret manager, and add files like .env to .gitignore.</li>
           </ol>

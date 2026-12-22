@@ -147,7 +147,7 @@ export default function FileHashChecker() {
   }, []);
   return file ? <Checker file={file} onFile={setFile} /> : (
     <div className="fhx-pick">
-      <FilePick onFile={setFile} title="Choose a file to check" button="Choose a file" facts={[["Any file type.", "It's read a piece at a time, so big files work too."], ["Four types.", "SHA-256, SHA-512, SHA-1 and MD5."], ["Stays here.", "The file never leaves your device."]]} />
+      <FilePick artLabel={["FILE", "HASH"]} onFile={setFile} title="Choose a file to check" button="Choose a file" facts={[["Any file type.", "It's read a piece at a time, so big files work too."], ["Four types.", "SHA-256, SHA-512, SHA-1 and MD5."], ["Stays here.", "The file never leaves your device."]]} />
     </div>
   );
 }
