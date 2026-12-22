@@ -12,7 +12,8 @@ export const VEILMEND = {
 /** True for the /tools/privacy hub and every page under it. */
 export const isVeilmendPath = (path) => path === VEILMEND.base || path.startsWith(`${VEILMEND.base}/`);
 
-/** True for pages under the hub (the tools and their helper pages), not the hub itself. These load no third-party code. */
+/** True for pages under the hub (the tools and their helper pages), not the hub itself. No analytics on any of them,
+ *  and only the video pages in tutorials/ load anything from another site (YouTube). */
 export const isVeilmendTool = (path) => path.startsWith(`${VEILMEND.base}/`);
 
 export const veilmendTitle = (title) => `${title} · ${VEILMEND.name}`;

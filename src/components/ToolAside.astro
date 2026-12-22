@@ -3,12 +3,12 @@
 // >=1440px and as a two-column strip under the tool below that. Each piece of content has one home: tools in the
 // left list, quick help here, FAQ and links in ToolAbout. `steps`: a Picmend landing page's own steps.
 import { getTool, toolFeatures } from "../tools.js";
-import { TUTORIALS, TUTORIALS_URL, thumb, tutorialUrl } from "../tutorials.js";
+import { TUTORIALS_URL, thumb, tutorialUrl, tutorialsFor } from "../tutorials.js";
 interface Props { slug: string; steps?: string[] }
 const t = getTool(Astro.props.slug);
 const steps = Astro.props.steps ?? t.steps;
 // The PDF editor gets its video tutorial at the top of the panel.
-const video = t.slug === "pdf-editor" ? TUTORIALS[0] : null;
+const video = t.slug === "pdf-editor" ? tutorialsFor("pdf")[0] : null;
 const feats = toolFeatures(t).slice(0, t.category === "privacy" ? 5 : 4);
 ---
 <aside class="tool-aside" aria-label={`About ${t.name}`}>

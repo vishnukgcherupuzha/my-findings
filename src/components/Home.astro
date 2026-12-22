@@ -110,7 +110,7 @@ const logo = (id: string, size: number) => RAW[id].replace(/<ellipse class="lm-s
         <div><span class="label">02 · Watch</span><h2>Video <span class="it">tutorials</span></h2></div>
         {TUTORIALS.length > ROW && <a href={TUTORIALS_URL} class="btn ghost more">More tutorials <Line name="arrow" size={16} /></a>}
       </header>
-      <div class={TUTORIALS.length === 1 ? "row-one" : "row-grid"}>
+      <div class={TUTORIALS.length === 1 ? "row-one" : TUTORIALS.length === 3 ? "row-grid three" : "row-grid"}>
         {TUTORIALS.slice(0, ROW).map((t) => (
           <a href={tutorialUrl(t)} class="vcard">
             <div class="v-pv" aria-hidden="true">
@@ -119,7 +119,7 @@ const logo = (id: string, size: number) => RAW[id].replace(/<ellipse class="lm-s
               <span class="v-dur">{durationLabel(t.duration)}</span>
             </div>
             <div class="v-txt">
-              <span class="label">Linemend</span>
+              <span class="label">{t.brand}</span>
               <h3>{t.name}</h3>
               <p>{t.summary}</p>
               {/* A lone video gets the whole row, so its chapters fill the space beside the picture. */}

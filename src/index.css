@@ -277,6 +277,8 @@ html:not([data-brand]) .btn.primary { --shadow-ink: 3px 3px 0 var(--sh-lm); --sh
 .row-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .row-head .more { flex: none; }
 .row-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.row-grid.three { grid-template-columns: minmax(0, 1fr); } /* three cards: one column or three, never a gap */
+@media (min-width: 761px) { .row-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .row-grid .finding { min-width: 0; }
 .row-grid .finding .arrow { flex: none; }
 .acard { display: flex; flex-direction: column; gap: 8px; padding: 22px; border-radius: var(--radius-card); background: var(--surface); border: var(--edge-2); color: var(--ink); text-decoration: none; min-width: 0; }

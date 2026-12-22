@@ -9,6 +9,8 @@ import { CATEGORIES, breadcrumbLd, faqLd } from "../../tools.js";
 import { SITE } from "../../site.js";
 import { VARIANTS, variantUrl, TOOL_GUIDES, TOOL_SHOTS, VARIANT_SHOTS } from "../../picmendVariants.js";
 import { getArticles } from "../../lib/content.js";
+import TutorialCard from "../../components/TutorialCard.astro";
+import { tutorialsFor } from "../../tutorials.js";
 import VeilmendHub from "../../components/VeilmendHub.astro";
 
 export function getStaticPaths() {
@@ -26,6 +28,8 @@ const listed = [...c.tools.map((t) => ({ name: t.name, url: t.url })), ...(isImg
 const guideIds = new Set(Object.values(TOOL_GUIDES).flat());
 // Three screenshots of different shapes: on wide screens each column is as wide as its image's aspect ratio, so all three share one height.
 const shots = [VARIANT_SHOTS["white-background"], TOOL_SHOTS["compress-image"], TOOL_SHOTS["resize-image"]];
+// Linemend has its own tutorials page, linked in the header; the image and privacy hubs show their video here.
+const videos = isImg || isPriv ? tutorialsFor(c.id) : [];
 const guides = isImg ? (await getArticles()).filter((a) => guideIds.has(a.id)) : [];
 // tools.js has no "added" date, so "New" is on nearly every card and says nothing. Keep only Beta / Editor.
 const card = <T extends { tag?: string }>(t: T): T => ({ ...t, tag: t.tag?.split(" · ").filter((x) => x !== "New").join(" · ") || undefined });
@@ -49,6 +53,13 @@ const jsonLd = [
     </header>
 
     {isPriv ? <VeilmendHub c={c} part="tools" /> : <div class="grid">{c.tools.map((t) => <ToolCard tool={card(t)} />)}</div>}
+
+    {videos.length > 0 && (
+      <section class="hub-video" aria-labelledby="hub-video">
+        <h2 id="hub-video">Watch the video</h2>
+        {videos.map((t) => <TutorialCard t={t} />)}
+      </section>
+    )}
 
     {isImg && (
       <>
@@ -122,8 +133,17 @@ const jsonLd = [
   .hh-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--lime-deep); font-weight: 700; font-size: 15px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 16px; margin-top: 28px; }
 
+  .hub-video { margin-top: 48px; display: grid; gap: 16px; }
+  /* A lone card would be a huge picture across the page, so on wider screens the text sits beside it. */
+  @media (min-width: 700px) {
+    .hub-video :global(.tut-card) { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; gap: 8px 20px; padding: 12px; }
+    .hub-video :global(.tc-thumb) { grid-row: 1 / -1; }
+    .hub-video :global(.tut-card h3) { grid-area: 2 / 2; }
+    .hub-video :global(.tut-card p) { grid-area: 3 / 2; max-width: var(--measure); }
+  }
   .presets { margin-top: 48px; }
-  .presets h2, .prose h2, .guides h2, .faq h2 { color: var(--ink); font-size: 24px; letter-spacing: -.02em; margin: 0 0 12px; }
+  .hub-video h2 { margin: 0; }
+  .hub-video h2, .presets h2, .prose h2, .guides h2, .faq h2 { color: var(--ink); font-size: 24px; letter-spacing: -.02em; margin: 0 0 12px; }
   .chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
   .chips a { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 6px 14px; border-radius: var(--radius-btn); border: var(--edge-2); background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14.5px; }
   .chips a:hover { background: var(--sage-soft); }

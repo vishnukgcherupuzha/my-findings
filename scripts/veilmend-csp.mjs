@@ -1,5 +1,5 @@
-// Build step (called from astro.config.mjs after the build): adds a strict Content-Security-Policy for every page under
-// /tools/privacy/ to dist/_headers, so the browser itself blocks anything these pages might send to, or load from,
+// Build step (called from astro.config.mjs after the build): adds a strict Content-Security-Policy for every page directly in
+// /tools/privacy/ (the tools, not the hub or the video pages in tutorials/, which play YouTube) to dist/_headers, so the browser itself blocks anything these pages might send to, or load from,
 // another site. Each page's inline scripts are allowed by hash, never with 'unsafe-inline'. Workers follow the policy on
 // their own response, not the page's, so every worker script a page can reach gets a rule of its own.
 import { createHash } from "node:crypto";

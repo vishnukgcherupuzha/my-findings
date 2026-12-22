@@ -1,17 +1,20 @@
 ---
-// Linemend video tutorials. Videos load from youtube-nocookie only after the visitor clicks play.
+// One video page for Linemend, Picmend or Veilmend. Videos load from youtube-nocookie only after the visitor clicks play.
 import Base from "../../../../layouts/Base.astro";
 import Breadcrumbs from "../../../../components/Breadcrumbs.astro";
-import { TUTORIALS, TUTORIALS_URL, toSeconds, tutorialUrl, thumb } from "../../../../tutorials.js";
-import { breadcrumbLd } from "../../../../tools.js";
-import { LINEMEND, linemendTitle } from "../../../../linemend.js";
+import { TUTORIALS, TUTORIALS_URL, toSeconds, tutorialUrl, tutorialsFor, thumb } from "../../../../tutorials.js";
+import { breadcrumbLd, getCategory } from "../../../../tools.js";
 
 export function getStaticPaths() {
-  return TUTORIALS.map((v) => ({ params: { slug: v.slug }, props: { v } }));
+  return TUTORIALS.map((v) => ({ params: { category: v.category, slug: v.slug }, props: { v } }));
 }
 const { v } = Astro.props;
-const others = TUTORIALS.filter((x) => x.slug !== v.slug);
-const crumbs: [string, string][] = [["Tools", "/tools"], ["PDF", LINEMEND.base], ["Tutorials", TUTORIALS_URL], [v.name, tutorialUrl(v)]];
+const others = tutorialsFor(v.category).filter((x) => x.slug !== v.slug);
+const hub = getCategory(v.category);
+// Only Linemend has a page that lists all of its tutorials.
+const isPdf = v.category === "pdf";
+const tint = isPdf ? "lm" : v.category === "image" ? "pm" : "vm";
+const crumbs: [string, string][] = [["Tools", "/tools"], [hub.short, hub.url], ...(isPdf ? [["Tutorials", TUTORIALS_URL] as [string, string]] : []), [v.name, tutorialUrl(v)]];
 const description = v.summary;
 const jsonLd = [
   ...[v].map((v) => ({
@@ -35,7 +38,7 @@ const jsonLd = [
   breadcrumbLd([["Home", ""], ...crumbs]),
 ];
 ---
-<Base title={linemendTitle(v.name)} shareTitle={v.title} description={description} siteName={LINEMEND.full} image={thumb(v.id)} jsonLd={jsonLd}>
+<Base title={v.name} shareTitle={v.title} description={description} image={thumb(v.id)} jsonLd={jsonLd}>
   <main class="tut-page">
     <Breadcrumbs items={crumbs} />
     {[v].map((v) => (
@@ -48,9 +51,9 @@ const jsonLd = [
               <span class="play" aria-hidden="true">▶</span>
             </button>
           </div>
-          <p class="note">The video loads from YouTube (privacy-enhanced mode) when you press play.</p>
+          <p class="note">The preview picture comes from YouTube. The video loads (in privacy-enhanced mode) only when you press play.</p>
           <p class="desc">{v.description}</p>
-          <p><a class="cta ink-press" data-tint="lm" href="/tools/pdf/pdf-editor">Open the PDF editor</a></p>
+          <p><a class="cta ink-press" data-tint={tint} href={v.cta.url}>{v.cta.label}</a></p>
         </div>
 
         <div class="tv-side">
@@ -62,12 +65,14 @@ const jsonLd = [
               ))}
             </ol>
           </section>
-          <section>
-            <h3>Keyboard shortcuts</h3>
-            <table class="keys">
-              <tbody>{v.shortcuts.map(([k, a]) => <tr><td><kbd>{k}</kbd></td><td>{a}</td></tr>)}</tbody>
-            </table>
-          </section>
+          {v.shortcuts && (
+            <section>
+              <h3>Keyboard shortcuts</h3>
+              <table class="keys">
+                <tbody>{v.shortcuts.map(([k, a]) => <tr><td><kbd>{k}</kbd></td><td>{a}</td></tr>)}</tbody>
+              </table>
+            </section>
+          )}
           <section>
             <h3>Good to know</h3>
             <ul class="tips">{v.tips.map((t) => <li>{t}</li>)}</ul>
@@ -82,7 +87,7 @@ const jsonLd = [
         <ul>{others.map((o) => <li><a href={tutorialUrl(o)}>{o.name}</a></li>)}</ul>
       </section>
     )}
-    <p class="back"><a href={TUTORIALS_URL}>All tutorials</a> · <a href={LINEMEND.base}>All Linemend PDF tools</a></p>
+    <p class="back">{isPdf && <><a href={TUTORIALS_URL}>All tutorials</a> · </>}<a href={hub.url}>All {v.brand} {isPdf ? "PDF" : hub.short.toLowerCase()} tools</a></p>
   </main>
 </Base>
 
@@ -136,6 +141,8 @@ const jsonLd = [
   .note { font-size: 13px; color: var(--ink-2); margin: 6px 0 0; }
   .desc { color: var(--ink-2); line-height: 1.6; max-width: var(--measure); }
   .cta { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; background: var(--brand-lm); color: var(--on-brand); padding: 10px 18px; border: var(--edge-1); border-radius: var(--radius-btn); box-shadow: var(--shadow-ink); font-weight: 700; text-decoration: none; }
+  .cta[data-tint="pm"] { background: var(--brand-pm); }
+  .cta[data-tint="vm"] { background: var(--brand-vm); }
   .chapters { list-style: none; padding: 0; margin: 0; }
   .chapters button { background: none; border: 0; padding: 6px 0; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
   .chapters button:hover { color: var(--lime-deep); }

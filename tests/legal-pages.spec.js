@@ -37,3 +37,10 @@ test("contact offers each address with a copy button", async ({ page, context })
   await btn.click();
   await expect(btn).toHaveText(/Copied|Ctrl\+C/);
 });
+
+test("privacy says what loads from YouTube", async ({ page }) => {
+  await page.goto("/privacy");
+  const item = page.locator(".lg-data > div", { hasText: "YouTube videos" });
+  await expect(item).toContainText("only when you press play");
+  await expect(item).toContainText("Veilmend's tool pages");
+});

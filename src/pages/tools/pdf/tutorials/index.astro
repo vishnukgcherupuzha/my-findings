@@ -3,14 +3,15 @@
 import Base from "../../../../layouts/Base.astro";
 import Breadcrumbs from "../../../../components/Breadcrumbs.astro";
 import TutorialCard from "../../../../components/TutorialCard.astro";
-import { TUTORIALS, TUTORIALS_URL, tutorialUrl } from "../../../../tutorials.js";
+import { TUTORIALS_URL, tutorialUrl, tutorialsFor } from "../../../../tutorials.js";
 import { breadcrumbLd } from "../../../../tools.js";
 import { LINEMEND, linemendTitle } from "../../../../linemend.js";
 import { SITE } from "../../../../site.js";
 
+const tutorials = tutorialsFor("pdf");
 const crumbs: [string, string][] = [["Tools", "/tools"], ["PDF", LINEMEND.base], ["Tutorials", TUTORIALS_URL]];
 const jsonLd = [
-  { "@context": "https://schema.org", "@type": "ItemList", name: "Linemend tutorials", itemListElement: TUTORIALS.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: `${SITE.url}${tutorialUrl(t)}` })) },
+  { "@context": "https://schema.org", "@type": "ItemList", name: "Linemend tutorials", itemListElement: tutorials.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: `${SITE.url}${tutorialUrl(t)}` })) },
   breadcrumbLd([["Home", ""], ...crumbs]),
 ];
 ---
@@ -19,7 +20,7 @@ const jsonLd = [
     <Breadcrumbs items={crumbs} />
     <h1>Linemend tutorials</h1>
     <p class="lede">Stuck on something? Watch a short video and see exactly how each tool works. More tutorials are on the way.</p>
-    <div class="grid">{TUTORIALS.map((t) => <TutorialCard t={t} />)}</div>
+    <div class="grid">{tutorials.map((t) => <TutorialCard t={t} />)}</div>
     <p class="back"><a href="/tools/pdf/pdf-editor">Open the PDF editor</a> · <a href={LINEMEND.base}>All Linemend PDF tools</a></p>
   </main>
 </Base>

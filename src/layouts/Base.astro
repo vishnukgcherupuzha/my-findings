@@ -44,7 +44,8 @@ const canonical = new URL(path, SITE.url).href;
 const lm = isLinemendPath(path);
 const pm = isPicmendPath(path);
 const vm = isVeilmendPath(path);
-// Veilmend tool pages load nothing from other sites: no analytics, no tag manager. scripts/veilmend-csp.mjs enforces it.
+// No analytics or tag manager under /tools/privacy/. The tools there load nothing from other sites, which
+// scripts/veilmend-csp.mjs enforces; only the video pages in tutorials/ load from YouTube.
 const analytics = !isVeilmendTool(path);
 const siteName = lm ? LINEMEND.name : pm ? PICMEND.name : vm ? VEILMEND.name : siteNameProp;
 // Articles drop the site suffix when it would push the title past the ~60 characters Google shows.
