@@ -1,5 +1,5 @@
 // Share + feedback: no section on the page; the floating pill (and the editor toolbar) open it in a dialog.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 test("no share/feedback section on the page, the pill opens it as a dialog", async ({ page }) => {
   await page.goto("/tools/pdf/image-to-pdf");

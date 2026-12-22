@@ -1,16 +1,8 @@
 // Privacy and everyday tools: real browser flows, plus a check that nothing typed or dropped leaves the page.
-import { test, expect } from "@playwright/test";
-import { hideDoneModal } from "./helpers.js";
+import { test, expect } from "./fixtures.js";
+import { fixture, hideDoneModal, watchRequests, expectNoUserDataLeaves } from "./helpers.js";
 
 test.beforeEach(({ page }) => hideDoneModal(page));
-
-/** Collects every request the page makes after load, so tests can assert none carries user content. */
-function watchRequests(page) {
-  const reqs = [];
-  page.on("request", (r) => reqs.push({ url: r.url(), method: r.method(), body: r.postData() || "" }));
-  return reqs;
-}
-const leaks = (reqs, needles) => reqs.filter((r) => needles.some((n) => r.url.includes(n) || r.body.includes(n) || r.url.includes(encodeURIComponent(n))));
 
 test("text scrubber: scrub, untick, restore, nothing stored or sent", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
@@ -34,7 +26,7 @@ test("text scrubber: scrub, untick, restore, nothing stored or sent", async ({ p
 
   const stored = await page.evaluate(() => JSON.stringify({ ls: { ...localStorage }, ss: { ...sessionStorage }, c: document.cookie }));
   for (const n of ["jo@example.com", "07700", "4111", "Priya"]) expect(stored).not.toContain(n);
-  expect(leaks(reqs, ["jo@example.com", "07700 900123", "4111", "Priya"])).toEqual([]);
+  expectNoUserDataLeaves(page, reqs, { text: ["jo@example.com", "07700 900123", "4111", "Priya"] });
 
   await page.reload();
   await page.getByRole("tab", { name: /Put them back/ }).click();
@@ -71,7 +63,7 @@ test("qr generator: live preview, wifi + logo, PNG scans, SVG downloads, nothing
   await page.getByLabel("Network name (SSID)").fill("Home;Net");
   await page.getByLabel("Password").fill("s3cret-pass");
   await page.getByRole("radio", { name: "Rounded" }).click();
-  await page.locator('.qrg-file input[type="file"]').setInputFiles("public/apple-touch-icon.png");
+  await page.locator('.qrg-file input[type="file"]').setInputFiles(fixture("transparent.png"));
   await expect(page.getByText("Error correction: High (logo)")).toBeVisible();
   dl = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download PNG" }).click();
@@ -89,7 +81,7 @@ test("qr generator: live preview, wifi + logo, PNG scans, SVG downloads, nothing
   await page.getByRole("button", { name: "Download SVG" }).click();
   expect((await dl).suggestedFilename()).toBe("qr-wifi.svg");
 
-  expect(leaks(reqs, ["s3cret-pass", "Home;Net", "Home%3BNet"])).toEqual([]);
+  expectNoUserDataLeaves(page, reqs, { names: ["transparent.png"], text: ["s3cret-pass", "Home;Net"] });
 });
 
 test("metadata remover: GPS warning, upright, pixel-identical, ZIP, HEIC message, nothing sent", async ({ page }) => {
@@ -132,4 +124,5 @@ test("metadata remover: GPS warning, upright, pixel-identical, ZIP, HEIC message
 
   // Only same-origin lazy JS chunks may load (exifr, zip). No uploads, no data in URLs.
   expect(reqs.filter((r) => !/^(blob|data):/.test(r.url)).filter((r) => r.method !== "GET" || !/^http:\/\/localhost:\d+\/_astro\/[\w.-]+\.js$/.test(r.url))).toEqual([]);
+  expectNoUserDataLeaves(page, reqs, { names: ["photo-iphone-rot6.jpg", "photo.png", "photo-rot6.webp", "photo.heic"], text: ["iPhone 15 Pro", "221B Baker Street"] });
 });

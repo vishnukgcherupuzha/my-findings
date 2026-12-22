@@ -8,7 +8,7 @@ import { getTool, getCategory, breadcrumbLd, faqLd } from "./tools.js";
 /**
  * @typedef {{ slug: string, tool: string, name: string, title: string, description: string, h1: string, sub: string,
  *   intro: string[], steps: string[], faq: [string, string][], siblings: string[], article?: string, keywords: string[],
- *   preset: Record<string, any>, sources?: { title: string, url: string }[] }} Variant
+ *   preset: Record<string, any>, sources?: { title: string, url: string }[], limits?: string[] }} Variant
  */
 
 /** @type {Variant[]} */
@@ -413,12 +413,11 @@ export function variantCrumbs(slug) {
   return [["Tools", "/tools"], [c.name, c.url], [t.name, t.url], [v.name, variantUrl(slug)]];
 }
 
-/** Props for <Base> on a variant page. The OG image reuses the parent tool's card. */
+/** Props for <Base> on a variant page. The OG image is its own card (/og/variant-<slug>.png, parent tool's icon). */
 export function variantSeo(/** @type {string} */ slug) {
   const v = getVariant(slug);
-  const t = getTool(v.tool);
   const url = variantAbs(slug);
-  const image = `/og/tool-${t.slug}.png`;
+  const image = `/og/variant-${v.slug}.png`;
   return {
     title: v.title,
     shareTitle: v.h1,

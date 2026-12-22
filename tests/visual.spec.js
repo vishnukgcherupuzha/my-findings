@@ -1,5 +1,5 @@
 // Pixel baselines of every page. Any styling refactor must keep these green.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { openStable } from "./helpers.js";
 import { TOOLS, CATEGORIES } from "../src/tools.js";
 import { TOPICS } from "../src/topics/index.js";

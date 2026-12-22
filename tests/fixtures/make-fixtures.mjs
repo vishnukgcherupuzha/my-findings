@@ -1,6 +1,6 @@
 // Builds test photos with known, nasty metadata so the metadata remover can be proved to work.
 // Run: node tests/fixtures/make-fixtures.mjs  (uses Playwright's Chromium to encode the base pixels once)
-// Output: tests/fixtures/photo-*.{jpg,png,webp}. These are committed, so tests don't need a browser to make them.
+// Output: tests/fixtures/photo-*.{jpg,png,webp}, transparent.png, corrupt.jpg, not-an-image.jpg. These are committed, so tests don't need a browser to make them.
 import { chromium } from "@playwright/test";
 import { writeFileSync } from "node:fs";
 import zlib from "node:zlib";
@@ -107,6 +107,12 @@ const imgs = await page.evaluate(async ({ W, H }) => {
     const b = await new Promise((r) => c.toBlob(r, t, q));
     out[k] = Array.from(new Uint8Array(await b.arrayBuffer()));
   }
+  // A logo with real transparency: clear background, opaque disc, half-transparent ring.
+  const t = document.createElement("canvas"); t.width = 128; t.height = 128;
+  const g = t.getContext("2d");
+  g.fillStyle = "#1a7f5a"; g.beginPath(); g.arc(64, 64, 40, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = "rgba(255,170,0,0.5)"; g.lineWidth = 12; g.beginPath(); g.arc(64, 64, 54, 0, Math.PI * 2); g.stroke();
+  out.transparent = Array.from(new Uint8Array(await (await new Promise((r) => t.toBlob(r, "image/png"))).arrayBuffer()));
   return out;
 }, { W, H });
 await browser.close();
@@ -117,4 +123,8 @@ writeFileSync(new URL("photo-upright.jpg", dir), jpegWithMeta(u(imgs.jpg), 1));
 writeFileSync(new URL("photo.png", dir), pngWithMeta(u(imgs.png)));
 writeFileSync(new URL("photo-rot6.webp", dir), webpWithMeta(u(imgs.webp), W, H, 6));
 writeFileSync(new URL("photo.heic", dir), cat(new Uint8Array([0, 0, 0, 24]), enc("ftypheic"), new Uint8Array(12)));
+// Error-path fixtures for the image tools.
+writeFileSync(new URL("transparent.png", dir), u(imgs.transparent));
+writeFileSync(new URL("corrupt.jpg", dir), u(imgs.jpg).subarray(0, Math.floor(imgs.jpg.length / 2))); // truncated JPEG
+writeFileSync(new URL("not-an-image.jpg", dir), enc("This is a text file with a .jpg name, not a picture.\n"));
 console.log("fixtures written");

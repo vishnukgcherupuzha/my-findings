@@ -1,6 +1,6 @@
 // Build-time 1200x630 social preview images (Open Graph / Twitter / LinkedIn / WhatsApp).
 // One image per page: /og/default.png (home), /og/page-<name>.png (static pages), /og/tag-<tag>.png,
-// /og/tools.png, /og/tools-<category>.png (Linemend, Picmend and Veilmend hubs get their brand mark), /og/tool-<slug>.png and /og/<slug>.png for every topic and article.
+// /og/tools.png, /og/tools-<category>.png (Linemend, Picmend and Veilmend hubs get their brand mark), /og/tool-<slug>.png, /og/variant-<slug>.png (Picmend landing pages) and /og/<slug>.png for every topic and article.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createElement } from "react";
@@ -10,7 +10,8 @@ import { Resvg } from "@resvg/resvg-js";
 import LucideIcon from "../../components/LucideIcon.jsx";
 import { SITE } from "../../site.js";
 import { getAllEntries, tagSlug, fmtDate } from "../../lib/content.js";
-import { TOOLS, CATEGORIES } from "../../tools.js";
+import { TOOLS, ALL_TOOLS, CATEGORIES } from "../../tools.js";
+import { VARIANTS } from "../../picmendVariants.js";
 import { STATIC_PAGES } from "../../lib/og.js";
 
 const require = createRequire(import.meta.url);
@@ -52,6 +53,7 @@ export async function getStaticPaths() {
       ? { title: "Hide personal details before you share", kicker: `Strip hidden photo data and hide personal details before you share. ${c.tools.length} free tools, nothing uploaded.`, label: "Privacy tools", icon: c.icon, chips: TOOL_PERKS, veilmend: true }
       : { title: c.name, kicker: `${c.tagline} ${c.tools.length} free tools that run in your browser.`, label: "Free tools", icon: c.icon, chips: TOOL_PERKS, brand: "tools" } })),
     ...TOOLS.map((t) => ({ params: { slug: `tool-${t.slug}` }, props: { title: t.name, kicker: t.promise || t.blurb, label: `Free tool · ${cat(t.category)?.short ?? ""}`, icon: t.icon, toolSlug: t.slug, chips: TOOL_PERKS, brand: "tools", linemend: t.category === "pdf", picmend: t.category === "image", veilmend: t.category === "privacy" } })),
+    ...VARIANTS.map((v) => { const t = ALL_TOOLS.find((x) => x.slug === v.tool); return { params: { slug: `variant-${v.slug}` }, props: { title: v.h1, kicker: v.sub || v.description, label: `Free tool · ${cat(t?.category)?.short ?? "Images"}`, icon: t?.icon ?? "image", toolSlug: v.tool, chips: TOOL_PERKS, brand: "tools", picmend: true } }; }),
     ...all.map((e) => ({ params: { slug: e.url.split("/").pop() }, props: { title: e.title, kicker: e.description, brand: e.kind === "article" ? "articles" : "findings", label: e.kind === "article" ? "Article" : "Interactive finding", icon: e.kind === "article" ? "newspaper" : "flask", chips: [fmtDate(e.date), ...e.tags.slice(0, 2)] } })),
   ];
 }

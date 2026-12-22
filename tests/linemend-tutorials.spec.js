@@ -1,5 +1,5 @@
 // Linemend tutorials page: renders chapters, loads the video only on click, chapters seek.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { TUTORIALS } from "../src/tutorials.js";
 
 test("tutorials page loads YouTube only after click and chapters seek", async ({ page }) => {

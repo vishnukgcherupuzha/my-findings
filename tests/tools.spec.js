@@ -1,5 +1,5 @@
 // Functional flows for each PDF tool: upload -> result -> download.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { fixture, upload, hideDoneModal } from "./helpers.js";
 
 test.beforeEach(({ page }) => hideDoneModal(page));

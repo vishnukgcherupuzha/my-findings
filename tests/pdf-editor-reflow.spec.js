@@ -1,6 +1,6 @@
 // PDF editor table reflow: typing past the bottom of a table cell grows the cell, pushes the rest of
 // the page down and spills onto a continuation page that repeats the header and footer.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { fixture, upload, hideDoneModal } from "./helpers.js";
 
 test.beforeEach(({ page }) => hideDoneModal(page));

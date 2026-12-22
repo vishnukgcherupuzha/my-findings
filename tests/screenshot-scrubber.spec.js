@@ -1,7 +1,7 @@
 // Screenshot scrubber: real on-device OCR on a made-up screenshot, review, edit, export. Proves the export is
 // covered and metadata-free, that every OCR file comes from our own origin, and that nothing read leaves the page.
-import { test, expect } from "@playwright/test";
-import { hideDoneModal, blockAnalytics, ANALYTICS } from "./helpers.js";
+import { test, expect } from "./fixtures.js";
+import { hideDoneModal, blockAnalytics, watchRequests, expectNoUserDataLeaves } from "./helpers.js";
 import { metadataBlocks } from "../src/lib/privacy/clean-export.js";
 
 test.beforeEach(({ page }) => hideDoneModal(page));
@@ -22,10 +22,9 @@ async function makeShot(page) {
   return Buffer.from(b64, "base64");
 }
 
-test("screenshot scrubber: finds, covers, edits and exports a clean copy on-device", async ({ page, baseURL }) => {
+test("screenshot scrubber: finds, covers, edits and exports a clean copy on-device", async ({ page }) => {
   await blockAnalytics(page);
-  const reqs = [];
-  page.on("request", (r) => reqs.push({ url: r.url(), body: r.postData() || "" }));
+  const reqs = watchRequests(page);
   await page.goto("/tools/privacy/screenshot-scrubber");
   await expect(page.getByRole("heading", { name: "Drop or paste a screenshot" })).toBeVisible();
   const before = reqs.length;
@@ -44,7 +43,7 @@ test("screenshot scrubber: finds, covers, edits and exports a clean copy on-devi
   const after = reqs.slice(before);
   const ocrReqs = after.filter((r) => /tesseract|worker\.min|traineddata/.test(r.url));
   expect(ocrReqs.map((r) => r.url.replace(/^.*\//, "").replace(/\.[\w-]{8}\./, "."))).toEqual(expect.arrayContaining(["eng.traineddata.gz", "worker.min.js", expect.stringMatching(/^tesseract-core-(simd-)?lstm\.wasm\.js$/)]));
-  for (const r of after) if (!/^(data|blob):/.test(r.url) && !ANALYTICS.test(r.url)) expect(new URL(r.url).origin, r.url).toBe(new URL(baseURL).origin);
+  expectNoUserDataLeaves(page, after);
 
   // Blur warning appears when text is switched away from solid, and goes when switched back.
   await page.getByRole("radio", { name: "Blur" }).check();
@@ -93,7 +92,7 @@ test("screenshot scrubber: finds, covers, edits and exports a clean copy on-devi
   expect(px.phone).toBeLessThan(0.2); // turned off by the user, so still readable
 
   // Nothing read from the picture left the page or was stored.
-  for (const n of ["jo.bloggs", "07700", "4111"]) expect(reqs.filter((r) => r.url.includes(n) || r.body.includes(n))).toEqual([]);
+  expectNoUserDataLeaves(page, reqs, { names: ["chat.png"], text: ["jo.bloggs", "07700", "4111"] });
   const stored = await page.evaluate(async () => JSON.stringify({ ls: { ...localStorage }, ss: { ...sessionStorage }, db: (await indexedDB.databases?.())?.map((d) => d.name) ?? [] }));
   for (const n of ["jo.bloggs", "07700", "4111", "keyval", "traineddata"]) expect(stored).not.toContain(n);
 });

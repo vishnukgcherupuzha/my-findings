@@ -2,6 +2,7 @@
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { serveAiAsset } from "../scripts/serve-ai-assets.mjs";
 
 const root = path.resolve("dist"), port = Number(process.argv[2] || 4410);
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".woff": "font/woff", ".json": "application/json", ".xml": "application/xml", ".txt": "text/plain", ".wasm": "application/wasm", ".ico": "image/x-icon" };
@@ -11,6 +12,7 @@ const isFile = (p) => stat(p).then((s) => s.isFile(), () => false);
 const redirects = new Map((await readFile(path.join(root, "_redirects"), "utf8").catch(() => "")).split("\n").filter(Boolean).map((l) => { const [f, t, s] = l.split(/\s+/); return [f, [t, Number(s) || 302]]; }));
 
 createServer(async (req, res) => {
+  if (await serveAiAsset(req, res)) return; // Picmend AI files from .ai-assets/, like the Worker's /ai/* route
   const u = new URL(req.url, "http://x");
   const r = redirects.get(u.pathname);
   if (r) return res.writeHead(r[1], { location: r[0] + u.search }).end();

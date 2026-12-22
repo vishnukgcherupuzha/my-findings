@@ -1,5 +1,5 @@
 // Tool sidebar, categories and redirects config.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { TOOLS, CATEGORIES, ALL_TOOLS, REDIRECTS, toolGroups } from "../src/tools.js";
 
 test("toolGroups includes every live tool exactly once, and only live categories", () => {

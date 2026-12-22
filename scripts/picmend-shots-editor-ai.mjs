@@ -5,7 +5,7 @@
 //   beach.jpg  https://commons.wikimedia.org/wiki/File:Beach_ocean_waves_sand.jpg (Jon Sullivan, public domain, 1000×750)
 //   doran.jpg  https://commons.wikimedia.org/wiki/File:DoranBeach3189.jpg (Stepheng3, released into the public domain, 1366×766)
 //   solvay.jpg https://commons.wikimedia.org/wiki/File:Solvay_conference_1927.jpg (Benjamin Couprie, 1927, public domain)
-// Sample files are built in SHOTS_FIX (default: <photo-dir>/../fixtures). Each run downloads the AI models from Hugging Face,
+// Sample files are built in SHOTS_FIX (default: <photo-dir>/../fixtures). Each run downloads the AI models from the site under test (/ai/*),
 // and Upscale runs on the processor (about 6 s per 256 px tile), so allow a few minutes.
 // Saves 912px-wide WebP files to public/picmend/shots/.
 import { chromium } from "@playwright/test";

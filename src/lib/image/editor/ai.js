@@ -3,6 +3,7 @@
 
 import { applyMatrix, invertMatrix, sourceMatrix } from "./geometry.js";
 import { fetchModel } from "./fetch-model.js";
+import { AI_ASSETS, aiUrl } from "../../ai/assets.js";
 
 export { fetchModel };
 
@@ -45,7 +46,7 @@ export const AI_MODELS = {
     model: "BlazeFace (short range)", maker: "Google MediaPipe", licence: "Apache-2.0", repo: "litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range",
     source: "https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range",
     licenceUrl: "https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range",
-    size: { webgpu: 14, wasm: 14 }, cpu: "Your processor. Usually under a second.", from: "the 0.2 MB model from Hugging Face and the face finder engine from this site",
+    size: { webgpu: 14, wasm: 14 }, cpu: "Your processor. Usually under a second.", from: "the 0.2 MB model and the face finder engine, both from this site",
     limits: "Small, side-on or covered faces can be missed. Always check before sharing.", status: "live",
   },
 };
@@ -100,13 +101,13 @@ export async function removeBackground(source, onProgress, signal) {
 }
 
 const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
-const FACE_MODEL = "https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range/resolve/main/blaze_face_short_range.tflite";
+const FACE_MODEL = aiUrl("blazeface");
 
 /** Faces in a canvas, as boxes in its pixels. The detector module and its runtime load on first use. */
 export async function findFaces(canvas, onProgress) {
   onProgress?.({ phase: "run", text: "Loading the face finder…" });
   const { detectFaces } = await import("./faces.js");
-  const boxes = await detectFaces(canvas, () => fetchModel(FACE_MODEL, onProgress, 230_000).then((b) => { onProgress?.({ phase: "run", text: "Looking for faces…" }); return b; }));
+  const boxes = await detectFaces(canvas, () => fetchModel(FACE_MODEL, onProgress, AI_ASSETS.blazeface.bytes).then((b) => { onProgress?.({ phase: "run", text: "Looking for faces…" }); return b; }));
   return boxes;
 }
 

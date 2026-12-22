@@ -1,5 +1,5 @@
 // Tool page layout across screen sizes: no sideways scroll, sticky scrollable tool list, right panel on wide screens.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 const PAGES = ["/tools/pdf/pdf-editor", "/tools/pdf/merge-pdf", "/tools/pdf/pdf-to-word"];
 const SIZES = [[360, 740], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]];

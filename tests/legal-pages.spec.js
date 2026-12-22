@@ -1,5 +1,5 @@
 // Privacy, Terms and Contact: shared layout, working contents list, accurate content, no overflow.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 for (const p of ["privacy", "terms", "contact"]) {
   for (const w of [320, 360, 768, 1440]) {

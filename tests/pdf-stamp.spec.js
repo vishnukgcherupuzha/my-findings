@@ -1,5 +1,5 @@
 // Page numbers and Watermark: drop a PDF, download a stamped PDF.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { readFileSync } from "node:fs";
 import { PDFDocument, PDFName } from "pdf-lib";
 

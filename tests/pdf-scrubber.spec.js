@@ -1,6 +1,6 @@
 // PDF scrubber for AI: open, review, export clean text and a clean PDF. Fake data only.
 // Also: password prompt, scanned PDF, damaged and empty files, and nothing leaves the browser.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { readFileSync } from "node:fs";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { fixture, hideDoneModal, upload } from "./helpers.js";

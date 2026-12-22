@@ -37,7 +37,7 @@ const hasDemo = !!t.demo && existsSync(new URL(`../../public${t.demo.src}`, impo
     {shot && <figure class="pm-shot"><img src={shot.src} width={shot.w} height={shot.h} alt={shot.alt} loading="lazy" decoding="async" /><figcaption>{shot.alt}.</figcaption></figure>}
     {t.limits && (
       <div>
-        <h2>What {t.category === "privacy" ? "Veilmend" : "Linemend"} can't do yet</h2>
+        <h2>{t.category === "image" ? "What it can't do" : `What ${t.category === "privacy" ? "Veilmend" : "Linemend"} can't do yet`}</h2>
         <ul class="limits">{t.limits.map((l) => <li>{l}</li>)}</ul>
       </div>
     )}

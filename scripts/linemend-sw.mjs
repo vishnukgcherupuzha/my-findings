@@ -44,6 +44,7 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return; // analytics, ads etc. go straight to the network
+  if (url.pathname.startsWith("/ai/")) return; // AI models: large, cached by the AI code itself (Cache Storage)
   const path = url.pathname.replace(/\\.html$/, "");
   // Pages: network first so updates show up, cached copy when offline.
   if (req.mode === "navigate" || PAGES.has(path)) {

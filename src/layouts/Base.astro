@@ -66,7 +66,8 @@ const loadAds = ads && SITE.adsenseClient;
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
       // GTM waits until the page has loaded and the main thread is idle, so it never competes with the first paint.
-      (function () {
+      // Not under automation (navigator.webdriver): automated tests, crawls and Lighthouse must never send analytics.
+      if (!navigator.webdriver) (function () {
         var go = function () { var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-PWKXBCTW'; document.head.appendChild(s); };
         var idle = function () { if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 200); };
         if (document.readyState === 'complete') idle(); else addEventListener('load', idle, { once: true });

@@ -1,5 +1,5 @@
 // Linemend PWA: manifest only on PDF pages, service worker scoped to /tools/pdf/, tools load offline after one visit.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import path from "node:path";
 
 test.describe("Linemend PWA", () => {
