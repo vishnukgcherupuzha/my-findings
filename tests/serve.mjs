@@ -25,6 +25,7 @@ createServer(async (req, res) => {
   const r = redirects.get(u.pathname);
   if (r) return res.writeHead(r[1], { location: r[0] + u.search }).end();
   const url = decodeURIComponent(u.pathname);
+  if (/.\.html$/.test(url) && url !== "/404.html") return res.writeHead(307, { location: u.pathname.replace(/(?:\/index)?\.html$/, "") + u.search }).end(); // Cloudflare sends .html to the clean address
   const base = path.join(root, path.normalize(url));
   if (!base.startsWith(root)) return res.writeHead(403).end();
   for (const p of [base, base + ".html", path.join(base, "index.html")]) {

@@ -2,6 +2,7 @@
 // Format: age v1. The work happens in a worker (lib/privacy/stream.js). Nothing can be downloaded until the whole file
 // has been checked. The password lives only in this component's state and is dropped when the work ends or the page closes.
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Download } from "lucide-react";
 import { FilePick } from "./shared/FilePick.jsx";
 import { Button } from "../../ui/Button.jsx";
@@ -33,7 +34,7 @@ export default function EncryptFile() {
 
   // Leaving the page drops everything, so nothing comes back from the browser's page cache.
   useEffect(() => {
-    const bye = () => setJob(null);
+    const bye = () => flushSync(() => setJob(null)); // now, not on the next frame: the page may be frozen by then
     addEventListener("pagehide", bye);
     return () => removeEventListener("pagehide", bye);
   }, []);
@@ -113,15 +114,15 @@ function Work({ file, lock, onOther, onFile, openError }) {
           <label className="pw-field">
             <span>{lock ? "New password" : "Password"}</span>
             <span className="pw-input">
-              <input {...field} aria-label={lock ? "New password" : "Password"} autoComplete={lock ? "new-password" : "off"} value={pw} minLength={lock ? MIN_PASSWORD : undefined} aria-describedby={lock ? "vef-advice" : undefined} onChange={(e) => { setPw(e.target.value); setError(""); }} />
+              <input {...field} aria-label={lock ? "New password" : "Password"} autoComplete="off" value={pw} minLength={lock ? MIN_PASSWORD : undefined} aria-describedby={lock ? "vef-advice" : undefined} onChange={(e) => { setPw(e.target.value); setError(""); }} />
               <button type="button" className="wb-btn pw-eye" onClick={() => setShow(!show)} aria-pressed={show} aria-label={show ? "Hide password" : "Show password"}>{show ? "Hide" : "Show"}</button>
             </span>
           </label>
           {lock && <>
-            <p id="vef-advice" className="hint" aria-live="polite">{advice?.text ?? <>Four or more random words work well. <a href="/tools/privacy/password-generator" target="_blank">Make one</a> (opens in a new tab).</>}</p>
+            <p id="vef-advice" className="hint" aria-live="polite">{advice?.text ?? <>Six or more random words work well. <a href="/tools/privacy/password-generator" target="_blank">Make one</a> (opens in a new tab).</>}</p>
             <label className="pw-field">
               <span>Type it again</span>
-              <span className="pw-input"><input {...field} autoComplete="new-password" value={pw2} aria-invalid={mismatch} onChange={(e) => setPw2(e.target.value)} /></span>
+              <span className="pw-input"><input {...field} autoComplete="off" value={pw2} aria-invalid={mismatch} onChange={(e) => setPw2(e.target.value)} /></span>
               {mismatch && <small className="pw-err" role="alert">The passwords don't match.</small>}
             </label>
             <label className="vef-agree"><input type="checkbox" className="tk-check" checked={agreed} disabled={!!busy} onChange={(e) => setAgreed(e.target.checked)} />

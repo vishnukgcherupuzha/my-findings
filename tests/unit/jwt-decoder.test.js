@@ -52,6 +52,7 @@ describe("indentJson", () => {
   });
   it("shows characters that hide or reorder text, and keeps joiners", () => {
     expect(indentJson('{"a":"x\u202ey\u200b"}')).toContain("x\\u202ey\\u200b");
+    expect(indentJson('{"a":"\u061c\u00ad\u{e0041}"}')).toContain("\\u061c\\u00ad\\udb40\\udc41");
     expect(indentJson('{"a":"👩\u200d💻"}')).toContain("👩\u200d💻");
   });
   it("limits indentation for very deep data", () => { const n = 3000; expect(indentJson("[".repeat(n) + "]".repeat(n)).length).toBeLessThan(n * 200); });

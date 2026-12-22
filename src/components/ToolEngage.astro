@@ -215,6 +215,7 @@ const sitekey = t.category === "privacy" ? "" : import.meta.env.PUBLIC_TURNSTILE
       // Let the browser's save prompt / print dialog appear first.
       setTimeout(() => { if (!dlg.open && !document.querySelector("dialog[open]")) dlg.showModal(); }, 900);
     });
+    addEventListener("pagehide", () => { where.textContent = ""; where.hidden = true; }); // it holds a file name
     hide.addEventListener("change", () => {
       note.hidden = !hide.checked;
       try { if (hide.checked) localStorage.setItem(KEY, "1"); else localStorage.removeItem(KEY); } catch {}

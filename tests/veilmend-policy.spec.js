@@ -24,3 +24,15 @@ test("every worker script these pages can load is served with the strict worker 
   expect(workers.some((w) => w.startsWith("pdf.worker"))).toBe(true);
   for (const w of workers) expect((await request.get(`/_astro/${w}`)).headers()["content-security-policy"], w).toBe(WORKER_POLICY);
 });
+
+test("a .html address goes to the clean one, which has the policy", async ({ request }) => {
+  const r = await request.get("/tools/privacy/encrypt-file.html");
+  expect(r.url()).toMatch(/\/tools\/privacy\/encrypt-file$/);
+  expect(r.headers()["content-security-policy"]).toContain("default-src 'none'");
+});
+
+test("every worker file has a new address, so no copy saved before the policy is reused", () => {
+  const rules = readFileSync("dist/_headers", "utf8").match(/^\/_astro\/.*worker.*$/gim) ?? [];
+  expect(rules.length).toBeGreaterThanOrEqual(5);
+  for (const r of rules) expect(r).toContain(".v2");
+});

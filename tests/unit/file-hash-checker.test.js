@@ -8,6 +8,10 @@ const SHA = h("sha256"), S512 = h("sha512"), S1 = h("sha1"), MD5 = h("md5");
 const ok = (text, name, hex, file) => { const r = readExpected(text, file); expect(r, text).toMatchObject({ state: "ok", name }); expect(r.hashes).toContain(hex); return r; };
 
 describe("readExpected", () => {
+  it("doesn't take a BLAKE hash for a SHA one of the same length", () => {
+    expect(readExpected(`BLAKE2s256 (x.iso) = ${"ab".repeat(32)}`)).toMatchObject({ state: "bad", reason: "other" });
+    expect(readExpected(`BLAKE2b512 (x.iso) = ${"ab".repeat(64)}`)).toMatchObject({ state: "bad", reason: "other" });
+  });
   it("works out the type from the length", () => {
     ok(SHA, "SHA-256", SHA); ok(S512, "SHA-512", S512); ok(S1, "SHA-1", S1); ok(MD5, "MD5", MD5);
   });

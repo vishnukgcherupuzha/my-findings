@@ -114,3 +114,13 @@ test("clear errors for files it can't open", async ({ page }) => {
   const res = await page.request.get("/tools/privacy/veilmend-decrypt.mjs");
   expect(await res.text()).toBe(readFileSync("scripts/veilmend-decrypt.mjs", "utf8"));
 });
+
+test("leaving the page clears the password and the file name at once", async ({ page }) => {
+  await page.goto(URL_);
+  await pick(page, NAME, Buffer.from("x"));
+  await page.getByLabel("New password").fill(PW);
+  // Read in the same task as the event: a page kept for the Back button is frozen before any later update.
+  const left = await page.evaluate(() => { dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })); return [document.body.innerText, ...[...document.querySelectorAll("input")].map((i) => i.value)].join("|"); });
+  expect(left).not.toContain(PW);
+  expect(left).not.toContain(NAME);
+});

@@ -17,8 +17,8 @@ export function decodePart(s, part) {
 }
 
 // Characters that can reorder or hide text on screen: shown as \uXXXX. Joiners stay, since many scripts and emoji need them.
-const HIDDEN = /[\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g;
-const showString = (raw) => JSON.stringify(JSON.parse(raw)).replace(HIDDEN, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+const HIDDEN = /[\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\u3164\ufe00-\ufe0e\ufeff\uffa0]|\udb40[\udc00-\udfff]/g;
+const showString = (raw) => JSON.stringify(JSON.parse(raw)).replace(HIDDEN, (c) => c.replace(/[^]/g, (u) => `\\u${u.charCodeAt(0).toString(16).padStart(4, "0")}`));
 
 /** Re-indents JSON from its own text, so long numbers aren't rounded and repeated names aren't dropped. `json` must be valid. */
 export function indentJson(json) {

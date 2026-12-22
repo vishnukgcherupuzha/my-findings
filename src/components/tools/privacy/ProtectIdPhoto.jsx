@@ -2,6 +2,7 @@
 // for, check every page, save. It only covers and stamps: nothing here can write, move or change what is on the document.
 // Everything stays in memory in this tab and is dropped when the page is left. File names are never kept.
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowRight, Download, LocateFixed, Plus, RotateCw, SquareDashed, X, ZoomIn, ZoomOut } from "lucide-react";
 import { FilePick } from "./shared/FilePick.jsx";
 import { BoxOverlay, boxStep } from "./shared/BoxEditor.jsx";
@@ -83,8 +84,9 @@ export default function ProtectIdPhoto() {
   }, [changed]);
   // Leaving the page drops the pictures and what was typed, so the Back button can't bring them up again.
   useEffect(() => {
-    addEventListener("pagehide", reset);
-    return () => { removeEventListener("pagehide", reset); ctl.current.abort(); import("../../../lib/privacy/ocr.js").then((m) => m.release()).catch(() => {}); };
+    const bye = () => flushSync(reset);
+    addEventListener("pagehide", bye);
+    return () => { removeEventListener("pagehide", bye); ctl.current.abort(); import("../../../lib/privacy/ocr.js").then((m) => m.release()).catch(() => {}); };
   }, [reset]);
 
   // ---------- read a page: suggestions are added to what is there, never over your own boxes ----------

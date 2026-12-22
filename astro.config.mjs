@@ -55,6 +55,12 @@ const lastmodFor = (url) => {
 
 // Fully static output: every route is pre-rendered HTML that crawlers can read without JS.
 // Interactive parts are React islands that hydrate on the client.
+// Worker files are cached for a year, headers included. ".v2" gives them new addresses, so no one keeps a copy saved before
+// they had a security policy (December 2026). Raise it if the policy for workers changes.
+const workerNames = {
+  environments: { client: { build: { rolldownOptions: { output: { assetFileNames: (/** @type {any} */ a) => `_astro/[name]${/worker/i.test(a.names?.[0] ?? "") ? ".v2" : ""}.[hash][extname]` } } } } },
+  worker: { rolldownOptions: { output: { entryFileNames: "_astro/[name].v2-[hash].js" } } },
+};
 export default defineConfig({
   site: SITE.url,
   trailingSlash: "never",
@@ -63,6 +69,6 @@ export default defineConfig({
   // In `astro dev`, send /api/* to the local Worker (`npm run dev:api`, port 8787) so login, admin and subscribe work.
   // optimizeDeps: pre-bundle the lazily imported tool libraries at dev startup, so the first drop doesn't hit
   // Vite's "504 Outdated Optimize Dep" and fail.
-  vite: { plugins: [aiAssets], server: { proxy: { "/api": "http://localhost:8787" } }, optimizeDeps: { include: ["exifr", "qrcode-generator"] } },
+  vite: { plugins: [aiAssets], server: { proxy: { "/api": "http://localhost:8787" } }, optimizeDeps: { include: ["exifr", "qrcode-generator"] }, ...workerNames },
   prefetch: { prefetchAll: false, defaultStrategy: "hover" },
 });

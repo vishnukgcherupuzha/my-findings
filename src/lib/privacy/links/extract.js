@@ -41,6 +41,9 @@ function trimEnd(s) {
 }
 
 const SCHEME = /(?<![\p{L}\p{N}+.-])(?:(?:https?|ftp):(?=[\\/\p{L}\p{N}])|javascript:(?=\S)|vbscript:(?=\S)|data:(?=[a-z]+\/|[;,])|file:(?=\/)|blob:(?=\S))/iu;
+/** The start of a link that opens an app and not a website: any "name://" that isn't a web one, and the ones known to work
+ *  without the slashes. Email, phone and text links are left out: they are ordinary in messages. */
+export const APP = /(?<![\p{L}\p{N}+.-])(?!(?:https?|ftp|file|javascript|vbscript|data|blob|mailto|tel|smsto|sms):)(?:[a-z][a-z0-9+-]{1,30}:\/\/(?=\S)|(?:ms-[a-z-]{2,24}|itms(?:-[a-z]+)?|search-ms|view-source|intent|microsoft-edge|x-safari-https?):(?=\S{0,200}?[/|&=]))/iu;
 const BARE = /(?<![\p{L}\p{N}\p{M}@._/\\%-])(?:[\p{L}\p{N}\p{M}_-]{1,63}[.\u3002\uFF0E\uFF61]){1,30}[\p{L}\p{N}\p{M}-]{2,63}(?![\p{L}\p{N}\p{M}_-])/gu;
 const IP = /(?<![\p{L}\p{N}@._/-])(?:0x[\da-f]{1,8}|\d{1,10})(?:\.(?:0x[\da-f]{1,8}|\d{1,10})){0,3}(?=[:/])/iu;
 
@@ -49,7 +52,8 @@ function linksIn(s, alone) {
   /** @type {[number, number][]} */
   const out = [];
   const add = (/** @type {number} */ from, /** @type {string} */ raw) => { const t = trimEnd(raw); if (t) out.push([from, from + t.length]); };
-  const scheme = SCHEME.exec(s);
+  const app = APP.exec(s), web = SCHEME.exec(s);
+  const scheme = app && (!web || app.index < web.index) ? app : web; // an app link is kept whole, with any web address inside it
   const before = scheme ? s.slice(0, scheme.index) : s;
   BARE.lastIndex = 0;
   for (let m; (m = BARE.exec(before));) {
@@ -92,7 +96,8 @@ export function extractLinks(input) {
   const found = new Map();
   let more = false;
   // Not \s: that includes U+FEFF, which hides inside words.
-  const parts = text.split(/[ \t\r\n\f\v\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000<>"\u201C\u201D\u2018\u2019\u00AB\u00BB`|]+|\]\(/).filter(Boolean);
+  const parts = text.split(/[ \t\r\n\f\v\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000<>"\u201C\u201D\u2018\u2019\u00AB\u00BB`]+|\]\(|[,;](?=h(?:tt|xx|\*\*)ps?:)/i).filter(Boolean)
+    .flatMap((p) => (APP.test(p.replace(HIDDEN, "")) ? [p] : p.split("|").filter(Boolean))); // "ms-word:ofe|u|https://..." is one link
   outer: for (const part of parts) {
     const token = refang(part);
     // Map each visible character back to where it was, so hidden ones can be reported.

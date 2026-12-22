@@ -12,7 +12,7 @@ const RANK = Object.fromEntries(HASH_TYPES.map((t, i) => [t.name, i])); // the o
 export const isWeak = (name) => HASH_TYPES.some((t) => t.name === name && t.weak);
 
 const LABEL = /^\s*(?:sha-?(?:1|256|512)|md5)(?:\s*(?:checksum|hash|sum))?\s*[:=]?\s+|^\s*(?:sha-?(?:1|256|512)|md5)\s*[:=]\s*/i;
-const OTHER = /\b(sha-?3(?:-\d+)?|keccak(?:-?\d+)?|blake[23][a-z]*|sha-?512\/\d+|sha-?224|sha-?384|crc-?32c?|ripemd-?\d*)\b/i;
+const OTHER = /\b(sha-?3(?:-\d+)?|keccak(?:-?\d+)?|blake[23][a-z]*(?:-?\d+)?|sha-?512\/\d+|sha-?224|sha-?384|crc-?32c?|ripemd-?\d*)\b/i;
 const TOKEN = /(?<![0-9a-z])(?:[0-9a-f]{128}|[0-9a-f]{64}|[0-9a-f]{40}|[0-9a-f]{32})(?![0-9a-z])/gi;
 
 /** Hex left after dropping a label and the separators people paste ("AB CD", "ab:cd"), or "" when other text remains. */

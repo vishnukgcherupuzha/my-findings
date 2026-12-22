@@ -139,3 +139,48 @@ describe("hostile input", () => {
     for (let i = 0; i < 20000; i++) { const s = Array.from({ length: 1 + rnd(12) }, () => bits[rnd(bits.length)]).join(""); expect(() => checkText(s), JSON.stringify(s)).not.toThrow(); }
   });
 });
+
+describe("found by the security review", () => {
+  const one = (l) => checkText(l).results[0];
+  it("reads every address inside a link, not only the first", () => {
+    const r = one("https://www.google.com/url?sa=https://www.google.com&q=https://evil-shop.test/login");
+    expect(r.level).toBe("some");
+    expect(r.next.site).toBe("evil-shop.test");
+    expect(one("https://www.google.com/url?a=https://www.bbc.co.uk/x&q=https://royalmail.parcel-fee.example/pay").level).toBe("strong"); // the worst one is shown
+  });
+  it("says so when there are too many to read", () => {
+    const decoys = Array.from({ length: 14 }, (_, i) => `a${i}=https://www.google.com/${i}`).join("&");
+    expect(ids(`https://www.google.com/url?${decoys}&q=https://evil-shop.test/`)).toContain("crowded");
+    expect(ids(`https://www.google.com/url?${"a=1&".repeat(300)}q=https://evil-shop.test/`)).toContain("crowded");
+  });
+  it.each([
+    "itms-services://?action=download-manifest&url=https://evil-shop.test/a.plist", "ms-word:ofe|u|https://evil-shop.test/a.docx",
+    "search-ms:query=x&crumb=location:\\\\evil-shop.test\\s", "view-source:https://evil-shop.test/", "intent://evil-shop.test/x#Intent;scheme=https;end",
+  ])("shows an app link whole, with a strong sign: %s", (l) => {
+    const r = one(l);
+    expect(r).toMatchObject({ level: "strong", kind: "code", shown: l });
+  });
+  it("flags other app links, wherever they sit", () => {
+    expect(one("steam://run/1").level).toBe("some");
+    expect(one("Open microsoft-edge:https://evil-shop.test/ now").level).toBe("some");
+    expect(one("https://www.google.com/url?q=itms-services://?url=https://evil-shop.test/a").level).toBe("strong");
+    expect(one("htp://royalmail.parcel-fee.example/pay").level).toBe("strong"); // a mistyped http still gets its site read
+  });
+  it("doesn't take ordinary words with a colon for app links", () => {
+    expect(one("Link:https://www.bbc.co.uk/news").level).toBe("none");
+    expect(links("mail mailto:a@bbc.co.uk or tel:0800123")).toEqual([]);
+  });
+  it("reads Google's page copies and Bing's coded links", () => {
+    expect(one("https://www.google.com/amp/s/evil-shop.test/login").next.site).toBe("evil-shop.test");
+    expect(one(`https://www.bing.com/ck/a?p=1&u=a1${Buffer.from("https://evil-shop.test/x").toString("base64url")}`).next.site).toBe("evil-shop.test");
+  });
+  it("splits links joined by a comma, and flags a name with a comma in it", () => {
+    expect(links("https://bbc.co.uk,https://evil-shop.test/x")).toEqual(["https://bbc.co.uk", "https://evil-shop.test/x"]);
+    expect(ids("https://bbc.co.uk,evil-shop.test/x")).toContain("odd-host");
+  });
+  it("stays quick on long hostile text", () => {
+    const t = performance.now();
+    for (const h of ["ms-".repeat(16000), `${"a-".repeat(25000)}://`, "x://".repeat(12000), "view-source:".repeat(4000), "|".repeat(50000), `https://a.test/?${"u=https://a.test/%3Fu%3D".repeat(2000)}`]) checkText(h);
+    expect(performance.now() - t).toBeLessThan(1500);
+  });
+});

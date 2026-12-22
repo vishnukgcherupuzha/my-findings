@@ -1,7 +1,10 @@
 // Encrypt a file: opening checks, names, limits, and the standalone Node script against files made by the page's code.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { mkdirSync, realpathSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { decryptFile as openInPage, encryptFile, errorCode } from "../../src/lib/privacy/veil-crypto.core.js";
 import { decryptFile as openInNode } from "../../scripts/veilmend-decrypt.mjs";
@@ -34,7 +37,9 @@ it("names, limits and advice", () => {
   expect(limitFor("Mozilla/5.0 (iPhone; CPU iPhone OS 19_0) Safari/604.1")).toBe(LIMITS.phone);
   expect(limitFor("Mozilla/5.0 (Macintosh) Version/19 Safari/605", true)).toBe(LIMITS.phone);
   expect(passwordAdvice("1234567").ok).toBe(false);
-  expect(passwordAdvice("12345678").ok).toBe(true);
+  expect(passwordAdvice("tq7vbn2x").ok).toBe(true);
+  for (const p of ["password", "Password123!", "P4ssw0rd2026", "aaaaaaaaaaaaaaaa", "1234567890123456", "qwertyuiop", "abcabcabcabc", "87654321", "iloveyou!!"]) expect(passwordAdvice(p).ok, p).toBe(false);
+  for (const p of ["four plain words here", "password for the tax file 2026", "tractor-lemon-orbit-crisp-violin-mud"]) expect(passwordAdvice(p).ok, p).toBe(true);
 });
 
 describe("standalone script", () => {
@@ -93,4 +98,28 @@ describe("error codes", () => {
     Response.prototype.blob = async function () { const b = await real.call(this); return b.slice(0, b.size - 10); };
     try { await expect(encryptFile(new Blob([Buffer.alloc(100000)]), pw, undefined, LOW)).rejects.toThrow(); } finally { Response.prototype.blob = real; }
   });
+});
+
+describe("the script run from a terminal", () => {
+  const SCRIPT = fileURLToPath(new URL("../../scripts/veilmend-decrypt.mjs", import.meta.url));
+  const run = (script, args, input = `${pw}\n`, during) => new Promise((ok) => {
+    const p = spawn(process.execPath, [script, ...args]); let err = "";
+    p.stderr.on("data", (d) => { err += d; }); p.on("close", (code) => ok({ code, err })); p.stdin.end(input); during?.(p);
+  });
+  it("works through a linked folder, and says why when it can't save", async () => {
+    const real = join(realpathSync(dir), "real"), linked = join(dir, "linked");
+    mkdirSync(real); symlinkSync(real, linked);
+    writeFileSync(join(real, "d.mjs"), readFileSync(SCRIPT)); writeFileSync(join(real, "a.txt.age"), await lock("hello"));
+    expect((await run(join(linked, "d.mjs"), [join(linked, "a.txt.age")])).code).toBe(0);
+    expect(readFileSync(join(real, "a.txt"), "utf8")).toBe("hello");
+    const again = await run(join(linked, "d.mjs"), [join(linked, "a.txt.age")]);
+    expect(again).toMatchObject({ code: 1 }); expect(again.err).toContain("already exists");
+  });
+  it("leaves nothing behind when stopped half way", async () => {
+    const sub = join(dir, "stop"); mkdirSync(sub);
+    writeFileSync(join(sub, "big.age"), await lock(new Uint8Array(200 * 1024 * 1024)));
+    const r = await run(SCRIPT, [join(sub, "big.age")], `${pw}\n`, (p) => { const t = setInterval(() => { if (readdirSync(sub).some((f) => f.endsWith(".part"))) { clearInterval(t); p.kill("SIGINT"); } }, 2); });
+    expect(r.code).toBe(130);
+    expect(readdirSync(sub)).toEqual(["big.age"]);
+  }, 60_000);
 });

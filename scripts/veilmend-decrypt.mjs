@@ -8,10 +8,10 @@
 //
 // MIT License. Copyright (c) 2026 vshnoooooo.uk. Free to use, copy, change and share, with this notice kept.
 // Provided "as is", without warranty of any kind.
-import { createDecipheriv, createHmac, hkdfSync, scryptSync, timingSafeEqual } from "node:crypto";
-import { existsSync } from "node:fs";
-import { link, open, rm } from "node:fs/promises";
-import { pathToFileURL } from "node:url";
+import { createDecipheriv, createHmac, hkdfSync, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { existsSync, realpathSync, rmSync } from "node:fs";
+import { link, open, rename, rm } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 
 const CHUNK = 64 * 1024, TAG = 16, MAX_WORK = 20;
 const WRONG = "Wrong password, or the file is damaged.";
@@ -25,11 +25,24 @@ function unseal(key, nonce, data) {
   } catch { throw new Error(WRONG); }
 }
 
+/** Gives the finished file its name without ever replacing another file. */
+async function publish(part, output) {
+  const taken = () => new Error(`${output} already exists. Move it, or give another output name.`);
+  try { return await link(part, output); } catch (e) { if (e.code === "EEXIST") throw taken(); }
+  // Some disks, such as exFAT USB sticks, have no links: claim the name with a new empty file, then move ours over it.
+  try { await (await open(output, "wx", 0o600)).close(); } catch (e) { throw e.code === "EEXIST" ? taken() : e; }
+  try { await rename(part, output); } catch (e) { await rm(output, { force: true }); throw e; }
+}
+
 /** Decrypts `input` to a new file `output`. Throws, and leaves no output, if anything fails to check out. */
 export async function decryptFile(input, output, password) {
   const src = await open(input, "r");
-  const part = `${output}.part`;
+  const part = `${output}.${randomBytes(4).toString("hex")}.part`;
   let out;
+  // Stopping half way must not leave the unfinished, unlocked copy behind.
+  const signals = ["SIGINT", "SIGTERM", "SIGHUP"];
+  const stop = () => { try { rmSync(part, { force: true }); } catch { /* nothing more to do */ } console.error("Stopped. Nothing was saved."); process.exit(130); };
+  for (const s of signals) process.on(s, stop);
   try {
     const { size } = await src.stat();
     const read = async (pos, n) => {
@@ -75,11 +88,12 @@ export async function decryptFile(input, output, password) {
       await out.writeFile(unseal(key, nonce, sealed));
     }
     await out.close(); out = null;
-    await link(part, output); // fails if the output already exists, so nothing is overwritten
+    await publish(part, output);
   } finally {
     await src.close();
     if (out) await out.close();
     if (out !== undefined) await rm(part, { force: true });
+    for (const s of signals) process.off(s, stop);
   }
 }
 
@@ -102,7 +116,8 @@ function askPassword() {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Real paths, because a folder such as /tmp on a Mac is a link to another one.
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const [input, given] = process.argv.slice(2);
   try {
     if (!input) throw new Error("Usage: node veilmend-decrypt.mjs <file.age> [output-file]");
