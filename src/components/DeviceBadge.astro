@@ -13,5 +13,7 @@ const id = `db-tip-${Math.random().toString(36).slice(2, 8)}`;
   .device-badge:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .device-badge .db-tip { position: absolute; left: 0; top: calc(100% + 8px); z-index: 20; width: max-content; max-width: 260px; white-space: normal; padding: 8px 12px; border-radius: 10px; background: var(--ink); color: var(--paper); font-size: 13px; font-weight: 500; line-height: 1.4; opacity: 0; visibility: hidden; transition: opacity .15s; pointer-events: none; }
   .device-badge:hover .db-tip, .device-badge:focus .db-tip { opacity: 1; visibility: visible; }
+  /* Phones: a note along the bottom edge, so it can't push the page sideways. */
+  @media (max-width: 480px) { .device-badge .db-tip { position: fixed; inset: auto 16px max(16px, env(safe-area-inset-bottom)) 16px; width: auto; max-width: none; } }
   @media (prefers-reduced-motion: reduce) { .device-badge .db-tip { transition: none; } }
 </style>

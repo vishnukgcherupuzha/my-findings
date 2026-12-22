@@ -12,8 +12,8 @@
 .think .p-count { font: 600 12px "JetBrains Mono", monospace; color: var(--ink-3); margin: 0 4px 0 6px; }
 .think .snd { width: 36px; height: 36px; border-radius: 50%; border: 0; background: none; cursor: pointer; font-size: 16px; }
 
-.think .level { padding: 26px; margin-bottom: 18px; border-radius: 26px; background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); scroll-margin-top: 130px; transition: border-color .3s, box-shadow .3s; }
-.think .level.is-next { box-shadow: 0 0 0 2px color-mix(in srgb, var(--lime) 60%, transparent), var(--shadow-sm); }
+.think .level { padding: 26px; margin-bottom: 18px; border-radius: var(--radius-card); background: var(--surface); border: var(--edge-2); scroll-margin-top: 130px; transition: border-color .3s, box-shadow .3s; }
+.think .level.is-next { box-shadow: 0 0 0 2px color-mix(in srgb, var(--lime) 60%, transparent); }
 .think .level.is-done { border-color: color-mix(in srgb, var(--lime) 70%, transparent); }
 .think .lvl-top { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
 .think .lvl-top h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; flex: 1; }
@@ -28,7 +28,7 @@
 .think .muted { color: var(--ink-3); }
 .think .small { font-size: 13px; margin: 6px 0; }
 .think .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
-.think .btn { border: 0; cursor: pointer; font: 600 15px Inter, sans-serif; min-height: 48px; }
+.think .btn { cursor: pointer; font: 600 15px Inter, sans-serif; min-height: 48px; }
 .think .btn.ghost { background: var(--paper); color: var(--ink); border: 1px solid var(--hairline); }
 .think .btn:disabled { opacity: .6; cursor: default; }
 .think .go { margin-top: 14px; }
@@ -47,7 +47,7 @@
 .think .round-dots span { font: 600 11px "JetBrains Mono", monospace; color: var(--ink-3); margin-left: 4px; }
 
 .think .chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
-.think .chips button { min-height: 46px; padding: 10px 18px; border-radius: 999px; cursor: pointer; background: var(--paper); color: var(--ink); border: 1px solid var(--hairline); font: 600 16px Inter, sans-serif; transition: transform .15s, border-color .15s, background .2s; }
+.think .chips button { min-height: 46px; padding: 10px 18px; border-radius: var(--radius-ctl); cursor: pointer; background: var(--paper); color: var(--ink); border: var(--edge-ctl); font: 600 16px Inter, sans-serif; transition: transform .15s, border-color .15s, background .2s; }
 .think .chips button:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--lime-deep); }
 .think .chips button.sel, .think .chips button.right { background: var(--lime); color: var(--on-lime); border-color: transparent; }
 .think .chips button.wrong { background: #F4A3A3; color: #2a1010; border-color: transparent; }
@@ -62,7 +62,7 @@
 .think .bar { display: grid; grid-template-columns: 110px 1fr 48px; gap: 10px; align-items: center; font-size: 14px; animation: think-slide .4s both; animation-delay: var(--d); }
 .think .bar-w { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .think .bar-track { height: 16px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 7%, transparent); overflow: hidden; }
-.think .bar-track i { display: block; height: 100%; border-radius: 99px; background: var(--sage); transition: width .45s cubic-bezier(.2,.8,.2,1); animation: think-grow .8s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d); }
+.think .bar-track i { display: block; height: 100%; border-radius: 99px; background: var(--sage); transform-origin: left; transition: width .45s cubic-bezier(.2,.8,.2,1); animation: think-grow .8s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d); }
 .think .bar.top .bar-track i, .think .bar.me .bar-track i { background: var(--lime); }
 .think .bar.me .bar-w { color: var(--lime-deep); }
 .think .bar.me .bar-w::after { content: " ← you"; font-size: 11px; color: var(--ink-3); }
@@ -86,7 +86,6 @@
 .think .pin text { font: 600 3.2px Inter, sans-serif; fill: var(--ink-3); }
 .think .pin.lit circle { fill: var(--lime-deep); }
 .think .pin.lit text { fill: var(--ink); font-weight: 700; }
-.think .pin.hero circle { animation: think-ping 1.6s infinite; }
 .think .vec { stroke: var(--lime-deep); stroke-width: .8; stroke-dasharray: 40; stroke-dashoffset: 40; animation: think-draw .8s forwards; }
 .think .vec.two { animation-delay: .7s; }
 .think .arr { fill: var(--lime-deep); }
@@ -119,11 +118,11 @@
 .think .conf em { font-style: normal; }
 .think .msg.fake .conf em { color: #C24545; }
 .think .conf-bar { display: block; height: 6px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 8%, transparent); margin: 4px 0; overflow: hidden; }
-.think .conf-bar i { display: block; height: 100%; background: var(--sage); animation: think-grow .8s both; }
+.think .conf-bar i { transform-origin: left; display: block; height: 100%; background: var(--sage); animation: think-grow .8s both; }
 .think .msg.fake .conf-bar i { background: #E26D6D; }
 
 /* journey recap */
-.think .journey, .think .score { padding: 28px; margin: 30px 0 18px; border-radius: 28px; background: var(--surface); border: 2px solid var(--lime); box-shadow: var(--shadow); scroll-margin-top: 130px; }
+.think .journey, .think .score { padding: 28px; margin: 30px 0 18px; border-radius: var(--radius-card); background: var(--surface); border: 2px solid var(--lime); scroll-margin-top: 130px; }
 .think .journey h2 { font-size: clamp(24px, 3.6vw, 34px); margin: 6px 0 16px; letter-spacing: -.03em; line-height: 1.15; }
 .think .journey ol { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 4px; position: relative; }
 .think .journey li { display: flex; gap: 14px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; opacity: .2; transform: translateX(-6px); transition: opacity .4s, transform .4s, background .4s; }
@@ -145,17 +144,11 @@
 .think .reset { margin-top: 8px; font-size: 13px; color: var(--ink-3); }
 .think .foot { margin-top: 30px; padding-top: 16px; color: var(--ink-3); font-size: 12px; border-top: 1px solid var(--hairline); line-height: 1.6; }
 
-/* confetti lives on <body> */
-.think-confetti { position: fixed; inset: 0; pointer-events: none; z-index: 999; overflow: hidden; }
-.think-confetti i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: think-fall 1.8s cubic-bezier(.25,.6,.4,1) forwards; }
-
 @keyframes think-pop { from { transform: scale(.85); opacity: 0; } }
-@keyframes think-grow { from { width: 0; } }
+@keyframes think-grow { from { transform: scaleX(0); } }
 @keyframes think-slide { from { opacity: 0; transform: translateX(-8px); } }
 @keyframes think-drop { from { opacity: 0; transform: translateY(-14px) rotate(-6deg); } }
-@keyframes think-ping { 50% { r: 2.6; } }
 @keyframes think-draw { to { stroke-dashoffset: 0; } }
-@keyframes think-fall { to { transform: translate(var(--dx), 105vh) rotate(var(--r)); opacity: .9; } }
 @media (prefers-reduced-motion: reduce) { .think *, .think *::before { animation: none !important; transition: none !important; } .think .vec { stroke-dashoffset: 0; } }
 
 /* phones (390px) */
@@ -163,7 +156,7 @@
   .think-head p { font-size: 16px; }
   .think .progress { top: 58px; gap: 4px; padding: 5px; }
   .think .progress a, .think .snd { width: 34px; height: 34px; }
-  .think .level { padding: 18px 16px; border-radius: 22px; }
+  .think .level { padding: 18px 16px; border-radius: var(--radius-card); }
   .think .lvl-top h2 { font-size: 19px; }
   .think .bar { grid-template-columns: 78px 1fr 38px; gap: 8px; font-size: 13px; }
   .think .bar.me .bar-w::after { content: ""; }
@@ -226,3 +219,15 @@
 .think .ic.no { color: #D93A2B; }
 .think .btn .ic, .think .link .ic { margin-right: 4px; }
 .think .progress a svg, .think .lvl-n svg { display: block; margin: auto; }
+
+/* A chosen answer gets a small press. */
+@media (prefers-reduced-motion: no-preference) { .think .chips button:active:not(:disabled), .think .msg.bot:active:not(:disabled) { transform: scale(.95); transition: none; } }
+@media (max-width: 600px) {
+  /* One scrolling row, so every step keeps a 44px target down to 320px. */
+  .think .progress { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .think .progress > * { flex: none; }
+  .think .progress a, .think .snd { width: 44px; height: 44px; }
+  .think .link, .think .try .link { min-height: 44px; }
+  .think .knob input { height: 44px; }
+}
+@media (pointer: coarse), (max-width: 767px) { .think .concept summary { padding-block: 14px; } }

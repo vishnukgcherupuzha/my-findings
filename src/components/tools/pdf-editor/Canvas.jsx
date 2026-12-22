@@ -1,4 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { DEFAULT_FONT, HIGHLIGHTS, clamp, cssObj, fitSize, round, styleObj } from "./util.js";
 import { cropImgCss, cropOf, hasCrop, newId } from "../../../lib/pdf/convert.js";
 import { cellAt, cellAtSync, preloadCells, rowImage, rowInfo, rowInfoSync, slotIn } from "./cells.js";
@@ -27,7 +29,12 @@ function focusEditable(el, point, selectAll) {
       if (r && el.contains(r.startContainer)) range = r;
     }
   }
-  if (!range) { range = document.createRange(); range.selectNodeContents(el); }
+  if (!range) {
+    range = document.createRange();
+    range.selectNodeContents(el);
+    // Touch: caret at the end, so the first key doesn't wipe the line.
+    if (!selectAll && matchMedia("(pointer: coarse)").matches) range.collapse(false);
+  }
   sel.removeAllRanges();
   sel.addRange(range);
 }
@@ -77,7 +84,7 @@ function fitText(td, text, h) {
 }
 
 const Item = memo(function Item({ it, pi, selected, editing, single, h: H, caretAt }) {
-  const onDown = (e, x) => H.down(e, x, pi), onDbl = (e, x) => H.dbl(e, x, pi), onCommit = (x, t, sz, more) => H.commit(pi, x, t, sz, more), onFit = (x, patch) => H.fit(pi, x, patch), onHandle = (e, x, k) => H.handle(e, x, pi, k);
+  const onDown = (e, x) => H.down(e, x, pi), onDbl = (e, x) => H.dbl(e, x, pi), onCommit = (x, t, sz, more) => H.commit(pi, x, t, sz, more), onFit = (x, patch) => H.fit(pi, x, patch), onHandle = (e, x, k) => H.handle(e, x, pi, k), onTap = (e) => H.tap(e, it, pi);
   const ref = useRef(null);
   const liveSize = useRef(null);
   const [over, setOver] = useState(false);
@@ -97,7 +104,9 @@ const Item = memo(function Item({ it, pi, selected, editing, single, h: H, caret
   }, [fitting, editing, it.text, it.font, it.bold, it.italic, it.baseSize, it.w, it.boxH, it.align]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // While typing: shrink live so the text never spills out of the cell.
-  const onInput = fitting ? (e) => {
+  const onInput = (e) => {
+    H.typing(pi, it.id, { text: e.currentTarget.innerText.replace(/\n$/, "") });
+    if (!fitting) return;
     if (it.grow) {
       // Growing cell: keep the chosen size and make the cell (and the page below it) taller instead.
       const el = e.currentTarget;
@@ -111,7 +120,7 @@ const Item = memo(function Item({ it, pi, selected, editing, single, h: H, caret
     e.currentTarget.style.fontSize = `${r.size}px`;
     liveSize.current = r.size;
     setOver(r.over);
-  } : undefined;
+  };
 
   const cls = `${over ? "over " : ""}${fitting && (selected || editing) ? "boxed " : ""}pe-it k-${it.type === "rect" ? it.kind || "rect" : it.type}${selected ? " sel" : ""}${editing ? " editing" : ""}${it.hidden ? " hid" : ""}`;
   const handles = selected && single && !editing && (
@@ -124,7 +133,7 @@ const Item = memo(function Item({ it, pi, selected, editing, single, h: H, caret
     const cropping = !!it.cropping && selected && single;
     const inner = hasCrop(it) || cropping ? cssObj(cropImgCss(it)) : undefined;
     return (
-      <div className={`${cls}${cropping ? " cropping" : ""}`} style={styleObj(it)} data-id={it.id} onPointerDown={(e) => onDown(e, it)} onDoubleClick={(e) => onDbl(e, it)}>
+      <div className={`${cls}${cropping ? " cropping" : ""}`} style={styleObj(it)} data-id={it.id} onPointerDown={(e) => onDown(e, it)} onClick={onTap} onDoubleClick={(e) => onDbl(e, it)}>
         {cropping && <img className="ghost" src={it.src} alt="" draggable={false} style={inner} />}
         <div className="clip"><img src={it.src} alt="" draggable={false} style={inner} /></div>
         {handles}
@@ -132,7 +141,7 @@ const Item = memo(function Item({ it, pi, selected, editing, single, h: H, caret
     );
   }
   if (it.type === "rect") {
-    return <div className={cls} style={styleObj(it)} data-id={it.id} onPointerDown={(e) => onDown(e, it)}>{handles}</div>;
+    return <div className={cls} style={styleObj(it)} data-id={it.id} onPointerDown={(e) => onDown(e, it)} onClick={onTap}>{handles}</div>;
   }
   return (
     <span
@@ -147,6 +156,7 @@ const Item = memo(function Item({ it, pi, selected, editing, single, h: H, caret
       suppressContentEditableWarning
       spellCheck={editing}
       onPointerDown={(e) => onDown(e, it)}
+      onClick={onTap}
       onDoubleClick={(e) => onDbl(e, it)}
       onBlur={editing ? (e) => {
         const el = e.currentTarget, raw = el.innerText;
@@ -179,6 +189,8 @@ const PageBg = memo(function PageBg({ p }) {
   );
 });
 
+const SMALL_DOC = 8; // up to this many pages, everything stays rendered
+
 export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, onView, scrollRef, setZoom, onImageTool, clip, onPaste }) {
   const [marquee, setMarquee] = useState(null); // {page, x, y, w, h} in page units
   const [hoverCell, setHoverCell] = useState(null); // detected table cell under the pointer
@@ -187,7 +199,19 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
   const hoverRaf = useRef(0);
   const caretAt = useRef(null);
   const zoomRef = useRef(zoom);
+  const pinched = useRef(false); // a second finger joined: the gesture is a zoom, not a drag or a drawing
+  const down = useRef(null); // last touch: { id, already, moved }
   useLayoutEffect(() => { zoomRef.current = zoom; }, [zoom]);
+
+  // Long PDFs: every page keeps its box (so scrolling and positions are exact), but only pages near
+  // the screen get their content. Saving and printing use the document itself, never this view.
+  const windowed = doc.pages.length > SMALL_DOC;
+  const virt = useVirtualizer({
+    count: doc.pages.length, enabled: windowed, overscan: 2, gap: 36, paddingStart: 40,
+    getScrollElement: () => scrollRef.current, estimateSize: (i) => doc.pages[i].h * zoom,
+  });
+  useLayoutEffect(() => { if (windowed) virt.measure(); }, [windowed, zoom, doc.pages]); // eslint-disable-line react-hooks/exhaustive-deps
+  const near = windowed ? new Set([...virt.getVirtualItems().map((v) => v.index), sel.page]) : null;
 
   // Report which page is in view.
   useEffect(() => {
@@ -221,9 +245,12 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     el.addEventListener("wheel", onWheel, { passive: false });
     // Two-finger pinch on touch screens, anchored between the fingers.
     let pinch = null;
+    const onFirst = (e) => { if (e.isPrimary) pinched.current = false; };
+    el.addEventListener("pointerdown", onFirst, true);
     const mid = (t) => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2, d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) });
     const onTs = (e) => {
       if (e.touches.length !== 2) return;
+      pinched.current = true;
       const m = mid(e.touches), r = el.getBoundingClientRect();
       pinch = { z0: zoomRef.current, d0: m.d, ox: m.x - r.left + el.scrollLeft, oy: m.y - r.top + el.scrollTop };
     };
@@ -244,6 +271,7 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     el.addEventListener("touchcancel", onTe);
     return () => {
       el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("pointerdown", onFirst, true);
       el.removeEventListener("touchstart", onTs); el.removeEventListener("touchmove", onTm);
       el.removeEventListener("touchend", onTe); el.removeEventListener("touchcancel", onTe);
     };
@@ -259,6 +287,7 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     const sx = e.clientX, sy = e.clientY;
     let moved = false;
     const mm = (ev) => {
+      if (pinched.current || ev.pointerId !== e.pointerId) return;
       const dx = (ev.clientX - sx) / zoomRef.current, dy = (ev.clientY - sy) / zoomRef.current;
       if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 3) return;
       moved = true;
@@ -270,22 +299,57 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     addEventListener("pointercancel", up);
   };
 
+  /* Touch works on tap (click), not on finger down, so a swipe that starts on a line still scrolls.
+     Tap a line to select it, tap it again to type. flushSync keeps the focus inside the tap, which
+     phones require before they open the keyboard. */
+  function onTap(e, it, pi) {
+    const d = down.current;
+    if (!d || d.id !== it.id || tool !== "select" || editing === it.id) return;
+    down.current = null;
+    e.stopPropagation();
+    if (d.moved) return;
+    if (editing) document.activeElement?.blur?.();
+    if (!d.already) { caretAt.current = null; api.select(pi, [it.id]); }
+    else if (it.type === "text") {
+      caretAt.current = { x: e.clientX, y: e.clientY };
+      flushSync(() => api.edit(it.id));
+    }
+  }
+
+  function onPageTap(e, pi) {
+    const d = down.current;
+    if (!d || d.id || e.target.closest(".pe-it")) return;
+    down.current = null;
+    if (pinched.current) return;
+    const p0 = pagePoint(e, e.currentTarget);
+    if (editing) document.activeElement?.blur?.();
+    if (tool === "text") {
+      flushSync(() => addTextAt(pi, p0, cellAtSync(doc.pages[pi], p0.x, p0.y)));
+      setTool("select");
+    } else if (tool === "image") { onImageTool(pi, p0); setTool("select"); }
+    else api.select(pi, []);
+  }
+
   function onItemDown(e, it, pi) {
+    down.current = null;
     if (editing === it.id) return; // let the caret work
     if (tool !== "select") return; // drawing tools pass through to the page
     e.stopPropagation();
-    if (e.button !== 0) return;
-    e.preventDefault();
+    if (e.button !== 0 || !e.isPrimary) return;
     const already = sel.page === pi && sel.ids.includes(it.id);
-    // Touch: the first tap only selects, so a swipe over the page still scrolls. Drag once selected.
-    if (e.pointerType === "touch" && !already) { api.select(pi, [it.id]); return; }
+    // Touch: the first tap only selects (onTap), so a swipe over the page still scrolls. Drag once selected.
+    if (e.pointerType === "touch") {
+      down.current = { id: it.id, already };
+      if (!already) return;
+    }
+    e.preventDefault();
     if (e.shiftKey) { api.select(pi, [it.id], true); return; }
     const ids = already ? sel.ids : [it.id];
     if (!already) api.select(pi, ids);
     const start = Object.fromEntries(doc.pages[pi].items.filter((x) => ids.includes(x.id)).map((x) => [x.id, { x: x.x, y: x.y }]));
     let first = true;
     track(e, (dx, dy, ev) => {
-      if (first) { api.checkpoint(); first = false; }
+      if (first) { api.checkpoint(); first = false; if (down.current) down.current.moved = true; }
       // Shift locks to the dominant axis.
       if (ev.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
       api.update(pi, ids, (x) => ({ x: round(start[x.id].x + dx), y: round(start[x.id].y + dy) }), { history: false });
@@ -306,7 +370,17 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     api.edit(it.id);
   }
 
+  // Text being typed goes to the browser copy after a short pause, so a reload mid-line keeps it.
+  const typeT = useRef(0);
+  const onTyping = (pi, id, patch) => {
+    clearTimeout(typeT.current);
+    if (patch) typeT.current = setTimeout(() => api.typing({ pi, id, patch }), 250);
+    else api.typing(null);
+  };
+  useEffect(() => () => clearTimeout(typeT.current), []);
+
   function onCommit(pi, it, raw, size, more) {
+    onTyping();
     const text = raw.replace(/\n$/, "");
     api.edit(null);
     if (more?.rest) continueCell(pi, it, text, more);
@@ -323,12 +397,17 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     const h0 = el.offsetHeight || it.size, w0 = it.w || el.offsetWidth;
     const s = { x: it.x, y: it.y, w: it.w, h: it.h, size: it.size, boxH: it.boxH };
     let first = true;
+    // Turned elements: drag distances along the element's own sides, and its corner back in page units.
+    const a = ((it.angle || 0) * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
+    const own = (dx, dy) => (a ? [dx * cos + dy * sin, dy * cos - dx * sin] : [dx, dy]);
+    const corner = (x, y) => (a ? { x: round(s.x + (x - s.x) * cos - (y - s.y) * sin), y: round(s.y + (x - s.x) * sin + (y - s.y) * cos) } : { x: round(x), y: round(y) });
     if (it.type === "image" && it.cropping) {
       // Crop mode: handles move the crop edges; the full image stays where it is.
       const c = cropOf(it), fw = s.w / (1 - c.l - c.r), fh = s.h / (1 - c.t - c.b);
       const fx = s.x - c.l * fw, fy = s.y - c.t * fh, MIN = 8;
-      track(e, (dx, dy) => {
+      track(e, (px, py) => {
         if (first) { api.checkpoint(); first = false; }
+        const [dx, dy] = own(px, py);
         let L = s.x, T = s.y, R = s.x + s.w, B = s.y + s.h;
         if (h.includes("w")) L = clamp(L + dx, fx, R - MIN);
         if (h.includes("e")) R = clamp(R + dx, L + MIN, fx + fw);
@@ -336,14 +415,15 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
         if (h.includes("s")) B = clamp(B + dy, T + MIN, fy + fh);
         const f = (n) => Math.round(n * 1e4) / 1e4;
         api.update(pi, [it.id], {
-          x: round(L), y: round(T), w: round(R - L), h: round(B - T),
+          ...corner(L, T), w: round(R - L), h: round(B - T),
           crop: { l: f((L - fx) / fw), t: f((T - fy) / fh), r: f((fx + fw - R) / fw), b: f((fy + fh - B) / fh) },
         }, { history: false });
       });
       return;
     }
-    track(e, (dx, dy, ev) => {
+    track(e, (px, py, ev) => {
       if (first) { api.checkpoint(); first = false; }
+      const [dx, dy] = own(px, py);
       let patch;
       if (h === "scale") patch = { size: round(clamp(s.size * (h0 + dy) / h0, 4, 400)) };
       else if (h === "e") patch = { w: round(Math.max(20, w0 + dx)) };
@@ -354,10 +434,16 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
         if (h.includes("s")) hh = s.h + dy;
         if (h.includes("w")) { w = s.w - dx; x = s.x + dx; }
         if (h.includes("n")) { hh = s.h - dy; y = s.y + dy; }
-        if (ev.shiftKey && it.type === "image") hh = w * (s.h / s.w);
+        // Shift keeps an image's shape. There is no Shift on touch, so there it always does.
+        if ((ev.shiftKey || ev.pointerType === "touch") && it.type === "image") {
+          w = Math.max(12, w);
+          hh = w * (s.h / s.w);
+          if (h.includes("w")) x = s.x + s.w - w;
+          if (h.includes("n")) y = s.y + s.h - hh;
+        }
         if (w < 4) { x = x + w - 4; w = 4; }
         if (hh < 4) { y = y + hh - 4; hh = 4; }
-        patch = { x: round(x), y: round(y), w: round(w), h: round(hh) };
+        patch = { ...corner(x, y), w: round(w), h: round(hh) };
       }
       api.update(pi, [it.id], patch, { history: false });
     });
@@ -448,7 +534,10 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
   };
 
   function onPageDown(e, pi) {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || !e.isPrimary) return;
+    down.current = null;
+    // Touch: only drawing starts on finger down. Everything else waits for the tap (onPageTap).
+    if (e.pointerType === "touch" && !DRAW_DEFAULTS[tool]) { down.current = { id: null }; return; }
     const pageEl = e.currentTarget;
     const p0 = pagePoint(e, pageEl);
     if (editing) { document.activeElement?.blur?.(); }
@@ -466,14 +555,14 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
       track(e, (dx, dy) => {
         api.update(pi, [id], { x: round(Math.min(p0.x, p0.x + dx)), y: round(Math.min(p0.y, p0.y + dy)), w: round(Math.max(1, Math.abs(dx))), h: round(Math.max(1, Math.abs(dy))) }, { history: false });
       }, (moved) => {
+        if (pinched.current) { api.undo(); return; } // it was a zoom: take the started shape back
         if (!moved) api.update(pi, [id], tool === "highlight" ? { w: 160, h: 22 } : { w: 160, h: 90 }, { history: false });
         setTool("select");
       });
       return;
     }
 
-    // Select tool on empty page: marquee selection. On touch a swipe scrolls, a tap deselects.
-    if (e.pointerType === "touch") { api.select(pi, []); return; }
+    // Select tool on empty page: marquee selection.
     e.preventDefault();
     if (!e.shiftKey) api.select(pi, []);
     const before = e.shiftKey && sel.page === pi ? sel.ids : [];
@@ -499,7 +588,7 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
       let pages = api.getDoc()?.pages;
       let p = pages?.[pi];
       const it = p?.items.find((x) => x.id === id);
-      if (!it) return false;
+      if (!it || it.angle) return false;
       const row = rowKey(it), cur = rowExt(p, row), base = baseH(p, it);
       // Each cell remembers how much extra room it wants; the row takes the largest.
       // Cells without a record (older edits) keep the room they have now.
@@ -578,7 +667,7 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
       let p = pages[pi];
       const it = p?.items.find((x) => x.id === id);
       const el = scrollRef.current?.querySelector(`.pe-page [data-id="${id}"] table`);
-      if (!it || !el) return;
+      if (!it || !el || it.angle) return;
       const Ht = el.offsetHeight;
       if (it.flowH == null) { api.update(pi, [id], { flowH: Ht }, { history: false }); return; }
       const d = round(Ht - it.flowH);
@@ -638,9 +727,10 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
   const live = useRef(null);
   // Auto-fit size changes are a consequence of an edit, not an edit of their own: no extra undo step.
   const onFit = (pi, it, patch) => api.update(pi, [it.id], patch, { history: false });
-  useLayoutEffect(() => { live.current = { onItemDown, onDbl, onCommit, onHandle, onFit, growTo, flowTable }; });
+  useLayoutEffect(() => { live.current = { onItemDown, onTap, onDbl, onCommit, onHandle, onFit, growTo, flowTable, onTyping }; });
   const H = useMemo(() => ({
     down: (e, it, pi) => live.current.onItemDown(e, it, pi),
+    tap: (e, it, pi) => live.current.onTap(e, it, pi),
     dbl: (e, it, pi) => live.current.onDbl(e, it, pi),
     commit: (pi, it, t, sz, more) => live.current.onCommit(pi, it, t, sz, more),
     fit: (pi, it, patch) => live.current.onFit(pi, it, patch),
@@ -649,6 +739,7 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
     handle: (e, it, pi, k) => live.current.onHandle(e, it, pi, k),
     patch: (pi, id, patch, opts) => api.update(pi, [id], patch, opts),
     edit: (id) => api.edit(id),
+    typing: (pi, id, patch) => live.current.onTyping(pi, id, patch),
     select: (pi, id) => api.select(pi, [id]),
     checkpoint: () => api.checkpoint(),
     cellFocus: (pi, id, r, c) => { tableCell.current = { pi, id, r, c }; },
@@ -661,9 +752,9 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
           <div className="pe-pagewrap" key={p.id}>
             <span className="pe-pnum">Page {pi + 1}</span>
             <CanvasMenu ctx={menu} actions={menuActions}>
-            <div className="pe-page" data-i={pi} onContextMenu={(e) => onContext(e, pi)} style={{ width: p.w * zoom, height: p.h * zoom }} onPointerDown={(e) => onPageDown(e, pi)} onMouseDown={(e) => { if (tool === "text") e.preventDefault(); }}
+            <div className="pe-page" data-i={pi} onContextMenu={(e) => onContext(e, pi)} style={{ width: p.w * zoom, height: p.h * zoom }} onPointerDown={(e) => onPageDown(e, pi)} onClick={(e) => onPageTap(e, pi)} onMouseDown={(e) => { if (tool === "text") e.preventDefault(); }}
               onDoubleClick={(e) => onPageDbl(e, pi)} onPointerMove={(e) => onPageMove(e, pi)} onPointerEnter={() => preloadCells(p)} onPointerLeave={() => setHoverCell(null)}>
-              <div className="pe-pi" style={{ width: p.w, height: p.h, transform: `scale(${zoom})`, "--z": zoom }}>
+              {near && !near.has(pi) ? (p.thumb && <img className="pe-bg" src={p.thumb} alt="" draggable={false} />) : <div className="pe-pi" style={{ width: p.w, height: p.h, transform: `scale(${zoom})`, "--z": zoom }}>
                 <PageBg p={p} />
                 {p.items.map((it) => it.type === "table" ? (
                   <TableItem key={it.id} it={it} pi={pi} h={H} zoomRef={zoomRef}
@@ -686,7 +777,7 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
                   </div>
                 )}
                 {marquee?.page === pi && <div className="pe-marquee" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />}
-              </div>
+              </div>}
             </div>
             </CanvasMenu>
           </div>

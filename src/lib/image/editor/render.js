@@ -83,8 +83,9 @@ function redacted(base, o, r) {
 
 /** Pixelate or blur a rectangle of `base` onto ctx. Rect in canvas pixels. */
 function redact(ctx, base, o, s) {
-  const r = norm(o), x = r.x * s, y = r.y * s, w = r.w * s, h = r.h * s;
+  const r = bounds(o), x = r.x * s, y = r.y * s, w = r.w * s, h = r.h * s;
   if (w < 1 || h < 1) return;
+  if (o.pts) return redactStroke(ctx, base, o, s, { x, y, w, h });
   if (o.mode === "solid") {
     ctx.save();
     ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
@@ -96,6 +97,25 @@ function redact(ctx, base, o, s) {
   // The box is grown to whole pixels and drawn unclipped and opaque, so no edge pixel is blended with the original.
   const p = pixelBox({ x, y, w, h }, base.width, base.height);
   if (p) ctx.drawImage(redacted(base, o, p), p.x, p.y);
+}
+
+/** Painted blur: the same effect as a box, cut to the brush stroke. */
+function redactStroke(ctx, base, o, s, box) {
+  const p = pixelBox(box, base.width, base.height);
+  if (!p) return;
+  const c = mk(p.w, p.h), cx = c.getContext("2d");
+  cx.translate(-p.x, -p.y); cx.scale(s, s);
+  cx.lineCap = "round"; cx.lineJoin = "round"; cx.lineWidth = o.width; cx.strokeStyle = o.color ?? "#111";
+  cx.beginPath(); cx.moveTo(o.pts[0], o.pts[1]);
+  if (o.pts.length === 2) cx.lineTo(o.pts[0] + 0.01, o.pts[1]);
+  for (let i = 2; i < o.pts.length; i += 2) cx.lineTo(o.pts[i], o.pts[i + 1]);
+  cx.stroke();
+  if (o.mode !== "solid") {
+    cx.setTransform(1, 0, 0, 1, 0, 0);
+    cx.globalCompositeOperation = "source-in";
+    cx.drawImage(redacted(base, o, p), 0, 0);
+  }
+  ctx.drawImage(c, p.x, p.y);
 }
 
 /** Normalise a rect that may have negative width/height (from dragging up/left). */
@@ -124,7 +144,7 @@ export function bounds(o) {
     const x = o.align === "center" ? o.x - b.w / 2 : o.align === "right" ? o.x - b.w : o.x;
     return { x, y: o.y, w: b.w, h: b.h };
   }
-  if (o.type === "draw") {
+  if (o.pts) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (let i = 0; i < o.pts.length; i += 2) { x0 = Math.min(x0, o.pts[i]); x1 = Math.max(x1, o.pts[i]); y0 = Math.min(y0, o.pts[i + 1]); y1 = Math.max(y1, o.pts[i + 1]); }
     const p = (o.width ?? 8) / 2;
@@ -219,13 +239,28 @@ export function renderFinal(out, tone, doc, s, skip) {
   return out;
 }
 
+const SAFE_PX = 16_700_000, BIG_PX = 50_000_000; // every browser manages the first (Safari's limit); the second needs memory
+let maxPx;
+/** The largest photo, in pixels, this device can export without shrinking it. Checked once with a real canvas. */
+export function exportLimit() {
+  if (maxPx) return maxPx;
+  maxPx = SAFE_PX;
+  if ((navigator.deviceMemory ?? 0) >= 8) {
+    try {
+      const c = mk(10_000, 5_000), x = c.getContext("2d", { willReadFrequently: true });
+      x.fillRect(9_999, 4_999, 1, 1);
+      if (x.getImageData(9_999, 4_999, 1, 1).data[3] === 255) maxPx = BIG_PX;
+      c.width = c.height = 1; // give the memory back now
+    } catch { /* keep the safe limit */ }
+  }
+  return maxPx;
+}
+/** Scale an export has to use on this device: 1 = full resolution. */
+export const exportScale = (doc) => Math.min(1, Math.sqrt(exportLimit() / (doc.w * doc.h)));
+
 /** Full-resolution export: crop applied, optional max side. Returns a canvas. */
 export function renderExport(src, doc, { maxSide } = {}) {
-  const { w: W, h: H } = turnedSize(doc.w, doc.h, doc.rot);
-  let s = 1;
-  // Respect browser canvas limits (Safari ~16.7 MP).
-  const LIM = 16_700_000;
-  if (W * H > LIM) s = Math.sqrt(LIM / (W * H));
+  const s = exportScale(doc); // the save dialog says so when this is below 1
   const geo = renderGeo(src, doc, s);
   const tone = renderTone(geo, doc);
   const full = renderFinal(mk(tone.width, tone.height), tone, doc, s);

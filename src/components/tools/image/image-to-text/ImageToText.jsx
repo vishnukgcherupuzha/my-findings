@@ -2,6 +2,8 @@
 // engine (src/lib/privacy/ocr.js, tesseract.js in a web worker, self-hosted language data loaded only when a picture
 // is read in that language). Pictures are read one at a time. The text is editable; words the reader is unsure of
 // are listed and highlighted. Images, text and file names never leave the page: copy and TXT download are local.
+import { UploadArt } from "../../UploadArt.jsx";
+import { Progress, Stamp } from "../../Progress.jsx";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "../../../ui/Button.jsx";
 import { Group, Seg } from "../BatchTool.jsx";
@@ -178,11 +180,7 @@ export default function ImageToText() {
         {pickers}{live}
         <div className="pm-bar">{options}</div>
         <div className={`p2h stage pm-stage${drag ? " drag" : ""}`}>
-          <div className="sheet pm-sheet itx-sheet" aria-hidden="true">
-            <span className="itx-pic"><i /><i /><i className="s" /></span>
-            <span className="itx-arrow">→</span>
-            <span className="itx-lines"><b>Invoice 2041</b><b>Total £48.20</b><b className="lo">Thnak you</b></span>
-          </div>
+          <UploadArt kind="photo" />
           <div className="copy">
             <p className="p2h-t">{drag ? "Drop them. Nothing leaves your device." : "Drop, paste or snap a picture of text"}</p>
             <span className="itx-picks">
@@ -210,7 +208,7 @@ export default function ImageToText() {
       {pickers}{live}
       <div className="pm-shell pm-shell-flat"><div className="pm-bar">{options}</div></div>
       <div className="mdr-bar tk-card">
-        <span className="mdr-count"><b>{done.length}</b> of {items.length} picture{items.length === 1 ? "" : "s"} read{busy ? "…" : ""}{drag ? ". Drop to add more" : ""}</span>
+        <span className="mdr-count">{!busy && done.length > 0 && <><Stamp /> </>}<b>{done.length}</b> of {items.length} picture{items.length === 1 ? "" : "s"} read{busy ? "…" : ""}{drag ? ". Drop to add more" : ""}</span>
         <span className="mdr-bar-btns">
           {done.length > 1 && <button type="button" className="btn primary" onClick={downloadAll}>Download all as TXT</button>}
           {!busy && stopped.length > 0 && <Button variant="outline" onClick={() => readAgain(stopped)}>Read the rest</Button>}
@@ -221,22 +219,20 @@ export default function ImageToText() {
       </div>
       {busy && (
         <div className="itx-prog tk-card">
-          <span className="pm-prog" role="progressbar" aria-label="Reading pictures" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(((finished + (current?.progress || 0)) / Math.max(1, total)) * 100)}>
-            <i style={{ width: `${((finished + (current?.progress || 0)) / Math.max(1, total)) * 100}%` }} />
-          </span>
+          <Progress label="Reading pictures" value={((finished + (current?.progress || 0)) / Math.max(1, total)) * 100} />
           <span className="itx-prog-t">{current && current.progress < 0.3 ? "Loading the text reader (first time for each language)…" : `Reading ${Math.min(finished + 1, total)} of ${total}…`}</span>
           <Button variant="outline" onClick={cancel}>Cancel</Button>
         </div>
       )}
-      <ol className="itx-list" aria-label="Pictures">
-        {items.map((it) => <Result key={it.id} it={it} uid={uid} copied={copied === it.id} onCopy={onCopy} onChange={(text) => patch(it.id, { text })}
+      <ol className="itx-list tp-land" aria-label="Pictures">
+        {items.map((it) => <Result key={it.id} it={it} uid={uid} many={done.length > 1} copied={copied === it.id} onCopy={onCopy} onChange={(text) => patch(it.id, { text })}
           onView={(view) => patch(it.id, { view })} onRemove={() => remove(it.id)} onRetry={() => readAgain([it.id])} />)}
       </ol>
     </div>
   );
 }
 
-function Result({ it, uid, copied, onCopy, onChange, onView, onRemove, onRetry }) {
+function Result({ it, uid, many, copied, onCopy, onChange, onView, onRemove, onRetry }) {
   const ta = useRef(null);
   const view = useRef(null);
   const id = `${uid}-r${it.id}`;
@@ -255,7 +251,7 @@ function Result({ it, uid, copied, onCopy, onChange, onView, onRemove, onRetry }
         <h3 id={`${id}-h`} className="itx-name">{it.name}</h3>
         <span className="itx-btns">
           {it.status === "done" && <>
-            <button type="button" className="btn primary" onClick={() => onCopy(it, ta.current)} aria-label={`Copy text from ${it.name}`}>{copied ? "Copied" : "Copy"}</button>
+            <button type="button" className={`btn ${many ? "ghost" : "primary"}`} onClick={() => onCopy(it, ta.current)} aria-label={`Copy text from ${it.name}`}>{copied ? "Copied" : "Copy"}</button>
             <Button variant="outline" onClick={() => save(new Blob([it.text], { type: "text/plain;charset=utf-8" }), txtName(it.name))} aria-label={`Download text from ${it.name} as TXT`}>Download TXT</Button>
           </>}
           {(it.status === "cancelled" || it.status === "error") && <Button variant="outline" onClick={onRetry}>Read again</Button>}
@@ -292,7 +288,7 @@ function Result({ it, uid, copied, onCopy, onChange, onView, onRemove, onRetry }
             <h4 id={`${id}-u`}>{n} word{n === 1 ? "" : "s"} may be wrong</h4>
             <ol>
               {it.unsure.map((wi) => (
-                <li key={wi}><button type="button" className="itx-chip" lang={lang} onClick={() => jump(wi)}
+                <li key={wi}><button type="button" className="itx-chip wb-btn" lang={lang} onClick={() => jump(wi)}
                   aria-label={`${it.ocr.words[wi].text}, line ${it.ocr.words[wi].line + 1}, ${Math.round(it.ocr.words[wi].confidence)}% sure. Show in the picture text`}>{it.ocr.words[wi].text}</button></li>
               ))}
             </ol>

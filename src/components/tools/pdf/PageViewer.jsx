@@ -110,24 +110,24 @@ export const PageViewer = forwardRef(function PageViewer({ pages, page, onPage, 
 
   return (
     <section className="viewer" aria-label={label} data-drop={dropLabel}>
-      <div className="vbar">
+      <div className="vbar wb-bar">
         {tools}
         <div className="pager">
-          <button type="button" className="icon" onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page">‹</button>
+          <button type="button" className="icon wb-btn" onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page">‹</button>
           <label>
             <span className="sr">Page</span>
             <input type="number" min="1" max={pages.length} value={page} onChange={(e) => e.target.value && go(+e.target.value, false)} />
           </label>
           <span className="of">of {pages.length}</span>
-          <button type="button" className="icon" onClick={() => go(page + 1)} disabled={page >= pages.length} aria-label="Next page">›</button>
+          <button type="button" className="icon wb-btn" onClick={() => go(page + 1)} disabled={page >= pages.length} aria-label="Next page">›</button>
         </div>
         <div className="zoom">
-          <button type="button" className="icon" onClick={() => setZoom((z) => clamp(Math.round((z / 1.2) * 100) / 100, 0.1, 4))} aria-label="Zoom out">−</button>
+          <button type="button" className="icon wb-btn" onClick={() => setZoom((z) => clamp(Math.round((z / 1.2) * 100) / 100, 0.1, 4))} aria-label="Zoom out">−</button>
           <span className="pct">{Math.round(zoom * 100)}%</span>
-          <button type="button" className="icon" onClick={() => setZoom((z) => clamp(Math.round(z * 120) / 100, 0.1, 4))} aria-label="Zoom in">+</button>
+          <button type="button" className="icon wb-btn" onClick={() => setZoom((z) => clamp(Math.round(z * 120) / 100, 0.1, 4))} aria-label="Zoom in">+</button>
           <span className="sep" />
-          <button type="button" className="fit" onClick={() => fit("page")}>Fit page</button>
-          <button type="button" className="fit" onClick={() => fit("width")}>Fit width</button>
+          <button type="button" className="fit wb-btn" onClick={() => fit("page")}>Fit page</button>
+          <button type="button" className="fit wb-btn" onClick={() => fit("width")}>Fit width</button>
         </div>
       </div>
       <div className="pv-scroll" ref={scroller}>

@@ -14,6 +14,7 @@ export const initialEditor = {
   savedAt: 0,        // when the document last changed
   persistedAt: 0,    // when the browser copy was last written
   saveError: null,   // browser storage failed (private mode, quota): warn before leaving
+  typing: null,      // { pi, id, patch }: text still being typed, not in `doc` yet (only the browser copy gets it)
   restoredAt: 0,     // > 0 when this session was restored from the browser copy
   exportedAt: 0,
 };
@@ -26,7 +27,7 @@ const make = (type) => {
 };
 export const E = Object.fromEntries([
   "load", "reset", "checkpoint", "undo", "redo", "select", "edit", "updateItems", "setTitle", "addItems", "removeItems",
-  "reorder", "setPages", "insertPage", "deletePage", "movePage", "exported", "dismissRestored", "persisted", "persistFailed",
+  "reorder", "setPages", "insertPage", "deletePage", "movePage", "exported", "dismissRestored", "persisted", "persistFailed", "typing",
 ].map((n) => [n, make(`editor/${n}`)]));
 
 const updPage = (doc, pi, fn) => ({ ...doc, pages: doc.pages.map((p, i) => (i === pi ? fn(p) : p)) });
@@ -40,7 +41,15 @@ function commit(s, doc, at, history = true) {
   };
 }
 
+/** The document as it would be if the line being typed were finished now. */
+export const withTyping = ({ doc, typing: t }) => (t && doc?.pages[t.pi] ? updPage(doc, t.pi, (pg) => ({ ...pg, items: pg.items.map((it) => (it.id === t.id ? { ...it, ...t.patch } : it)) })) : doc);
+
 export function editorReducer(s = initialEditor, action) {
+  const next = reduce(s, action);
+  return next.typing && next.editing !== next.typing.id ? { ...next, typing: null } : next;
+}
+
+function reduce(s, action) {
   const p = action.payload, at = action.meta?.at || s.savedAt;
   switch (action.type) {
     case REHYDRATE: {
@@ -65,6 +74,7 @@ export function editorReducer(s = initialEditor, action) {
       const next = additive ? [...new Set(base.filter((id) => !ids.includes(id)).concat(ids.filter((id) => !base.includes(id))))] : ids;
       return { ...s, sel: { page, ids: next }, editing: s.editing && next.includes(s.editing) ? s.editing : null };
     }
+    case E.typing.type: return p ? { ...s, typing: p, savedAt: at } : s.typing ? { ...s, typing: null } : s;
     case E.edit.type: return { ...s, editing: p };
 
     case E.updateItems.type: {

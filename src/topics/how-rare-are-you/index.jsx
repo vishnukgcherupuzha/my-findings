@@ -3,6 +3,7 @@ import { QUESTIONS, REGIONS, SOURCES, WORLD } from "./data";
 import { renderResultCard } from "./shareCard";
 import TopicOutro from "../../components/TopicOutro.jsx";
 import "./styles.css";
+import { SR_ONLY } from "../CountUp.jsx";
 
 const DOTS = 480;
 const fmt = (n) => (n >= 1e6 ? new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n) : Math.round(n).toLocaleString("en"));
@@ -13,11 +14,12 @@ function useTween(target) {
   const [v, setV] = useState(target);
   const from = useRef(target);
   useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { from.current = target; setV(target); return; }
     const a = Math.log10(Math.max(from.current, 0.01)), b = Math.log10(Math.max(target, 0.01));
     const t0 = performance.now();
     let raf;
     const step = (t) => {
-      const k = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - k, 4);
+      const k = Math.min(1, Math.max(0, t - t0) / 500), e = 1 - Math.pow(1 - k, 4);
       const cur = Math.pow(10, a + (b - a) * e);
       setV(cur);
       if (k < 1) raf = requestAnimationFrame(step);
@@ -81,11 +83,11 @@ export default function HowRare() {
       <div className="rare-layout">
         <aside className="result">
           <span className="label">{picked ? `${picked} trait${picked > 1 ? "s" : ""} picked` : "Start picking"}</span>
-          <div className="count">{count < 1 ? "< 1" : fmt(shown)}</div>
+          <div className="count">{count < 1 ? "< 1" : <><span aria-hidden="true">{fmt(shown)}</span><span style={SR_ONLY}>{fmt(count)}</span></>}</div>
           <div className="count-sub">{count < 1 ? "Statistically, you might be the only one" : `people ${region ? `in ${REGIONS[region].label}` : "on Earth"} like you`}</div>
           <div className="verdict"><i className="dot" /> {verdict(count)} · 1 in {fmt(oneIn)}</div>
           <div className="crowd" aria-hidden="true">
-            {Array.from({ length: DOTS }, (_, i) => <i key={i} className={i < lit ? "on" : ""} style={{ transitionDelay: `${(i % 40) * 6}ms` }} />)}
+            {Array.from({ length: DOTS }, (_, i) => <i key={i} className={i < lit ? "on" : ""} />)}
           </div>
           <div className="result-actions">
             <button className="btn primary" onClick={download} disabled={!picked || busy}>{busy ? "Creating image..." : picked ? "Download my result" : "Pick a trait to get your image"}</button>

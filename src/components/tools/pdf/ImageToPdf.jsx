@@ -1,3 +1,5 @@
+import { UploadArt } from "../UploadArt.jsx";
+import { Progress, Saved } from "../Progress.jsx";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { PageViewer } from "./PageViewer.jsx";
@@ -16,7 +18,7 @@ function Seg({ label, value, options, onChange, disabled }) {
   return (
     <div className="opt">
       <span className="label">{label}</span>
-      <div className="seg" role="radiogroup" aria-label={label}>
+      <div className="seg wb-seg" role="radiogroup" aria-label={label}>
         {options.map(([id, txt]) => (
           <button key={id} type="button" role="radio" aria-checked={value === id} className={value === id ? "on" : ""} disabled={disabled} onClick={() => onChange(id)}>{txt}</button>
         ))}
@@ -93,16 +95,12 @@ export default function ImageToPdf() {
     return (
       <div className={`p2h stage i2p${drag ? " drag" : ""}${busy ? " busy" : ""}`} aria-busy={!!busy}>
         {picker}
-        <div className="sheet" aria-hidden="true">
-          <span className="corner" />
-          <div className="i2p-demo"><i /><i /><i /></div>
-          <div className="seam"><span>JPG · PNG</span><span>PDF</span></div>
-        </div>
+        <UploadArt label={["JPG", "PDF"]} />
         {busy ? (
           <div className="copy" role="status">
             <p className="big">{busy.done}<span>/{busy.total}</span></p>
             <h2>{busy.label}</h2>
-            <div className="meter"><i style={{ width: `${pct}%` }} /></div>
+            <Progress label={busy.label} value={pct} />
           </div>
         ) : (
           <div className="copy">
@@ -131,7 +129,7 @@ export default function ImageToPdf() {
   return (
     <div className={`p2h done ws i2p${drag ? " drag" : ""}`}>
       {picker}
-      <aside className="side">
+      <aside className="side wb-panel lift">
         <div className="side-head">
           <a className="label crumb" href="/tools/pdf">PDF tools / Image to PDF</a>
           <h1 title={title()}>{title()}</h1>
@@ -143,7 +141,7 @@ export default function ImageToPdf() {
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             <span>Download PDF<small>{title()}.pdf</small></span>
           </button>
-          <button type="button" className="ghost" disabled={!!busy} onClick={edit}>Crop and arrange in PDF editor</button>
+          <button type="button" className="ghost wb-btn" disabled={!!busy} onClick={edit}>Crop and arrange in PDF editor</button>
         </div>
 
         <div className="opts">
@@ -152,14 +150,15 @@ export default function ImageToPdf() {
           <Seg label="Margin" value={opts.margin} options={MARGINS} disabled={!!busy} onChange={(margin) => setOpts((o) => ({ ...o, margin }))} />
         </div>
 
-        {busy && <div className="busy" role="status"><span>{busy.label} {busy.done}/{busy.total}</span><div className="meter"><i style={{ width: `${pct}%` }} /></div></div>}
+        {busy && <div className="busy" role="status"><span>{busy.label} {busy.done}/{busy.total}</span><Progress label={busy.label} value={pct} /></div>}
+        <Saved busy={busy} />
         {errors.map((m) => <p key={m} className="err" role="alert">{m}</p>)}
 
         <ol className="thumbs" aria-label="Pages, drag to reorder">
           {images.map((im, i) => {
             const d = pageDims(im, opts);
             return (
-              <li key={im.id} draggable className={`${dragIdx === i ? "dragging" : ""}${page === i + 1 ? " on" : ""}`}
+              <li key={im.id} draggable className={`wb-tile ${dragIdx === i ? "dragging" : ""}${page === i + 1 ? " on" : ""}`}
                 onDragStart={(e) => { setDragIdx(i); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(i)); }}
                 onDragOver={(e) => { if (dragIdx === null) return; e.preventDefault(); e.stopPropagation(); if (dragIdx !== i) { move(dragIdx, i); setDragIdx(i); } }}
                 onDrop={(e) => { if (dragIdx !== null) { e.preventDefault(); e.stopPropagation(); } }}
@@ -178,7 +177,7 @@ export default function ImageToPdf() {
           })}
         </ol>
 
-        <button type="button" className={`another${drag ? " hot" : ""}`} onClick={() => inputRef.current?.click()} disabled={!!busy}>
+        <button type="button" className={`another wb-drop${drag ? " hot" : ""}`} onClick={() => inputRef.current?.click()} disabled={!!busy}>
           <strong>{drag ? "Drop to add images" : "Add images"}</strong>
           <small>Click or drop images anywhere</small>
         </button>

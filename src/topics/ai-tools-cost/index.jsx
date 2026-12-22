@@ -5,15 +5,17 @@ const DATES = { US_CHECKED, UK_CHECKED };
 import PayingBack from "./PayingBack.jsx";
 import TopicOutro from "../../components/TopicOutro.jsx";
 import "./styles.css";
+import { SR_ONLY } from "../CountUp.jsx";
 
 function useTween(target) {
   const [v, setV] = useState(target);
   const from = useRef(target);
   useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { from.current = target; setV(target); return; }
     const a = from.current, t0 = performance.now();
     let raf;
     const step = (t) => {
-      const k = Math.min(1, (t - t0) / 600), e = 1 - Math.pow(1 - k, 3);
+      const k = Math.min(1, Math.max(0, t - t0) / 500), e = 1 - Math.pow(1 - k, 3);
       setV(a + (target - a) * e);
       if (k < 1) raf = requestAnimationFrame(step);
       else from.current = target;
@@ -79,7 +81,7 @@ export default function AiToolsCost() {
           </div>
 
           <span className="label">{lines.length ? `${lines.length} tool${lines.length > 1 ? "s" : ""}` : "Nothing picked yet"}</span>
-          <div className="total">{anyEst ? "~" : ""}{money(shown, dp(total))}<span>/mo</span></div>
+          <div className="total">{anyEst ? "~" : ""}<span aria-hidden="true">{money(shown, dp(total))}</span><span style={SR_ONLY}>{money(total, dp(total))}</span><span className="per">/mo</span></div>
           <div className="taxnote">{C.taxNote} · prices as of {DATES[C.date]}</div>
           <div className="sub-totals">
             <div><b>{money(total * 12)}</b><small>per year</small></div>

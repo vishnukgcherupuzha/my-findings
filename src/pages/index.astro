@@ -1,13 +1,13 @@
 ---
 import Base from "../layouts/Base.astro";
 import Home from "../components/Home.astro";
-import { getArticles, fmtDate } from "../lib/content.js";
+import { getAllEntries } from "../lib/content.js";
 // Pinned articles show first on the home page, in this order.
 const PINNED = ["how-to-edit-a-pdf"];
-const rank = (id) => { const i = PINNED.indexOf(id); return i < 0 ? PINNED.length : i; };
-const all = (await getArticles()).sort((a, b) => rank(a.id) - rank(b.id));
+const rank = (url) => { const i = PINNED.indexOf(url.split("/").pop()); return i < 0 ? PINNED.length : i; };
+const all = (await getAllEntries()).filter((e) => e.kind === "article").sort((a, b) => rank(a.url) - rank(b.url));
 // Only the four shown are passed on; the total feeds the counter.
-const articles = all.slice(0, 4).map((a) => ({ id: a.id, title: a.data.title, description: a.data.description, date: fmtDate(a.data.date) }));
+const articles = all.slice(0, 4);
 ---
 <Base title="vshnoooooo">
   <Home articles={articles} total={all.length} />

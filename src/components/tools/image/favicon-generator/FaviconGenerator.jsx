@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "../../../ui/Button.jsx";
 import { useFileDrop } from "../../pdf/useFileDrop.js";
 import { Group, Row, Seg } from "../BatchTool.jsx";
+import { Progress, Stamp } from "../../Progress.jsx";
 import { decode, save } from "../../../../lib/image/core.js";
 import { checkFile, explainDecodeError, IMAGE_ACCEPT } from "../../../../lib/image/errors.js";
 import { makeZip } from "../../../../lib/zip.js";
@@ -53,6 +54,7 @@ export default function FaviconGenerator() {
   const [img, setImg] = useState(null); // { src, name, w, h }
   const [err, setErr] = useState(null);
   const [status, setStatus] = useState("");
+  const [copied, setCopied] = useState("");
   const [busy, setBusy] = useState(false);
   const input = useRef(null);
   const ids = { name: useId(), short: useId(), text: useId(), html: useId() };
@@ -92,7 +94,7 @@ export default function FaviconGenerator() {
     } catch (e) { setStatus(`Couldn't make the icons: ${e?.message || e}`); } finally { setBusy(false); }
   }
   async function copy() {
-    try { await navigator.clipboard.writeText(html); setStatus("HTML copied."); } catch { setStatus("Couldn't copy. Select the text and copy it instead."); }
+    try { await navigator.clipboard.writeText(html); setCopied("HTML copied."); } catch { setCopied("Couldn't copy. Select the text and copy it instead."); }
   }
 
   const notSquare = img && Math.abs(img.w - img.h) > 1;
@@ -101,9 +103,10 @@ export default function FaviconGenerator() {
       <input ref={input} type="file" accept={ACCEPT} hidden onChange={(e) => { pick(e.target.files[0]); e.target.value = ""; }} />
       <div className="pm-shell pm-shell-flat"><div className="pm-bar">
         <Group label="Make it from"><Seg label="Make it from" value={o.kind} onChange={(kind) => up({ kind })} options={[["image", "An image"], ["text", "A letter or emoji"]]} /></Group>
+        <Row />
         {o.kind === "image" ? (
           <Group label="Image" grow>
-            <button type="button" className="btn outline" onClick={() => input.current?.click()}>{img ? "Change image" : "Choose image"}</button>
+            <button type="button" className="btn ghost" onClick={() => input.current?.click()}>{img ? "Change image" : "Choose image"}</button>
             <span className="fv-note">{img ? `${img.name}, ${img.w} × ${img.h} px` : "Square, 512 px or larger. SVG or PNG with transparency works best."}</span>
           </Group>
         ) : (
@@ -132,13 +135,22 @@ export default function FaviconGenerator() {
         <section className="tk-card fv-prev" aria-label="Preview at real size">
           <h2 className="fv-h">Preview at real size</h2>
           {o.kind === "image" && !img ? (
-            <div className={`fv-drop${drag ? " on" : ""}`}>
+            <div className={`fv-drop wb-drop${drag ? " on" : ""}`}>
               <p>{drag ? "Drop it. Nothing leaves your device." : "Drop a logo or image here"}</p>
               <button type="button" className="btn primary" onClick={() => input.current?.click()}>Choose image</button>
             </div>
           ) : (
             <>
-              <div className="fv-tab" aria-hidden="true"><Icon size={16} o={icon} label="" /><span>{meta.name || "My website"}</span><i>×</i></div>
+              <div className="fv-mocks tp-land" aria-hidden="true">
+                <div className="fv-mock">
+                  <div className="fv-win"><div className="fv-tab"><Icon size={16} o={icon} label="" /><span>{meta.name || "My website"}</span><i>×</i></div><div className="fv-page"><b /><b /><b /></div></div>
+                  <small>Browser tab</small>
+                </div>
+                <div className="fv-mock">
+                  <div className="fv-phone"><div className="fv-app"><Icon size={60} o={icon} opaque label="" /><span>{meta.shortName || meta.name || "Website"}</span></div><i /><i /><i /><i /><i /></div>
+                  <small>Phone home screen</small>
+                </div>
+              </div>
               <ul className="fv-sizes">
                 {PREVIEW.map((n) => <li key={n}><Icon size={n} o={icon} opaque={n === 180} label={`${n} by ${n} pixel icon${n === 180 ? " (Apple touch icon, opaque)" : ""}`} /><span>{n} px</span></li>)}
               </ul>
@@ -148,7 +160,7 @@ export default function FaviconGenerator() {
           )}
         </section>
 
-        <section className="tk-card fv-out" aria-label="Download">
+        <section className="tk-card wb-panel lift fv-out" aria-label="Download">
           <h2 className="fv-h">Your files</h2>
           <div className="fv-fields">
             <label htmlFor={ids.name}>Site name <small>(for the manifest)</small></label>
@@ -163,13 +175,20 @@ export default function FaviconGenerator() {
           </div>
           <p className="fv-note">favicon.ico (16, 32 and 48 px), favicon-16x16.png, favicon-32x32.png, apple-touch-icon.png (180 px), android-chrome-192x192.png, android-chrome-512x512.png, site.webmanifest and the HTML below.</p>
           <div className="fv-btns">
-            <button type="button" className="btn primary" onClick={download} disabled={!ready || busy}>Download ZIP</button>
+            <button type="button" className={`btn ${ready ? "primary" : "ghost"}`} onClick={download} disabled={!ready || busy}>Download ZIP</button>
           </div>
-          <label className="fv-lab" htmlFor={ids.html}>Paste this into your page's &lt;head&gt;</label>
-          <textarea id={ids.html} className="fv-code" readOnly value={html} rows={6} spellCheck={false} />
-          <div className="fv-btns"><Button variant="outline" onClick={copy}>Copy HTML</Button></div>
-          <p className="fv-status" role="status" aria-live="polite">{status}</p>
+          {busy && <Progress label="Making your icons" />}
+          <p className="fv-status" role="status" aria-live="polite">{/^Saved/.test(status) && <><Stamp /> </>}{status}</p>
         </section>
+
+        <div className="tk-card fv-html">
+          <div className="fv-html-top">
+            <label className="fv-h" htmlFor={ids.html}>Paste this into your page's &lt;head&gt;</label>
+            <Button variant="outline" onClick={copy}>Copy HTML</Button>
+          </div>
+          <textarea id={ids.html} className="fv-code" readOnly value={html} rows={6} spellCheck={false} />
+          <p className="fv-status" role="status" aria-live="polite">{copied}</p>
+        </div>
       </div>
     </div>
   );

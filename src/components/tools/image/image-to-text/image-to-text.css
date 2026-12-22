@@ -1,16 +1,9 @@
 /* Image to text (Picmend). Builds on picmend.css (.pmx) and image.css (BatchTool shell). */
-.itx-sheet { display: flex; align-items: center; gap: 12px; }
-.itx-pic { display: grid; gap: 7px; width: 92px; padding: 14px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
-.itx-pic i { display: block; height: 7px; border-radius: 4px; background: var(--text-3); opacity: .6; }
-.itx-pic i.s { width: 60%; }
-.itx-arrow { color: var(--sky); font-weight: 700; font-size: 20px; }
-.itx-lines { display: grid; gap: 6px; font: 600 12.5px/1.2 var(--font-mono, ui-monospace, monospace); color: var(--text); }
-.itx-lines b { font-weight: 600; }
 .itx-picks { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-.itx-cam { background: var(--panel-2); border: 1px solid var(--line-2); color: var(--text); }
+.pmx .itx-cam { background: var(--panel); color: var(--text); box-shadow: none; }
 
 .itx-prog { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
-.itx-prog .pm-prog { flex: 1; margin: 0; }
+.itx-prog .tp-bar { flex: 1; }
 .itx-prog-t { font-size: 13.5px; color: var(--text-2); }
 
 .itx-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -18,16 +11,18 @@
 .itx-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .itx-name { flex: 1; min-width: 0; margin: 0; font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .itx-btns { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.itx-btns .btn, .itx-btns .ui-btn, .itx-prog .ui-btn { flex: none; box-sizing: border-box; height: 38px; padding: 0 16px; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
 .itx-item .pm-li-x { position: static; }
 .itx-item .hint { margin: 0; color: var(--text-2); font-size: 14px; }
 
 .itx-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .itx-legend { font-size: 13px; color: var(--text-2); }
 .itx-text, .itx-view {
-  width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-2);
+  width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: var(--radius-ctl); border: var(--edge-ctl);
   background: var(--panel-2); color: var(--text); font: 15px/1.55 var(--font-sans, system-ui, sans-serif);
 }
-.itx-text { resize: vertical; min-height: 7em; }
+.itx-text { display: block; resize: vertical; min-height: 7em; }
+.itx-text:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .itx-view { max-height: 26em; overflow: auto; }
 .itx-view p { margin: 0 0 .35em; overflow-wrap: anywhere; }
 .itx-view .hint { margin-top: .8em; font-size: 13px; }
@@ -36,13 +31,17 @@ mark.itx-lo:focus { outline: 2px solid var(--sky); outline-offset: 1px; }
 
 .itx-unsure h4 { margin: 0 0 6px; font-size: 14px; font-weight: 650; }
 .itx-unsure ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.itx-chip { border: 1px solid var(--line-2); background: var(--panel-2); color: var(--text); border-radius: 8px; padding: 4px 9px; font-size: 14px; cursor: pointer; }
-.itx-chip:hover { background: var(--panel-3); }
+.itx-chip { min-height: 32px; padding: 0 10px; font: inherit; font-size: 14px; cursor: pointer; }
 
 @media (max-width: 640px) {
   .itx-prog { flex-wrap: wrap; }
-  .itx-prog .pm-prog { flex-basis: 100%; }
+  .itx-prog .tp-bar { flex-basis: 100%; }
   .itx-name { flex-basis: 100%; white-space: normal; overflow-wrap: anywhere; }
 }
 .itx-item .pm-li-err { margin: 0; white-space: normal; }
-.itx-lines .lo { background: rgba(255, 196, 61, .32); border-bottom: 2px dotted #D99A00; border-radius: 3px; padding: 0 2px; }
+
+@media (pointer: coarse), (max-width: 767px) {
+  .itx-chip { min-width: 44px; min-height: 44px; }
+  .itx-btns .btn, .itx-btns .ui-btn, .itx-prog .ui-btn { height: 44px; }
+  .itx-text { font-size: 16px; }
+}

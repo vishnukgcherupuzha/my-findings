@@ -4,19 +4,21 @@
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 import { persistReducer, persistStore } from "redux-persist";
 import { idbStorage } from "./idbStorage.js";
-import { E, PERSIST_KEY, editorReducer } from "./editorReducer.js";
+import { E, PERSIST_KEY, editorReducer, withTyping } from "./editorReducer.js";
 
 const combined = combineReducers({ editor: editorReducer, draft: (s = null) => s });
 
 // Derive the persisted draft from editor state. Keep the same object when nothing relevant changed,
 // so redux-persist only writes after real edits (selection, zoom, etc. never trigger a write).
+let from = {}; // the document and typed text the current draft was made from
 function root(state, action) {
   const next = combined(state, action);
   const e = next.editor;
-  if (!e.dirty || !e.doc) return next.draft === null ? next : { ...next, draft: null };
+  if (!(e.dirty || e.typing) || !e.doc) return next.draft === null ? next : { ...next, draft: null };
   const d = next.draft;
-  if (d && d.doc === e.doc && d.savedAt === e.savedAt) return next;
-  return { ...next, draft: { v: 1, doc: e.doc, savedAt: e.savedAt } };
+  if (d && from.doc === e.doc && from.typing === e.typing && d.savedAt === e.savedAt) return next;
+  from = { doc: e.doc, typing: e.typing };
+  return { ...next, draft: { v: 1, doc: withTyping(e), savedAt: e.savedAt } };
 }
 
 let store; // late-bound for the storage callbacks below
@@ -50,7 +52,12 @@ export function createEditorStore() {
   });
   const persistor = persistStore(store);
   // Make sure the latest edit reaches storage when the tab is hidden or closed.
-  const flush = () => { persistor.flush(); };
+  // Text still being typed only lives in the page, so commit it first (blur does that).
+  const flush = () => {
+    const el = document.activeElement;
+    if (el?.isContentEditable && el.textContent.trim()) el.blur();
+    persistor.flush();
+  };
   addEventListener("pagehide", flush);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
   return { store, persistor };

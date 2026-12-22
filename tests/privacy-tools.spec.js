@@ -95,7 +95,7 @@ test("metadata remover: GPS warning, upright, pixel-identical, ZIP, HEIC message
   const jpg = items.filter({ hasText: "photo-iphone-rot6.jpg" });
   await expect(jpg.locator(".mdr-gps")).toContainText("This photo shows where it was taken: 51.50, −0.12");
   await expect(jpg).toContainText("Apple iPhone 15 Pro");
-  await expect(jpg).toContainText("1 June 2024");
+  await expect(jpg).toContainText("1 Jun 2024");
   await expect(jpg).toContainText("stays the right way up");
   await expect(items.filter({ hasText: "photo.heic" })).toContainText("HEIC/HEIF photos aren't supported yet");
 
@@ -122,7 +122,7 @@ test("metadata remover: GPS warning, upright, pixel-identical, ZIP, HEIC message
   await page.getByRole("button", { name: "Download all as ZIP" }).click();
   expect((await zip).suggestedFilename()).toBe("photos-clean.zip");
 
-  // Only same-origin lazy JS chunks may load (exifr, zip). No uploads, no data in URLs.
-  expect(reqs.filter((r) => !/^(blob|data):/.test(r.url)).filter((r) => r.method !== "GET" || !/^http:\/\/localhost:\d+\/_astro\/[\w.-]+\.js$/.test(r.url))).toEqual([]);
+  // Only same-origin lazy JS chunks (exifr, zip) and the site's own fonts may load. No uploads, no data in URLs.
+  expect(reqs.filter((r) => !/^(blob|data):/.test(r.url)).filter((r) => r.method !== "GET" || !/^http:\/\/localhost:\d+\/_astro\/[\w.-]+\.(js|woff2)$/.test(r.url))).toEqual([]);
   expectNoUserDataLeaves(page, reqs, { names: ["photo-iphone-rot6.jpg", "photo.png", "photo-rot6.webp", "photo.heic"], text: ["iPhone 15 Pro", "221B Baker Street"] });
 });

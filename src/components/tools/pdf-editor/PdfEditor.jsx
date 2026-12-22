@@ -1,4 +1,6 @@
-import { BringToFront, Copy, Ellipsis, Eraser, FileCode, FileDown, FilePlus, FolderOpen, Heading1, Highlighter, ImagePlus, Maximize, MessageSquare, Minimize, MoveHorizontal, Pilcrow, Redo2, Scan, SendToBack, Share2, Square, Table, Trash2, Type, Undo2, X } from "lucide-react";
+import { UploadArt } from "../UploadArt.jsx";
+import { BringToFront, Copy, Ellipsis, Eraser, FileCode, FileDown, FilePlus, FolderOpen, Heading1, Highlighter, ImagePlus, Layers, Maximize, MessageSquare, Minimize, MoveHorizontal, Pilcrow, Redo2, RotateCw, Scan, Search, SendToBack, Share2, SlidersHorizontal, Square, Table, Trash2, Type, Undo2, X } from "lucide-react";
+import { flushSync } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFileDrop } from "../pdf/useFileDrop.js";
 import { Provider } from "react-redux";
@@ -9,8 +11,12 @@ import { HANDOFF_KEY, idbStorage } from "./state/idbStorage.js";
 import Canvas from "./Canvas.jsx";
 import { Inspector, LeftPanel } from "./Panels.jsx";
 import Palette from "./Palette.jsx";
+import SignDialog from "./Sign.jsx";
+import { KeyboardBar } from "./mobile.jsx";
+import { useBackGuard, useKeyboard, useMobile, useNoFocusZoom } from "./mobileHooks.js";
+import { Tip, TipProvider } from "./ui.jsx";
 import { makeTable } from "./table.js";
-import { DEFAULT_FONT, HIGHLIGHTS, MOD, SWATCHES, clamp, downloadBlob, printHtml, readImage, round } from "./util.js";
+import { DEFAULT_FONT, HIGHLIGHTS, MOD, SWATCHES, canShareHtml, clamp, downloadBlob, htmlFile, printHtml, readImage, round } from "./util.js";
 import { askPdfPassword, confirmModal } from "../../ui/modal.js";
 
 const loadLib = () => import("../../../lib/pdf/convert.js");
@@ -25,6 +31,13 @@ const TOOLS = [
 ];
 
 const PAGES_ICON = <svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="11" height="14" rx="1.5" /><path d="M9 20.5h9.5a1.5 1.5 0 0 0 1.5-1.5V8" /></svg>;
+const SIGN_ICON = <svg viewBox="0 0 24 24"><path d="M3 16c3-1 6-9 8.5-9 2 0-1.5 8 .5 8s2.5-4 4-4 .5 3 2 3 1.5-.8 3-1M3 20.5h18" /></svg>;
+const MORE_ICON = <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></svg>;
+// Phone dock: the everyday jobs, named by what they do. `tool` is the shared canvas tool behind it.
+const DOCK = [
+  { id: "edit", tool: "select", label: "Edit text" }, { id: "text", tool: "text", label: "Add text" }, { id: "sign", label: "Sign" },
+  { id: "highlight", tool: "highlight", label: "Highlight" }, { id: "image", label: "Image" }, { id: "whiteout", tool: "whiteout", label: "Whiteout" },
+];
 const PROPS_ICON = <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>;
 
 // One store per page load; created lazily so nothing touches IndexedDB until the editor mounts.
@@ -49,10 +62,12 @@ function Editor({ startTool }) {
   const inputRef = useRef(null);
   const drag = useFileDrop((f) => onFile(f));
   const { doc } = state;
+  const phone = useMobile();
 
   /* Before replacing the open document: if it has edits not in a downloaded file, ask
      Download & close / Discard / Cancel. Resolves true when it's OK to continue. */
   async function confirmLeave(nextName) {
+    document.activeElement?.blur?.(); // finish a line still being typed, so it counts as an edit
     if (!live.current.dirty) return true;
     const choice = await confirmModal({
       title: "Save your edits first?",
@@ -63,6 +78,12 @@ function Editor({ startTool }) {
     if (choice !== "save") return false;
     const { renderHtml } = await loadLib();
     await new Promise((r) => printHtml(renderHtml(live.current.doc, { print: true }), r));
+    // Phones don't wait for the print sheet or say how it ended, so ask before the only copy goes.
+    if (phone && await confirmModal({
+      title: "Did your PDF save?",
+      description: "Check that the file is in your Files or Downloads. Your edits are removed from this browser when the new PDF opens.",
+      actions: [{ id: "cancel", label: "Not yet, keep editing" }, { id: "ok", label: "Yes, open the new PDF", variant: "primary" }],
+    }) !== "ok") return false;
     api.exported();
     return true;
   }
@@ -128,17 +149,7 @@ function Stage({ load, drag, picker, pick }) {
   return (
     <div className={`p2h stage pe-stage${drag ? " drag" : ""}${busy ? " busy" : ""}`} aria-busy={busy}>
       {picker}
-      <div className="sheet pe-sheet" aria-hidden="true">
-        <span className="corner" />
-        <i className="ln w90" />
-        <div className="pe-demo-sel"><span>Edit any line</span><i /><i /><i /><i /></div>
-        <i className="ln w80" /><i className="ln w40" />
-        <div className="pe-demo-hl" />
-        <i className="ln w70" />
-        <span className="pe-demo-cursor">
-          <svg viewBox="0 0 24 24"><path d="M5 3.5 18.5 12l-6.2 1.3L9 19.5z" /></svg>
-        </span>
-      </div>
+      <UploadArt />
       {busy ? (
         <div className="copy" role="status">
           <p className="big">{load.total ? <>{load.done}<span>/{load.total}</span></> : "…"}</p>
@@ -172,7 +183,11 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
   const [palette, setPalette] = useState(false);
   const [toast, setToast] = useState(null);
   // Below the desktop breakpoint the side panels become sheets: drawers on tablet, bottom sheets on phones.
-  const [sheet, setSheet] = useState(null);
+  const [sheetWanted, setSheet] = useState(null);
+  const mobile = useMobile();
+  const sheet = mobile && sheetWanted === "props" && !sel.ids.length ? null : sheetWanted;
+  const [signing, setSigning] = useState(false);
+  const canShare = useMemo(() => canShareHtml(), []);
   const toggleSheet = (s) => setSheet((cur) => (cur === s ? null : s));
   const scrollRef = useRef(null);
   // The editor fills the window and the page itself stops scrolling (editor.css). If the window was
@@ -186,23 +201,80 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
   const say = useCallback((msg) => { setToast(msg); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToast(null), 1800); }, []);
   // Intent pages: one hint on open about the tool they came for. (File pickers can't open without a click.)
   useEffect(() => {
-    const hint = { image: "Image selected: click the page where it should go", highlight: "Highlighter selected: drag over text", whiteout: "Eraser selected: drag to cover content", text: "Text selected: click the page to type" }[startTool];
+    const hint = (mobile
+      ? { image: "Tap the page to add an image, or tap Sign to draw a signature", highlight: "Drag over text to highlight it", whiteout: "Drag over what you want to cover", text: "Tap the page where the text should go" }
+      : { image: "Image selected: click the page where it should go", highlight: "Highlighter selected: drag over text", whiteout: "Eraser selected: drag to cover content", text: "Text selected: click the page to type" })[startTool];
     if (hint) say(hint);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const onView = useCallback((i) => setView(i), []);
 
   // Fit width on open.
+  const maxW = Math.max(...doc.pages.map((p) => p.w));
+  const fitZoom = (el) => (mobile
+    ? clamp(Math.floor((el.clientWidth - 24) / maxW * 1000) / 1000, 0.2, 1.5)
+    : clamp(round((el.clientWidth - (el.clientWidth < 600 ? 24 : 96)) / maxW * 100) / 100, 0.2, 1.5));
+  const fitted = useRef(true); // false once the user picks their own zoom
+  const zoomBack = useRef(null); // zoom to return to after typing (phones zoom in on small text)
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const maxW = Math.max(...doc.pages.map((p) => p.w));
-    const pad = el.clientWidth < 600 ? 24 : 96;
-    setZoom(clamp(round((el.clientWidth - pad) / maxW * 100) / 100, 0.2, 1.5));
+    fitted.current = true;
+    setZoom(fitZoom(el));
   }, [doc.fileName]); // eslint-disable-line react-hooks/exhaustive-deps
+  const userZoom = useCallback((z) => { fitted.current = false; setZoom(z); }, []);
+
+  // Phones: keep the page fitted when the screen turns or a turned page changes the width.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!mobile || !el) return;
+    let was = 0;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth === was) return;
+      was = el.clientWidth;
+      if (!fitted.current) return;
+      const z = fitZoom(el);
+      if (zoomBack.current != null) { zoomBack.current = z; return; }
+      setZoom((z0) => { requestAnimationFrame(() => { el.scrollTop = el.scrollTop * (z / z0); }); return z; });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [mobile, maxW]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Phones: bring the line being typed in into view, between the top bar and the keyboard.
+  const editItem = editing ? doc.pages[sel.page]?.items.find((i) => i.id === editing) : null;
+  const typing = mobile && !!editItem;
+  const kb = useKeyboard(typing);
+  useNoFocusZoom(mobile);
+  const reveal = (id) => {
+    const sc = scrollRef.current, box = sc?.querySelector(`[data-id="${id}"]`);
+    if (!box) return;
+    const r = (box.querySelector("td.ed") || box).getBoundingClientRect(), s = sc.getBoundingClientRect();
+    const top = s.top + 12, bottom = Math.min(s.bottom, innerHeight - kb - 64) - 12;
+    if (r.top < top || r.height > bottom - top) sc.scrollTop += r.top - top;
+    else if (r.bottom > bottom) sc.scrollTop += r.bottom - bottom;
+    if (r.left < s.left || r.left > s.right - 80) sc.scrollLeft += r.left - s.left - 16;
+  };
+  const revealRef = useRef(reveal);
+  useLayoutEffect(() => { revealRef.current = reveal; });
+  const lastEdit = useRef(null);
+  useLayoutEffect(() => {
+    if (!mobile) return;
+    if (editItem) {
+      lastEdit.current = editItem.id;
+      if (editItem.size * zoom < 13 && zoomBack.current == null) { zoomBack.current = zoom; setZoom(clamp(15 / editItem.size, zoom, 3)); }
+    } else if (zoomBack.current != null) { setZoom(zoomBack.current); zoomBack.current = null; }
+    const id = lastEdit.current;
+    if (!editItem) lastEdit.current = null;
+    if (!id) return;
+    const raf = requestAnimationFrame(() => revealRef.current(id));
+    return () => cancelAnimationFrame(raf);
+  }, [editing, mobile]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (kb && lastEdit.current) revealRef.current(lastEdit.current); }, [kb]);
+  const doneTyping = () => { document.activeElement?.blur?.(); api.edit(null); };
 
   // Edits are kept in this browser, so leaving is normally safe. Warn only if the browser copy
   // failed (private mode, storage full) or the latest change has not been written yet.
-  const unsafe = state.dirty && (!!state.saveError || state.persistedAt < state.savedAt);
+  const unsafe = (state.dirty || !!state.typing) && (!!state.saveError || state.persistedAt < state.savedAt);
   useEffect(() => {
     if (!unsafe) return;
     const h = (e) => { e.preventDefault(); e.returnValue = ""; };
@@ -212,17 +284,39 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
 
   const goPage = useCallback((i) => {
     const el = scrollRef.current?.querySelectorAll(".pe-pagewrap")[i];
-    if (el) scrollRef.current.scrollTo({ top: el.offsetTop - 16, behavior: "smooth" });
+    // Glide to a neighbour, jump to a page far away.
+    const sc = scrollRef.current, far = el && Math.abs(el.offsetTop - sc.scrollTop) > sc.clientHeight * 6;
+    if (el) sc.scrollTo({ top: el.offsetTop - 16, behavior: far || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, []);
 
   const fit = (mode) => {
     const el = scrollRef.current, p = doc.pages[view];
     const z = mode === "page" ? (el.clientHeight - 72) / p.h : (el.clientWidth - (el.clientWidth < 600 ? 24 : 96)) / p.w;
-    setZoom(clamp(Math.round(z * 100) / 100, 0.2, 4));
+    fitted.current = mode === "width";
+    setZoom(mobile && mode === "width" ? fitZoom(el) : clamp(Math.round(z * 100) / 100, 0.2, 4));
     requestAnimationFrame(() => goPage(view));
   };
 
-  async function insertImage(file, pi = view, at = null) {
+  // Middle of the part of page `pi` that is on screen, in page units.
+  const visibleCenter = (pi) => {
+    const sc = scrollRef.current, pg = sc?.querySelectorAll(".pe-page")[pi], p = doc.pages[pi];
+    if (!pg) return { x: p.w / 2, y: p.h / 2 };
+    const a = pg.getBoundingClientRect(), b = sc.getBoundingClientRect();
+    const mid = (lo, hi, start) => ((lo + hi) / 2 - start) / zoom;
+    return {
+      x: clamp(mid(Math.max(a.left, b.left), Math.min(a.right, b.right), a.left), 0, p.w),
+      y: clamp(mid(Math.max(a.top, b.top), Math.min(a.bottom, b.bottom), a.top), 0, p.h),
+    };
+  };
+
+  function placeSignature(im) {
+    const p = doc.pages[view], s = Math.min((p.w * 0.4) / im.w, (p.h * 0.2) / im.h), w = round(im.w * s), h = round(im.h * s), c = visibleCenter(view);
+    api.add(view, { type: "image", src: im.src, w, h, x: round(clamp(c.x - w / 2, 0, p.w - w)), y: round(clamp(c.y - h / 2, 0, p.h - h)) });
+    setTool("select");
+    say("Drag to move, pull a corner to resize");
+  }
+
+  async function insertImage(file, pi = view, at = mobile ? visibleCenter(pi) : null) {
     try {
       const im = await readImage(file);
       const p = doc.pages[pi];
@@ -240,12 +334,36 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
     return () => removeEventListener("pe:image", h);
   }, []);
 
+  const [printedAt, setPrintedAt] = useState(0); // last change that went to a phone's print sheet
   function exportAs(kind) {
+    if (editing) doneTyping();
+    const { doc, savedAt } = live.current; // includes the line that was just committed
     loadLib().then(({ renderHtml }) => {
-      if (kind === "pdf") { printHtml(renderHtml(doc, { print: true }), () => { api.exported(); dispatchEvent(new CustomEvent("tool:done")); }); say("Opening print dialog… choose Save as PDF"); }
+      if (kind === "pdf" && mobile) {
+        // Phones don't wait for the print sheet, so we can't tell whether a file was really saved: keep the browser copy.
+        printHtml(renderHtml(doc, { print: true }), () => { setPrintedAt(savedAt); dispatchEvent(new CustomEvent("tool:done")); });
+        say("Opening print… choose Save as PDF");
+      } else if (kind === "share") {
+        navigator.share({ files: [htmlFile(renderHtml(doc), doc.title)], title: doc.title }).catch((e) => { if (e?.name !== "AbortError") say("Sharing didn't work. Try Download HTML."); });
+      } else if (kind === "pdf") { printHtml(renderHtml(doc, { print: true }), () => { api.exported(); dispatchEvent(new CustomEvent("tool:done")); }); say("Opening print dialog… choose Save as PDF"); }
       else { downloadBlob(new Blob([renderHtml(doc)], { type: "text/html" }), `${doc.title || "document"}.html`); api.exported(); say("HTML downloaded"); }
     });
   }
+
+  // Phones: the back button (browser or ours) asks before leaving edits that are in no saved file.
+  const askLeave = async () => {
+    if (editing) doneTyping();
+    const s = live.current, lost = !!s.saveError;
+    const go = await confirmModal({
+      title: "Leave the editor?",
+      description: lost ? "Your edits could not be kept in this browser, so they will be lost. Save first to keep them." : "Your edits are not in a saved file yet. This browser keeps a copy for your next visit, but clearing its data removes it.",
+      tone: lost ? "destructive" : undefined,
+      actions: [{ id: "cancel", label: "Keep editing" }, { id: "ok", label: "Leave" }],
+    });
+    return go === "ok";
+  };
+  const guarded = mobile && state.dirty && state.savedAt > printedAt;
+  useBackGuard(guarded, askLeave);
 
   const addAtCenter = (item) => {
     const p = doc.pages[view];
@@ -255,30 +373,36 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
 
   const has = sel.ids.length > 0;
   const commands = useMemo(() => [
-    { group: "Insert", icon: <Type size={16} aria-hidden="true" />, label: "Text", keys: "T", keywords: "type write", run: () => addAtCenter({ type: "text", text: "Type something", size: 18, font: DEFAULT_FONT, color: "#1C1F16", sx: 1, fresh: true }) },
+    { group: "Insert", icon: <Type size={16} aria-hidden="true" />, hidden: mobile, label: "Text", keys: "T", keywords: "type write", run: () => addAtCenter({ type: "text", text: "Type something", size: 18, font: DEFAULT_FONT, color: "#1C1F16", sx: 1, fresh: true }) },
     { group: "Insert", icon: <Heading1 size={16} aria-hidden="true" />, label: "Heading", keywords: "title big", run: () => addAtCenter({ type: "text", text: "Heading", size: 36, bold: true, font: DEFAULT_FONT, color: "#1C1F16", sx: 1, fresh: true }) },
     { group: "Insert", icon: <Pilcrow size={16} aria-hidden="true" />, label: "Paragraph box", keywords: "wrap multiline", run: () => addAtCenter({ type: "text", text: "Write a paragraph here. Text wraps inside the box.", size: 14, w: 320, font: DEFAULT_FONT, color: "#1C1F16", sx: 1, fresh: true }) },
     { group: "Insert", icon: <Table size={16} aria-hidden="true" />, label: "Table 3 × 3", keywords: "grid rows columns", run: () => { const p = doc.pages[view]; api.add(view, makeTable(3, 3, { x: 48, y: round(p.h / 2 - 60), width: p.w - 96, size: 12, font: DEFAULT_FONT, color: "#1C1F16" })); } },
     { group: "Insert", icon: <Square size={16} aria-hidden="true" />, label: "Box", keys: "R", run: () => addAtCenter({ type: "rect", kind: "rect", fill: "rgba(203,245,61,.25)", stroke: "#1C1F16", strokeWidth: 1.5, radius: 6, w: 160, h: 90 }) },
-    { group: "Insert", icon: <Highlighter size={16} aria-hidden="true" />, label: "Highlight", keys: "H", keywords: "marker", run: () => addAtCenter({ type: "rect", kind: "highlight", fill: HIGHLIGHTS[0], blend: "multiply", radius: 2, w: 160, h: 22 }) },
-    { group: "Insert", icon: <Eraser size={16} aria-hidden="true" />, label: "Eraser patch", keys: "E", keywords: "whiteout cover remove redact", run: () => addAtCenter({ type: "rect", kind: "whiteout", fill: "#FFFFFF", w: 160, h: 40 }) },
-    { group: "Insert", icon: <ImagePlus size={16} aria-hidden="true" />, label: "Image", keys: "I", keywords: "picture photo logo signature", run: () => { imgTarget.current = null; imgInput.current?.click(); } },
-    { group: "Selection", icon: <Copy size={16} aria-hidden="true" />, label: "Duplicate", keys: `${MOD} D`, disabled: !has, run: () => api.duplicate(sel.page, sel.ids) },
-    { group: "Selection", icon: <Trash2 size={16} aria-hidden="true" />, label: "Delete", keys: "⌫", disabled: !has, run: () => api.remove(sel.page, sel.ids) },
+    { group: "Insert", icon: <Highlighter size={16} aria-hidden="true" />, hidden: mobile, label: "Highlight", keys: "H", keywords: "marker", run: () => addAtCenter({ type: "rect", kind: "highlight", fill: HIGHLIGHTS[0], blend: "multiply", radius: 2, w: 160, h: 22 }) },
+    { group: "Insert", icon: <Eraser size={16} aria-hidden="true" />, hidden: mobile, label: "Eraser patch", keys: "E", keywords: "whiteout cover remove redact", run: () => addAtCenter({ type: "rect", kind: "whiteout", fill: "#FFFFFF", w: 160, h: 40 }) },
+    { group: "Insert", icon: <ImagePlus size={16} aria-hidden="true" />, hidden: mobile, label: "Image", keys: "I", keywords: "picture photo logo signature", run: () => { imgTarget.current = null; imgInput.current?.click(); } },
+    { group: "Selection", icon: <Copy size={16} aria-hidden="true" />, hidden: mobile, label: "Duplicate", keys: `${MOD} D`, disabled: !has, run: () => api.duplicate(sel.page, sel.ids) },
+    { group: "Selection", icon: <Trash2 size={16} aria-hidden="true" />, hidden: mobile, label: "Delete", keys: "⌫", disabled: !has, run: () => api.remove(sel.page, sel.ids) },
     { group: "Selection", icon: <BringToFront size={16} aria-hidden="true" />, label: "Bring to front", keys: `${MOD} ]`, disabled: !has, run: () => api.reorder(sel.page, sel.ids, "front") },
     { group: "Selection", icon: <SendToBack size={16} aria-hidden="true" />, label: "Send to back", keys: `${MOD} [`, disabled: !has, run: () => api.reorder(sel.page, sel.ids, "back") },
     { group: "Page", icon: <FilePlus size={16} aria-hidden="true" />, label: "Add blank page", keywords: "new page", run: () => api.addPage(view) },
     { group: "Page", icon: <Copy size={16} aria-hidden="true" />, label: "Duplicate this page", run: () => api.duplicatePage(view) },
     { group: "Page", icon: <Trash2 size={16} aria-hidden="true" />, label: "Delete this page", disabled: doc.pages.length < 2, run: () => api.deletePage(view) },
+    { group: "Page", icon: <RotateCw size={16} aria-hidden="true" />, label: "Rotate this page", keywords: "turn landscape portrait", run: () => api.rotatePage(view) },
+    { group: "View", hidden: !mobile, icon: <Search size={16} aria-hidden="true" />, label: "Find and replace", keywords: "search text", run: () => setSheet("find") },
+    { group: "View", hidden: !mobile, icon: <Layers size={16} aria-hidden="true" />, label: "Layers", keywords: "elements hide show order", run: () => setSheet("layers") },
     { group: "View", icon: <MoveHorizontal size={16} aria-hidden="true" />, label: "Fit width", keys: `${MOD} 0`, run: () => fit("width") },
     { group: "View", icon: <Scan size={16} aria-hidden="true" />, label: "Fit page", run: () => fit("page") },
-    { group: "Document", icon: <FileDown size={16} aria-hidden="true" />, label: "Save as PDF", keys: `${MOD} P`, keywords: "export print download", run: () => exportAs("pdf") },
+    { group: "Document", icon: <FileDown size={16} aria-hidden="true" />, hidden: mobile, label: "Save as PDF", keys: `${MOD} P`, keywords: "export print download", run: () => exportAs("pdf") },
     { group: "Document", icon: <FileCode size={16} aria-hidden="true" />, label: "Download HTML", keys: `${MOD} S`, keywords: "export", run: () => exportAs("html") },
-    { group: "Document", icon: <Undo2 size={16} aria-hidden="true" />, label: "Undo", keys: `${MOD} Z`, disabled: !past.length, run: api.undo },
-    { group: "Document", icon: <Redo2 size={16} aria-hidden="true" />, label: "Redo", keys: `${MOD} ⇧ Z`, disabled: !future.length, run: api.redo },
+    { group: "Document", hidden: !canShare, icon: <Share2 size={16} aria-hidden="true" />, label: "Share HTML file", keywords: "send export", run: () => exportAs("share") },
+    { group: "Document", icon: <Undo2 size={16} aria-hidden="true" />, hidden: mobile, label: "Undo", keys: `${MOD} Z`, disabled: !past.length, run: api.undo },
+    { group: "Document", icon: <Redo2 size={16} aria-hidden="true" />, hidden: mobile, label: "Redo", keys: `${MOD} ⇧ Z`, disabled: !future.length, run: api.redo },
     { group: "Document", icon: <FolderOpen size={16} aria-hidden="true" />, label: "New PDF", keys: `${MOD} O`, keywords: "open another upload new file replace", run: pick },
     { group: "Document", icon: <X size={16} aria-hidden="true" />, label: "Close and clear from this browser", keywords: "discard reset start over delete", run: async () => { if (!state.dirty || await confirmModal({ title: "Close this PDF?", description: "Edits you haven't downloaded will be removed from this browser.", tone: "destructive", actions: [{ id: "cancel", label: "Cancel" }, { id: "ok", label: "Close and clear" }] }) === "ok") api.reset(); } },
-  ], [doc, sel, view, past.length, future.length]); // eslint-disable-line react-hooks/exhaustive-deps
+    { group: "Linemend", hidden: !mobile, icon: <Share2 size={16} aria-hidden="true" />, label: "Share this tool", run: () => dispatchEvent(new CustomEvent("tool-engage:open", { detail: "share" })) },
+    { group: "Linemend", hidden: !mobile, icon: <MessageSquare size={16} aria-hidden="true" />, label: "Send feedback", run: () => dispatchEvent(new CustomEvent("tool-engage:open", { detail: "feedback" })) },
+  ], [doc, sel, view, zoom, mobile, canShare, past.length, future.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keyboard: tools, edits, clipboard, zoom.
   useEffect(() => {
@@ -291,7 +415,7 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
       const ids = s.ids;
       if (mod && k === "z") { e.preventDefault(); if (e.shiftKey) api.redo(); else api.undo(); return; }
       if (mod && k === "y") { e.preventDefault(); api.redo(); return; }
-      if (mod && k === "k") { e.preventDefault(); setPalette(true); return; }
+      if (mod && k === "k") { e.preventDefault(); setPalette("keys"); return; }
       if (mod && k === "s") { e.preventDefault(); exportAs("html"); return; }
       if (mod && k === "o") { e.preventDefault(); pick(); return; }
       if (mod && k === "p") { e.preventDefault(); exportAs("pdf"); return; }
@@ -299,13 +423,13 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
       if (mod && k === "a") { e.preventDefault(); api.select(view, d.pages[view].items.filter((i) => !i.hidden).map((i) => i.id)); return; }
       if (mod && k === "c" && ids.length) { clip.current = d.pages[s.page].items.filter((i) => ids.includes(i.id)); say(`Copied ${ids.length}`); return; }
       if (mod && k === "x" && ids.length) { clip.current = d.pages[s.page].items.filter((i) => ids.includes(i.id)); api.remove(s.page, ids); return; }
-      if (mod && (k === "=" || k === "+")) { e.preventDefault(); setZoom((z) => clamp(round(z * 1.2 * 100) / 100, 0.2, 4)); return; }
-      if (mod && k === "-") { e.preventDefault(); setZoom((z) => clamp(round(z / 1.2 * 100) / 100, 0.2, 4)); return; }
+      if (mod && (k === "=" || k === "+")) { e.preventDefault(); userZoom((z) => clamp(round(z * 1.2 * 100) / 100, 0.2, 4)); return; }
+      if (mod && k === "-") { e.preventDefault(); userZoom((z) => clamp(round(z / 1.2 * 100) / 100, 0.2, 4)); return; }
       if (mod && k === "0") { e.preventDefault(); fit("width"); return; }
       if (mod && k === "]" && ids.length) { e.preventDefault(); api.reorder(s.page, ids, "front"); return; }
       if (mod && k === "[" && ids.length) { e.preventDefault(); api.reorder(s.page, ids, "back"); return; }
       if (mod) return;
-      if (k === "/") { e.preventDefault(); setPalette(true); return; }
+      if (k === "/") { e.preventDefault(); setPalette("keys"); return; }
       if ((k === "backspace" || k === "delete") && ids.length) { e.preventDefault(); api.remove(s.page, ids); return; }
       if (k === "escape") { setTool("select"); api.select(s.page, []); return; }
       if (k === "enter" && ids.length === 1) {
@@ -346,7 +470,8 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
   const selItems = doc.pages[sel.page]?.items.filter((i) => sel.ids.includes(i.id)) || [];
 
   return (
-    <div className={`pe${drag ? " drag" : ""}${sheet ? ` sheet-${sheet}` : ""}`}>
+    <TipProvider>
+    <div className={`pe${drag ? " drag" : ""}${sheet ? ` sheet-${sheet}` : ""}${typing ? " typing" : ""}`} style={typing ? { "--kb": `${kb}px` } : undefined}>
       {picker}
       {/* Embedded PDF fonts. Needed after a restore, when the fonts registered during import are gone. */}
       {doc.fontCss && <style>{doc.fontCss}</style>}
@@ -354,7 +479,8 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
 
       <header className="pe-top">
         <div className="pe-doc">
-          <a className="pe-back" href="/tools" title="All tools" aria-label="All tools">
+          <a className="pe-back wb-btn" href="/tools" title="All tools" aria-label="All tools"
+            onClick={async (e) => { if (!guarded) return; e.preventDefault(); if (await askLeave()) location.assign("/tools"); }}>
             <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
           </a>
           <div className="pe-name">
@@ -365,10 +491,12 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
 
         <div className="pe-tools" role="toolbar" aria-label="Tools">
           {TOOLS.map((t) => (
-            <button key={t.id} type="button" className={tool === t.id ? "on" : ""} aria-pressed={tool === t.id} title={`${t.label} (${t.key})`}
-              onClick={() => { if (t.id === "image") { imgTarget.current = null; imgInput.current?.click(); } else setTool(t.id); }}>
-              {t.icon}
-            </button>
+            <Tip key={t.id} side="bottom" label={`${t.label} (${t.key})`}>
+              <button type="button" className={tool === t.id ? "on" : ""} aria-pressed={tool === t.id} aria-label={t.label}
+                onClick={() => { if (t.id === "image") { imgTarget.current = null; imgInput.current?.click(); } else setTool(t.id); }}>
+                {t.icon}
+              </button>
+            </Tip>
           ))}
           <span className="pe-div" />
           <button type="button" className="pe-cmd" onClick={() => setPalette(true)} title={`Commands (/ or ${MOD} K)`}>
@@ -378,32 +506,32 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
 
         <div className="pe-right-top">
           <div className="pe-panels" role="group" aria-label="Panels">
-            <button type="button" className={sheet === "pages" ? "on" : ""} aria-pressed={sheet === "pages"} onClick={() => toggleSheet("pages")} title="Pages and layers" aria-label="Pages and layers">{PAGES_ICON}</button>
-            <button type="button" className={sheet === "props" ? "on" : ""} aria-pressed={sheet === "props"} onClick={() => toggleSheet("props")} title="Properties" aria-label="Properties">{PROPS_ICON}</button>
+            <Tip side="bottom" label="Pages and layers"><button type="button" className={sheet === "pages" ? "on" : ""} aria-pressed={sheet === "pages"} onClick={() => toggleSheet("pages")} aria-label="Pages and layers">{PAGES_ICON}</button></Tip>
+            <Tip side="bottom" label="Properties"><button type="button" className={sheet === "props" ? "on" : ""} aria-pressed={sheet === "props"} onClick={() => toggleSheet("props")} aria-label="Properties">{PROPS_ICON}</button></Tip>
           </div>
           <div className="pe-extra" role="group" aria-label="New PDF, share, feedback and full screen">
-            <button type="button" className="pe-new" onClick={pick} title={`New PDF (${MOD} O)`} aria-label="New PDF"><FilePlus size={17} aria-hidden="true" /></button>
-            <button type="button" onClick={() => dispatchEvent(new CustomEvent("tool-engage:open", { detail: "share" }))} title="Share this tool" aria-label="Share this tool"><Share2 size={17} aria-hidden="true" /></button>
-            <button type="button" onClick={() => dispatchEvent(new CustomEvent("tool-engage:open", { detail: "feedback" }))} title="Send feedback" aria-label="Send feedback"><MessageSquare size={17} aria-hidden="true" /></button>
+            <Tip side="bottom" label={`New PDF (${MOD} O)`}><button type="button" className="pe-new" onClick={pick} aria-label="New PDF"><FilePlus size={17} aria-hidden="true" /></button></Tip>
+            <Tip side="bottom" label="Share this tool"><button type="button" onClick={() => dispatchEvent(new CustomEvent("tool-engage:open", { detail: "share" }))} aria-label="Share this tool"><Share2 size={17} aria-hidden="true" /></button></Tip>
+            <Tip side="bottom" label="Send feedback"><button type="button" onClick={() => dispatchEvent(new CustomEvent("tool-engage:open", { detail: "feedback" }))} aria-label="Send feedback"><MessageSquare size={17} aria-hidden="true" /></button></Tip>
             <FullscreenButton />
           </div>
           <div className="pe-hist">
-            <button type="button" onClick={api.undo} disabled={!past.length} title={`Undo (${MOD} Z)`} aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" /></svg></button>
-            <button type="button" onClick={api.redo} disabled={!future.length} title={`Redo (${MOD} ⇧ Z)`} aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" /></svg></button>
+            <Tip side="bottom" label={`Undo (${MOD} Z)`}><button type="button" onClick={api.undo} disabled={!past.length} aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" /></svg></button></Tip>
+            <Tip side="bottom" label={`Redo (${MOD} ⇧ Z)`}><button type="button" onClick={api.redo} disabled={!future.length} aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" /></svg></button></Tip>
           </div>
           <div className="pe-zoom">
-            <button type="button" onClick={() => setZoom((z) => clamp(round(z / 1.2 * 100) / 100, 0.2, 4))} aria-label="Zoom out">−</button>
+            <button type="button" onClick={() => userZoom((z) => clamp(round(z / 1.2 * 100) / 100, 0.2, 4))} aria-label="Zoom out">−</button>
             <button type="button" className="pct" onClick={() => fit("width")} title="Fit width">{Math.round(zoom * 100)}%</button>
-            <button type="button" onClick={() => setZoom((z) => clamp(round(z * 1.2 * 100) / 100, 0.2, 4))} aria-label="Zoom in">+</button>
+            <button type="button" onClick={() => userZoom((z) => clamp(round(z * 1.2 * 100) / 100, 0.2, 4))} aria-label="Zoom in">+</button>
           </div>
-          <button type="button" className="btn primary pe-export" onClick={() => exportAs("pdf")}><span className="long">Save as PDF</span><span className="short">Save</span></button>
+          <button type="button" className="btn primary pe-export" aria-label="Save as PDF" onClick={() => exportAs("pdf")}><span className="long">Save as PDF</span><span className="short">Save</span></button>
         </div>
       </header>
 
-      <LeftPanel doc={doc} sel={sel} view={view} api={api} goPage={(i) => { goPage(i); if (sheet) setSheet(null); }} />
+      <LeftPanel doc={doc} sel={sel} view={view} api={api} mobile={mobile} tab={sheet === "layers" ? "layers" : "pages"} onClose={() => setSheet(null)} goPage={(i) => { goPage(i); if (sheet) setSheet(null); }} />
 
       <main className="pe-center">
-        <Canvas doc={doc} sel={sel} editing={editing} zoom={zoom} tool={tool} api={api} setTool={setTool} onView={onView} scrollRef={scrollRef} setZoom={setZoom}
+        <Canvas doc={doc} sel={sel} editing={editing} zoom={zoom} tool={tool} api={api} setTool={setTool} onView={onView} scrollRef={scrollRef} setZoom={userZoom}
           clip={clip} onPaste={(pi, at) => {
             const items = clip.current || [];
             if (!items.length) return;
@@ -411,7 +539,7 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
             items.forEach((it) => api.add(pi, { ...it, origin: false, x: round(at.x + it.x - minX), y: round(at.y + it.y - minY) }));
           }}
           onImageTool={(pi, at) => { imgTarget.current = { pi, at }; imgInput.current?.click(); }} />
-        {selItems.length > 0 && !editing && <FormatBar items={selItems} sel={sel} api={api} scrollRef={scrollRef} zoom={zoom} doc={doc} onMore={() => setPalette(true)} />}
+        {selItems.length > 0 && !editing && <FormatBar items={selItems} sel={sel} api={api} scrollRef={scrollRef} zoom={zoom} doc={doc} mobile={mobile} onMore={() => (mobile ? setSheet("props") : setPalette(true))} />}
         <div className="pe-pager">Page {view + 1} of {doc.pages.length}</div>
         {drag && <div className="pe-drop">Drop a PDF to open it, or an image to add it</div>}
         {busy && <div className="pe-drop">Opening {busy.name}… {busy.total ? `${busy.done}/${busy.total}` : ""}</div>}
@@ -420,42 +548,47 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
           <div className="pe-banner" role="status">
             <span className="dot" />
             <p><b>Welcome back.</b> We restored your edits from {ago(state.restoredAt)}.</p>
-            <button type="button" className="pe-banner-btn" onClick={async () => { if (await confirmModal({ title: "Start over?", description: "This removes the restored edits from this browser.", tone: "destructive", actions: [{ id: "cancel", label: "Cancel" }, { id: "ok", label: "Start over" }] }) === "ok") api.reset(); }}>Start over</button>
+            <button type="button" className="pe-banner-btn wb-btn" onClick={async () => { if (await confirmModal({ title: "Start over?", description: "This removes the restored edits from this browser.", tone: "destructive", actions: [{ id: "cancel", label: "Cancel" }, { id: "ok", label: "Start over" }] }) === "ok") api.reset(); }}>Start over</button>
             <button type="button" className="pe-banner-x" aria-label="Dismiss" onClick={api.dismissRestored}><X size={16} aria-hidden="true" /></button>
           </div>
         )}
         {!state.restoredAt && <LocalNotice />}
       </main>
 
-      <Inspector doc={doc} sel={sel} view={view} api={api} onExport={exportAs} />
+      <Inspector doc={doc} sel={sel} view={view} api={api} onExport={exportAs} mobile={mobile} find={sheet === "find"} onClose={() => setSheet(null)} />
 
       {sheet && <button type="button" className="pe-scrim" aria-label="Close panel" onClick={() => setSheet(null)} />}
 
-      {/* Phone dock: tools on the left, panels on the right, like a native editor. */}
+      {/* Phone dock: the everyday jobs scroll on very narrow screens, Pages and More stay put. */}
       <nav className="pe-dock" aria-label="Editor">
         <div className="pe-dock-tools" role="toolbar" aria-label="Tools">
-          {TOOLS.map((t) => (
-            <button key={t.id} type="button" className={tool === t.id ? "on" : ""} aria-pressed={tool === t.id} aria-label={t.label}
-              onClick={() => { setSheet(null); if (t.id === "image") { imgTarget.current = null; imgInput.current?.click(); } else setTool(t.id); }}>
-              {t.icon}<span>{t.short}</span>
+          {DOCK.map((t) => (
+            <button key={t.id} type="button" className={t.tool === tool ? "on" : ""} aria-pressed={t.tool ? t.tool === tool : undefined}
+              onClick={() => {
+                setSheet(null);
+                if (t.tool) { setTool(t.tool); if (t.tool !== "select") api.select(view, []); } else if (t.id === "sign") setSigning(true); else { imgTarget.current = null; imgInput.current?.click(); }
+              }}>
+              {t.id === "sign" ? SIGN_ICON : TOOLS.find((x) => x.id === (t.tool || t.id)).icon}<span>{t.label}</span>
             </button>
           ))}
         </div>
         <div className="pe-dock-panels">
-          <button type="button" className={sheet === "pages" ? "on" : ""} onClick={() => toggleSheet("pages")} aria-label="Pages and layers">{PAGES_ICON}<span>Pages</span></button>
-          <button type="button" className={`${sheet === "props" ? "on" : ""}${sel.ids.length ? " has" : ""}`} onClick={() => toggleSheet("props")} aria-label="Properties">{PROPS_ICON}<span>{sel.ids.length ? "Edit" : "Doc"}</span></button>
-          <button type="button" onClick={() => { setSheet(null); setPalette(true); }} aria-label="More commands"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></svg><span>More</span></button>
+          <button type="button" className={sheet === "pages" ? "on" : ""} aria-pressed={sheet === "pages"} onClick={() => toggleSheet("pages")}>{PAGES_ICON}<span>Pages</span></button>
+          <button type="button" onClick={() => { setSheet(null); setPalette(true); }}>{MORE_ICON}<span>More</span></button>
         </div>
       </nav>
 
-      {palette && <Palette commands={commands} onClose={() => setPalette(false)} />}
+      {typing && <KeyboardBar it={editItem} kb={kb} onChange={(patch) => api.update(sel.page, [editItem.id], patch)} onDone={doneTyping} />}
+      {signing && <SignDialog onDone={placeSignature} onClose={() => setSigning(false)} />}
+      {palette && <Palette commands={commands} sheet={mobile} typed={palette === "keys"} onClose={() => setPalette(false)} />}
     </div>
+    </TipProvider>
   );
 }
 
 /* ---------------- Floating format bar (Notion-style bubble menu) ---------------- */
 
-function FormatBar({ items, sel, api, scrollRef, zoom, doc, onMore }) {
+function FormatBar({ items, sel, api, scrollRef, zoom, doc, mobile, onMore }) {
   const [pos, setPos] = useState(null);
   const barRef = useRef(null);
   const it = items[0];
@@ -473,15 +606,42 @@ function FormatBar({ items, sel, api, scrollRef, zoom, doc, onMore }) {
       const box = sc.getBoundingClientRect();
       // Keep the whole bar on screen; on a phone it may be wider than the canvas and scrolls instead.
       const half = Math.min((barRef.current?.offsetWidth || 280) / 2, box.width / 2 - 8);
-      setPos({ x: clamp((left + right) / 2 - box.left, half + 8, box.width - half - 8), y: Math.max(8, top - box.top - 52) });
+      let y = Math.max(8, top - box.top - 52);
+      if (mobile) {
+        // Clear of the big handles: above the element, else below it, else pinned to the bottom.
+        const bottom = Math.max(...rs.map((r) => r.bottom));
+        y = top - box.top - 78;
+        if (y < 8) y = bottom - box.top + 26;
+        if (y > box.height - 56) y = box.height - 56;
+      }
+      setPos({ x: clamp((left + right) / 2 - box.left, half + 8, box.width - half - 8), y });
     };
     place();
     const raf = requestAnimationFrame(place); // again once the bar exists and its width is known
     sc.addEventListener("scroll", place, { passive: true });
     return () => { cancelAnimationFrame(raf); sc.removeEventListener("scroll", place); };
-  }, [sel, zoom, doc, scrollRef]);
+  }, [sel, zoom, doc, scrollRef, mobile]);
 
   if (!pos) return null;
+  if (mobile) {
+    const edit = () => {
+      if (it.type === "text") flushSync(() => api.edit(it.id)); // focus inside the tap, or phones keep the keyboard shut
+      else if (it.type === "table") {
+        const el = scrollRef.current.querySelector(`[data-id="${it.id}"]`);
+        (el.querySelector("td.act") || el.querySelector("td")).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      } else onMore();
+    };
+    return (
+      <div ref={barRef} className="pe-fbar pe-abar" role="toolbar" aria-label="Selected element" style={{ left: pos.x, top: pos.y }} onPointerDown={(e) => e.stopPropagation()}>
+        {it.cropping ? <button type="button" onClick={() => api.update(sel.page, [it.id], { cropping: false }, { history: false })}>Done cropping</button> : <>
+          {items.length === 1 && <button type="button" onClick={edit}>Edit</button>}
+          <button type="button" onClick={() => api.duplicate(sel.page, sel.ids)}>Duplicate</button>
+          <button type="button" className="del" onClick={() => api.remove(sel.page, sel.ids)}>Delete</button>
+          {(items.length > 1 || it.type === "text" || it.type === "table") && <button type="button" onClick={onMore} aria-label="More options"><SlidersHorizontal size={18} aria-hidden="true" /></button>}
+        </>}
+      </div>
+    );
+  }
   return (
     <div ref={barRef} className="pe-fbar" style={{ left: pos.x, top: pos.y }} onPointerDown={(e) => e.stopPropagation()}>
       {allText ? (
@@ -494,12 +654,12 @@ function FormatBar({ items, sel, api, scrollRef, zoom, doc, onMore }) {
           <button type="button" className={it.italic ? "on" : ""} onClick={() => set({ italic: !it.italic })} aria-label="Italic"><i>I</i></button>
           <button type="button" className={it.underline ? "on" : ""} onClick={() => set({ underline: !it.underline })} aria-label="Underline"><u>U</u></button>
           <span className="pe-div" />
-          {SWATCHES.slice(0, 5).map((c) => <button key={c} type="button" className={`dot${it.color?.toLowerCase() === c.toLowerCase() ? " on" : ""}`} style={{ background: c }} onClick={() => set({ color: c })} aria-label={`Colour ${c}`} />)}
+          {SWATCHES.slice(0, 5).map((c) => <button key={c} type="button" className={`dot wb-swatch${it.color?.toLowerCase() === c.toLowerCase() ? " on" : ""}`} style={{ background: c }} onClick={() => set({ color: c })} aria-label={`Colour ${c}`} />)}
           {items.length === 1 && <><span className="pe-div" /><button type="button" onClick={() => api.edit(it.id)}>Edit</button></>}
         </>
       ) : it.type === "rect" ? (
         <>
-          {(it.kind === "highlight" ? HIGHLIGHTS : SWATCHES.slice(0, 6)).map((c) => <button key={c} type="button" className={`dot${it.fill === c ? " on" : ""}`} style={{ background: c }} onClick={() => set({ fill: c })} aria-label={`Fill ${c}`} />)}
+          {(it.kind === "highlight" ? HIGHLIGHTS : SWATCHES.slice(0, 6)).map((c) => <button key={c} type="button" className={`dot wb-swatch${it.fill === c ? " on" : ""}`} style={{ background: c }} onClick={() => set({ fill: c })} aria-label={`Fill ${c}`} />)}
         </>
       ) : null}
       <span className="pe-div" />
@@ -517,7 +677,9 @@ function ago(t) {
   if (s < 60) return "a moment ago";
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  // Same format as fmtDate in lib/content.js (which can't load in the browser), in the reader's own time zone.
+  const d = new Date(t);
+  return `${d.getDate()} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 /** Where are my edits? One short line under the title, with the details on hover. */
@@ -550,7 +712,7 @@ function LocalNotice() {
     <div className="pe-banner info" role="note">
       <span className="dot" />
       <p><b>This editor runs entirely in your browser.</b> Nothing is uploaded. We keep your latest PDF on this device so a refresh won't lose work, until you download it or open another. Clearing browser data or switching device will lose it.</p>
-      <button type="button" className="pe-banner-btn" onClick={close}>Got it</button>
+      <button type="button" className="pe-banner-btn wb-btn" onClick={close}>Got it</button>
     </div>
   );
 }
@@ -568,8 +730,8 @@ function FullscreenButton() {
   if (!ok) return null;
   const toggle = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
   return (
-    <button type="button" className={`pe-fs${on ? " on" : ""}`} aria-pressed={on} onClick={toggle} title={on ? "Exit full screen (Esc)" : "Full screen"} aria-label={on ? "Exit full screen" : "Full screen"}>
+    <Tip side="bottom" label={on ? "Exit full screen (Esc)" : "Full screen"}><button type="button" className={`pe-fs${on ? " on" : ""}`} aria-pressed={on} onClick={toggle} aria-label={on ? "Exit full screen" : "Full screen"}>
       {on ? <Minimize size={17} aria-hidden="true" /> : <Maximize size={17} aria-hidden="true" />}
-    </button>
+    </button></Tip>
   );
 }

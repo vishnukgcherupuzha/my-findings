@@ -8,6 +8,7 @@ import { renderScoreCard } from "./shareCard";
 import TopicOutro from "../../components/TopicOutro.jsx";
 import "../how-ai-thinks/styles.css";
 import "./styles.css";
+import CountUp from "../CountUp.jsx";
 
 const SLUG = "how-ai-edits-video";
 const TITLE = "How Does AI Actually Edit a Video?";
@@ -15,23 +16,6 @@ const STORE = "how-ai-edits-video:v1";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- rewards (same as #005) ---------- */
-function confetti() {
-  if (typeof window === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const box = document.createElement("div");
-  box.className = "think-confetti";
-  const colors = ["#CBF53D", "#7FB7A4", "#E8B04B", "#C9B6F2", "#F4A3A3", "#9FD0F0"];
-  for (let i = 0; i < 44; i++) {
-    const s = document.createElement("i");
-    s.style.left = `${Math.random() * 100}%`;
-    s.style.background = colors[i % colors.length];
-    s.style.setProperty("--dx", `${(Math.random() - 0.5) * 200}px`);
-    s.style.setProperty("--r", `${Math.random() * 720 - 360}deg`);
-    s.style.animationDelay = `${Math.random() * 0.25}s`;
-    box.appendChild(s);
-  }
-  document.body.appendChild(box);
-  setTimeout(() => box.remove(), 2200);
-}
 function chime() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -130,7 +114,7 @@ function ScoreCard({ answers, onReset }) {
       ) : (
         <>
           <span className="label">Your result</span>
-          <div className="score-big"><span>{right}/{total}</span></div>
+          <div className="score-big"><span><CountUp n={right} />/{total}</span></div>
           <p className="score-verdict">{verdict(p)}</p>
           <div className="row">
             <button className="btn primary big-tap" onClick={share} disabled={busy}>{busy ? "Making card…" : <><Camera size={18} aria-hidden="true" className="ic" /> Share my score card</>}</button>
@@ -168,7 +152,7 @@ export default function HowAiEditsVideo() {
   const complete = (i) => {
     const id = SECTIONS[i].id;
     if (done[id]) return;
-    confetti(); if (sound) chime();
+    if (sound) chime();
     setDone((d) => ({ ...d, [id]: true }));
     if (id === "build-plugin") return; // let them keep playing with the builder
     const next = SECTIONS.slice(i + 1).find((l) => !done[l.id])?.id || "recap";

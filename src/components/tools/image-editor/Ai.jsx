@@ -26,7 +26,7 @@ export function AiCard({ id, cached, onGo, onClose, goLabel }) {
   return (
     <div className="ie-scrim" role="presentation" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="ie-card" role="dialog" aria-modal="true" aria-labelledby="ie-ai-t">
-        <button type="button" className="ie-ib ie-card-x" onClick={onClose} aria-label="Close"><X /></button>
+        <button type="button" className="ie-ib wb-btn ie-card-x" onClick={onClose} aria-label="Close"><X /></button>
         <span className="ie-aichip static"><Cpu aria-hidden="true" />On-device AI</span>
         <h2 id="ie-ai-t">{m.tool}</h2>
         <p className="ie-card-lead">{m.does}</p>

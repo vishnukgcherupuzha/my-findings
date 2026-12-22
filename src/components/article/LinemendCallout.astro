@@ -16,7 +16,7 @@ const resolve = (slug: string) => {
 };
 const tools = slugs.map(resolve);
 ---
-<aside class="lm-callout not-prose" aria-label={`Open in ${brandName}`}>
+<aside class="lm-callout not-prose" aria-label={`Open in ${brandName}`} data-tint={brand === "picmend" ? "pm" : brand === "veilmend" ? "vm" : "lm"}>
   <p><b>{brandName}</b> <span>by vshnoooooo</span> · {lead}</p>
   <div class="lm-links">
     {tools.map((t, i) => <a class:list={["lm-go", { primary: i === 0 }]} href={t.url}><span class="lm-ic"><ToolIcon slug={t.slug} fallback={t.icon} flat /></span> {t.name}</a>)}
@@ -28,10 +28,13 @@ const tools = slugs.map(resolve);
   .lm-callout p b { color: var(--ink); }
   .lm-callout p span { font: 500 11px "JetBrains Mono", monospace; color: var(--ink-2); }
   .lm-links { display: flex; flex-wrap: wrap; gap: 8px; }
-  .lm-go { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 99px; background: var(--surface); color: var(--ink); font-weight: 700; font-size: 14.5px; text-decoration: none; border: 1px solid var(--hairline); }
+  .lm-go { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 99px; background: var(--surface); color: var(--ink); font-weight: 700; font-size: 14.5px; text-decoration: none; border: var(--edge-2); }
   .lm-ic { width: 22px; height: 22px; flex: none; display: grid; place-items: center; }
   .lm-ic :global(.tool-icon) { width: 100%; height: 100%; display: block; }
-  .lm-go.primary { background: var(--lime); color: var(--on-lime); border-color: var(--lime); }
-  .lm-go:hover { transform: translateY(-1px); }
+  .lm-go.primary { background: var(--brand-lm); color: var(--on-brand); border: var(--edge-1); box-shadow: var(--shadow-ink); }
+  [data-tint="pm"] .lm-go.primary { background: var(--brand-pm); }
+  [data-tint="vm"] .lm-go.primary { background: var(--brand-vm); }
+  .lm-go:hover { text-decoration: underline; }
+  @media (max-width: 640px) { .lm-go { min-height: 44px; box-sizing: border-box; } }
   .lm-go:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 </style>

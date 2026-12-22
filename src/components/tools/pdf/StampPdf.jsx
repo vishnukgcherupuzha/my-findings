@@ -3,6 +3,7 @@
 // same stampLayout() the download uses, so changes show instantly and match the saved PDF. Nothing is uploaded.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DropStage } from "./kit/Stage.jsx";
+import { Progress, Saved } from "../Progress.jsx";
 import { usePdfInput } from "./kit/usePdfInput.jsx";
 import { PageViewer } from "./PageViewer.jsx";
 import { baseName, isPdfFile, MAX_BYTES } from "../../../lib/pdf/engine/client.js";
@@ -157,7 +158,7 @@ function Workspace({ doc, isNum, input, drag, pick }) {
   return (
     <div className={`p2h done ws stp${drag ? " drag" : ""}`}>
       {input}
-      <aside className="side">
+      <aside className="side wb-panel lift">
         <div className="side-head">
           <a className="label crumb" href="/tools/pdf">PDF tools / {isNum ? "Add page numbers" : "Watermark PDF"}</a>
           <h1 title={doc.file.name}>{doc.base}</h1>
@@ -170,6 +171,8 @@ function Workspace({ doc, isNum, input, drag, pick }) {
             <span>{busy ? "Working…" : `${label} and download`}<small>{doc.base}_{isNum ? "numbered" : "watermarked"}.pdf</small></span>
           </button>
         </div>
+        {busy && <Progress label={label} />}
+        <Saved busy={busy} />
         {err && <p className="warn" role="alert">{err}</p>}
 
         <div className="opts">
@@ -185,7 +188,7 @@ function Workspace({ doc, isNum, input, drag, pick }) {
               </div>
               <div className="opt">
                 <span className="label">Style</span>
-                <div className="levels stp-3" role="radiogroup" aria-label="Style">
+                <div className="levels stp-3 wb-seg" role="radiogroup" aria-label="Style">
                   {FORMATS.map(([v, l, h]) => <button key={v} type="button" role="radio" aria-checked={format === v} className={format === v ? "on" : ""} onClick={() => setFormat(v)}><b>{l}</b><small>{h}</small></button>)}
                 </div>
               </div>
@@ -200,7 +203,7 @@ function Workspace({ doc, isNum, input, drag, pick }) {
             <>
               <div className="opt">
                 <span className="label">Watermark</span>
-                <div className="levels" role="radiogroup" aria-label="Watermark type">
+                <div className="levels wb-seg" role="radiogroup" aria-label="Watermark type">
                   <button type="button" role="radio" aria-checked={!isImg} className={!isImg ? "on" : ""} onClick={() => setKind("text")}><b>Text</b><small>Draft, Confidential…</small></button>
                   <button type="button" role="radio" aria-checked={isImg} className={isImg ? "on" : ""} onClick={() => (logo ? setKind("image") : logoInput.current?.click())}><b>Image</b><small>Logo or stamp</small></button>
                 </div>
@@ -215,16 +218,16 @@ function Workspace({ doc, isNum, input, drag, pick }) {
                       <div className="stp-logo">
                         <span className="stp-logo-img"><img src={logo.url} alt="" /></span>
                         <span className="stp-logo-meta"><b title={logo.name}>{logo.name}</b><small>{logo.w} × {logo.h}px · {logo.type === "png" ? "keeps transparency" : "JPG"}</small></span>
-                        <button type="button" className="ghost" onClick={() => logoInput.current?.click()}>Change</button>
+                        <button type="button" className="ghost wb-btn" onClick={() => logoInput.current?.click()}>Change</button>
                       </div>
                     ) : (
-                      <button type="button" className="another" onClick={() => logoInput.current?.click()}><strong>Choose an image</strong><small>PNG with a transparent background works best</small></button>
+                      <button type="button" className="another wb-drop" onClick={() => logoInput.current?.click()}><strong>Choose an image</strong><small>PNG with a transparent background works best</small></button>
                     )}
                     {(logoErr || imgErr) && <small className="rerr" role="alert">{logoErr || imgErr}</small>}
                   </div>
                   <label className="opt">
                     <span className="label">Size <output>{scale}%</output></span>
-                    <input type="range" min="5" max="100" value={scale} onChange={(e) => setScale(Number(e.target.value))} aria-label="Size, as a share of the page width" />
+                    <input type="range" min="5" max="100" value={scale} style={/** @type {any} */ ({ "--v": `${((scale - 5) / 95) * 100}%` })} onChange={(e) => setScale(Number(e.target.value))} aria-label="Size, as a share of the page width" />
                   </label>
                   <div className="opt">
                     <span className="label">Position</span>
@@ -239,11 +242,11 @@ function Workspace({ doc, isNum, input, drag, pick }) {
                     <span className="label">Watermark text</span>
                     <input type="text" className="range" value={text} maxLength={60} aria-invalid={!!textErr} onChange={(e) => setText(e.target.value)} />
                     {textErr && <small className="rerr" role="alert">{textErr}</small>}
-                    <span className="stp-chips">{PRESETS.map((p) => <button key={p} type="button" className={text === p ? "on" : ""} onClick={() => setText(p)}>{p}</button>)}</span>
+                    <span className="stp-chips">{PRESETS.map((p) => <button key={p} type="button" className={`wb-btn${text === p ? " on" : ""}`} onClick={() => setText(p)}>{p}</button>)}</span>
                   </label>
                   <div className="opt">
                     <span className="label">Angle</span>
-                    <div className="levels" role="radiogroup" aria-label="Angle">
+                    <div className="levels wb-seg" role="radiogroup" aria-label="Angle">
                       <button type="button" role="radio" aria-checked={diagonal} className={diagonal ? "on" : ""} onClick={() => setDiagonal(true)}><b>Diagonal</b><small>Corner to corner</small></button>
                       <button type="button" role="radio" aria-checked={!diagonal} className={!diagonal ? "on" : ""} onClick={() => setDiagonal(false)}><b>Straight</b><small>Across the middle</small></button>
                     </div>
@@ -252,13 +255,13 @@ function Workspace({ doc, isNum, input, drag, pick }) {
               )}
               <label className="opt">
                 <span className="label">Opacity <output>{opacity}%</output></span>
-                <input type="range" min="5" max="100" value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} aria-label="Opacity" />
+                <input type="range" min="5" max="100" value={opacity} style={/** @type {any} */ ({ "--v": `${((opacity - 5) / 95) * 100}%` })} onChange={(e) => setOpacity(Number(e.target.value))} aria-label="Opacity" />
               </label>
             </>
           )}
         </div>
 
-        <button type="button" className={`another${drag ? " hot" : ""}`} onClick={pick}>
+        <button type="button" className={`another wb-drop${drag ? " hot" : ""}`} onClick={pick}>
           <strong>{drag ? "Drop to open this PDF" : "Open another PDF"}</strong>
           <small>Click or drop a file anywhere · {plural(doc.total, "page")} now</small>
         </button>

@@ -139,14 +139,17 @@ export default function YourRung() {
             const d = days ? days[y] : ROLES[2].day[y];
             const sub = y === 2026 ? (ai ? COPY.day.you : "") : y === 2036 ? COPY.day.guess : "";
             return (
-              <div key={y} className="day-row">
+              <details key={y} className="day-detail">
+              <summary className="day-row">
                 <div className="day-year"><b>{y}</b>{sub && <small>{sub}</small>}</div>
                 <div className="day-bar">
                   {DAY_CATEGORIES.map((c, i) => (
                     <i key={c.id} style={{ width: `${d[i]}%`, background: c.color }} title={`${c.label}: ${d[i]}%`}>{d[i] >= 9 ? `${d[i]}%` : ""}</i>
                   ))}
                 </div>
-              </div>
+              </summary>
+              <p>{DAY_CATEGORIES.map((c, i) => `${c.label} ${d[i]}%`).join(" · ")}</p>
+              </details>
             );
           })}
           <ul className="legend day-legend">

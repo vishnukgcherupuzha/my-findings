@@ -134,7 +134,7 @@ export default function WatermarkImage() {
       ) : (
         <Group label="Logo" grow>
           <input ref={logoInput} type="file" accept={LOGO_ACCEPT} hidden onChange={(e) => { pickLogo(e.target.files[0]); e.target.value = ""; }} />
-          <button type="button" className="btn outline wm-logo-btn" onClick={() => logoInput.current?.click()}>{logo ? "Change logo" : "Choose logo"}</button>
+          <button type="button" className="btn outline ghost wm-logo-btn" onClick={() => logoInput.current?.click()}>{logo ? "Change logo" : "Choose logo"}</button>
           <span className="wm-logo-name">{logo ? logo.name : "A PNG with a transparent background looks best."}</span>
         </Group>
       )}
@@ -169,6 +169,6 @@ export default function WatermarkImage() {
     </>
   );
   return <BatchTool opts={opts} process={process} options={options} zipName="watermarked-images.zip" verb="watermarked" accept={ACCEPT}
-    hero={{ title: "Drop photos to add a watermark", art: <span className="pm-photo wm-art"><i /><b>© you</b></span>,
+    hero={{ title: "Drop photos to add a watermark",
       facts: [["Text or logo.", "Corner or tiled, as faint as you like."], ["Batch.", "Same watermark on every photo, ZIP download."]] }} />;
 }

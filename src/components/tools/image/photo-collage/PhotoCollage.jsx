@@ -1,6 +1,9 @@
 // Photo collage maker: 2-9 photos in a grid layout, per-cell pan and zoom, gaps, border, rounded corners, background,
 // shape presets, and a high-res export capped by what this browser's canvas can hold. The preview is drawn by the same
 // function as the export, so what you see is what you save.
+import { UploadArt } from "../../UploadArt.jsx";
+import { Progress, Stamp } from "../../Progress.jsx";
+import { Nudge } from "../../Nudge.jsx";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, GripVertical, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "../../../ui/Button.jsx";
@@ -233,9 +236,10 @@ export default function PhotoCollage() {
       <div className="pmx"><div className="pm-shell">
         <div className={`p2h stage pm-stage${drag ? " drag" : ""}${busy ? " busy" : ""}`}>
           {picker}
-          <div className="sheet pm-sheet" aria-hidden="true"><span className="corner" /><span className="pc-art"><i /><i /><i /></span></div>
+          <UploadArt kind="photo" />
           <div className="copy">
             <p className="p2h-t">{drag ? "Drop them. Nothing leaves your device." : busy ? "Opening photos…" : "Drop 2 to 9 photos to make a collage"}</p>
+            {busy && <Progress label="Opening photos" />}
             <button type="button" className="btn primary pick" onClick={() => input.current?.click()}>Choose photos</button>
             {errList}
             <ul className="facts"><li><b>Grids and shapes.</b> Side by side, 2 × 2, 1 big and 2 small, square, 4:5 or 9:16.</li><li><b>High resolution.</b> Up to 4096 px or full detail, no watermark.</li></ul>
@@ -254,7 +258,7 @@ export default function PhotoCollage() {
         <Group label="Layout" grow>
           <div className="pc-layouts" role="radiogroup" aria-label="Layout">
             {LAYOUTS.map((l) => (
-              <label key={l.id} className={`pc-lay${l.cells.length === photos.length ? " fit" : ""}`} title={`${l.label} (${l.cells.length} photos)`}>
+              <label key={l.id} className={`pc-lay wb-btn${l.cells.length === photos.length ? " fit" : ""}${s.layout === l.id ? " on" : ""}`} title={`${l.label} (${l.cells.length} photos)`}>
                 <input type="radio" name={layoutName} checked={s.layout === l.id} onChange={() => up({ layout: l.id })} aria-label={`${l.label}, ${l.cells.length} photos`} />
                 <LayoutIcon l={l} />
               </label>
@@ -264,6 +268,7 @@ export default function PhotoCollage() {
         <Row />
         <Group label="Shape"><Seg label="Shape" value={s.shape} onChange={(shape) => up({ shape })} options={SHAPES.map((x) => [x.id, x.label])} /></Group>
         <Row />
+        <div className="pc-fine">
         <Range label="Gap" value={s.gap} min={0} max={6} step={0.25} onChange={(gap) => up({ gap })} fmt={(v) => `${v}%`} />
         <Range label="Border" value={s.border} min={0} max={8} step={0.25} onChange={(border) => up({ border })} fmt={(v) => `${v}%`} />
         <Range label="Corners" value={s.radius} min={0} max={6} step={0.25} onChange={(radius) => up({ radius })} fmt={(v) => `${v}%`} />
@@ -273,16 +278,17 @@ export default function PhotoCollage() {
             <label className="pm-swatch" title="Custom colour"><input type="color" value={s.bg} onChange={(e) => up({ bg: e.target.value })} aria-label="Custom background colour" /><span className="pm-sw-any" /></label>
           </div>
         </Group>
+        </div>
       </div></div>
 
       <div className="pc-work">
-        <div className="pc-stage tk-card" ref={stage}>
+        <div className="pc-stage tk-card wb-panel lift tp-land" ref={stage}>
           <div className="pc-canvas" style={{ width: disp.w, height: disp.h }} onPointerMove={move} onPointerUp={upPtr} onPointerCancel={upPtr}>
             <canvas ref={canvas} style={{ width: disp.w, height: disp.h }} role="img" aria-label={`Collage preview: ${layout.label}, ${shape.label}, ${used.length} of ${n} cells filled`} />
             {rects.map((r, i) => {
               const p = photos[i];
               const style = { left: r.x, top: r.y, width: r.w, height: r.h };
-              if (!p) return <button key={`e${i}`} type="button" className="pc-cell empty" style={style} onClick={() => { addAt.current = i; input.current?.click(); }} aria-label={`Cell ${i + 1} is empty. Add a photo`}><Plus aria-hidden="true" /></button>;
+              if (!p) return <button key={`e${i}`} type="button" className="pc-cell empty wb-drop" style={style} onClick={() => { addAt.current = i; input.current?.click(); }} aria-label={`Cell ${i + 1} is empty. Add a photo`}><span className="pc-add"><Plus aria-hidden="true" /></span></button>;
               return (
                 <div key={p.id} data-cell={i} tabIndex={0} role="button" aria-pressed={sel === i}
                   aria-label={`Cell ${i + 1}: ${p.name}. Drag or use arrow keys to move the photo inside its cell, plus and minus to zoom, Shift and an arrow key to swap cells.`}
@@ -293,7 +299,7 @@ export default function PhotoCollage() {
               );
             })}
           </div>
-          <p className="pc-hint">Drag a photo to move it in its cell. Scroll or use the zoom slider to zoom. Drag the handle to swap cells.</p>
+          <p className="pc-hint">Drag a photo to move it in its cell. Use the zoom slider to zoom. Drag the handle to swap cells. Or pick a photo and use the buttons.</p>
         </div>
 
         <div className="pc-side">
@@ -301,11 +307,12 @@ export default function PhotoCollage() {
             <section className="tk-card pc-sel" aria-label="Selected photo">
               <p className="pc-sel-t">Cell {sel + 1}: <b>{cur.name}</b></p>
               <Range label="Zoom" value={Math.round(cur.zoom * 100)} min={100} max={500} step={5} onChange={(v) => setPhoto(sel, () => ({ zoom: v / 100 }))} fmt={(v) => `${v}%`} />
+              <Nudge label="photo" onMove={(x, y) => setPhoto(sel, (p) => ({ pan: { x: clamp(p.pan.x + x * 0.1), y: clamp(p.pan.y + y * 0.1) } }))} />
               <div className="pc-btns">
                 <Button variant="outline" onClick={() => swap(sel, sel - 1)} disabled={sel === 0}><ArrowLeft aria-hidden="true" />Move earlier</Button>
                 <Button variant="outline" onClick={() => swap(sel, sel + 1)} disabled={sel >= photos.length - 1}><ArrowRight aria-hidden="true" />Move later</Button>
-                <Button variant="ghost" onClick={() => setPhoto(sel, () => ({ zoom: 1, pan: { x: 0, y: 0 } }))}><RotateCcw aria-hidden="true" />Reset</Button>
-                <Button variant="ghost" onClick={() => remove(sel)}><Trash2 aria-hidden="true" />Remove</Button>
+                <Button variant="outline" onClick={() => setPhoto(sel, () => ({ zoom: 1, pan: { x: 0, y: 0 } }))}><RotateCcw aria-hidden="true" />Reset</Button>
+                <Button variant="outline" onClick={() => remove(sel)}><Trash2 aria-hidden="true" />Remove</Button>
               </div>
             </section>
           ) : null}
@@ -318,9 +325,10 @@ export default function PhotoCollage() {
             <div className="pc-btns">
               <button type="button" className="btn primary" onClick={exportIt} disabled={busy || !used.length}>Save collage</button>
               <Button variant="outline" onClick={() => { addAt.current = null; input.current?.click(); }} disabled={photos.length >= MAX}>Add photos</Button>
-              <Button variant="ghost" onClick={() => { setPhotos([]); setErrors([]); setStatus(""); setSel(0); }}>Start again</Button>
+              <Button variant="outline" onClick={() => { setPhotos([]); setErrors([]); setStatus(""); setSel(0); }}>Start again</Button>
             </div>
-            <p className="pc-status" role="status" aria-live="polite">{status}</p>
+            {busy && <Progress label="Working" />}
+            <p className="pc-status" role="status" aria-live="polite">{!busy && /^Saved/.test(status) && <><Stamp /> </>}{status}</p>
           </section>
         </div>
       </div>

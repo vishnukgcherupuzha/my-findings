@@ -1,10 +1,15 @@
 ---
 import "@fontsource-variable/inter";
+import interUrl from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import "@fontsource-variable/jetbrains-mono";
 import "@fontsource/fraunces/400-italic.css";
 import "@fontsource/fraunces/600-italic.css";
 import "../index.css";
 import "../shell.css";
+import "../styles/prose.css";
+import "../styles/tool-icons.css";
+import "../styles/upload-art.css";
+import "../styles/work.css";
 import Nav from "../components/Nav.astro";
 import Footer from "../components/Footer.astro";
 import LinemendInstall from "../components/LinemendInstall.astro";
@@ -61,6 +66,7 @@ const loadAds = ads && SITE.adsenseClient;
 <!doctype html>
 <html lang={SITE.locale} data-brand={pm ? "picmend" : lm ? "linemend" : vm ? "veilmend" : undefined}>
   <head>
+    <link rel="preload" href={interUrl} as="font" type="font/woff2" crossorigin />
     <script is:inline>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
@@ -74,7 +80,7 @@ const loadAds = ads && SITE.adsenseClient;
       })();
     </script>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />

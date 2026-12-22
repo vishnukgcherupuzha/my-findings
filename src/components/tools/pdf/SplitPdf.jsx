@@ -2,6 +2,7 @@
 // Assembled by pdf-lib in a Web Worker (src/lib/pdf/engine). Several files download as one ZIP. Nothing is uploaded.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DropStage, LiveRegion } from "./kit/Stage.jsx";
+import { Progress, Saved } from "../Progress.jsx";
 import { usePdfInput } from "./kit/usePdfInput.jsx";
 import { Thumb } from "./kit/Thumb.jsx";
 import { shownSize } from "./kit/pages.js";
@@ -134,62 +135,65 @@ function Workspace({ src, input, drag, pick, error, opening }) {
     <div className={`pk pk-split${drag ? " drag" : ""}`}>
       {input}
       <LiveRegion text={say} />
-      <div className="pk-bar">
+      <div className="pk-bar wb-bar">
         <p className="pk-stat"><b title={src.name}>{src.name}</b> · {plural(total, "page")}</p>
-        <button type="button" className="pk-btn" onClick={pick}>{opening ? "Opening…" : "Open another PDF"}</button>
+        <button type="button" className="wb-btn pk-btn" onClick={pick}>{opening ? "Opening…" : "Open another PDF"}</button>
       </div>
       {error && <p className="pk-alert danger" role="alert">{error}</p>}
 
-      <div className="pk-modes" role="radiogroup" aria-label="How to split">
-        {MODES.map(([id, name, hint]) => (
-          <button key={id} type="button" role="radio" aria-checked={mode === id} className={mode === id ? "on" : ""} onClick={() => setMode(id)}>
-            <b>{name}</b><small>{hint}</small>
+      <div className="pk-panel wb-panel lift">
+        <div className="pk-modes wb-seg" role="radiogroup" aria-label="How to split">
+          {MODES.map(([id, name, hint]) => (
+            <button key={id} type="button" role="radio" aria-checked={mode === id} className={mode === id ? "on" : ""} onClick={() => setMode(id)}>
+              <b>{name}</b><small>{hint}</small>
+            </button>
+          ))}
+        </div>
+
+        <div className="pk-opts">
+          {mode === "extract" && (
+            <label className="pk-field">
+              <span>Pages to extract</span>
+              <input type="text" value={selShown} placeholder="e.g. 1-3, 7, or tap pages below" aria-invalid={!!selErr} onChange={(e) => onSelText(e.target.value)} onBlur={() => !selErr && setSelText(null)} />
+              <span className="pk-row">
+                <button type="button" className="wb-btn pk-link" onClick={() => setPages(Array.from({ length: total }, (_, i) => i + 1))}>Select all</button>
+                <button type="button" className="wb-btn pk-link" disabled={!picked.length} onClick={() => setPages([])}>Clear</button>
+              </span>
+            </label>
+          )}
+          {mode === "ranges" && (
+            <label className="pk-field">
+              <span>Ranges, one PDF each</span>
+              <input type="text" value={ranges} placeholder="e.g. 1-3, 4-8, 9-12" aria-invalid={!!plan.error} onChange={(e) => setRanges(e.target.value)} />
+            </label>
+          )}
+          {mode === "every" && (
+            <label className="pk-field small">
+              <span>Pages per PDF</span>
+              <input type="number" min="1" max={total} inputMode="numeric" value={every} aria-invalid={!!plan.error} onChange={(e) => setEvery(e.target.value)} />
+            </label>
+          )}
+          {mode === "single" && <p className="pk-hint">Every page becomes its own PDF ({plural(total, "file")}).</p>}
+          {plan.error && <p className="pk-rerr" role="alert">{plan.error}</p>}
+        </div>
+
+        {count > 0 && (
+          <details className="pk-outlist" open={count <= 6}>
+            <summary>{count === 1 ? "You'll get 1 PDF" : `You'll get ${count} PDFs in a ZIP`}</summary>
+            <ol>{unique.slice(0, 50).map((n, i) => <li key={n}><code>{n}</code> <span>{plural(plan.outputs[i].length, "page")}</span></li>)}</ol>
+            {count > 50 && <p className="pk-hint">…and {count - 50} more.</p>}
+          </details>
+        )}
+
+        <div className="pk-out">
+          <button type="button" className="btn primary pk-go" onClick={run} disabled={!!busy || !!plan.error || !count}>
+            {busy ? `Splitting… ${Math.round((busy.done / Math.max(1, busy.total)) * 100)}%` : label}
           </button>
-        ))}
+        </div>
+        {busy && <Progress label="Splitting" value={(busy.done / Math.max(1, busy.total)) * 100} />}
+        <Saved busy={busy} />
+        {err && <p className="pk-alert danger" role="alert">{err}</p>}
       </div>
-
-      <div className="pk-opts">
-        {mode === "extract" && (
-          <label className="pk-field">
-            <span>Pages to extract</span>
-            <input type="text" value={selShown} placeholder="e.g. 1-3, 7, or tap pages below" aria-invalid={!!selErr} onChange={(e) => onSelText(e.target.value)} onBlur={() => !selErr && setSelText(null)} />
-            <span className="pk-row">
-              <button type="button" className="pk-link" onClick={() => setPages(Array.from({ length: total }, (_, i) => i + 1))}>Select all</button>
-              <button type="button" className="pk-link" disabled={!picked.length} onClick={() => setPages([])}>Clear</button>
-            </span>
-          </label>
-        )}
-        {mode === "ranges" && (
-          <label className="pk-field">
-            <span>Ranges, one PDF each</span>
-            <input type="text" value={ranges} placeholder="e.g. 1-3, 4-8, 9-12" aria-invalid={!!plan.error} onChange={(e) => setRanges(e.target.value)} />
-          </label>
-        )}
-        {mode === "every" && (
-          <label className="pk-field small">
-            <span>Pages per PDF</span>
-            <input type="number" min="1" max={total} inputMode="numeric" value={every} aria-invalid={!!plan.error} onChange={(e) => setEvery(e.target.value)} />
-          </label>
-        )}
-        {mode === "single" && <p className="pk-hint">Every page becomes its own PDF ({plural(total, "file")}).</p>}
-        {plan.error && <p className="pk-rerr" role="alert">{plan.error}</p>}
-      </div>
-
-      {count > 0 && (
-        <details className="pk-outlist" open={count <= 6}>
-          <summary>{count === 1 ? "You'll get 1 PDF" : `You'll get ${count} PDFs in a ZIP`}</summary>
-          <ol>{unique.slice(0, 50).map((n, i) => <li key={n}><code>{n}</code> <span>{plural(plan.outputs[i].length, "page")}</span></li>)}</ol>
-          {count > 50 && <p className="pk-hint">…and {count - 50} more.</p>}
-        </details>
-      )}
-
-      <div className="pk-out">
-        <button type="button" className="btn primary pk-go" onClick={run} disabled={!!busy || !!plan.error || !count}>
-          {busy ? `Splitting… ${Math.round((busy.done / Math.max(1, busy.total)) * 100)}%` : label}
-        </button>
-      </div>
-      {busy && <div className="pk-meter" role="progressbar" aria-label="Splitting" aria-valuenow={busy.done} aria-valuemax={busy.total}><i style={{ width: `${(busy.done / Math.max(1, busy.total)) * 100}%` }} /></div>}
-      {err && <p className="pk-alert danger" role="alert">{err}</p>}
 
       <ul className={`pk-grid${mode === "extract" ? " picking" : ""}`} aria-label={mode === "extract" ? "Pages, tap to pick" : "Pages"}>
         {src.pages.map((p, i) => {
@@ -202,7 +206,7 @@ function Workspace({ src, input, drag, pick, error, opening }) {
             </>
           );
           return (
-            <li key={i} className={`pk-page${on ? " on" : ""}`}>
+            <li key={i} className={`pk-page wb-tile${on ? " on" : ""}`}>
               {mode === "extract"
                 ? <button type="button" className="pk-pbtn" aria-pressed={on} aria-label={`Page ${n}`} onClick={(e) => toggle(n, e)}>{body}</button>
                 : <div className="pk-pbtn" role="img" aria-label={g ? `Page ${n}, goes in PDF ${g}` : `Page ${n}, not included`}>{body}</div>}

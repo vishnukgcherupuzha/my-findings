@@ -11,7 +11,8 @@ import photo from "../assets/vishnu.jpg";
 
 const articles = (await getAllEntries()).filter((e) => e.kind === "article");
 const findings = TOPICS.slice(0, 4);
-const tools = TOOLS.slice(0, 6);
+// Two from each brand, so the list shows more than PDFs.
+const tools = ["pdf-editor", "merge-pdf", "image-editor", "remove-background", "remove-photo-metadata", "text-scrubber"].map((s) => TOOLS.find((t) => t.slug === s)).filter((t) => !!t);
 const desc = `${SITE.author} researches questions about AI, work, money and the future, and builds free browser tools. Here is who I am and how I work.`;
 ---
 <Base title="About" description={desc} imageAlt={`${SITE.author}, smiling outdoors in a cap`}>
@@ -21,10 +22,10 @@ const desc = `${SITE.author} researches questions about AI, work, money and the 
         <p class="ab-hi">Hi, I'm</p>
         <h1 class="ab-name">{SITE.author}<span class="ab-dot">.</span></h1>
         <p class="ab-line">I chase weird questions until the data gives up an answer. <br class="br" />Then I build the tool, so you don't have to chase it too.</p>
-        <p class="ab-sub">Lead software engineer by day, with 10+ years of shipping web platforms, based in Camberley, UK. This site is my notebook and my workshop: research written up as articles and interactive findings, plus {TOOLS.length} free tools that run right in your browser.</p>
+        <p class="ab-sub">Software engineer by day, based in Camberley, UK. I've worked in tech since 2015 and built for the web since 2019. This site is my notebook and my workshop: articles and interactive findings, plus {TOOLS.length} free tools for PDFs, photos and privacy that run right in your browser.</p>
         <div class="ab-cta">
-          <a class="ab-btn primary" href="/tools">Try the tools</a>
-          <a class="ab-btn" href="/findings">Play with the findings</a>
+          <a class="btn primary" href="/tools">Try the tools</a>
+          <a class="btn ghost" href="/findings">Play with the findings</a>
         </div>
       </div>
       <figure class="ab-photo">
@@ -42,7 +43,7 @@ const desc = `${SITE.author} researches questions about AI, work, money and the 
     <section class="ab-halves" aria-label="What I make">
       <article class="ab-half research">
         <h2>The notebook</h2>
-        <p class="ab-half-lede">Questions about AI, jobs, money and the future, answered with real data. Some become {articles.length} plain-English articles, others become {TOPICS.length} findings you can poke at.</p>
+        <p class="ab-half-lede">Questions about AI, jobs, money and the future, turned into {TOPICS.length} findings you can play with. Plus {articles.length} plain-English articles and how-to guides.</p>
         <ul class="ab-list">
           {findings.map((t) => <li><a href={`/${t.slug}`}><span>{t.title}</span><small>Finding</small></a></li>)}
           {articles.slice(0, 2).map((a) => <li><a href={a.url}><span>{a.title}</span><small>Article</small></a></li>)}
@@ -62,7 +63,7 @@ const desc = `${SITE.author} researches questions about AI, work, money and the 
     <section class="ab-day">
       <div class="ab-day-head">
         <h2>By day, I build software for a living</h2>
-        <p>Ten years in, from answering support calls to leading engineering teams. Full-stack TypeScript, Node.js, Angular, React and Python, plus production LLM features like multi-agent tool use. The same habits power this site: real data, careful code, nothing shipped untested.</p>
+        <p>I started out answering support calls and went on to lead engineering teams. Full-stack TypeScript, Node.js, Angular, React and Python, plus production LLM features like multi-agent tool use. I bring the same habits here: real data, careful code, and testing before anything goes live.</p>
       </div>
       <ol class="ab-time">
         {[
@@ -78,9 +79,9 @@ const desc = `${SITE.author} researches questions about AI, work, money and the 
     <section class="ab-how">
       <h2>How I work</h2>
       <dl>
-        <div><dt>Sources on the page</dt><dd>Every article lists its sources. Where I use estimates or my own models, I say so.</dd></div>
+        <div><dt>Sources on the page</dt><dd>When an article is built on research or data, it shows where that came from. Where I use estimates or my own models, I say so.</dd></div>
         <div><dt>AI helps, I decide</dt><dd>AI tools help with drafting and data wrangling. I check and edit everything before it goes live.</dd></div>
-        <div><dt>Your data stays yours</dt><dd>The tools do their work in your browser. Nothing is uploaded, so there's nothing to leak.</dd></div>
+        <div><dt>Your data stays yours</dt><dd>The tools do their work in your browser. Your files are never uploaded, and I can't see them.</dd></div>
         <div><dt>Wrong? Tell me</dt><dd>Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a> and I'll fix it and note the update date.</dd></div>
       </dl>
     </section>
@@ -107,23 +108,17 @@ const desc = `${SITE.author} researches questions about AI, work, money and the 
   .ab-line { font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 600; font-size: clamp(22px, 2.6vw, 34px); line-height: 1.22; letter-spacing: -.01em; max-width: 26ch; margin: 0 0 20px; color: var(--ink); }
   .ab-sub { font-size: 17px; line-height: 1.6; color: var(--ink-2); max-width: 52ch; margin: 0 0 32px; }
   .ab-cta { display: flex; flex-wrap: wrap; gap: 12px; }
-  .ab-btn { display: inline-flex; align-items: center; padding: 14px 22px; border-radius: 999px; font-weight: 700; font-size: 15px; text-decoration: none; color: var(--ink); border: 1.5px solid var(--hairline); background: var(--surface); }
-  .ab-btn:hover { border-color: var(--ink-3); }
-  .ab-btn.primary { background: var(--lime); color: var(--on-lime); border-color: var(--lime); }
-  .ab-btn.primary:hover { filter: brightness(.95); }
-  .ab-btn:focus-visible, .ab a:focus-visible { outline: 3px solid var(--lime-deep); outline-offset: 3px; }
+  .ab a:focus-visible { outline: 3px solid var(--lime-deep); outline-offset: 3px; }
 
   .ab-photo { position: relative; margin: 0; justify-self: center; width: min(100%, 460px); }
-  .ab-frame { border-radius: 240px 240px 28px 28px; overflow: hidden; aspect-ratio: 4 / 5; background: var(--sage-soft); box-shadow: var(--shadow); outline: 10px solid var(--surface); }
+  .ab-frame { border-radius: 240px 240px var(--radius-card) var(--radius-card); overflow: hidden; aspect-ratio: 4 / 5; background: var(--sage-soft); border: var(--edge-1); box-shadow: 6px 6px 0 var(--sh-paper); }
   .ab-frame img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
-  .ab-badge { position: absolute; width: 132px; left: -44px; bottom: 56px; animation: ab-spin 22s linear infinite; }
-  .ab-badge circle { fill: var(--lime); }
+  .ab-badge { position: absolute; width: 132px; left: -44px; bottom: 56px; }
+  .ab-badge circle { fill: var(--lime); stroke: var(--ink-line); stroke-width: 1.5; }
   .ab-badge text { font: 700 10.6px/1 "Inter Variable", Inter, sans-serif; letter-spacing: .06em; fill: var(--on-lime); }
-  @keyframes ab-spin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .ab-badge { animation: none; } }
 
   /* Two halves */
-  .ab-halves { display: grid; grid-template-columns: 1fr 1fr; border-radius: 32px; overflow: hidden; border: 1px solid var(--hairline); }
+  .ab-halves { display: grid; grid-template-columns: 1fr 1fr; border-radius: var(--radius-stage); overflow: hidden; border: var(--edge-1); }
   .ab-half { padding: clamp(28px, 4vw, 52px); display: flex; flex-direction: column; }
   .ab-half.research { background: var(--surface); }
   .ab-half.workshop { background: var(--solid); color: var(--on-solid); }
@@ -157,11 +152,11 @@ const desc = `${SITE.author} researches questions about AI, work, money and the 
   .ab-how dd a { color: inherit; }
 
   /* Close */
-  .ab-end { margin-top: 96px; padding: clamp(32px, 6vw, 72px); border-radius: 32px; background: var(--lime); color: var(--on-lime); }
+  .ab-end { margin-top: 96px; padding: clamp(32px, 6vw, 72px); border-radius: var(--radius-stage); border: var(--edge-1); background: var(--lime); color: var(--on-lime); }
   .ab-end h2 { max-width: 20ch; }
   .ab-mail { display: inline-block; margin-top: 20px; font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 600; font-size: clamp(22px, 3.4vw, 40px); color: inherit; text-underline-offset: 6px; word-break: break-word; }
   .ab-socials { list-style: none; padding: 0; margin: 32px 0 0; display: flex; flex-wrap: wrap; gap: 10px; }
-  .ab-socials a { display: inline-flex; gap: 8px; align-items: baseline; padding: 10px 18px; border-radius: 999px; border: 1.5px solid var(--on-lime); color: var(--on-lime); text-decoration: none; font-weight: 700; }
+  .ab-socials a { display: inline-flex; gap: 8px; align-items: baseline; padding: 10px 18px; border-radius: var(--radius-btn); border: 1.5px solid var(--on-lime); color: var(--on-lime); text-decoration: none; font-weight: 700; }
   .ab-socials a:hover { background: var(--on-lime); color: var(--lime); }
   .ab-socials small { font-weight: 500; opacity: .7; }
   .ab-end a:focus-visible { outline-color: var(--on-lime); }
@@ -176,4 +171,5 @@ const desc = `${SITE.author} researches questions about AI, work, money and the 
     .ab-how { padding-top: 64px; gap: 24px; }
     .ab-end { margin-top: 64px; }
   }
+  @media (pointer: coarse), (max-width: 767px) { .ab-more { padding-block: 12px; margin-bottom: -12px; } .ab-mail { padding-block: 8px; } .ab-socials a { padding-block: 12px; } }
 </style>

@@ -46,7 +46,7 @@ for (const r of REDIRECTS) {
 
 test("hub and category pages list only live categories with breadcrumbs", async ({ page }) => {
   await page.goto("/tools");
-  await expect(page.locator(".cats .cat")).toHaveCount(CATEGORIES.length);
+  await expect(page.locator(".cats .cat")).toHaveCount(CATEGORIES.filter((c) => c.brand).length); // Everyday has no card of its own
   for (const c of CATEGORIES) {
     await page.goto(c.url);
     await expect(page.locator("h1")).toHaveText(c.h1 ?? c.name);

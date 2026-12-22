@@ -37,9 +37,15 @@ const YEAR = new Date().getFullYear();
 
 <style>
   /* Same side gutter as the nav, so the footer's edges line up with the header's. */
-  .site-foot { padding-inline: var(--gutter); gap: 12px 28px; }
+  .site-foot { padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right)); padding-bottom: max(40px, env(safe-area-inset-bottom)); gap: 12px 28px; }
   .foot-soc { display: flex; gap: 4px; }
   .foot-soc a { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-3); }
+  .foot-soc a:focus-visible, .foot-links a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .foot-soc a:hover { color: var(--on-lime); background: var(--lime); }
   @media (max-width: 760px) { .site-foot { flex-direction: column; align-items: flex-start; } }
+  @media (max-width: 767px), (pointer: coarse) {
+    .foot-links { gap: 0 18px; }
+    .foot-links a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
+    .foot-soc a { width: 44px; height: 44px; }
+  }
 </style>

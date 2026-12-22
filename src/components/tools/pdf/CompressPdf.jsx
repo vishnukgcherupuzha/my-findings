@@ -1,3 +1,5 @@
+import { UploadArt } from "../UploadArt.jsx";
+import { Progress, Stamp } from "../Progress.jsx";
 import { downloadBlob } from "../../../lib/pdf/engine/files.js";
 import { useEffect, useRef, useState } from "react";
 import { PageViewer } from "./PageViewer.jsx";
@@ -65,7 +67,7 @@ export default function CompressPdf() {
   const saved = done ? Math.max(0, Math.round((1 - state.after / state.before) * 100)) : 0;
 
   const picker = (
-    <div className="levels" role="radiogroup" aria-label="Compression level">
+    <div className="levels wb-seg" role="radiogroup" aria-label="Compression level">
       {LEVELS.map(([id, label, hint]) => (
         <button key={id} type="button" role="radio" aria-checked={level === id} className={level === id ? "on" : ""} disabled={busy}
           onClick={() => { setLevel(id); if (done && fileRef.current) handle(fileRef.current, id); }}>
@@ -87,18 +89,14 @@ export default function CompressPdf() {
   return (
     <div className={`p2h stage cpdf${drag ? " drag" : ""}${busy ? " busy" : ""}`} aria-busy={busy}>
       <input ref={inputRef} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => { handle(e.target.files[0], level); e.target.value = ""; }} />
-      <div className="sheet" aria-hidden="true">
-        <span className="corner" />
-        <i className="ln w90" /><i className="ln w70" /><i className="ln w80" /><i className="ln w40" />
-        <div className="seam"><span>{done ? fmtSize(state.before) : "PDF"}</span><span>{done ? fmtSize(state.after) : "smaller"}</span></div>
-      </div>
+      <UploadArt label={done ? [fmtSize(state.before), fmtSize(state.after)] : ["PDF", "smaller"]} />
 
       {busy ? (
         <div className="copy" role="status">
           <p className="big">{state.total ? <>{state.done}<span>/{state.total}</span></> : "…"}</p>
           <h2>{state.total ? "Compressing" : "Opening your PDF"}</h2>
           <p className="fname" title={state.name}>{state.name}</p>
-          <div className="meter"><i style={{ width: `${pct}%` }} /></div>
+          <Progress label="Compressing" value={state.total ? pct : undefined} />
         </div>
       ) : done ? (
         <div className="copy" role="status">
@@ -169,11 +167,11 @@ function Workspace({ result, busy, level, drag, input, onLevel, onDownload, onAn
   return (
     <div className={`p2h done ws cpdf${drag ? " drag" : ""}`}>
       {input}
-      <aside className="side">
+      <aside className="side wb-panel lift">
         <div className="side-head">
           <a className="label crumb" href="/tools/pdf">PDF tools / Compress PDF</a>
           <h1 title={result.name}>{base}</h1>
-          <p className="stat"><b>{result.alreadyOptimal ? "0%" : `-${saved}%`}</b><span>{fmtSize(result.before)} → {fmtSize(result.after)}</span></p>
+          <p className="stat"><b>{result.alreadyOptimal ? "0%" : `-${saved}%`}</b><span>{fmtSize(result.before)} → {fmtSize(result.after)}</span>{!busy && <Stamp key={result.ms} />}</p>
           <p className="meta">
             {(result.ms / 1000).toFixed(1)}s{result.flattened ? ", pages flattened to images" : result.images ? `, ${result.images} images recompressed` : ""}
           </p>
@@ -188,7 +186,7 @@ function Workspace({ result, busy, level, drag, input, onLevel, onDownload, onAn
 
         <div className="opt">
           <span className="label">Compression</span>
-          <div className="levels" role="radiogroup" aria-label="Compression level">
+          <div className="levels wb-seg" role="radiogroup" aria-label="Compression level">
             {LEVELS.map(([id, label, hint]) => (
               <button key={id} type="button" role="radio" aria-checked={level === id} className={level === id ? "on" : ""} disabled={!!busy} onClick={() => level !== id && onLevel(id)}>
                 <b>{label}</b><small>{hint}</small>
@@ -196,20 +194,20 @@ function Workspace({ result, busy, level, drag, input, onLevel, onDownload, onAn
             ))}
           </div>
         </div>
-        {busy && <div className="busy" role="status"><span>Compressing {busy.total ? `${busy.done}/${busy.total}` : "…"}</span><div className="meter"><i style={{ width: `${busy.total ? Math.round((busy.done / busy.total) * 100) : 5}%` }} /></div></div>}
+        {busy && <div className="busy" role="status"><span>Compressing {busy.total ? `${busy.done}/${busy.total}` : "…"}</span><Progress label="Compressing" value={busy.total ? (busy.done / busy.total) * 100 : undefined} /></div>}
         {result.alreadyOptimal && <p className="warn">This PDF can't get smaller at this level. Try a stronger one.</p>}
         {result.encrypted && <p className="warn">Password-protected files are flattened, and the result has no password.</p>}
 
         <nav className="thumbs" aria-label="Pages">
           {vpages.map((p, i) => (
-            <button type="button" key={i} data-n={i + 1} className={page === i + 1 ? "on" : ""} aria-current={page === i + 1 ? "page" : undefined} onClick={() => viewer.current?.go(i + 1)}>
+            <button type="button" key={i} data-n={i + 1} className={`wb-tile${page === i + 1 ? " on" : ""}`} aria-current={page === i + 1 ? "page" : undefined} onClick={() => viewer.current?.go(i + 1)}>
               <span className="tpage" style={{ aspectRatio: `${p.w} / ${p.h}` }}>{list[i] && <img src={list[i].src} alt="" loading="lazy" />}</span>
               <span>{i + 1}</span>
             </button>
           ))}
         </nav>
 
-        <button type="button" className={`another${drag ? " hot" : ""}`} onClick={onAnother}>
+        <button type="button" className={`another wb-drop${drag ? " hot" : ""}`} onClick={onAnother}>
           <strong>{drag ? "Drop to compress this PDF" : "Compress another PDF"}</strong>
           <small>Click or drop a file anywhere</small>
         </button>
@@ -217,7 +215,7 @@ function Workspace({ result, busy, level, drag, input, onLevel, onDownload, onAn
 
       <PageViewer ref={viewer} pages={vpages} page={Math.min(page, total)} onPage={setPage}
         dropLabel="Drop to compress" label="Compressed page preview"
-        tools={<div className="cmp" role="group" aria-label="Compare">
+        tools={<div className="cmp wb-seg" role="group" aria-label="Compare">
           <button type="button" aria-pressed={show === "before"} onClick={() => setShow("before")}>Original</button>
           <button type="button" aria-pressed={show === "after"} onClick={() => setShow("after")}>Compressed</button>
         </div>} />

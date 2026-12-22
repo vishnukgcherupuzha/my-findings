@@ -1,7 +1,7 @@
 ---
 // Tool switcher shown on every tool page. Built from src/tools.js, so a new tool appears here automatically.
 // Desktop: sticky sidebar (collapses to an icon rail when a tool is in full-screen app mode).
-// Under 900px: a horizontal row of pills above the tool.
+// Under 900px: one horizontal row of pills above the tool.
 import { toolGroups } from "../tools.js";
 import ToolIcon from "./ToolIcon.astro";
 interface Props { current: string }
@@ -25,9 +25,8 @@ const sectioned = (id: string, sections: [string, string[]][]) => {
 const groups = cat === "image" ? sectioned("image", PICMEND_SECTIONS)
   : cat === "privacy" ? sectioned("privacy", VEILMEND_SECTIONS)
   : toolGroups().filter((g) => cat !== "pdf" || g.id === "pdf");
-// A tag only helps when it sets a tool apart, so hide it when every tool shares the same one.
-const shortTag = (t: { tag?: string }) => (t.tag || "").split("·")[0].trim();
-const uniform = new Set(groups.flatMap((g) => g.tools.map(shortTag))).size === 1;
+// Beta is the only badge here: "New" on almost every tool said nothing and cut the names off.
+const isBeta = (t: { tag?: string }) => !!t.tag?.split(" · ").includes("Beta");
 ---
 <nav class:list={["tool-nav", { "pm-nav": cat === "image" || cat === "privacy", "vm-nav": cat === "privacy" }]} aria-label={cat === "image" ? "Picmend image tools" : cat === "privacy" ? "Veilmend privacy tools" : "Tools"}>
   {groups.map((g) => (
@@ -39,7 +38,7 @@ const uniform = new Set(groups.flatMap((g) => g.tools.map(shortTag))).size === 1
             <a href={t.url} aria-current={t.slug === current ? "page" : undefined} title={t.name}>
               <span class="tn-ico"><ToolIcon slug={t.slug} fallback={t.icon} flat /></span>
               <span class="tn-name">{t.name}</span>
-              {t.tag && !uniform && <span class="tn-tag">{shortTag(t)}</span>}
+              {isBeta(t) && <span class="tn-tag">Beta</span>}
             </a>
           </li>
         ))}
@@ -101,8 +100,7 @@ const uniform = new Set(groups.flatMap((g) => g.tools.map(shortTag))).size === 1
   .tool-nav ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .tool-nav li { min-width: 0; }
   @media (min-width: 900px) { .tool-nav { overflow-x: hidden; } }
-  /* Narrower desktops: the tag is the first thing to go so names stay readable. */
-  @media (min-width: 900px) and (max-width: 1199px) { .tool-nav .tn-tag { display: none; } }
+  @media (min-width: 900px) and (pointer: coarse) { .tool-nav a:not(.tn-label) { min-height: 44px; } }
   /* Same look as the editor's toolbar tooltips (.ui-tip). width:auto beats the body > div stretch rule in index.css. */
   body > .tn-tip {
     position: fixed; z-index: 1000; width: auto; max-width: 240px; transform: translateY(-50%); pointer-events: none; white-space: nowrap;
@@ -124,8 +122,8 @@ const uniform = new Set(groups.flatMap((g) => g.tools.map(shortTag))).size === 1
   .tn-ico { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: var(--surface); border: 1px solid var(--hairline); color: var(--ink); }
   /* Custom illustrated icon: no frame, drawn bigger so its detail reads. */
   .tn-ico:has(.tool-icon:not(.tool-icon-fallback)) { width: 34px; height: 34px; background: none; border: 0; border-radius: 0; }
-  .tn-ico :global(.tool-icon) { width: 34px; height: 34px; display: block; overflow: visible; transition: transform .15s ease-out; }
-  .tool-nav a:hover .tn-ico :global(.tool-icon) { transform: translateY(-1px) scale(1.06); }
+  .tn-ico .tool-icon { width: 34px; height: 34px; display: block; overflow: visible; transition: transform .15s ease-out; }
+  .tool-nav a:hover .tn-ico .tool-icon { transform: translateY(-1px) scale(1.06); }
   .tool-nav a[aria-current="page"] .tn-ico:has(.tool-icon:not(.tool-icon-fallback)) { background: none; }
   .tool-nav a[aria-current="page"] .tn-ico { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
   .tn-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -135,19 +133,19 @@ const uniform = new Set(groups.flatMap((g) => g.tools.map(shortTag))).size === 1
   .pm-nav { gap: 14px; }
   .pm-nav a[aria-current="page"] { background: color-mix(in srgb, var(--lime) 28%, transparent); }
   .pm-nav .tn-group + .tn-group { padding-top: 12px; border-top: 1px dashed var(--hairline); }
-  @media (max-width: 899px) { .pm-nav { display: flex; overflow-x: auto; gap: 6px; padding: 2px clamp(16px, 4vw, 48px); scrollbar-width: none; } .pm-nav::-webkit-scrollbar { display: none; } .pm-nav .tn-group, .pm-nav .tn-group + .tn-group { flex: none; overflow: visible; padding: 0; border-top: 0; } }
 
-  @media (prefers-reduced-motion: reduce) { .tn-ico :global(.tool-icon) { transition: none; } .tool-nav a:hover .tn-ico :global(.tool-icon) { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .tn-ico .tool-icon { transition: none; } .tool-nav a:hover .tn-ico .tool-icon { transform: none; } }
 
   @media (max-width: 899px) {
-    .tool-nav { position: static; margin: 0 calc(-1 * clamp(16px, 4vw, 48px)) 20px; }
-    .tool-nav .tn-group { display: flex; align-items: center; gap: 12px; overflow-x: auto; padding: 2px clamp(16px, 4vw, 48px); scrollbar-width: none; }
-    .tool-nav .tn-group::-webkit-scrollbar { display: none; }
+    /* One sideways-scrolling row on every tool page, whatever the number of groups. */
+    .tool-nav { position: static; display: flex; gap: 6px; margin: 0 calc(-1 * var(--gutter)) 14px; padding: 4px var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .tool-nav::-webkit-scrollbar { display: none; }
+    .tool-nav .tn-group, .pm-nav .tn-group + .tn-group { flex: none; padding: 0; border-top: 0; }
     .tool-nav .tn-label { display: none; }
     .tool-nav ul { display: flex; gap: 6px; margin: 0; }
-    .tool-nav a:not(.tn-label) { white-space: nowrap; min-height: 36px; padding: 3px 12px 3px 3px; border-radius: 99px; border: 1px solid var(--hairline); background: var(--surface); font-size: 13.5px; }
+    .tool-nav a:not(.tn-label) { white-space: nowrap; min-height: 44px; padding: 3px 14px 3px 6px; border-radius: 99px; border: 1px solid var(--hairline); background: var(--surface); font-size: 13.5px; }
     .tool-nav .tn-ico { width: 28px; height: 28px; border-radius: 99px; border: 0; background: var(--paper-2); }
-    .tool-nav .tn-ico:has(.tool-icon:not(.tool-icon-fallback)), .tool-nav .tn-ico :global(.tool-icon) { width: 30px; height: 30px; background: none; }
+    .tool-nav .tn-ico:has(.tool-icon:not(.tool-icon-fallback)), .tool-nav .tn-ico .tool-icon { width: 30px; height: 30px; background: none; }
     .tool-nav .tn-tag { display: none; }
   }
 </style>

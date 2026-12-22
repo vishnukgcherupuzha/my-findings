@@ -1,34 +1,32 @@
 /* Redact PDF (Linemend). Builds on stage.css + workspace.css. */
-.rdx .sheet .rdx-bar { background: var(--ink); opacity: .9; height: 14px; }
 .rdx .rdx-ic { flex: none; vertical-align: -3px; }
 
-.rdx .rdx-review { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 14px; border-radius: 14px; border: 1.5px solid var(--hairline); background: var(--paper-2); color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
+.rdx .rdx-review { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 14px; border-radius: var(--radius-btn); border: var(--edge-2); background: var(--paper-2); color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
 .rdx .rdx-review b { color: var(--ink); }
 .rdx .rdx-review .rdx-ic { margin-top: 2px; color: var(--ink); }
 .rdx .rdx-err { display: flex; gap: 8px; align-items: flex-start; }
 
 
-.rdx .rdx-result { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--sage-soft); color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
+.rdx .rdx-result { display: grid; gap: 6px; padding: 12px 14px; border: var(--edge-2); border-radius: var(--radius-btn); background: var(--sage-soft); color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
 .rdx .rdx-result p, .rdx .rdx-result ul { margin: 0; }
 .rdx .rdx-result ul { padding-left: 18px; }
 .rdx .rdx-result b { color: var(--ink); }
 .rdx .rdx-check { font-weight: 600; color: var(--ink); }
 
-.rdx .opt input[type="search"], .rdx .opt input.rdx-names { width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 12px; border: 1.5px solid var(--hairline); background: var(--paper); color: var(--ink); font: inherit; font-size: 14px; }
 .rdx .rdx-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
-.rdx .rdx-all { justify-self: start; padding: 9px 16px; font-size: 14px; }
+.rdx .rdx-search .ghost { padding-inline: 18px; }
 .rdx .rdx-hint { color: var(--ink-3); font-size: 12.5px; line-height: 1.4; margin: 0; }
 
 .rdx .rdx-list { display: grid; gap: 8px; }
 .rdx .rdx-list-head { display: flex; justify-content: space-between; align-items: baseline; }
 .rdx .rdx-group { display: grid; gap: 4px; }
 .rdx .rdx-pg { justify-self: start; padding: 2px 0; border: 0; background: none; color: var(--ink); font-weight: 700; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
-.rdx .rdx-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.rdx .rdx-group li { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 10px; border-radius: 12px; border: 1px solid var(--hairline); background: var(--paper); font-size: 13px; }
+.rdx .rdx-group ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.rdx .rdx-group li { display: flex; align-items: center; gap: 6px; padding: 6px 0; font-size: 13px; }
+.rdx .rdx-group li + li { border-top: 1px dashed var(--hairline); }
 .rdx .rdx-group li.off { opacity: .6; }
 .rdx .rdx-group li.off b { text-decoration: line-through; }
 .rdx .rdx-group label { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: center; cursor: pointer; }
-.rdx .rdx-group input[type="checkbox"] { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--lime-deep); }
 .rdx .rdx-group label > span { min-width: 0; display: grid; }
 .rdx .rdx-group .v { color: var(--ink-2); font-family: "JetBrains Mono Variable", "JetBrains Mono", monospace; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rdx .rdx-group .x { flex: none; width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font-size: 18px; line-height: 1; }
@@ -41,14 +39,13 @@
 .rdx .rdx-box { position: absolute; box-sizing: border-box; background: rgba(0, 0, 0, .82); outline: 2px solid var(--lime-deep); pointer-events: none; }
 .rdx .rdx-box.off { background: transparent; outline: 2px dashed var(--ink-3); }
 .rdx .rdx-box.tmp { background: rgba(0, 0, 0, .35); outline: 2px dashed #000; }
-.rdx .rdx-mode { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(255, 255, 255, .1); }
-.rdx .rdx-mode button { padding: 6px 12px; border: 0; border-radius: 999px; background: transparent; color: inherit; font-size: 13px; font-weight: 600; opacity: .8; }
-.rdx .rdx-mode button:hover { opacity: 1; background: rgba(255, 255, 255, .12); }
-.rdx .rdx-mode button[aria-pressed="true"] { background: var(--lime); color: var(--on-lime); opacity: 1; }
-@media (max-width: 900px) {
-  .rdx .rdx-mode button { padding: 6px 9px; font-size: 12.5px; }
-}
+.rdx .rdx-tools { gap: 8px; }
 
 /* The side panel has many controls, so the shared "fill the rest" thumbnail strip (flex: 1; min-height: 0) shrank to a
    sliver. Give it its own height here; it scrolls inside only when there are many pages. */
-.rdx .side .thumbs { flex: none; max-height: min(50vh, 440px); }
+.rdx .side .thumbs { flex: none; max-height: min(50dvh, 440px); }
+
+@media (pointer: coarse), (max-width: 900px) {
+  .rdx .rdx-group .x { width: 44px; height: 44px; }
+  .rdx .rdx-pg, .rdx .rdx-group label { min-height: 44px; }
+}

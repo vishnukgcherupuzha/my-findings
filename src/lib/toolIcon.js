@@ -1,13 +1,15 @@
 // Custom illustrated tool icons (src/assets/tool-icons/<slug>.svg), returned as inline SVG strings.
 // Shared by ToolIcon.astro and React islands (Home.jsx). Ids are made unique per call so icons can repeat on a page.
 const files = /** @type {Record<string, string>} */ (import.meta.glob("../assets/tool-icons/*.svg", { query: "?raw", import: "default", eager: true }));
+// Simplified versions for small sizes (sidebar, chips), used by `flat` icons when one exists.
+const small = /** @type {Record<string, string>} */ (import.meta.glob("../assets/tool-icons/small/*.svg", { query: "?raw", import: "default", eager: true }));
 let seq = 0;
 
 export const hasToolIcon = (/** @type {string} */ slug) => !!files[`../assets/tool-icons/${slug}.svg`];
 
 /** @param {string} slug @param {string} [cls] @returns {string} "" when the tool has no custom icon */
 export function toolIconSvg(slug, cls = "") {
-  const raw = files[`../assets/tool-icons/${slug}.svg`];
+  const raw = (cls.includes("ti-flat") && small[`../assets/tool-icons/small/${slug}.svg`]) || files[`../assets/tool-icons/${slug}.svg`];
   if (!raw) return "";
   const uid = `ti-${slug}-${++seq}`;
   const ids = [...raw.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
@@ -21,5 +23,5 @@ export function toolIconSvg(slug, cls = "") {
   }
   return svg
     .replace(/<ellipse\b/, '<ellipse class="ti-shadow"')
-    .replace(/<svg\b([^>]*)>/, (_m, attrs) => `<svg${attrs.replace(/\s(width|height|class|aria-hidden|focusable)="[^"]*"/g, "")} class="tool-icon ${cls}" aria-hidden="true" focusable="false">`);
+    .replace(/<svg\b([^>]*)>/, (_m, attrs) => `<svg${attrs.replace(/\s(width|height|class|aria-hidden|focusable)="[^"]*"/g, "")} class="tool-icon ti-${slug} ${cls}" aria-hidden="true" focusable="false">`);
 }

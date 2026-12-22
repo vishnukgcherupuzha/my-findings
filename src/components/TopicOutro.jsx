@@ -31,7 +31,7 @@ export default function TopicOutro({ slug, title }) {
         <p>Software developer and content creator. I turn curious questions into reels and fun little experiments like this one.</p>
         <div className="outro-links">
           {follow.map((s) => (
-            <a key={s.name} href={s.url} target="_blank" rel="noreferrer" className="pill-link">
+            <a key={s.name} href={s.url} target="_blank" rel="noreferrer" className="pill-link" style={{ minHeight: 44 }}>
               <Icon name={s.name} size={18} /> {s.name}
             </a>
           ))}
@@ -43,11 +43,11 @@ export default function TopicOutro({ slug, title }) {
         <h3>Know someone who'd enjoy this?</h3>
         <div className="copybox">
           <span className="mono">{url.replace(/^https?:\/\//, "")}</span>
-          <button onClick={copy} className={copied ? "ok" : ""}>{copied ? "Copied" : "Copy link"}</button>
+          <button onClick={copy} className={copied ? "ok" : ""} style={{ minHeight: 44 }}>{copied ? "Copied" : "Copy link"}</button>
         </div>
         <div className="outro-links">
           {share.map((s) => (
-            <a key={s.name} href={s.href} target="_blank" rel="noreferrer" className="icon-link" title={`Share on ${s.name}`} aria-label={`Share this page on ${s.name}`}>
+            <a key={s.name} href={s.href} target="_blank" rel="noreferrer" className="icon-link" style={{ width: 44, height: 44 }} title={`Share on ${s.name}`} aria-label={`Share this page on ${s.name}`}>
               <Icon name={s.name} size={18} />
             </a>
           ))}

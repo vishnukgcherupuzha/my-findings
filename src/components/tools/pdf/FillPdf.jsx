@@ -3,6 +3,7 @@
 // Flat forms with no fields are sent to Add text to PDF. Nothing leaves the device.
 import { useState } from "react";
 import { DropStage } from "./kit/Stage.jsx";
+import { Progress, Stamp } from "../Progress.jsx";
 import { usePdfInput } from "./kit/usePdfInput.jsx";
 import { baseName, isPdfFile, MAX_BYTES } from "../../../lib/pdf/engine/client.js";
 import { downloadBlob, pdfBlob, fmtBytes, plural } from "../../../lib/pdf/engine/files.js";
@@ -72,11 +73,11 @@ function Workspace({ file, pick, input }) {
   return (
     <div className="pk fill">
       {input}
-      <div className="pk-bar">
+      <div className="pk-bar wb-bar">
         <p className="pk-stat"><b title={file.f.name}>{file.f.name}</b> · {plural(file.fields.length, "field")}{pages.size > 1 ? ` on ${plural(pages.size, "page")}` : ""}</p>
-        <button type="button" className="pk-link" onClick={pick}>Use another PDF</button>
+        <button type="button" className="wb-btn pk-link" onClick={pick}>Use another PDF</button>
       </div>
-      <form className="fill-list" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <form className="fill-list wb-panel lift" onSubmit={(e) => { e.preventDefault(); save(); }}>
         {file.fields.map((f, i) => {
           const head = pages.size > 1 && f.page !== file.fields[i - 1]?.page ? <h3 className="fill-page">Page {f.page + 1}</h3> : null;
           const id = `ff-${f.name}`;
@@ -108,8 +109,9 @@ function Workspace({ file, pick, input }) {
           <label className="fill-check"><input type="checkbox" checked={flatten} onChange={(e) => setFlatten(e.target.checked)} /><span>Flatten, so the answers can't be changed</span></label>
           <button type="submit" className="btn primary pk-go" disabled={busy}>{busy ? "Saving…" : "Download filled PDF"}</button>
         </div>
+        {busy && <Progress label="Saving" />}
         {error && <p className="pk-rerr" role="alert">{error}</p>}
-        {done && <p className="pk-note" role="status">{done} Need to sign it? <a href="/tools/pdf/sign-pdf">Open Sign PDF</a>.</p>}
+        {done && <p className="pk-note" role="status"><Stamp /> {done} Need to sign it? <a href="/tools/pdf/sign-pdf">Open Sign PDF</a>.</p>}
       </form>
     </div>
   );

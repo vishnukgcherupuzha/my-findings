@@ -23,13 +23,18 @@ test("image editor: open, adjust, text, blur, crop, undo, save, no upload", asyn
   await expect(page.locator(".ie-canvas")).toBeVisible();
   const tool = (name) => page.locator(isMobile ? ".ie-mbar .ie-tool" : ".ie-rail .ie-tool", { hasText: name });
 
+  // Phones show one tool at a time: finish it before picking the next.
+  const done = async () => { if (isMobile) await page.getByRole("button", { name: /^Done with/ }).click(); };
+
   await tool("Adjust").click();
-  await page.getByRole("button", { name: /Auto enhance/ }).click();
+  await page.getByRole("button", { name: isMobile ? /^Auto/ : /Auto enhance/ }).click();
   await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
+  await done();
 
   await tool("Text").click();
-  await page.getByRole("button", { name: "+ Add text" }).click();
+  await page.getByRole("button", { name: isMobile ? "Add text" : "+ Add text" }).click();
   await page.locator("#ie-text-input").fill("Hello");
+  await done();
   if (isMobile) await page.getByRole("button", { name: "Layers" }).click();
   await expect(page.locator(".ie-layers")).toContainText("Hello");
   if (isMobile) await page.locator(".ie-scrim2").click({ position: { x: 10, y: 300 } });
@@ -38,10 +43,11 @@ test("image editor: open, adjust, text, blur, crop, undo, save, no upload", asyn
   const box = await page.locator(".ie-box").boundingBox();
   await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.2);
   await page.mouse.down(); await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.4, { steps: 5 }); await page.mouse.up();
+  await done();
 
   await tool("Crop").click();
   await page.getByRole("radio", { name: "Square" }).click();
-  await expect(page.locator(".ie-pb")).toContainText("800 × 800");
+  await expect(page.locator(isMobile ? ".ie-tbar" : ".ie-pb")).toContainText("800 × 800");
 
   await page.getByRole("button", { name: "Save" }).first().click();
   await expect(page.getByRole("dialog")).toContainText("800 × 800 px");
@@ -61,7 +67,8 @@ test("image editor: AI tools explain themselves before downloading anything", as
   page.on("request", (r) => { if (/huggingface|hf\.co|jsdelivr/.test(r.url())) hf.push(r.url()); });
   await page.goto("/tools/image/image-editor");
   await page.locator('input[type="file"]').setInputFiles(await photo(page));
-  await page.locator(isMobile ? ".ie-mbar .ie-tool" : ".ie-rail .ie-tool", { hasText: "Remove BG" }).click();
+  if (isMobile) await page.locator(".ie-mbar .ie-tool", { hasText: "AI" }).click();
+  await (isMobile ? page.getByRole("button", { name: /Remove BG/ }) : page.locator(".ie-rail .ie-tool", { hasText: "Remove BG" })).click();
   const card = page.getByRole("dialog");
   await expect(card).toContainText("Your photo is never uploaded");
   await expect(card).toContainText("Apache-2.0");

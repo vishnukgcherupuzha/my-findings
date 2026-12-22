@@ -16,7 +16,7 @@
 
 /* LADDERS */
 .ladders { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-.ladder-card { padding: 22px; border-radius: 24px; background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); }
+.ladder-card { padding: 22px; border-radius: var(--radius-card); background: var(--surface); border: var(--edge-2); }
 .ladder {
   list-style: none; margin: 14px 0 0; padding: 4px 18px; display: grid; gap: 10px; position: relative;
   border-left: 4px solid var(--sage); border-right: 4px solid var(--sage); border-radius: 4px;
@@ -41,7 +41,7 @@
 @keyframes crumble { 25% { transform: rotate(-1.2deg); } 50% { transform: rotate(1deg) translateY(1px); } 75% { transform: rotate(-.5deg); } }
 
 /* DAY BARS */
-.days { padding: 22px; border-radius: 24px; background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); display: grid; gap: 14px; }
+.days { padding: 22px; border-radius: var(--radius-card); background: var(--surface); border: var(--edge-2); display: grid; gap: 14px; }
 .day-row { display: grid; grid-template-columns: 70px 1fr; gap: 14px; align-items: center; }
 .day-year { display: flex; flex-direction: column; }
 .day-year b { font: 700 18px "JetBrains Mono", monospace; }
@@ -53,11 +53,11 @@
 
 /* NEXT RUNG */
 .next-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 16px; }
-.next-card { padding: 26px; border-radius: 24px; background: var(--solid); color: var(--on-solid); display: flex; flex-direction: column; gap: 10px; }
+.next-card { padding: 26px; border-radius: var(--radius-card); background: var(--solid); color: var(--on-solid); display: flex; flex-direction: column; gap: 10px; }
 .next-card h3 { margin: 0; font-size: clamp(30px, 3.6vw, 44px); font-weight: 800; letter-spacing: -.03em; color: var(--lime); }
 .next-card p { margin: 0; line-height: 1.55; }
 .skills { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.skills li { display: flex; gap: 16px; align-items: flex-start; padding: 16px 18px; border-radius: 20px; background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); min-height: 64px; }
+.skills li { display: flex; gap: 16px; align-items: flex-start; padding: 16px 18px; border-radius: var(--radius-card); background: var(--surface); border: var(--edge-2); min-height: 64px; }
 .skills li > .mono { font-weight: 700; font-size: 18px; color: var(--lime-deep); }
 .skills li div { display: flex; flex-direction: column; gap: 2px; }
 .skills li span { font-size: 14px; color: var(--ink-2); }
@@ -66,21 +66,21 @@
 
 /* ENTRY LEVEL */
 .entry-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.entry-card { padding: 22px; border-radius: 24px; background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); }
+.entry-card { padding: 22px; border-radius: var(--radius-card); background: var(--surface); border: var(--edge-2); }
 .entry-card h3 { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
 .entry-card p { margin: 0; color: var(--ink-2); line-height: 1.55; font-size: 15px; }
-.warn-strip { margin-top: 16px; display: flex; gap: 22px; align-items: center; padding: 20px 24px; border-radius: 24px; border: 1.5px dashed #D2553F; }
+.warn-strip { margin-top: 16px; display: flex; gap: 22px; align-items: center; padding: 20px 24px; border-radius: var(--radius-card); border: 1.5px dashed #D2553F; }
 .warn-strip > b { font-size: clamp(28px, 3.4vw, 40px); letter-spacing: -.03em; color: #D2553F; white-space: nowrap; }
 .warn-strip p { margin: 0; color: var(--ink-2); line-height: 1.55; font-size: 15px; }
 .warn-strip strong { color: var(--ink); }
 
 /* LINK TO #001 */
-.link-banner { margin-top: 48px; display: flex; gap: 20px; align-items: center; justify-content: space-between; padding: 24px 28px; border-radius: 28px; background: var(--lime); color: var(--on-lime); }
+.link-banner { margin-top: 48px; display: flex; gap: 20px; align-items: center; justify-content: space-between; padding: 24px 28px; border-radius: var(--radius-card); background: var(--lime); color: var(--on-lime); }
 .link-banner p { margin: 0; font-size: 17px; line-height: 1.5; max-width: 760px; }
 .link-banner .btn { white-space: nowrap; }
 
 @media (max-width: 900px) {
-  .ladders, .next-grid, .entry-grid { grid-template-columns: 1fr; }
+  .ladders, .next-grid, .entry-grid { grid-template-columns: minmax(0, 1fr); }
   .warn-strip, .link-banner { flex-direction: column; align-items: flex-start; }
   .rung-value { font-size: 34px; }
   .rung-page .result { position: static; }
@@ -93,3 +93,7 @@
 .rung-page .day-legend { list-style: none; padding: 0; margin: 12px 0 0; font-size: 13px; color: var(--ink-2); }
 .rung-page .day-legend li { display: flex; align-items: center; gap: 8px; }
 .rung-page .day-legend li i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.day-detail summary { list-style: none; cursor: pointer; min-height: 44px; }
+.day-detail summary::-webkit-details-marker { display: none; }
+.day-detail p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+@media (max-width: 600px) { .link-banner .btn { white-space: normal; min-height: 44px; } }

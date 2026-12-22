@@ -30,7 +30,7 @@ describe("fixtures really contain metadata (so the test means something)", () =>
     const s = await readSummary(fx("photo-iphone-rot6.jpg"));
     expect(s.gps.lat).toBeCloseTo(51.5); expect(s.gps.lon).toBeCloseTo(-0.12);
     expect(s.camera).toBe("Apple iPhone 15 Pro");
-    expect(s.date).toMatch(/1 June 2024/);
+    expect(s.date).toMatch(/1 Jun 2024/);
     expect(s.software).toBe("17.2");
     const w = await readSummary(fx("photo-rot6.webp"));
     expect(w.gps.lat).toBeCloseTo(51.5);
