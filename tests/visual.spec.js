@@ -15,7 +15,8 @@ for (const route of ROUTES) {
   for (const theme of ["light", "dark"]) {
     test(`${route} ${theme}`, async ({ page }) => {
       await openStable(page, route, theme);
-      await expect(page).toHaveScreenshot(`${route === "/" ? "home" : route.slice(1).replace(/\W+/g, "-")}-${theme}.png`, { fullPage: true, timeout: 20_000 });
+      // The password generator shows a new random password every time.
+      await expect(page).toHaveScreenshot(`${route === "/" ? "home" : route.slice(1).replace(/\W+/g, "-")}-${theme}.png`, { fullPage: true, timeout: 20_000, mask: [page.locator(".pgx-secret")] });
     });
   }
 }
