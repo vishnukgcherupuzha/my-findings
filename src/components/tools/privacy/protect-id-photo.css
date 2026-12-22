@@ -1,0 +1,117 @@
+/* ID photo protector (Veilmend). Empty state: FilePick. Panels, segments and small buttons take their look from
+   styles/work.css; boxes from shared/box-editor.css. One picture, one panel, three steps, the same on phone and desktop. */
+.idp { --ssx-accent: var(--vm-rose-deep); container-type: inline-size; scroll-margin-top: 76px; }
+
+/* Steps */
+.idp-steps { display: grid; grid-template-columns: 1fr 1fr 1.5fr; list-style: none; margin: 0 0 14px; max-width: 520px; }
+.idp-steps button { width: 100%; min-height: 40px; padding: 4px 8px; border: 0; border-radius: inherit; background: none; color: inherit; font-family: inherit; font-size: 14.5px; font-weight: 650; cursor: pointer; }
+.idp-steps b { font-weight: 800; opacity: .7; margin-right: 2px; }
+.idp-steps button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.idp-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+@container (min-width: 820px) { .idp-grid { grid-template-columns: minmax(0, 1fr) 372px; gap: 20px; } .idp-canvas { position: sticky; top: 84px; } }
+
+/* Picture */
+.idp-canvas.idp-canvas { padding: 12px; min-width: 0; }
+.idp-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.idp-pages, .idp-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.idp-tools { margin-left: auto; }
+.idp-tool, .idp-page, .idp-back { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 12px; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.idp-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; cursor: pointer; }
+.idp-view { border-radius: 6px; }
+.idp-view.zoom { overflow: auto; max-height: 70dvh; outline: var(--edge-2); overscroll-behavior: contain; }
+.idp-sheet { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; line-height: 0; outline: var(--edge-2); border-radius: 4px; }
+.idp-img { display: block; width: auto; height: auto; max-width: 100%; max-height: 68dvh; }
+.idp-view.zoom .idp-sheet { width: 250%; max-width: none; }
+.idp-view.zoom .idp-img { width: 100%; max-width: none; max-height: none; }
+.idp-view.zoom .ssx-overlay:not(.draw) { touch-action: auto; } /* scroll both ways while zoomed */
+.idp-reading { display: grid; gap: 6px; margin-top: 12px; font-size: 13.5px; color: var(--ink-2); }
+.idp-tip { margin: 10px 0 0; font-size: 14px; font-weight: 600; }
+.idp.drag .idp-canvas { outline: 3px dashed var(--vm-rose-deep); outline-offset: 4px; }
+
+/* Panel */
+.idp-side.idp-side { padding: clamp(16px, 2.4vw, 22px); min-width: 0; }
+.idp-side h2 { margin: 0 0 6px; font-size: 21px; line-height: 1.2; letter-spacing: -.02em; font-weight: 800; }
+.idp-side h2:focus { outline: none; }
+.idp-lead { margin: 0 0 14px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.idp .btn.primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; }
+.idp .idp-next { width: 100%; }
+.idp-foot { display: flex; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; margin-top: 14px; }
+
+/* Step 1: one row for each thing worth covering */
+.idp-kinds { list-style: none; margin: 14px 0 18px; padding: 0; }
+.idp-kinds > li { padding: 11px 0; border-top: 1px dashed var(--hairline); }
+.idp-kind { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; }
+.idp-kind h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 0; font-size: 15.5px; font-weight: 750; letter-spacing: -.01em; }
+.idp-kind p { grid-column: 1; margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); }
+.idp-kind .idp-tool { grid-column: 2; grid-row: 1 / span 2; padding: 0 12px 0 9px; }
+.idp-n { font-size: 13px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+.idp-kinds .has .idp-n { padding: 1px 7px; border: var(--edge-2); border-radius: 7px; background: var(--ink); color: var(--paper); font-size: 12px; }
+.idp-item { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 2px 2px 2px 8px; border-radius: var(--radius-ctl); background: var(--paper-2); }
+.idp-item.sel { background: var(--sage-soft); }
+.idp-item label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; line-height: 1.3; cursor: pointer; }
+.idp-item:has(input:not(:checked)) span { color: var(--ink-3); text-decoration: line-through; }
+
+/* Step 2 */
+.idp-set { min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
+.idp-set legend { padding: 0; }
+.idp-chips, .idp-two, .idp-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.idp-chips { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.idp-chips label { grid-column: span 2; }
+.idp-chips label:nth-child(n + 4) { grid-column: span 3; }
+.idp-two { grid-template-columns: 1fr 1fr; }
+.idp-side .wb-seg label { position: relative; display: grid; place-items: center; min-height: 40px; box-sizing: border-box; padding: 4px; font-size: 14px; font-weight: 650; text-align: center; cursor: pointer; }
+.idp-side .wb-seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.idp-side .wb-seg label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.idp-field { margin-bottom: 16px; }
+.idp-field small { margin-left: 6px; font: inherit; text-transform: none; color: var(--ink-3); }
+.idp-frame { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.idp-frame input { flex: 1; min-width: 0; }
+.idp-look { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.idp-swatches { display: flex; gap: 10px; }
+.idp-swatches button { width: 34px; height: 34px; padding: 0; border-radius: 50%; cursor: pointer; }
+.idp-slide input { width: 100%; margin-top: 7px; }
+.idp-says { display: grid; gap: 2px; margin: 0 0 16px; padding: 12px 14px; border: 1.5px dashed var(--ink-line); border-radius: 14px; font-size: 13.5px; color: var(--ink-2); overflow-wrap: anywhere; }
+.idp-says b { font-size: 16px; line-height: 1.35; color: var(--ink); }
+.idp-go { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+.idp-back { min-height: 48px; padding: 0 16px 0 12px; }
+
+/* Step 3 */
+.idp-truth { list-style: none; display: grid; gap: 10px; margin: 0 0 18px; padding: 14px 0 0; border-top: 1px dashed var(--hairline); font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+.idp-truth b { color: var(--ink); }
+.idp-tick { display: flex; align-items: center; gap: 12px; min-height: 52px; margin-bottom: 12px; padding: 0 14px; border: var(--edge-1); border-radius: 14px; background: var(--sage-soft); font-size: 16px; font-weight: 700; cursor: pointer; }
+.idp-tick.off { border-color: var(--hairline); background: none; color: var(--ink-3); cursor: not-allowed; }
+.idp-tick:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.idp-why { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
+.idp-each { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.idp-side .tp-bar { margin-top: 12px; }
+.idp-saved { display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+.idp-saved b { color: var(--ink); }
+
+@container (min-width: 600px) and (max-width: 819px) {
+  .idp-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+  .idp-chips { grid-template-columns: repeat(5, auto); }
+  .idp-side .idp-chips label { grid-column: auto; }
+  .idp-truth { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+}
+@container (max-width: 819px) {
+  .idp-steps { max-width: none; }
+  .idp-canvas.idp-canvas { padding: 10px; }
+  .idp-img { max-height: 58dvh; }
+  /* The picture stays in view while the stamp changes under your thumb. */
+  .idp-grid:has(.idp-look) .idp-canvas { position: sticky; top: 68px; z-index: 3; }
+  .idp-grid:has(.idp-look) .idp-img { max-height: 34dvh; }
+  .idp-grid:has(.idp-look) .idp-bar { display: none; }
+}
+@media (pointer: coarse), (max-width: 767px) {
+  .idp-tool, .idp-page, .idp-steps button, .idp-item label, .idp-side .wb-seg label { min-height: 44px; }
+  .idp-icon { width: 44px; height: 44px; }
+  .idp-swatches button { width: 40px; height: 40px; }
+}
+@container (max-width: 460px) {
+  .idp-wide { display: none; }
+  .idp-look { grid-template-columns: 1fr 1fr; gap: 4px 16px; }
+  .idp-look .idp-set { grid-column: 1 / -1; }
+  .idp-steps button { font-size: 14px; padding: 4px; }
+}
+@media (forced-colors: active) { .idp-tick, .idp-says { border-color: CanvasText; } }
