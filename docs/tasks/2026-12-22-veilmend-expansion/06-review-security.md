@@ -52,3 +52,19 @@ Reviewed `git diff main...HEAD` at `e55952e`, 22 December 2026. "Proven" means a
 
 ## Gate
 Blocking findings L1 and L2 go back to the coder. Release 3 (encrypt-file) also needs E1 to E8 closed, or accepted by the user, plus the `age` check.
+
+## Fix status (added by the lead, loop 1)
+All 17 findings are fixed. Not yet looked at again by a reviewer who didn't write the fixes.
+
+| Id | What changed | Checked by |
+|---|---|---|
+| L1 | Every address inside a link is checked (up to 12, 200 parts) and the worst is shown. More than that gets its own warning | Unit tests |
+| L2 | App links are shown whole. Installers and Office links are strong, other apps "some" | Unit tests |
+| L3, L4 | Google page copies and Bing's coded links are read. Links joined by a comma are split | Unit tests |
+| E1, E3 | Script compares real paths. Stopping removes the unfinished copy, which has a unique name | Unit tests that run the script |
+| E2 | Falls back to claiming the name, then moving the file | By hand on an exFAT disk image |
+| E4, E5 | Password, file and file name are cleared in the same step as leaving. Same in the ID tool | Browser test (encrypt-file) |
+| E6, E7, E8 | Common, repeated and run passwords refused. Advice says six words. Password saving is off | Unit tests (E6) |
+| C1, C2 | Worker files have new names. Test server redirects `.html` | Browser tests |
+| J1, H1 | More invisible characters written out. BLAKE hashes with a size are recognised | Unit tests |
+| D1 | Notices for the eight new packages printed on the licences page | Build fails if one is missing |

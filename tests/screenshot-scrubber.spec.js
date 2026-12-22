@@ -42,7 +42,7 @@ test("screenshot scrubber: finds, covers, edits and exports a clean copy on-devi
   // (site analytics is blocked here and checked for leaks below like everything else).
   const after = reqs.slice(before);
   const ocrReqs = after.filter((r) => /tesseract|worker\.min|traineddata/.test(r.url));
-  expect(ocrReqs.map((r) => r.url.replace(/^.*\//, "").replace(/\.[\w-]{8}\./, "."))).toEqual(expect.arrayContaining(["eng.traineddata.gz", "worker.min.js", expect.stringMatching(/^tesseract-core-(simd-)?lstm\.wasm\.js$/)]));
+  expect(ocrReqs.map((r) => r.url.replace(/^.*\//, "").replace(/\.[\w-]{8}\./, "."))).toEqual(expect.arrayContaining(["eng.traineddata.gz", "worker.min.v2.js", expect.stringMatching(/^tesseract-core-(simd-)?lstm\.wasm\.js$/)]));
   expectNoUserDataLeaves(page, after);
 
   // Blur warning appears when text is switched away from solid, and goes when switched back.
