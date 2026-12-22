@@ -2,6 +2,7 @@
 // Credits for the open-source code and data inside the Veilmend tools. Keep in step with package.json.
 import Legal from "../../../layouts/Legal.astro";
 import { TOOLS, breadcrumbLd } from "../../../tools.js";
+import apacheLicence from "../../../../node_modules/pdfjs-dist/LICENSE?raw";
 import unicodeLicence from "../../../lib/privacy/links/UNICODE-LICENSE.txt?raw";
 const files = import.meta.glob(["/node_modules/{age-encryption,zxing-wasm,tldts}/LICENSE", "/node_modules/@noble/{hashes,ciphers,curves,post-quantum}/LICENSE", "/node_modules/@scure/base/LICENSE"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 // Only what the tools that are live today use. The hash checker shares its worker file with file encryption.
@@ -29,7 +30,7 @@ const parts = ([
 <Legal title={title} seoTitle="Open-Source Licences" description="The open-source code and data inside the Veilmend privacy tools, with their licences and links to the source."
   crumbs={crumbs} jsonLd={[breadcrumbLd([["Home", ""], ...crumbs])]} updated="22 Dec 2026"
   lede="Veilmend is built on open-source work. All of it is served from this site, so no other site is contacted when you use a tool."
-  toc={[["parts", "What we use"], ["elsewhere", "Elsewhere on this site"], ["notices", "Licence notices"], ...(links ? [["unicode", "Unicode licence"]] : [])] as [string, string][]}>
+  toc={[["parts", "What we use"], ["elsewhere", "Elsewhere on this site"], ["notices", "Licence notices"], ["apache", "Apache License 2.0"], ...(links ? [["unicode", "Unicode licence"]] : [])] as [string, string][]}>
   <section id="parts">
     <h2>What we use</h2>
     <dl class="lg-keep">
@@ -47,6 +48,11 @@ const parts = ([
     {notices.map(([name, text]) => (
       <details><summary>{name}</summary><p style="white-space: pre-line; overflow-wrap: anywhere">{text}</p></details>
     ))}
+  </section>
+  <section id="apache">
+    <h2>Apache License 2.0</h2>
+    <p>This covers PDF.js, Tesseract, tesseract.js and ZXing-C++, all used unchanged.</p>
+    <details><summary>Read the licence</summary><p style="white-space: pre-line; overflow-wrap: anywhere">{apacheLicence.trim()}</p></details>
   </section>
   {links && <section id="unicode">
     <h2>Unicode licence</h2>

@@ -42,8 +42,14 @@ Security: 17 findings, product: 19. All fixed except N5, which is a release step
 ## Checks after the fixes (30b3c24)
 - 1,034 unit tests, lint, types and build pass. Full browser suite passes in desktop, mobile, Firefox and WebKit, except `image-editor.spec.js:18` in WebKit, which also fails on main.
 
-## Next
-1. A fresh reviewer checks the fixes. 2. Prepare release 1 and ask the user. 3. Releases 2 to 4, each needing the user's yes.
+## Fresh review of the fixes
+`06-review-fixes.md`: nothing blocks release 1. F4, F9 and F10 are fixed. **F1 to F3 block release 2** (scam link checker). F5 and F6 also belong to release 2, F7 and F8 to release 3.
+
+## Releases
+1. Password generator, ID photo protector, guide, licences page, no analytics on tool pages, security policy: approved by the user on 22 Dec 2026.
+2. Scam link checker and file hash checker: hidden. 3. Encrypt a file: hidden. 4. JWT decoder and 2FA: hidden.
+
+To release a hidden tool: set its status to "live" in `src/tools.js`, remove the `_` from its page file (and from `_veilmend-decrypt.mjs.js` with encrypt-file), refresh the screenshots.
 
 ## For the user
 - Open reportfraud.police.uk and Get Safe Online's website checker by hand before release 2: both block automated reading.
