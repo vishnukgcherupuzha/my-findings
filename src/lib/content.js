@@ -2,6 +2,9 @@ import { getCollection } from "astro:content";
 import { TOPICS } from "../topics/index.js";
 
 // Every article page to build. In dev this includes drafts so you can preview them at /articles/<id>.
+// Card thumbnail: the first screenshot in the article body (Markdown image or <img>), if it has one.
+const coverOf = (body) => { const m = /!\[[^\]]*\]\((\/[^)\s]+)\)|<img\b[^>]*?\ssrc="(\/[^"]+)"/.exec(body); return m ? m[1] || m[2] : ""; };
+
 export async function getArticlePages() {
   const all = await getCollection("articles", ({ data }) => import.meta.env.DEV || !data.draft);
   return all;
@@ -17,7 +20,7 @@ export async function getArticles() {
 export async function getAllEntries() {
   const articles = (await getArticles()).map((a) => ({
     kind: "article", url: `/articles/${a.id}`, title: a.data.title, description: a.data.description,
-    date: a.data.date, tags: a.data.tags, body: a.body ?? "", product: productOf(a.data),
+    date: a.data.date, tags: a.data.tags, body: a.body ?? "", product: productOf(a.data), cover: coverOf(a.body ?? ""),
   }));
   const topics = TOPICS.map((t) => ({
     kind: "tool", url: `/${t.slug}`, title: t.title, description: t.summary, date: new Date(t.date), tags: t.tags, body: "", product: "other",
@@ -26,7 +29,8 @@ export async function getAllEntries() {
 }
 
 export const tagSlug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-export const fmtDate = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+/** The site's one date format: 21 Dec 2026. (Built by hand because en-GB prints "Sept".) @param {Date | string} d */
+export const fmtDate = (d) => { const x = new Date(d); return `${x.getUTCDate()} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[x.getUTCMonth()]} ${x.getUTCFullYear()}`; };
 
 // Article groups on /articles, in display order: the three products first, then everything else.
 export const PRODUCTS = [

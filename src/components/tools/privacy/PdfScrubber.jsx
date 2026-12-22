@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useFileDrop } from "../pdf/useFileDrop.js";
 import { DropStage } from "../pdf/kit/Stage.jsx";
+import { Progress, Stamp } from "../Progress.jsx";
 import { Button } from "../../ui/Button.jsx";
 import { askPdfPassword } from "../../ui/modal.js";
 import { downloadBlob, pdfBlob, plural } from "../../../lib/pdf/engine/files.js";
@@ -207,7 +208,7 @@ function Workspace({ doc, drag, input, onAnother, onReset }) {
       {reading && (
         <div className="pss-progress tk-card" role="status">
           <span>Reading page {Math.min(done + 1, total)} of {total}</span>
-          <div className="meter"><i style={{ width: `${Math.round((done / total) * 100) || 3}%` }} /></div>
+          <Progress label="Reading the pages" value={(done / total) * 100} />
           <button type="button" className="linkish" onClick={() => { abort.current?.abort(); onReset("Cancelled. Nothing was kept."); }}>Cancel</button>
         </div>
       )}
@@ -254,7 +255,7 @@ function Workspace({ doc, drag, input, onAnother, onReset }) {
           <section className="tk-card pss-card" aria-labelledby={`${uid}-x`}>
             <h2 id={`${uid}-x`} className="pss-h">Export</h2>
             <h3 className="pss-sub">Clean text</h3>
-            <div className="pss-seg" role="radiogroup" aria-label="How hidden details look in the text">
+            <div className="pss-seg wb-seg" role="radiogroup" aria-label="How hidden details look in the text">
               {[["placeholder", "Placeholders", "[EMAIL_1]"], ["block", "Blocks", "█████"]].map(([v, name, ex]) => (
                 <button key={v} type="button" role="radio" aria-checked={style === v} onClick={() => setStyle(v)}><b>{name}</b><small>{ex}</small></button>
               ))}
@@ -274,16 +275,17 @@ function Workspace({ doc, drag, input, onAnother, onReset }) {
               : "Every page is turned into an image with the hidden details painted out, so the text is removed, not just covered. The pages can't be searched or selected."}{" "}
               Each painted area covers the whole run of text around a detail, so a little more than the highlight may go. Links, comments, form fields and document details like title and author are removed.</p>
             <button type="button" className="btn primary" disabled={reading || !!exp?.busy} onClick={savePdf}>{exp?.busy ? "Making clean PDF…" : "Download clean PDF"}</button>
+            {exp?.busy && <Progress label="Making the clean PDF" />}
             <div aria-live="polite">
               {exp?.done && (
-                <p className="tk-alert ok"><span aria-hidden="true">✓</span><span>Clean PDF downloaded.{exp.rasterised.length ? ` ${exp.rasterised.length === 1 ? "Page" : "Pages"} ${pageList(exp.rasterised)} ${exp.rasterised.length === 1 ? "was" : "were"} turned into an image.` : " No page needed changing."} Open it and check it before you share.</span></p>
+                <p className="tk-alert ok"><Stamp /><span>Clean PDF downloaded.{exp.rasterised.length ? ` ${exp.rasterised.length === 1 ? "Page" : "Pages"} ${pageList(exp.rasterised)} ${exp.rasterised.length === 1 ? "was" : "were"} turned into an image.` : " No page needed changing."} Open it and check it before you share.</span></p>
               )}
               {exp?.error && <p className="tk-alert danger" role="alert"><span aria-hidden="true">✕</span><span>{exp.error}</span></p>}
             </div>
           </section>
         </div>
 
-        <section className="pss-pages" aria-label="Page previews">
+        <section className="pss-pages tp-land" aria-label="Page previews">
           {Array.from({ length: total }, (_, i) => (
             <PagePreview key={i} id={`${uid}-pg-${i}`} pdf={doc.pdf} index={i} page={pages[i]} matches={byPage.get(i)} kept={kept} toggle={toggle} />
           ))}
@@ -320,7 +322,7 @@ function Group({ g, kept, toggle, pages, show }) {
                 <span className="pss-ctx"><span>{a}</span><mark>{m}</mark><span>{b}</span></span>
                 <span className="pss-state">{hide ? "Hidden" : "Kept"}</span>
               </button>
-              <button type="button" className="pss-pg" onClick={() => show(f.page)} aria-label={`Show page ${f.page + 1}`}>p.&nbsp;{f.page + 1}</button>
+              <button type="button" className="pss-pg wb-btn" onClick={() => show(f.page)} aria-label={`Show page ${f.page + 1}`}>p.&nbsp;{f.page + 1}</button>
             </li>
           );
         })}

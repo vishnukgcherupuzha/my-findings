@@ -6,6 +6,7 @@ import Subscribe from "../../components/Subscribe.astro";
 import MoreTopics from "../../components/MoreTopics.astro";
 import Sidebar from "../../components/article/Sidebar.astro";
 import Toc from "../../components/article/Toc.astro";
+import Table from "../../components/article/Table.astro";
 import { getArticles, getArticlePages, fmtDate, tagSlug } from "../../lib/content.js";
 import { SITE } from "../../site.js";
 
@@ -48,7 +49,7 @@ const SLOT_END = import.meta.env.PUBLIC_AD_SLOT_ARTICLE_END ?? "";
     </header>
     <Toc headings={headings} />
     <div class="a-body">
-      <article class="prose"><Content /></article>
+      <article class="prose"><Content components={{ table: Table }} /></article>
       {d.faq && d.faq.length > 0 && (
         <section class="faq">
           <h2 id="faq">Frequently asked questions</h2>

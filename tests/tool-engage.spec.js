@@ -1,11 +1,18 @@
-// Share + feedback: no section on the page; the floating pill (and the editor toolbar) open it in a dialog.
+// Share + feedback: no section on the page; a quiet Feedback link, then (after a download) the floating pill, open it in a dialog.
 import { test, expect } from "./fixtures.js";
 
-test("no share/feedback section on the page, the pill opens it as a dialog", async ({ page }) => {
+/** Pretend a file was downloaded, with the "how did it go" popup switched off. */
+const finish = (page) => page.evaluate(() => {
+  localStorage.setItem("te-done-hide", "1");
+  dispatchEvent(new CustomEvent("tool:done", { detail: { file: "merged.pdf" } }));
+});
+
+test("no share/feedback section or pill before a download, the quiet link opens feedback", async ({ page }) => {
   await page.goto("/tools/pdf/image-to-pdf");
   await expect(page.locator(".tool-engage")).toBeHidden();
   await expect(page.locator(".te-band")).toHaveCount(0);
-  await page.locator(".te-fab").getByRole("button", { name: "Feedback" }).click();
+  await expect(page.locator(".te-fab")).toBeHidden();
+  await page.locator(".te-quiet").getByRole("button", { name: "Send feedback" }).click();
   const dlg = page.locator(".te-dialog[open]");
   await expect(dlg.locator("textarea")).toBeFocused();
   await dlg.getByRole("button", { name: "Close" }).click();
@@ -13,9 +20,10 @@ test("no share/feedback section on the page, the pill opens it as a dialog", asy
   await expect(page.locator(".tool-engage")).toBeHidden();
 });
 
-test("pill stays visible at the bottom of the page", async ({ page }) => {
+test("after a download the pill stays visible at the bottom of the page", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/tools/pdf/merge-pdf");
+  await finish(page);
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
   await expect(page.locator(".te-fab")).toBeInViewport();
 });
@@ -23,6 +31,7 @@ test("pill stays visible at the bottom of the page", async ({ page }) => {
 test("Share pill button keeps its lime fill on hover (dark mode)", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("theme", "dark"));
   await page.goto("/tools/pdf/merge-pdf?theme=dark");
+  await finish(page);
   const btn = page.locator(".te-fab .te-share");
   const before = await btn.evaluate((b) => getComputedStyle(b).backgroundColor);
   await btn.hover();
@@ -31,6 +40,7 @@ test("Share pill button keeps its lime fill on hover (dark mode)", async ({ page
 
 test("dialog switches between Share and Feedback and lists every share option", async ({ page }) => {
   await page.goto("/tools/pdf/merge-pdf");
+  await finish(page);
   await page.locator(".te-fab").getByRole("button", { name: "Share" }).click();
   const dlg = page.locator(".te-dialog[open]");
   await expect(dlg.locator(".js-copy")).toBeFocused();
@@ -47,6 +57,7 @@ test("feedback sends optional name and country (country prefilled from the brows
   let sent;
   await page.route("**/api/feedback", async (r) => { sent = r.request().postDataJSON(); await r.fulfill({ json: { ok: true } }); });
   await page.goto("/tools/pdf/merge-pdf");
+  await finish(page);
   await page.locator(".te-fab").getByRole("button", { name: "Feedback" }).click();
   const fb = page.locator(".te-dialog[open] .js-fb");
   await fb.locator("textarea").fill("Pages came out in the wrong order");
@@ -64,12 +75,15 @@ for (const w of [390, 1440]) {
   test(`pill doesn't cover footer links at ${w}px`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: 900 });
     await page.goto("/tools/pdf/merge-pdf");
-    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-    const pill = await page.locator(".te-fab").boundingBox();
-    for (const a of await page.locator(".site-foot a").all()) {
-      const b = await a.boundingBox();
-      const overlap = b.x < pill.x + pill.width && b.x + b.width > pill.x && b.y < pill.y + pill.height && b.y + b.height > pill.y;
-      expect(overlap, await a.textContent()).toBe(false);
-    }
+    await finish(page);
+    // Scroll and measure in one go, and again until the page has settled: late fonts can still move the footer.
+    await expect.poll(() => page.evaluate(() => {
+      scrollTo(0, document.documentElement.scrollHeight);
+      const p = document.querySelector(".te-fab").getBoundingClientRect();
+      return [...document.querySelectorAll(".site-foot a")].filter((a) => {
+        const b = a.getBoundingClientRect();
+        return b.left < p.right && b.right > p.left && b.top < p.bottom && b.bottom > p.top;
+      }).map((a) => a.textContent.trim() || a.getAttribute("aria-label"));
+    })).toEqual([]);
   });
 }

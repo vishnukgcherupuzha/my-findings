@@ -61,7 +61,7 @@ const { title, description, lede, updated, toc = [], seoTitle, jsonLd, crumbs, s
   @media (min-width: 960px) { .lg-toc { position: sticky; top: 96px; align-self: start; } }
   @media (max-width: 959px) {
     .lg-toc ol { display: flex; flex-wrap: wrap; gap: 8px; }
-    .lg-toc a { border: 1px solid var(--hairline); border-radius: 99px; padding: 6px 14px; }
+    .lg-toc a { border: var(--edge-2); border-radius: var(--radius-ctl); background: var(--surface); color: var(--ink); padding: 6px 14px; }
   }
 
   .lg-main { max-width: var(--measure); font-size: 17px; line-height: 1.7; color: var(--ink-2); }
@@ -108,4 +108,5 @@ const { title, description, lede, updated, toc = [], seoTitle, jsonLd, crumbs, s
   .lg-data .keep { display: block; font-size: 14px; color: var(--ink-3); }
 
   @media (prefers-reduced-motion: reduce) { .lg-toc a { transition: none; } }
+  @media (pointer: coarse), (max-width: 767px) { .lg-toc a { padding-block: 13px; } }
 </style>

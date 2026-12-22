@@ -6,6 +6,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Copy, Download, FileUp, OctagonAlert, Pencil, RotateCcw, ShieldCheck } from "lucide-react";
 import { Button } from "../../ui/Button.jsx";
+import { Progress, Stamp } from "../Progress.jsx";
 import { redactText } from "../../../lib/detect/index.js";
 import { MAX_BYTES, SAMPLE, looksBinary, redactedName, summarise } from "./secretChecker.model.js";
 import "../veilmend.css";
@@ -130,8 +131,9 @@ export function Results({ result, source, onCopy, onDownload, copied, onAgain, o
 
   return (
     <div className="scx-results">
-      <section className="scx-summary tk-card" aria-labelledby={`${uid}-sum`}>
+      <section className="scx-summary tk-card wb-panel lift" aria-labelledby={`${uid}-sum`}>
         <div>
+          <Stamp />
           <h2 id={`${uid}-sum`}>{c.total ? `${c.total} possible secret${c.total === 1 ? "" : "s"} found` : "No keys or tokens found"}</h2>
           <p className="scx-src">{source.name ? `${source.name} · ` : "Pasted text · "}{result.lines.toLocaleString("en-GB")} line{result.lines === 1 ? "" : "s"}</p>
           {c.total > 0 && (
@@ -152,10 +154,10 @@ export function Results({ result, source, onCopy, onDownload, copied, onAgain, o
       <p className="vm-review" role="note"><span><b>Check the result yourself.</b> Detection is never perfect: it can miss unusual keys and flag harmless strings. Secrets are shown masked, and the redacted copy replaces only what's listed here.</span></p>
 
       {c.total === 0 ? (
-        <p className="scx-none"><ShieldCheck size={20} aria-hidden="true" /><span>Nothing matched our key, token and private key patterns. That doesn't prove the text is clean, so read it through before you share it.</span></p>
+        <p className="scx-none wb-panel"><ShieldCheck size={20} aria-hidden="true" /><span>Nothing matched our key, token and private key patterns. That doesn't prove the text is clean, so read it through before you share it.</span></p>
       ) : (
         <div className="scx-grid">
-          <section className="scx-list" aria-labelledby={`${uid}-list`}>
+          <section className="scx-list wb-panel" aria-labelledby={`${uid}-list`}>
             <h3 id={`${uid}-list`}>Findings <span>Select one to see it in context.</span></h3>
             <ol>
               {findings.slice(0, shown).map((f, k) => (
@@ -169,7 +171,7 @@ export function Results({ result, source, onCopy, onDownload, copied, onAgain, o
             </ol>
             {findings.length > shown && <button type="button" className="tsx-link" onClick={() => setShown((n) => n + LIST_STEP)}>Show {Math.min(LIST_STEP, findings.length - shown)} more of {findings.length - shown}</button>}
           </section>
-          <section className="scx-ctx" aria-labelledby={`${uid}-ctx`}>
+          <section className="scx-ctx wb-panel" aria-labelledby={`${uid}-ctx`}>
             <h3 id={`${uid}-ctx`}>Your text <span>Secrets masked, read-only</span></h3>
             <LineView result={result} selected={selected} onSelect={setSelected} label="Your text with secrets masked" />
             <p className="ui-sr-only" aria-live="polite">{sel ? `Line ${sel.line}: ${sel.label}, shown masked` : ""}</p>
@@ -255,6 +257,7 @@ export default function SecretChecker() {
     const a = Object.assign(document.createElement("a"), { href: url, download: redactedName(source.name) });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    dispatchEvent(new CustomEvent("tool:done", { detail: { file: a.download } }));
   };
 
   const dropProps = {
@@ -270,7 +273,7 @@ export default function SecretChecker() {
       {error && <p className="tk-alert danger" role="alert"><OctagonAlert size={18} aria-hidden="true" /><span><b>Can't check that.</b> {error}</span></p>}
 
       {stage === "input" && (
-        <section className="scx-in tk-card" aria-labelledby={`${uid}-in`}>
+        <section className="scx-in tk-card wb-panel lift" aria-labelledby={`${uid}-in`}>
           <header className="tsx-ph">
             <h2 id={`${uid}-in`}>Paste code or logs</h2>
             {!hasText && <button type="button" className="tsx-link" onClick={() => { taRef.current.value = SAMPLE; setHasText(true); taRef.current.focus(); }}>Try an example</button>}
@@ -293,9 +296,7 @@ export default function SecretChecker() {
       {stage === "busy" && (
         <section className="scx-busy tk-card" aria-live="polite">
           <p>{phase}{source.name ? ` ${source.name}` : ""}…</p>
-          <div className="scx-bar" role="progressbar" aria-label={`${phase} for secrets`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
-            <span style={{ width: `${Math.round(progress * 100)}%` }} />
-          </div>
+          <Progress label={`${phase} for secrets`} value={progress * 100} />
         </section>
       )}
 

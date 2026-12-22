@@ -56,16 +56,18 @@ export default function ConvertImage({ preset = {} } = {}) {
         <Row />
         <Group label="Background">
           <div className="pm-fill" role="radiogroup" aria-label="Background for transparent areas">
-            {SWATCHES.map(([v, t]) => (
-              <label key={v} className="pm-fsw">
-                <input type="radio" name={name} value={v} checked={o.bg === v} onChange={() => setBg(v)} />
-                <span className="pm-fsw-c" style={{ background: v }} aria-hidden="true" />{t}
+            <div className="pm-fill-seg wb-seg">
+              {SWATCHES.map(([v, t]) => (
+                <label key={v} className={`pm-fsw${o.bg === v ? " on" : ""}`}>
+                  <input type="radio" name={name} value={v} checked={o.bg === v} onChange={() => setBg(v)} />
+                  <span className="pm-fsw-c" style={{ background: v }} aria-hidden="true" />{t}
+                </label>
+              ))}
+              <label className={`pm-fsw${isCustom ? " on" : ""}`}>
+                <input type="radio" name={name} value="custom" checked={isCustom} onChange={() => setBg(custom)} />
+                <span className="pm-fsw-c" style={{ background: custom }} aria-hidden="true" />Custom
               </label>
-            ))}
-            <label className="pm-fsw">
-              <input type="radio" name={name} value="custom" checked={isCustom} onChange={() => setBg(custom)} />
-              <span className="pm-fsw-c" style={{ background: custom }} aria-hidden="true" />Custom
-            </label>
+            </div>
             <input type="color" className="pm-fsw-pick" value={custom} aria-label="Custom background colour"
               onChange={(e) => { setCustom(e.target.value); setBg(e.target.value); }} />
           </div>

@@ -18,7 +18,7 @@ const fmtDate = (s) => {
   const m = typeof s === "string" && s.match(/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2})/);
   if (!m) return s instanceof Date ? s.toLocaleString("en-GB") : null;
   const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
-  return d.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace("Sept", "Sep");
 };
 
 /**

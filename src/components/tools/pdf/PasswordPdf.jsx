@@ -2,6 +2,7 @@
 // The file and the password never leave the device. Unlock needs the password: it is not a password cracker.
 import { useState } from "react";
 import { DropStage } from "./kit/Stage.jsx";
+import { Progress, Stamp } from "../Progress.jsx";
 import { usePdfInput } from "./kit/usePdfInput.jsx";
 import { baseName, isPdfFile, MAX_BYTES } from "../../../lib/pdf/engine/client.js";
 import { downloadBlob, fmtBytes, pdfBlob } from "../../../lib/pdf/engine/files.js";
@@ -23,12 +24,16 @@ export default function PasswordPdf({ mode }) {
     setError("");
     if (!isPdfFile(f)) return setError(`"${f.name}" isn't a PDF.`);
     if (f.size > MAX_BYTES) return setError(`"${f.name}" is larger than ${MAX_BYTES / 1048576} MB.`);
-    const bytes = new Uint8Array(await f.arrayBuffer());
-    const { isEncrypted } = await import("../../../lib/pdf/qpdf.js");
-    const enc = isEncrypted(bytes);
-    if (lock && enc) return setError(`"${f.name}" already has a password. Unlock it first, then protect it again.`);
-    if (!lock && !enc) return setError(`"${f.name}" has no password, so there is nothing to unlock.`);
-    setFile({ f, bytes });
+    setBusy("Opening your PDF");
+    try {
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      const { isEncrypted } = await import("../../../lib/pdf/qpdf.js");
+      const enc = isEncrypted(bytes);
+      if (lock && enc) return setError(`"${f.name}" already has a password. Unlock it first, then protect it again.`);
+      if (!lock && !enc) return setError(`"${f.name}" has no password, so there is nothing to unlock.`);
+      setFile({ f, bytes });
+    } catch (e) { setError(`Couldn't read "${f.name}": ${e?.message || e}`); }
+    finally { setBusy(null); }
   }
   const { input, drag, pick } = usePdfInput({ onFiles: open });
 
@@ -91,7 +96,7 @@ function Workspace({ file, lock, input, drag, pick }) {
           <span>{lock ? "New password" : "Password"}</span>
           <span className="pw-input">
             <input type={show ? "text" : "password"} autoComplete={lock ? "new-password" : "current-password"} value={pw} onChange={(e) => { setPw(e.target.value); setDone(""); }} autoFocus />
-            <button type="button" className="pw-eye" onClick={() => setShow(!show)} aria-pressed={show} aria-label={show ? "Hide password" : "Show password"}>{show ? "Hide" : "Show"}</button>
+            <button type="button" className="wb-btn pw-eye" onClick={() => setShow(!show)} aria-pressed={show} aria-label={show ? "Hide password" : "Show password"}>{show ? "Hide" : "Show"}</button>
           </span>
         </label>
         {lock && (
@@ -104,13 +109,14 @@ function Workspace({ file, lock, input, drag, pick }) {
         {lock && (
           <div className="pw-toggles" role="group" aria-label="Also block">
             <span>Also block</span>
-            <button type="button" aria-pressed={noPrint} className={noPrint ? "on" : ""} onClick={() => setNoPrint(!noPrint)}>Printing</button>
-            <button type="button" aria-pressed={noCopy} className={noCopy ? "on" : ""} onClick={() => setNoCopy(!noCopy)}>Copying text</button>
+            <button type="button" aria-pressed={noPrint} className={`wb-btn${noPrint ? " on" : ""}`} onClick={() => setNoPrint(!noPrint)}>Printing</button>
+            <button type="button" aria-pressed={noCopy} className={`wb-btn${noCopy ? " on" : ""}`} onClick={() => setNoCopy(!noCopy)}>Copying text</button>
           </div>
         )}
         <button type="submit" className="btn primary pick" disabled={!canGo}>{busy ? (lock ? "Encrypting…" : "Unlocking…") : lock ? "Protect and download" : "Unlock and download"}</button>
         {error && <p className="err" role="alert">{error}</p>}
-        {done && <p className="pw-done" role="status">{done}</p>}
+        {busy && <Progress label={lock ? "Encrypting" : "Unlocking"} />}
+        {done && <p className="pw-done" role="status"><Stamp /> {done}</p>}
         <ul className="facts">
           {lock
             ? <><li><b>AES-256.</b> The strongest standard PDF encryption.</li><li><b>Keep it safe.</b> A lost password can't be recovered.</li></>

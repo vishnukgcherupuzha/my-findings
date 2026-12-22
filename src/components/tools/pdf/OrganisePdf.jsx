@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Copy, FilePlus, GripVertical, Redo2, RotateCcw, RotateCw, Square, Trash2, Undo2, X, ZoomIn } from "lucide-react";
 import { DropStage, LiveRegion } from "./kit/Stage.jsx";
+import { Progress, Saved } from "../Progress.jsx";
 import { usePdfInput } from "./kit/usePdfInput.jsx";
 import { Thumb } from "./kit/Thumb.jsx";
 import { shownSize } from "./kit/pages.js";
@@ -226,28 +227,18 @@ function Workspace({ first, sources, setSources, state, dispatch, input, drag, p
       {input}
       <input ref={addRef} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; insertPdf(f); }} />
       <LiveRegion text={say} />
-      <div className="pk-bar">
+      <div className="pk-bar wb-bar">
         <p className="pk-stat"><b title={first.name}>{first.name}</b> · {plural(pages.length, "page")}</p>
-        <button type="button" className="pk-btn" onClick={pick}>{opening ? "Opening…" : "Open another PDF"}</button>
+        <button type="button" className="wb-btn pk-btn" onClick={pick}>{opening ? "Opening…" : "Open another PDF"}</button>
       </div>
       {error && <p className="pk-alert danger" role="alert">{error}</p>}
 
-      <div className="pk-tools" role="toolbar" aria-label="Page actions">
+      <div className="pk-tools wb-bar" role="toolbar" aria-label="Page actions">
         <div className="pk-tgroup">
-          <button type="button" className="pk-tbtn" onClick={() => { dispatch({ type: "undo" }); setSay("Undone."); }} disabled={!state.past.length} title={`Undo (${MOD}+Z)`}><Undo2 size={18} aria-hidden="true" /><span>Undo</span></button>
-          <button type="button" className="pk-tbtn" onClick={() => { dispatch({ type: "redo" }); setSay("Redone."); }} disabled={!state.future.length} title={`Redo (Shift+${MOD}+Z)`}><Redo2 size={18} aria-hidden="true" /><span>Redo</span></button>
+          <button type="button" className="wb-btn pk-tbtn" onClick={() => { dispatch({ type: "undo" }); setSay("Undone."); }} disabled={!state.past.length} title={`Undo (${MOD}+Z)`}><Undo2 size={18} aria-hidden="true" /><span>Undo</span></button>
+          <button type="button" className="wb-btn pk-tbtn" onClick={() => { dispatch({ type: "redo" }); setSay("Redone."); }} disabled={!state.future.length} title={`Redo (Shift+${MOD}+Z)`}><Redo2 size={18} aria-hidden="true" /><span>Redo</span></button>
         </div>
-        <div className="pk-tgroup">
-          <span className="pk-selcount" aria-live="polite">{n ? `${n} selected` : "Nothing selected"}</span>
-          <button type="button" className="pk-tbtn" disabled={!n} onClick={() => rotate(ids, -90)}><RotateCcw size={18} aria-hidden="true" /><span>Left</span></button>
-          <button type="button" className="pk-tbtn" disabled={!n} onClick={() => rotate(ids, 90)}><RotateCw size={18} aria-hidden="true" /><span>Right</span></button>
-          <button type="button" className="pk-tbtn" disabled={!n} onClick={() => duplicate(ids)}><Copy size={18} aria-hidden="true" /><span>Duplicate</span></button>
-          <button type="button" className="pk-tbtn" disabled={!n} onClick={() => nudge(ids, -1)}><ChevronLeft size={18} aria-hidden="true" /><span>Earlier</span></button>
-          <button type="button" className="pk-tbtn" disabled={!n} onClick={() => nudge(ids, 1)}><ChevronRight size={18} aria-hidden="true" /><span>Later</span></button>
-          <button type="button" className="pk-tbtn danger" disabled={!n} onClick={() => remove(ids)}><Trash2 size={18} aria-hidden="true" /><span>Delete</span></button>
-          <button type="button" className="pk-link" onClick={() => setSel(n === pages.length ? new Set() : new Set(pages.map((p) => p.id)))}>{n === pages.length && n ? "Select none" : "Select all"}</button>
-        </div>
-        <div className="pk-tgroup">
+        <div className="pk-tgroup pk-tins">
           <label className="pk-at">
             <span>Insert</span>
             <select value={at} onChange={(e) => setInsertAt(+e.target.value)} aria-label="Where to insert">
@@ -255,18 +246,30 @@ function Workspace({ first, sources, setSources, state, dispatch, input, drag, p
               {pages.map((p, i) => <option key={p.id} value={i + 1}>after page {i + 1}</option>)}
             </select>
           </label>
-          <button type="button" className="pk-tbtn" onClick={insertBlank}><Square size={18} aria-hidden="true" /><span>Blank page</span></button>
-          <button type="button" className="pk-tbtn" onClick={() => addRef.current?.click()}><FilePlus size={18} aria-hidden="true" /><span>Pages from PDF</span></button>
+          <button type="button" className="wb-btn pk-tbtn" onClick={insertBlank}><Square size={18} aria-hidden="true" /><span>Blank page</span></button>
+          <button type="button" className="wb-btn pk-tbtn" onClick={() => addRef.current?.click()}><FilePlus size={18} aria-hidden="true" /><span>Pages from PDF</span></button>
+        </div>
+        <div className="pk-tgroup pk-tsel">
+          <span className="pk-selcount" aria-live="polite">{n ? `${n} selected` : "Nothing selected"}</span>
+          <button type="button" className="wb-btn pk-link" onClick={() => setSel(n === pages.length ? new Set() : new Set(pages.map((p) => p.id)))}>{n === pages.length && n ? "Select none" : "Select all"}</button>
+          <div className="pk-tbtns">
+            <button type="button" className="wb-btn pk-tbtn" disabled={!n} onClick={() => rotate(ids, -90)}><RotateCcw size={18} aria-hidden="true" /><span>Left</span></button>
+            <button type="button" className="wb-btn pk-tbtn" disabled={!n} onClick={() => rotate(ids, 90)}><RotateCw size={18} aria-hidden="true" /><span>Right</span></button>
+            <button type="button" className="wb-btn pk-tbtn" disabled={!n} onClick={() => duplicate(ids)}><Copy size={18} aria-hidden="true" /><span>Duplicate</span></button>
+            <button type="button" className="wb-btn pk-tbtn" disabled={!n} onClick={() => nudge(ids, -1)}><ChevronLeft size={18} aria-hidden="true" /><span>Earlier</span></button>
+            <button type="button" className="wb-btn pk-tbtn" disabled={!n} onClick={() => nudge(ids, 1)}><ChevronRight size={18} aria-hidden="true" /><span>Later</span></button>
+            <button type="button" className="wb-btn pk-tbtn danger" disabled={!n} onClick={() => remove(ids)}><Trash2 size={18} aria-hidden="true" /><span>Delete</span></button>
+          </div>
         </div>
       </div>
-      <p className="pk-hint keys">Click a page to preview. {MOD}+click or the tick box to select, Shift+click for a range. Drag to move, or use Alt+arrow keys. R rotates, Delete removes.</p>
+      <p className="pk-hint keys">Click a page to preview. {MOD}+click or the tick box to select, Shift+click for a range. Drag to move, or select a page and press Earlier or Later. R rotates, Delete removes.</p>
       {err && <p className="pk-alert danger" role="alert">{err}</p>}
 
       <ul className="pk-grid org" ref={gridRef} aria-label="Pages" aria-multiselectable="true">
         {pages.map((p, i) => {
           const src = p.src ? sources.get(p.src) : null;
           const on = sel.has(p.id);
-          const cls = ["pk-page", on && "on", draggingIds?.has(p.id) && "dragging", sorting?.over === i && "drop-before", sorting && i === pages.length - 1 && sorting.over === pages.length && "drop-after"].filter(Boolean).join(" ");
+          const cls = ["pk-page wb-tile", on && "on", draggingIds?.has(p.id) && "dragging", sorting?.over === i && "drop-before", sorting && i === pages.length - 1 && sorting.over === pages.length && "drop-after"].filter(Boolean).join(" ");
           const rotText = p.rot ? `, rotated ${p.rot}°` : "";
           return (
             <li key={p.id} className={cls} data-sort-index={i} data-id={p.id} {...dragProps(i)}>
@@ -283,10 +286,10 @@ function Workspace({ first, sources, setSources, state, dispatch, input, drag, p
               </label>
               <span className="pk-grip" aria-hidden="true" title="Drag to move" {...dragProps(i, true)}><GripVertical size={18} /></span>
               <div className="pk-pactions">
-                <button type="button" className="pk-icon" onClick={() => rotate([p.id], -90)} aria-label={`Rotate page ${i + 1} left`} title="Rotate left" tabIndex={-1}><RotateCcw size={16} aria-hidden="true" /></button>
-                <button type="button" className="pk-icon" onClick={() => rotate([p.id], 90)} aria-label={`Rotate page ${i + 1} right`} title="Rotate right" tabIndex={-1}><RotateCw size={16} aria-hidden="true" /></button>
-                <button type="button" className="pk-icon" onClick={() => duplicate([p.id])} aria-label={`Duplicate page ${i + 1}`} title="Duplicate" tabIndex={-1}><Copy size={16} aria-hidden="true" /></button>
-                <button type="button" className="pk-icon danger" onClick={() => remove([p.id])} aria-label={`Delete page ${i + 1}`} title="Delete" tabIndex={-1}><Trash2 size={16} aria-hidden="true" /></button>
+                <button type="button" className="wb-btn pk-icon" onClick={() => rotate([p.id], -90)} aria-label={`Rotate page ${i + 1} left`} title="Rotate left" tabIndex={-1}><RotateCcw size={16} aria-hidden="true" /></button>
+                <button type="button" className="wb-btn pk-icon" onClick={() => rotate([p.id], 90)} aria-label={`Rotate page ${i + 1} right`} title="Rotate right" tabIndex={-1}><RotateCw size={16} aria-hidden="true" /></button>
+                <button type="button" className="wb-btn pk-icon" onClick={() => duplicate([p.id])} aria-label={`Duplicate page ${i + 1}`} title="Duplicate" tabIndex={-1}><Copy size={16} aria-hidden="true" /></button>
+                <button type="button" className="wb-btn pk-icon danger" onClick={() => remove([p.id])} aria-label={`Delete page ${i + 1}`} title="Delete" tabIndex={-1}><Trash2 size={16} aria-hidden="true" /></button>
               </div>
             </li>
           );
@@ -295,11 +298,14 @@ function Workspace({ first, sources, setSources, state, dispatch, input, drag, p
       {sorting && <div className="pk-ghost" style={{ left: sorting.x, top: sorting.y }} aria-hidden="true">{draggingIds && draggingIds.size > 1 ? plural(draggingIds.size, "page") : `Page ${sorting.from + 1}`}</div>}
       {!pages.length && <p className="pk-hint">No pages left. Undo, or add a blank page or pages from a PDF.</p>}
 
-      <div className="pk-out sticky">
+      <div className="pk-out sticky wb-bar">
+        <span className="pk-hint">Your original file stays as it is.</span>
         <button type="button" className="btn primary pk-go" onClick={download} disabled={!!busy || !pages.length}>
           {busy ? `Saving… ${Math.round((busy.done / Math.max(1, busy.total)) * 100)}%` : `Download PDF (${plural(pages.length, "page")})`}
         </button>
       </div>
+      {busy && <Progress label="Saving" value={(busy.done / Math.max(1, busy.total)) * 100} />}
+      <Saved busy={busy} />
       <p className="pk-note">
         Rotation is lossless and text stays selectable. Form fields stay fillable.
         {" "}Bookmarks and links that jump to another page aren't kept{hasOutline ? ", and this PDF has bookmarks" : ""}.
@@ -326,14 +332,14 @@ function Preview({ pages, sources, id, onId, onClose }) {
       onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
       <div className="pk-pvhead">
         <b>Page {i + 1} of {pages.length}</b>
-        <button type="button" className="pk-icon" onClick={() => ref.current?.close()} aria-label="Close preview" autoFocus><X size={20} aria-hidden="true" /></button>
+        <button type="button" className="wb-btn pk-icon" onClick={() => ref.current?.close()} aria-label="Close preview" autoFocus><X size={20} aria-hidden="true" /></button>
       </div>
-      <div className="pk-pvbody">
+      <div className="pk-pvbody" style={/** @type {any} */ ({ "--ar": p.rot % 180 ? p.h / p.w : p.w / p.h })}>
         <Thumb key={p.id} thumbs={src?.thumbs} index={p.index} w={p.w} h={p.h} rot={p.rot} blank={p.blank} width={720} eager alt={`Page ${i + 1}`} />
       </div>
       <div className="pk-pvnav">
-        <button type="button" className="pk-btn" disabled={i === 0} onClick={() => go(-1)}><ChevronLeft size={18} aria-hidden="true" /> Previous</button>
-        <button type="button" className="pk-btn" disabled={i === pages.length - 1} onClick={() => go(1)}>Next <ChevronRight size={18} aria-hidden="true" /></button>
+        <button type="button" className="wb-btn pk-btn" disabled={i === 0} onClick={() => go(-1)}><ChevronLeft size={18} aria-hidden="true" /> Previous</button>
+        <button type="button" className="wb-btn pk-btn" disabled={i === pages.length - 1} onClick={() => go(1)}>Next <ChevronRight size={18} aria-hidden="true" /></button>
       </div>
     </dialog>
   );

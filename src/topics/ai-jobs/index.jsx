@@ -1,10 +1,11 @@
 import { Bot, Handshake, ShieldCheck, TriangleAlert, Wrench } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { JOBS, SKILLS } from "./data";
 import TopicOutro from "../../components/TopicOutro.jsx";
+import CountUp from "../CountUp.jsx";
 import "./styles.css";
 
-const STOPS = [[0, [26, 152, 80]], [25, [145, 207, 96]], [50, [254, 224, 139]], [75, [252, 141, 89]], [100, [215, 48, 39]]];
+const STOPS = [[0, [26, 152, 80]], [25, [145, 207, 96]], [50, [254, 224, 139]], [75, [252, 141, 89]], [100, [232, 82, 68]]];
 function color(v) {
   for (let i = 1; i < STOPS.length; i++) {
     if (v <= STOPS[i][0]) {
@@ -12,7 +13,7 @@ function color(v) {
       return `rgb(${ca.map((x, k) => Math.round(x + (cb[k] - x) * f)).join(",")})`;
     }
   }
-  return "rgb(215,48,39)";
+  return "rgb(232,82,68)";
 }
 const verdict = (v) => v >= 80 ? ["Very likely replaced", Bot] : v >= 60 ? ["Likely replaced", TriangleAlert] : v >= 40 ? ["Partly automated", Wrench] : v >= 20 ? ["AI helps, you stay", Handshake] : ["Very safe", ShieldCheck];
 const avg = (l) => (l.length ? l.reduce((a, j) => a + j.score, 0) / l.length : 0);
@@ -26,6 +27,18 @@ export default function AiJobs() {
   const [sort, setSort] = useState("risk");
   const [view, setView] = useState("cat");
   const [sel, setSel] = useState(null);
+  // Phones collapse the sectors. False on the server and without JS, so every job stays visible there.
+  const [phone, setPhone] = useState(false);
+  const [open, setOpen] = useState({});
+  useEffect(() => {
+    const m = matchMedia("(max-width: 600px)");
+    const sync = () => setPhone(m.matches);
+    sync();
+    m.addEventListener("change", sync);
+    return () => m.removeEventListener("change", sync);
+  }, []);
+  // Searching or filtering reopens every sector that has a match.
+  useEffect(() => { setOpen({}); }, [q, cat, skill]);
 
   const filtered = useMemo(() => {
     const r = JOBS.filter((j) => (!q || j.title.toLowerCase().includes(q.toLowerCase())) && (!cat || j.category === cat) && (!skill || j.skill === skill));
@@ -76,7 +89,7 @@ export default function AiJobs() {
             <div className="verdict-card" key={sel.title}>
               <h2>{sel.title}</h2>
               <p className="muted small">{sel.category} · {SKILLS[sel.skill]}</p>
-              <div className="big-score" style={{ color: color(sel.score) }}>{sel.score}<span>%</span></div>
+              <div className="big-score" style={{ color: color(sel.score) }}><CountUp n={sel.score} /><span className="pc">%</span></div>
               <p className="v-line">{VIcon && <VIcon size={18} aria-hidden="true" style={{ verticalAlign: "-3px" }} />} {vText}</p>
               <div className="gauge"><i style={{ left: `${sel.score}%` }} /></div>
               <div className="gauge-lbl"><span>Safe</span><span>Replaceable</span></div>
@@ -146,10 +159,14 @@ export default function AiJobs() {
             </div>
           </div>
           {filtered.length === 0 && <p className="muted">No jobs match. <button className="link" onClick={reset}>Reset filters</button></p>}
-          {(view === "flat" ? [{ c: null, list: filtered }] : groups).map((g) => (
+          {(view === "flat" ? [{ c: null, list: filtered }] : groups).map((g, n) => {
+            const fold = phone && g.c;
+            const isOpen = !fold || (open[g.c] ?? Boolean(filtering));
+            const meta = g.c && <>{g.c} <span>avg {Math.round(g.avg)}% · {g.list.length} jobs</span></>;
+            return (
             <div key={g.c || "all"} className="cat-block">
-              {g.c && <h3>{g.c} <span>avg {Math.round(g.avg)}% · {g.list.length} jobs</span></h3>}
-              <div className="grid">
+              {g.c && <h3>{fold ? <button type="button" className="cat-toggle" aria-expanded={isOpen} aria-controls={`sector-${n}`} onClick={() => setOpen((o) => ({ ...o, [g.c]: !isOpen }))}>{meta}</button> : meta}</h3>}
+              <div className="grid" id={`sector-${n}`} hidden={!isOpen}>
                 {g.list.map((j) => (
                   <button key={j.title} className={`tile ${sel === j ? "on" : ""}`} style={{ background: color(j.score) }} onClick={() => { setSel(j); if (innerWidth < 1000) document.querySelector(".your-job")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
                     <span className="t">{j.title}</span>
@@ -158,7 +175,8 @@ export default function AiJobs() {
                 ))}
               </div>
             </div>
-          ))}
+            );
+          })}
         </section>
       </div>
 

@@ -34,7 +34,7 @@ export default function ResizeImage({ preset: pv = {} } = {}) {
         <Seg label="Unit" value={o.unit} onChange={(unit) => up({ unit })} options={[["px", "px"], ["percent", "%"]]} />
         {o.unit === "px" ? <>
           <label className="pm-num"><input type="number" inputMode="numeric" min="1" value={o.w || ""} placeholder="auto" onChange={(e) => up({ w: +e.target.value || 0 })} aria-label="Width in pixels" /><span>W</span></label>
-          <button type="button" className={`pm-link${o.lock ? " on" : ""}`} aria-pressed={o.lock} onClick={() => up({ lock: !o.lock })} title={o.lock ? "Proportions locked" : "Lock proportions"} aria-label="Keep proportions">
+          <button type="button" className={`pm-link wb-btn${o.lock ? " on" : ""}`} aria-pressed={o.lock} onClick={() => up({ lock: !o.lock })} title={o.lock ? "Proportions locked" : "Lock proportions"} aria-label="Keep proportions">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 1 1 0 10h-2" />{o.lock && <path d="M8 12h8" />}</svg>
           </button>
           <label className="pm-num"><input type="number" inputMode="numeric" min="1" value={o.lock && o.w ? "" : o.h || ""} placeholder="auto" onChange={(e) => up({ h: +e.target.value || 0 })} disabled={o.lock && !!o.w} aria-label="Height in pixels" /><span>H</span></label>

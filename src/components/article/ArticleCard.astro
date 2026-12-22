@@ -2,7 +2,7 @@
 // One article (or finding) card, shared by /articles and /tags/<tag>. The brand logo marks the product, so the
 // card states the title once. `skip` drops tags that every card in the list would repeat (e.g. "Tools").
 import { fmtDate } from "../../lib/content.js";
-interface Entry { kind: string; url: string; title: string; description: string; date: Date; tags: string[]; product: string }
+interface Entry { kind: string; url: string; title: string; description: string; date: Date; tags: string[]; product: string; cover?: string }
 // `showKind` off where a group heading above already names the product.
 interface Props { e: Entry; skip?: string[]; level?: 2 | 3; showKind?: boolean }
 const { e, skip = [], level = 3, showKind = true } = Astro.props;
@@ -15,8 +15,11 @@ const tags = e.tags.filter((t) => !lower.includes(t.toLowerCase()));
 const H = level === 2 ? "h2" : "h3";
 ---
 <a href={e.url} class="acard" data-brand={brand ? e.product : "other"}>
+  {e.cover
+    ? <img class="ac-cover" src={e.cover} alt="" width="640" height="360" loading="lazy" decoding="async" />
+    : <span class="ac-cover ac-blank" aria-hidden="true"><img src={icon} alt="" width="64" height="64" loading="lazy" decoding="async" /></span>}
   <span class="ac-top">
-    <img src={icon} alt="" width="36" height="36" loading="lazy" decoding="async" />
+    {e.cover && <img src={icon} alt="" width="36" height="36" loading="lazy" decoding="async" />}
     {showKind && <span class="ac-kind">{kind}</span>}
     <time datetime={e.date.toISOString()}>{fmtDate(e.date)}</time>
   </span>
@@ -26,11 +29,13 @@ const H = level === 2 ? "h2" : "h3";
 </a>
 
 <style>
-  .acard { display: flex; flex-direction: column; gap: 10px; height: 100%; box-sizing: border-box; padding: 16px 18px 18px; border-radius: 20px;
-    background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); color: var(--ink); text-decoration: none;
-    transition: transform .15s, border-color .15s; }
-  .acard:hover { transform: translateY(-2px); border-color: var(--lime-deep); }
-  .acard:focus-visible { outline: 2px solid var(--lime-deep); outline-offset: 2px; }
+  .acard { display: flex; flex-direction: column; gap: 10px; height: 100%; box-sizing: border-box; min-width: 0; padding: 14px 14px 18px; border-radius: var(--radius-card);
+    background: var(--surface); border: var(--edge-2); color: var(--ink); text-decoration: none; overflow-wrap: break-word; }
+  .acard:hover { background: var(--sage-soft); }
+  .acard > .ac-cover { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; padding: 0; box-sizing: border-box; border-radius: 12px; border: 1px solid var(--hairline); object-fit: cover; object-position: top left; }
+  .acard > .ac-blank { display: grid; place-items: center; background: var(--sage-soft); }
+  .ac-blank img { width: 64px; height: 64px; border-radius: 16px; }
+  .acard:hover > .ac-blank { background: var(--surface); }
   .ac-top { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-3); }
   .ac-top img { flex: none; width: 36px; height: 36px; border-radius: 10px; }
   .ac-kind { font-weight: 700; color: var(--ink-2); }
@@ -39,5 +44,5 @@ const H = level === 2 ? "h2" : "h3";
   .acard p { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; flex: 1; }
   .ac-tg { display: flex; flex-wrap: wrap; gap: 6px; }
   .ac-tg span { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: var(--sage-soft); color: var(--ink-2); }
-  @media (prefers-reduced-motion: reduce) { .acard { transition: none; } .acard:hover { transform: none; } }
+  .acard:hover .ac-tg span { background: var(--surface); }
 </style>

@@ -1,4 +1,6 @@
 // Remove background: AI cut-out in a Web Worker, then compose on canvas (transparent, colour, or blurred original).
+import { UploadArt } from "../UploadArt.jsx";
+import { Progress, Stamp } from "../Progress.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../../ui/Button.jsx";
 import { useFileDrop } from "../pdf/useFileDrop.js";
@@ -93,7 +95,7 @@ export default function BgRemover({ preset = {} } = {}) {
               <label className="pm-swatch" title="Custom colour"><input type="color" value={bg.color} onChange={(e) => setBg((b) => ({ ...b, color: e.target.value }))} aria-label="Custom colour" /><span className="pm-sw-any" /></label></div>
           </Group>}
         </div></div>
-        <div className="pm-compare tk-card" style={{ "--split": `${split}%`, aspectRatio: `${st.w}/${st.h}` }}>
+        <div className="pm-compare tk-card tp-land" style={{ "--split": `${split}%`, aspectRatio: `${st.w}/${st.h}` }}>
           <img src={st.origUrl} alt="Original" className="pm-cmp-a" />
           {preview && <img src={preview} alt="Background removed" className="pm-cmp-b pm-checker" />}
           <input type="range" min="0" max="100" value={split} onChange={(e) => setSplit(+e.target.value)} aria-label="Compare before and after" className="pm-cmp-range" />
@@ -101,7 +103,7 @@ export default function BgRemover({ preset = {} } = {}) {
           <span className="pm-cmp-tag l">After</span><span className="pm-cmp-tag r">Before</span>
         </div>
         <div className="mdr-bar tk-card">
-          <span className="mdr-count"><b>{st.name}</b> · {st.w}×{st.h} · done in {(st.ms / 1000).toFixed(1)} s</span>
+          <span className="mdr-count" role="status"><Stamp /> <b>{st.name}</b> · {st.w}×{st.h} · done in {(st.ms / 1000).toFixed(1)} s</span>
           <span className="mdr-bar-btns">
             <button type="button" className="btn primary" onClick={() => download("png")}>Download PNG</button>
             <Button variant="outline" onClick={() => download("jpg")}>JPG</Button>
@@ -118,10 +120,10 @@ export default function BgRemover({ preset = {} } = {}) {
       {!working && <div className="pm-bar"><Group label="AI model"><Seg label="AI model" value={kind} onChange={setKind} options={[["best", "Best · any subject"], ["quick", "Quick · people"]]} /></Group><span className="pm-bar-note">{kind === "best" ? "44 MB download, once" : "25 MB download, once"}</span></div>}
       <div className={`p2h stage pm-stage${drag ? " drag" : ""}${working ? " busy" : ""}`}>
         {picker}
-        <div className="sheet pm-sheet" aria-hidden="true"><span className="corner" /><span className="pm-cutout"><i /></span></div>
+        <UploadArt kind="photo" />
         <div className="copy">
           <p className="p2h-t">{drag ? "Drop it. Nothing leaves your device." : working ? st.text : "Drop a photo to remove its background"}</p>
-          {working && st.pct !== undefined && <progress className="pm-progress" value={st.pct} max="1" />}
+          {working && <Progress label={st.text} value={st.pct === undefined ? undefined : st.pct * 100} />}
           {!working && <button type="button" className="btn primary pick" onClick={() => inputRef.current?.click()}>Choose photo</button>}
           {st.status === "error" && <div className="tk-alert warn" role="alert">{st.msg} <button type="button" className="btn ghost" onClick={reset}>Try again</button></div>}
           <ul className="facts">

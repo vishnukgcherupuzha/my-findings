@@ -29,8 +29,8 @@ const skip = [tag, ...[...n].filter(([, c]) => items.length > 2 && c >= items.le
   .tag-page { box-sizing: border-box; width: 100%; max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 0 auto; padding: 40px var(--gutter) 56px; }
   .crumbs { font-size: 13px; color: var(--ink-3); margin-bottom: 18px; }
   .crumbs a { color: var(--ink-2); }
-  h1 { font-size: clamp(40px, 6vw, 72px); letter-spacing: -.04em; line-height: 1; font-weight: 800; margin: 0 0 8px; }
+  h1 { font-size: clamp(40px, 6vw, 72px); letter-spacing: -.04em; line-height: 1; font-weight: 800; margin: 0 0 8px; overflow-wrap: anywhere; }
   .count { font-size: 14px; color: var(--ink-3); margin: 0 0 20px; }
-  .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
-  @media (max-width: 640px) { .cards { grid-template-columns: 1fr; } }
+  .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+  @media (max-width: 640px) { .cards { grid-template-columns: minmax(0, 1fr); } }
 </style>

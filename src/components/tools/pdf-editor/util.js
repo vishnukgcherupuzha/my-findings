@@ -59,6 +59,10 @@ export function readImage(file) {
   });
 }
 
+export const htmlFile = (html, title) => new File([html], `${title || "document"}.html`, { type: "text/html" });
+/** Can this browser hand an HTML file to the share sheet? */
+export const canShareHtml = () => { try { return !!navigator.canShare?.({ files: [htmlFile("<p>", "test")] }); } catch { return false; } };
+
 export function downloadBlob(blob, name) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -79,6 +83,15 @@ export function printHtml(html, onDone) {
     const d = f.contentDocument;
     await Promise.all([...d.images].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))));
     await d.fonts?.ready;
+    // Pages that differ in size from the first one (turned or mixed PDFs) print on their own paper size.
+    const css = [], first = d.querySelector(".pg");
+    d.querySelectorAll(".pg").forEach((p, i) => {
+      const w = p.style.getPropertyValue("--w"), h = p.style.getPropertyValue("--h");
+      if (w === first.style.getPropertyValue("--w") && h === first.style.getPropertyValue("--h")) return;
+      css.push(`@page pg${i}{size:${w}px ${h}px;margin:0}`);
+      p.style.setProperty("page", `pg${i}`);
+    });
+    if (css.length) d.head.append(Object.assign(d.createElement("style"), { textContent: css.join("") }));
     f.contentWindow.focus();
     f.contentWindow.print();
     onDone?.();

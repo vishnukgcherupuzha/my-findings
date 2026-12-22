@@ -1,41 +1,63 @@
 /* Photo collage maker. Builds on image.css (.pm-*) and kit.css (.tk-*). */
 .pc-layouts { display: flex; flex-wrap: wrap; gap: 6px; }
-.pc-lay { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--paper-2); cursor: pointer; }
+.pc-lay { position: relative; display: grid; place-items: center; width: 44px; height: 44px; box-sizing: border-box; cursor: pointer; }
 .pc-lay input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.pc-lay svg { width: 28px; height: 28px; fill: var(--surface); stroke: var(--ink-3); stroke-width: 1; }
+.pc-lay svg { width: 28px; height: 28px; fill: var(--paper-2); stroke: var(--ink-3); stroke-width: 1; }
 .pc-lay.fit svg { stroke: var(--ink); }
-.pc-lay:has(input:checked) { background: var(--lime-deep); }
-.pc-lay:has(input:checked) svg { stroke: var(--ink); fill: var(--lime); }
-.pc-lay:has(input:focus-visible) { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.pc-lay.on svg { stroke: var(--on-brand); fill: transparent; }
+.pc-lay:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Gap, border, corners and background: one tidy row, two by two when it gets tight */
+.pc-fine { flex: 1 0 100%; display: grid; gap: 12px 28px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1500px) { .pc-fine { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; } }
+.pc-fine .pm-range { min-width: 0; max-width: none; }
+@media (min-width: 761px) { .pc-fine .pm-g.pm-g { padding: 0; border: 0; } }
+@media (max-width: 760px) { .pc-fine { display: block; border-top: 1px solid var(--hairline); } }
 
 .pc-work { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1100px) { .pc-work { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; } }
-.pc-stage { padding: 16px; display: grid; justify-items: center; gap: 10px; border-radius: 24px; min-width: 0; }
+.pc-stage { padding: 16px; display: grid; justify-items: center; gap: 12px; min-width: 0; }
 .pc-canvas { position: relative; touch-action: none; user-select: none; }
-.pc-canvas canvas { display: block; box-shadow: 0 0 0 1px var(--hairline), var(--shadow-sm); }
+.pc-canvas canvas { display: block; box-shadow: 0 0 0 1px var(--ink-line); }
 .pc-cell { all: unset; position: absolute; box-sizing: border-box; cursor: grab; border-radius: 4px; touch-action: none; }
 .pc-cell:active { cursor: grabbing; }
-.pc-cell.sel { box-shadow: 0 0 0 3px var(--ui-accent) inset; }
+.pc-cell.sel { box-shadow: 0 0 0 3px var(--ui-accent) inset, 0 0 0 4.5px var(--surface) inset; }
 .pc-cell:focus-visible { outline: 3px solid var(--ui-accent); outline-offset: -3px; }
 .pc-cell.drop { background: color-mix(in srgb, var(--lime) 45%, transparent); box-shadow: 0 0 0 3px var(--lime-deep) inset; }
-.pc-cell.empty { display: grid; place-items: center; cursor: pointer; border: 2px dashed var(--ink-3); background: color-mix(in srgb, var(--paper-2) 70%, transparent); color: var(--ink-2); }
-.pc-cell.empty svg { width: 28px; height: 28px; }
-.pc-cell.empty:hover { color: var(--ink); border-color: var(--ink); }
-.pc-grip { position: absolute; top: 6px; left: 6px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: rgba(20, 22, 15, .62); color: #fff; cursor: move; }
+.pc-cell.empty { display: grid; place-items: center; cursor: pointer; }
+.pc-add { display: grid; place-items: center; box-sizing: border-box; width: 44px; height: 44px; border: var(--edge-1); border-radius: var(--radius-btn); background: var(--brand-pm); color: var(--on-brand); }
+.pc-add svg { width: 24px; height: 24px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .pc-add { transition: transform var(--t-press) var(--ease-ink), box-shadow var(--t-press) var(--ease-ink); }
+  .pc-cell.empty:hover .pc-add { transform: translate(-1px, -1px); box-shadow: var(--shadow-mini); }
+}
+.pc-grip { position: absolute; top: 6px; left: 6px; display: grid; place-items: center; box-sizing: border-box; width: 32px; height: 32px; border: var(--edge-1); border-radius: var(--radius-ctl); background: var(--surface); color: var(--ink); cursor: move; }
 .pc-grip svg { width: 18px; height: 18px; pointer-events: none; }
 .pc-hint { margin: 0; font-size: 13px; color: var(--ink-3); text-align: center; }
 
 .pc-side { display: grid; gap: 12px; min-width: 0; }
-.pc-sel, .pc-save { padding: 16px; display: grid; gap: 12px; border-radius: 24px; }
+.pc-sel, .pc-save { padding: 16px; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 .pc-sel .pm-g, .pc-save .pm-g { padding: 0; border: 0; flex-wrap: wrap; }
 .pc-sel-t { margin: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pc-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.pc-sel .pm-range { min-width: 0; max-width: none; }
+/* "Move photo", then four equal arrows (the shared arrows only print the thing they move) */
+.pc-sel .tp-nudge { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.pc-sel .tp-nudge > span { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--ink-3); }
+.pc-sel .tp-nudge button { width: 100%; }
+.pc-save .pm-g { display: grid; gap: 8px; }
+.pc-save .pm-seg { width: 100%; }
+.pc-save .pm-seg button { flex: 1 1 0; justify-content: center; padding: 0 6px; }
+.pc-btns { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pc-btns > * { width: 100%; height: 44px; padding: 0 8px; justify-content: center; }
+.pc-btns > .primary { grid-column: 1 / -1; margin-bottom: 4px; }
 .pc-btns svg { width: 16px; height: 16px; }
-.pc-status { margin: 0; min-height: 1.2em; font-size: 13.5px; color: var(--ink-2); }
+.pc-status { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+.pc-status:empty { margin-top: -14px; }
 .pc-errs ul { margin: 0; padding-left: 18px; }
 .pc-errs { margin: 0; }
 
-.pc-art { position: relative; display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 4px; aspect-ratio: 1; width: 100%; }
-.pc-art i { border-radius: 6px; background: linear-gradient(160deg, #8fe3f5 0 55%, #3fa7c9 55%); }
-.pc-art i:first-child { grid-row: 1 / 3; background: linear-gradient(160deg, #d7f35b 0 50%, #9db83a 50%); }
 @media (max-width: 600px) { .pc-stage { padding: 10px; } }
+
+@media (pointer: coarse), (max-width: 767px) {
+  .pc-lay, .pc-grip { width: 44px; height: 44px; }
+}

@@ -10,65 +10,63 @@ import { isPicmendPath } from "../picmend.js";
 import VeilmendMark from "./VeilmendMark.astro";
 import { isVeilmendPath } from "../veilmend.js";
 import { getCategory } from "../tools.js";
+import { TOPICS } from "../topics/index.js";
 
 // Which part of the site we're in, so the brand label and nav reflect it.
 const path = Astro.url.pathname;
 const bare = path.replace(/\.html$/, "").replace(/\/$/, "") || "/";
-const current = bare.startsWith("/tools") ? "tools" : bare.startsWith("/articles") || bare.startsWith("/tags") ? "articles" : ["/about", "/contact", "/privacy", "/terms", "/404"].includes(bare) ? null : "findings";
+const first = bare.split("/")[1];
+// Findings live at the site root, so match them by name: an unknown address (the 404 page) highlights nothing.
+const current = first === "tools" ? "tools" : first === "articles" || first === "tags" ? "articles" : first === "findings" || TOPICS.some((t) => t.slug === first) ? "findings" : null;
 // PDF tools (/tools/pdf*) get their own Linemend header showing only PDF tools.
 const lm = isLinemendPath(path.replace(/\.html$/, ""));
 const pm = isPicmendPath(path.replace(/\.html$/, ""));
 const vm = isVeilmendPath(path.replace(/\.html$/, ""));
 const p = path.replace(/\.html$/, "").replace(/\/$/, "") || "/";
 // Brand pages (Veilmend, Picmend, Linemend) get their own header. Hubs show a few top tools; tool pages don't.
+const VM_LABELS: Record<string, string> = { "remove-photo-metadata": "Photo metadata", "text-scrubber": "Text scrubber", "pdf-scrubber": "PDF scrubber" };
 const LM_TOP = ["pdf-editor", "merge-pdf", "split-pdf", "compress-pdf"];
 const brand = vm
-  ? { name: "Veilmend", kind: "privacy", base: "/tools/privacy", top: (getCategory("privacy")?.tools ?? []).slice(0, 4).map((t) => ({ url: t.url, label: t.navName ?? t.name })) }
+  ? { name: "Veilmend", kind: "privacy", base: "/tools/privacy", top: (getCategory("privacy")?.tools ?? []).slice(0, 4).map((t) => ({ url: t.url, label: VM_LABELS[t.slug] ?? t.navName ?? t.name })) }
   : pm
     ? { name: "Picmend", kind: "image", base: "/tools/image", top: (getCategory("image")?.tools ?? []).slice(0, 4).map((t) => ({ url: t.url, label: t.navName ?? t.name })) }
     : lm
       ? { name: "Linemend", kind: "PDF", base: "/tools/pdf", top: getCategory("pdf").tools.filter((t) => LM_TOP.includes(t.slug)).map((t) => ({ url: t.url, label: t.name.replace(/ PDF$/, "").replace(/^PDF editor$/, "Editor") })) }
       : null;
 const onTool = /^\/tools\/[^/]+\/[^/]+$/.test(p) && !p.startsWith("/tools/pdf/tutorials");
-const brandLabel = current === "tools" ? "tools" : current === "articles" ? "articles" : current === "findings" && path !== "/" ? "findings" : null;
+// The bar and the menu are built from the same lists.
+type NavItem = { url: string; label: string; on?: boolean };
+const brandLinks: NavItem[] = brand ? [
+  ...brand.top.map((t) => ({ ...t, on: p === t.url })),
+  ...(lm ? [{ url: "/tools/pdf/tutorials", label: "Tutorials", on: p.startsWith("/tools/pdf/tutorials") }] : []),
+] : [];
+const hubLink: NavItem | null = brand && { url: brand.base, label: `All ${brand.kind} tools`, on: p === brand.base };
+const siteLinks: NavItem[] = [
+  { url: "/", label: "Home", on: path === "/" },
+  ...SECTIONS.flatMap((x) => [
+    { url: x.href, label: x.name, on: !brand && current === x.id },
+    ...(x.id === "tools" ? [{ url: "/tools/image", label: "Image tools" }, { url: "/tools/pdf", label: "PDF tools" }, { url: "/tools/privacy", label: "Privacy tools" }].filter((l) => l.url !== brand?.base) : []),
+  ]),
+  { url: "/about", label: "About", on: bare === "/about" },
+];
+// A tool page lists every tool in its sidebar, so the header only links back to the hub there.
+const barLinks = brand ? [...(onTool ? [] : brandLinks), hubLink!] : siteLinks;
+const menuGroups: { name?: string; links: NavItem[] }[] = brand ? [{ name: brand.name, links: [hubLink!, ...brandLinks] }, { name: "vshnoooooo", links: siteLinks }] : [{ links: siteLinks }];
+const cur = (on?: boolean) => (on ? "page" : undefined);
 ---
-{brand ? (
-<nav class="nav lm-nav" aria-label={brand.name}>
-  <div class="lm-left">
-    <a href={brand.base} class="brand lm-home" aria-label={`${brand.name} ${brand.kind} tools home`}>{vm ? <VeilmendMark /> : pm ? <PicmendMark /> : <LinemendMark byline={false} />}</a>
-    <a href="/" class="lm-by-link" title="Back to vshnoooooo">by vshnoooooo</a>
-  </div>
+<nav class:list={["nav", { "lm-nav": brand, "lm-hub": brand && !onTool }]} aria-label={brand ? brand.name : undefined}>
+  {brand ? (
+    <div class="lm-left">
+      <a href={brand.base} class="brand lm-home" aria-label={`${brand.name} ${brand.kind} tools home`}>{vm ? <VeilmendMark /> : pm ? <PicmendMark /> : <LinemendMark byline={false} />}</a>
+      <a href="/" class="lm-by-link" title="Back to vshnoooooo">by vshnoooooo</a>
+    </div>
+  ) : (
+    <a href="/" class="brand"><Wordmark />{current && <span class="label">/ {current}</span>}</a>
+  )}
   <div class="nav-right">
-    {/* A tool page lists every tool in its sidebar, so the header only links back to the hub there. */}
-    {!onTool && brand.top.map((t) => (
-      <a href={t.url} class:list={["nav-link lm-tool", { on: p === t.url }]} aria-current={p === t.url ? "page" : undefined}>{t.label}</a>
-    ))}
-    {lm && !onTool && <a href="/tools/pdf/tutorials" class:list={["nav-link", { on: p.startsWith("/tools/pdf/tutorials") }]} aria-current={p === "/tools/pdf/tutorials" ? "page" : undefined}>Tutorials</a>}
-    <a href={brand.base} class:list={["nav-link", { on: p === brand.base }]} aria-current={p === brand.base ? "page" : undefined}>All {brand.kind} tools</a>
-    <button class="theme-btn" id="theme-btn" aria-label="Toggle light and dark mode" title="Toggle theme">
-      <span class="knob"><span class="i-moon"><Line name="moon" size={14} stroke={2.4} /></span><span class="i-sun"><Line name="sun" size={14} stroke={2.4} /></span></span>
-    </button>
-  </div>
-</nav>
-) : (
-<nav class="nav">
-  <a href="/" class="brand"><Wordmark />{brandLabel && <span class="label">/ {brandLabel}</span>}</a>
-  <div class="nav-right">
-    <a href="/" class:list={["nav-link", { on: path === "/" }]} aria-current={path === "/" ? "page" : undefined}>Home</a>
-    {SECTIONS.map((x) => (
-      <>
-        <a href={x.href} class:list={["nav-link", { on: current === x.id && path !== "/" }]} aria-current={current === x.id && path !== "/" ? "page" : undefined}>{x.name}</a>
-        {x.id === "tools" && (
-          <>
-            <a href="/tools/image" class="nav-link nav-prod">Image tools</a>
-            <a href="/tools/pdf" class="nav-link nav-prod">PDF tools</a>
-            <a href="/tools/privacy" class="nav-link nav-prod">Privacy tools</a>
-          </>
-        )}
-      </>
-    ))}
-    <a href="/about" class:list={["nav-link", { on: bare === "/about" }]} aria-current={bare === "/about" ? "page" : undefined}>About</a>
-    {PROFILE.socials.filter((s) => s.name !== "GitHub").map((s) => (
+    {barLinks.map((l) => <a href={l.url} class:list={["nav-link", { on: l.on }]} aria-current={cur(l.on)}>{l.label}</a>)}
+    <button type="button" class="nav-link nav-fb js-nav-fb">Feedback</button>
+    {!brand && PROFILE.socials.filter((s) => s.name !== "GitHub").map((s) => (
       <a href={s.url} target="_blank" rel="noreferrer" class="nav-soc" title={`${s.name} ${s.handle}`} aria-label={s.name}>
         <Icon name={s.name} size={17} />
       </a>
@@ -76,25 +74,43 @@ const brandLabel = current === "tools" ? "tools" : current === "articles" ? "art
     <button class="theme-btn" id="theme-btn" aria-label="Toggle light and dark mode" title="Toggle theme">
       <span class="knob"><span class="i-moon"><Line name="moon" size={14} stroke={2.4} /></span><span class="i-sun"><Line name="sun" size={14} stroke={2.4} /></span></span>
     </button>
+    <details class="nav-menu">
+      <summary aria-label="Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path class="nm-bars" d="M4 7h16M4 12h16M4 17h16" /><path class="nm-x" d="M6 6l12 12M18 6 6 18" /></svg>
+      </summary>
+      <div class="nm-panel">
+        {menuGroups.map((g) => (
+          <>
+            {g.name && <p class="label">{g.name}</p>}
+            <ul class="nm-list">
+              {g.links.map((l) => <li><a href={l.url} class="nm-link" aria-current={cur(l.on)}>{l.label}</a></li>)}
+            </ul>
+          </>
+        ))}
+        <button type="button" class="nm-link nav-fb js-nav-fb">Feedback</button>
+      </div>
+    </details>
   </div>
 </nav>
-)}
 <script>
   document.getElementById("theme-btn")?.addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     localStorage.setItem("theme", next);
   });
+  // Menu: Escape, a tap outside or tabbing past the end closes it.
+  const menu = document.querySelector<HTMLDetailsElement>(".nav-menu");
+  if (menu) {
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !menu.open) return;
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+    });
+    document.addEventListener("click", (e) => { if (menu.open && !menu.contains(e.target as Node)) menu.open = false; });
+    menu.addEventListener("focusout", (e) => { if (e.relatedTarget && !menu.contains(e.relatedTarget as Node)) menu.open = false; });
+  }
+  document.querySelectorAll(".js-nav-fb").forEach((b) => b.addEventListener("click", () => {
+    if (menu) menu.open = false;
+    dispatchEvent(new CustomEvent("tool-engage:open", { detail: "feedback" }));
+  }));
 </script>
-
-<style is:global>
-  .lm-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .lm-home { text-decoration: none; }
-  .lm-by-link { font: 500 11px "JetBrains Mono", monospace; letter-spacing: .06em; color: var(--ink-3); text-decoration: none; white-space: nowrap; }
-  .lm-by-link:hover { color: var(--ink); text-decoration: underline; }
-  @media (max-width: 760px) { .lm-nav .lm-tool { display: none; } }
-  /* Product shortcuts in the main menu. Below 1100px they don't fit on one line; "Tools" still reaches both. */
-  .nav-prod { white-space: nowrap; }
-  @media (max-width: 1100px) { .nav-prod { display: none; } }
-  @media (max-width: 420px) { .lm-by-link { display: none; } }
-</style>

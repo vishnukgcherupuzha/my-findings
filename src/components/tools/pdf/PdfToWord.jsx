@@ -1,3 +1,5 @@
+import { UploadArt } from "../UploadArt.jsx";
+import { Progress, Stamp } from "../Progress.jsx";
 import { downloadBlob } from "../../../lib/pdf/engine/files.js";
 import { useRef, useState } from "react";
 import { useFileDrop } from "./useFileDrop.js";
@@ -65,24 +67,18 @@ export default function PdfToWord() {
   return (
     <div className={`p2h p2w stage${drag ? " drag" : ""}${busy ? " busy" : ""}`} aria-busy={busy}>
       <input ref={inputRef} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => { handle(e.target.files[0]); e.target.value = ""; }} />
-      <div className="sheet" aria-hidden="true">
-        <span className="corner" />
-        <i className="ln w90" /><i className="ln w70" /><i className="ln w80" /><i className="ln w40" />
-        <div className="seam"><span>PDF</span><span>DOCX</span></div>
-        <code>&lt;w:document&gt;</code>
-        <code className="in">&lt;w:p&gt;…&lt;/w:p&gt;</code>
-        <code>&lt;/w:document&gt;</code>
-      </div>
+      <UploadArt label={["PDF", "DOCX"]} />
 
       {busy ? (
         <div className="copy" role="status">
           <p className="big">{state.total ? <>{state.done}<span>/{state.total}</span></> : "…"}</p>
           <h2>{state.total ? "Converting pages" : "Opening your PDF"}</h2>
           <p className="fname" title={state.name}>{state.name}</p>
-          <div className="meter"><i style={{ width: `${pct}%` }} /></div>
+          <Progress label="Converting" value={state.total ? pct : undefined} />
         </div>
       ) : done ? (
         <div className="copy" role="status">
+          <Stamp />
           <h2>Your Word file is ready</h2>
           <p className="fname" title={state.name}>{base}.docx · {state.pages} {state.pages === 1 ? "page" : "pages"} · {fmtSize(state.blob.size)} · {(state.ms / 1000).toFixed(1)}s</p>
           <button type="button" className="btn primary pick dl" onClick={download}>Download Word file</button>
@@ -93,7 +89,7 @@ export default function PdfToWord() {
             </div>
           )}
           <BrowserOnlyNote />
-          <button type="button" className="ghost" onClick={() => inputRef.current?.click()}>Convert another PDF</button>
+          <button type="button" className="ghost wb-btn" onClick={() => inputRef.current?.click()}>Convert another PDF</button>
         </div>
       ) : (
         <div className="copy">

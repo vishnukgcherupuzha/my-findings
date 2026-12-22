@@ -1,0 +1,67 @@
+/* Work area: what a tool looks like once a file is open. Same hand as the tool icons (ink outline, flat fill,
+   offset shadow), but calmer: the person's photo or page stays plain, and only things you press get a shadow.
+   Add these classes in the markup. The doubled class beats a tool's own single-class rules whatever the load order. */
+.tool-main { --brand-fill: var(--brand-lm); --brand-soft: var(--sage-soft); --shadow-work: 3px 3px 0 var(--sh-paper); --shadow-mini: 2px 2px 0 var(--ink-shadow); }
+html[data-brand="picmend"] .tool-main { --brand-fill: var(--brand-pm); }
+html[data-brand="veilmend"] .tool-main { --brand-fill: var(--brand-vm); }
+
+/* Panel: a card or tray that holds controls or results. .lift is for the one main panel on screen. */
+.tool-main .wb-panel.wb-panel { background: var(--surface); border: var(--edge-1); border-radius: var(--radius-card); box-shadow: none; }
+.tool-main .wb-panel.wb-panel.lift { box-shadow: var(--shadow-work); }
+/* Bar: a toolbar or row of actions. */
+.tool-main .wb-bar.wb-bar { background: var(--surface); border: var(--edge-1); border-radius: 16px; box-shadow: var(--shadow-work); }
+
+/* Pick one of a few: wrapper + buttons (or labels). Selected = .on, aria-pressed, aria-selected or aria-checked. */
+.tool-main .wb-seg.wb-seg { padding: 3px; gap: 3px; border: var(--edge-2); border-radius: var(--radius-btn); background: var(--paper-2); }
+.tool-main .wb-seg.wb-seg > * { border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--ink-2); box-shadow: none; }
+.tool-main .wb-seg.wb-seg > :hover { color: var(--ink); background: var(--surface); }
+.tool-main .wb-seg.wb-seg > :is(.on, [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [data-state="on"]) { border: var(--edge-2); background: var(--brand-fill); color: var(--on-brand); }
+.tool-main .wb-seg.wb-seg > *::before { display: none; }
+
+/* Small button: an icon, or an icon with a short label. */
+.tool-main .wb-btn.wb-btn { border: var(--edge-2); border-radius: var(--radius-ctl); background: var(--surface); color: var(--ink); box-shadow: none; transition: transform var(--t-press) var(--ease-ink), box-shadow var(--t-press) var(--ease-ink); }
+.tool-main .wb-btn.wb-btn:is(.on, [aria-pressed="true"]) { background: var(--brand-fill); color: var(--on-brand); }
+.tool-main .wb-btn.wb-btn:disabled { border-color: var(--hairline); background: transparent; color: var(--ink-3); opacity: .7; }
+
+/* Tile: a page, photo or layout you pick. Selected takes the brand shadow. */
+.tool-main .wb-tile.wb-tile { border: var(--edge-2); border-radius: 14px; background: var(--surface); box-shadow: none; }
+.tool-main .wb-tile.wb-tile:is(.on, .sel, [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]) { border: var(--edge-1); box-shadow: var(--shadow-ink); }
+
+/* Colour swatch */
+.tool-main .wb-swatch.wb-swatch { border: var(--edge-1); box-shadow: none; }
+.tool-main .wb-swatch.wb-swatch:is(.on, [aria-pressed="true"], [aria-checked="true"]) { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4.5px var(--focus); }
+
+/* Drop box inside a panel (the first, full-size upload area is .p2h.stage) */
+.tool-main .wb-drop.wb-drop { border: 1.5px dashed var(--ink-line); border-radius: 16px; background: var(--paper); }
+
+/* Lift on hover, push in on press, for small pressable items */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tool-main .wb-btn.wb-btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: var(--shadow-mini); }
+}
+@media (prefers-reduced-motion: no-preference) { .tool-main .wb-btn.wb-btn:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: none; } }
+.tool-main :is(.wb-btn, .wb-tile, .wb-swatch, .wb-seg > *):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Sliders: every range input in a tool. Set --v (e.g. "40%") on the input to show the filled part. */
+.tool-main input[type="range"]:not(.pm-cmp-range, .wb-raw) { -webkit-appearance: none; appearance: none; box-sizing: border-box; height: 10px; margin-block: 7px; border: var(--edge-2); border-radius: 99px; background: linear-gradient(90deg, var(--brand-fill) var(--v, 0%), var(--paper-2) var(--v, 0%)); cursor: pointer; }
+.tool-main input[type="range"]:not(.pm-cmp-range, .wb-raw)::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 20px; height: 20px; border: var(--edge-1); border-radius: 50%; background: var(--surface); box-shadow: var(--shadow-mini); transform: none; }
+.tool-main input[type="range"]:not(.pm-cmp-range, .wb-raw)::-moz-range-thumb { box-sizing: border-box; width: 20px; height: 20px; border: var(--edge-1); border-radius: 50%; background: var(--surface); box-shadow: var(--shadow-mini); }
+.tool-main input[type="range"]:not(.pm-cmp-range, .wb-raw):focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+.tool-main input[type="range"]:disabled { opacity: .5; cursor: not-allowed; }
+.tool-main .ui-slider .ui-slider-track { height: 10px; box-sizing: border-box; border: var(--edge-2); background: var(--paper-2); }
+.tool-main .ui-slider .ui-slider-range { background: var(--brand-fill); }
+.tool-main .ui-slider .ui-slider-thumb { box-sizing: border-box; width: 20px; height: 20px; border: var(--edge-1); background: var(--surface); box-shadow: var(--shadow-mini); }
+@media (pointer: coarse) {
+  .tool-main input[type="range"]:not(.pm-cmp-range, .wb-raw) { margin-block: 17px; }
+  .tool-main input[type="range"]:not(.pm-cmp-range, .wb-raw)::-webkit-slider-thumb { width: 28px; height: 28px; }
+  .tool-main input[type="range"]:not(.pm-cmp-range, .wb-raw)::-moz-range-thumb { width: 28px; height: 28px; }
+  .tool-main .ui-slider .ui-slider-thumb { width: 28px; height: 28px; }
+}
+
+/* Tick boxes and switches: every one in a tool. */
+.tool-main input[type="checkbox"]:not(.wb-raw) { -webkit-appearance: none; appearance: none; flex: none; box-sizing: border-box; width: 20px; height: 20px; margin: 0; border: var(--edge-1); border-radius: 6px; background: var(--surface); display: inline-grid; place-items: center; cursor: pointer; }
+.tool-main input[type="checkbox"]:not(.wb-raw):checked { background: var(--brand-fill); }
+.tool-main input[type="checkbox"]:not(.wb-raw):checked::after { content: ""; width: 5px; height: 10px; border: solid var(--on-brand); border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
+.tool-main input[type="checkbox"]:not(.wb-raw):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.tool-main .ui-switch { width: 38px; height: 22px; border: var(--edge-1); background: var(--paper-2); }
+.tool-main .ui-switch[data-state="checked"] { background: var(--brand-fill); }
+.tool-main .ui-switch .ui-switch-thumb { box-sizing: border-box; width: 15px; height: 15px; border: var(--edge-1); background: var(--surface); box-shadow: none; }

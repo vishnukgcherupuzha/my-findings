@@ -1082,14 +1082,13 @@ export const getCategory = (id) => {
   return c;
 };
 
-/** Hand-picked related tools first (t.related), then the same category, then the rest. */
+/** Same category (brand) first, then the rest. Hand-picked tools (t.related) lead each part. */
 /** @param {string} slug */
 export function relatedTools(slug, n = 4) {
   const t = getTool(slug);
   const picked = (t.related || []).map((s) => TOOLS.find((o) => o.slug === s)).filter((o) => !!o);
-  const rest = [...TOOLS.filter((o) => o.category === t.category), ...TOOLS.filter((o) => o.category !== t.category)];
-  const out = [...new Set([...picked, ...rest])].filter((o) => o.slug !== slug);
-  return out.slice(0, Math.max(n, picked.length));
+  const all = [...new Set([...picked, ...TOOLS])].filter((o) => o.slug !== slug);
+  return [...all.filter((o) => o.category === t.category), ...all.filter((o) => o.category !== t.category)].slice(0, n);
 }
 
 /** @param {[string, string][]} items [name, path] */

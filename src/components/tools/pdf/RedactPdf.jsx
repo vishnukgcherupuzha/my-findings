@@ -1,5 +1,7 @@
 // Redact PDF: draw boxes, search, or find personal details, review them, then export a PDF made only of page
 // images with the boxes painted in (the text underneath is removed, not covered). Everything runs in the browser.
+import { UploadArt } from "../UploadArt.jsx";
+import { Progress, Stamp } from "../Progress.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageViewer } from "./PageViewer.jsx";
 import { useFileDrop } from "./useFileDrop.js";
@@ -58,16 +60,12 @@ export default function RedactPdf() {
   return (
     <div className={`p2h stage rdx${drag ? " drag" : ""}${busy ? " busy" : ""}`} aria-busy={busy}>
       {input}
-      <div className="sheet" aria-hidden="true">
-        <span className="corner" />
-        <i className="ln w90" /><i className="ln w70 rdx-bar" /><i className="ln w80" /><i className="ln w40 rdx-bar" />
-        <div className="seam"><span>PDF</span><span>REDACTED</span></div>
-      </div>
+      <UploadArt label={["PDF", "SAFE"]} />
       {busy ? (
         <div className="copy" role="status">
           <h2>Opening your PDF</h2>
           <p className="fname" title={state.name}>{state.name}</p>
-          <div className="meter"><i style={{ width: "30%" }} /></div>
+          <Progress label="Opening your PDF" />
         </div>
       ) : (
         <div className="copy">
@@ -219,10 +217,12 @@ function Workspace({ doc, drag, input, onAnother }) {
   });
 
   const tools = (
-    <div className="rdx-mode" role="group" aria-label="Pointer mode">
-      <button type="button" aria-pressed={mode === "draw"} onClick={() => setMode("draw")} title="Drag on the page to draw a box">Draw box</button>
-      <button type="button" aria-pressed={mode === "scroll"} onClick={() => setMode("scroll")}>Scroll</button>
-      <button type="button" onClick={() => redactPage(page)} title="Black out the whole current page">Redact page</button>
+    <div className="rdx-tools">
+      <div className="rdx-mode wb-seg" role="group" aria-label="Pointer mode">
+        <button type="button" aria-pressed={mode === "draw"} onClick={() => setMode("draw")} title="Drag on the page to draw a box">Draw box</button>
+        <button type="button" aria-pressed={mode === "scroll"} onClick={() => setMode("scroll")}>Scroll</button>
+      </div>
+      <button type="button" className="fit wb-btn" onClick={() => redactPage(page)} title="Black out the whole current page">Redact page</button>
     </div>
   );
 
@@ -230,7 +230,7 @@ function Workspace({ doc, drag, input, onAnother }) {
     <div className={`p2h done ws rdx${drag ? " drag" : ""}`}>
       {input}
       <p className="sr" role="status" aria-live="polite">{live}</p>
-      <aside className="side">
+      <aside className="side wb-panel lift">
         <div className="side-head">
           <a className="label crumb" href="/tools/pdf">PDF tools / Redact PDF</a>
           <h1 title={doc.name}>{doc.base}</h1>
@@ -252,7 +252,7 @@ function Workspace({ doc, drag, input, onAnother }) {
         {busy && (
           <div className="busy" role="status">
             <span>{busy.total ? `${busy.label}: page ${Math.min(busy.done + 1, busy.total)} of ${busy.total}` : `${busy.label}…`}</span>
-            <div className="meter"><i style={{ width: `${busy.total ? Math.round((busy.done / busy.total) * 100) || 3 : 30}%` }} /></div>
+            <Progress label={busy.label} value={busy.total ? (busy.done / busy.total) * 100 : undefined} />
           </div>
         )}
         {err && <p className="warn rdx-err" role="alert"><WarnIcon /> {err}</p>}
@@ -263,10 +263,10 @@ function Workspace({ doc, drag, input, onAnother }) {
             <label className="label" htmlFor="rdx-q">Search the text</label>
             <span className="rdx-search">
               <input id="rdx-q" type="search" value={query} placeholder="A name, number or word" disabled={!!busy} onChange={(e) => { setQuery(e.target.value); setFound(null); }} />
-              <button type="submit" className="ghost" disabled={!!busy || !query.trim()}>Find</button>
+              <button type="submit" className="ghost wb-btn" disabled={!!busy || !query.trim()}>Find</button>
             </span>
             {found && (found.hits.length
-              ? <button type="button" className="btn primary rdx-all" onClick={addFound}>Redact all {`${found.hits.length} ${found.hits.length === 1 ? "match" : "matches"}`}</button>
+              ? <button type="button" className="ghost wb-btn rdx-all" onClick={addFound}>Redact all {`${found.hits.length} ${found.hits.length === 1 ? "match" : "matches"}`}</button>
               : <small className="rdx-hint">No matches for “{found.q}”.</small>)}
           </form>
 
@@ -276,7 +276,7 @@ function Workspace({ doc, drag, input, onAnother }) {
               <span className="sr">Names to look for</span>
               <input type="text" className="rdx-names" value={names} placeholder="Names to look for, comma separated (optional)" disabled={!!busy} onChange={(e) => setNames(e.target.value)} />
             </label>
-            <button type="button" className="ghost" onClick={detectAll} disabled={!!busy}>Find personal details</button>
+            <button type="button" className="ghost wb-btn" onClick={detectAll} disabled={!!busy}>Find personal details</button>
             <small className="rdx-hint">Emails, phone numbers, card and bank numbers, National Insurance numbers, postcodes, IP addresses and keys. Each one is added for you to review.</small>
           </div>
           {info && <p className="warn" role="status">{info}</p>}
@@ -289,7 +289,7 @@ function Workspace({ doc, drag, input, onAnother }) {
             <span className="label">Review ({marks.length})</span>
             {marks.length > 0 && <button type="button" className="linkish" onClick={() => change(() => [], "All boxes removed")}>Clear all</button>}
           </div>
-          {!marks.length && <p className="rdx-hint">No boxes yet. Drag on a page, search, or find personal details.</p>}
+          {!marks.length && <p className="rdx-hint">No boxes yet. Drag on a page or tap two corners, search, or find personal details.</p>}
           {grouped.map(([p, list]) => (
             <div key={p} className="rdx-group">
               <button type="button" className="rdx-pg" onClick={() => viewer.current?.go(p + 1)}>Page {p + 1}</button>
@@ -310,14 +310,14 @@ function Workspace({ doc, drag, input, onAnother }) {
 
         <nav className="thumbs" aria-label="Pages">
           {vpages.map((p, i) => (
-            <button key={i} type="button" className={page === i + 1 ? "on" : ""} aria-current={page === i + 1 ? "page" : undefined} onClick={() => viewer.current?.go(i + 1)}>
+            <button key={i} type="button" className={`wb-tile${page === i + 1 ? " on" : ""}`} aria-current={page === i + 1 ? "page" : undefined} onClick={() => viewer.current?.go(i + 1)}>
               <span className="tpage" style={{ aspectRatio: `${p.w} / ${p.h}` }}>{thumbs[i] && <img src={thumbs[i].src} alt="" loading="lazy" />}</span>
               <span>{i + 1}{marks.some((m) => m.on && m.page === i) && <span className="rdx-dot" title="Has redactions"> ■</span>}</span>
             </button>
           ))}
         </nav>
 
-        <button type="button" className={`another${drag ? " hot" : ""}`} onClick={onAnother}>
+        <button type="button" className={`another wb-drop${drag ? " hot" : ""}`} onClick={onAnother}>
           <strong>{drag ? "Drop to open this PDF" : "Redact another PDF"}</strong>
           <small>Click or drop a file anywhere</small>
         </button>
@@ -342,6 +342,7 @@ function Result({ r }) {
   ].filter(Boolean);
   return (
     <div className="rdx-result" role="status">
+      <Stamp />
       <p><b>Saved {r.name}</b> ({fmtBytes(r.size)}, {plural(r.pageCount, "page")}, {r.boxes} {r.boxes === 1 ? "box" : "boxes"} blacked out).</p>
       <p>Every page is now an image, so text can't be selected or searched.</p>
       <p>Not carried over: {gone.join(", ")}.</p>
@@ -355,6 +356,8 @@ function Result({ r }) {
 function Overlay({ n, vp, marks, mode, onDraw }) {
   const [tmp, setTmp] = useState(null);
   const start = useRef(null);
+  const corner = useRef(null); // first of two taps, for drawing without dragging
+  useEffect(() => { corner.current = null; setTmp(null); }, [mode]);
   const toFrac = (x, y) => { const [vx, vy] = vp.convertToViewportPoint(x, y); return [vx / vp.width, vy / vp.height]; };
   const box = (q) => {
     const [ax, ay] = toFrac(q.x, q.y), [bx, by] = toFrac(q.x + q.w, q.y + q.h);
@@ -368,9 +371,13 @@ function Overlay({ n, vp, marks, mode, onDraw }) {
       onPointerDown={draw ? (e) => { if (e.button) return; e.currentTarget.setPointerCapture?.(e.pointerId); start.current = pt(e); setTmp(null); } : undefined}
       onPointerMove={draw ? (e) => { if (!start.current) return; const [x, y] = pt(e); const [sx, sy] = start.current; setTmp({ l: Math.min(sx, x), t: Math.min(sy, y), w: Math.abs(x - sx), h: Math.abs(y - sy) }); } : undefined}
       onPointerUp={draw ? (e) => {
-        const s = start.current; start.current = null; setTmp(null);
+        let s = start.current; start.current = null; setTmp(null);
         if (!s) return;
         const [x, y, r] = pt(e);
+        const tap = Math.abs(x - s[0]) * r.width < MIN_PX && Math.abs(y - s[1]) * r.height < MIN_PX, was = corner.current;
+        corner.current = null;
+        if (tap && was) s = was;
+        else if (tap) { corner.current = s; setTmp({ l: s[0], t: s[1], w: 0, h: 0 }); return; }
         const fx0 = Math.max(0, Math.min(s[0], x)), fx1 = Math.min(1, Math.max(s[0], x)), fy0 = Math.max(0, Math.min(s[1], y)), fy1 = Math.min(1, Math.max(s[1], y));
         if ((fx1 - fx0) * r.width < MIN_PX || (fy1 - fy0) * r.height < MIN_PX) return;
         const [px0, py0] = vp.convertToPdfPoint(fx0 * vp.width, fy0 * vp.height), [px1, py1] = vp.convertToPdfPoint(fx1 * vp.width, fy1 * vp.height);

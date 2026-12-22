@@ -2,6 +2,9 @@
 // details, and each one becomes a suggested box. The user reviews, toggles, moves, resizes, adds or deletes boxes,
 // then exports a new PNG or JPEG drawn from a canvas (so no EXIF, GPS or other metadata) with a second metadata pass.
 // Everything stays in this tab: no uploads, no storage. The OCR engine and its data load only when a picture is read.
+import { UploadArt } from "../UploadArt.jsx";
+import { Progress, Stamp } from "../Progress.jsx";
+import { Nudge } from "../Nudge.jsx";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useFileDrop } from "../pdf/useFileDrop.js";
 import { detect } from "../../../lib/detect/index.js";
@@ -280,15 +283,10 @@ export default function ScreenshotScrubber() {
     return (
       <div className={`p2h stage ssx-stage vmx${drag ? " drag" : ""}${phase === "loading" ? " busy" : ""}`}>
         {picker}{live}
-        <div className="sheet ssx-sheet" aria-hidden="true">
-          <span className="corner" />
-          <span className="ssx-row"><code>jo.bloggs@</code><i /></span>
-          <span className="ssx-row"><code>07700 900</code><i className="w2" /></span>
-          <span className="seam"><span>OCR</span><span>covered</span></span>
-          <span className="ssx-row"><code>Hi Jo, the</code><code>meeting</code></span>
-        </div>
+        <UploadArt kind="photo" />
         <div className="copy">
           <h2>{drag ? "Drop it. Nothing leaves your device." : phase === "loading" ? "Opening your picture…" : "Drop or paste a screenshot"}</h2>
+          {phase === "loading" && <Progress label="Opening your picture" />}
           <button type="button" className="btn primary pick" onClick={() => inputRef.current?.click()} disabled={phase === "loading"}>Choose a picture</button>
           {error && <div className="tk-alert warn ssx-err" role="alert"><span aria-hidden="true">⚠</span><span><b>Can't open this file.</b> {error}</span></div>}
           <ul className="facts">
@@ -306,6 +304,7 @@ export default function ScreenshotScrubber() {
   const softText = textOn.some((b) => b.mode !== "solid");
   const onCount = boxes.filter((b) => b.on).length;
   const reading = phase === "reading";
+  const picked = !reading && boxes.find((b) => b.id === sel);
 
   return (
     <div className={`tk ssx vmx${drag ? " drag" : ""}`}>
@@ -316,13 +315,13 @@ export default function ScreenshotScrubber() {
       {error && <div className="tk-alert warn" role="alert"><span aria-hidden="true">⚠</span><span>{error}</span></div>}
 
       <div className="ssx-grid">
-        <section className="ssx-canvas tk-card" aria-label="Picture with boxes">
+        <section className="ssx-canvas tk-card wb-panel lift tp-land" aria-label="Picture with boxes">
           <div className="ssx-tools">
-            <button type="button" className={`ssx-tool${drawMode ? " on" : ""}`} aria-pressed={drawMode} onClick={() => setDrawMode((v) => !v)} disabled={reading}>
+            <button type="button" className={`ssx-tool wb-btn${drawMode ? " on" : ""}`} aria-pressed={drawMode} onClick={() => setDrawMode((v) => !v)} disabled={reading}>
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1.5" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3 2" /></svg>
               {drawMode ? "Drag on the picture" : "Draw a box"}
             </button>
-            <button type="button" className="ssx-tool" onClick={() => addBox({ x: size.w * 0.35, y: size.h * 0.4, w: size.w * 0.3, h: size.h * 0.08 })} disabled={reading}>Add box in the middle</button>
+            <button type="button" className="ssx-tool wb-btn" onClick={() => addBox({ x: size.w * 0.35, y: size.h * 0.4, w: size.w * 0.3, h: size.h * 0.08 })} disabled={reading}>Add box in the middle</button>
             <span className="ssx-dims">{img.w} × {img.h}</span>
           </div>
           <div className="ssx-frame">
@@ -341,11 +340,12 @@ export default function ScreenshotScrubber() {
             </div>
             {reading && (
               <div className="ssx-reading" role="status">
-                <span className="ssx-bar"><i style={{ width: `${Math.round(progress * 100)}%` }} /></span>
+                <Progress label="Reading the picture" value={progress * 100} />
                 <span>{progress < 0.3 ? "Loading the text reader (first time only)…" : "Reading the text…"} {Math.round(progress * 100)}%</span>
               </div>
             )}
           </div>
+          {picked && <Nudge label="box" onMove={(x, y) => update(picked.id, (o) => clampRect({ ...o, x: o.x + x * step * 4, y: o.y + y * step * 4 }, size))} onSize={(d) => update(picked.id, (o) => clampRect({ ...o, w: Math.max(step * 4, o.w + d * step * 4), h: Math.max(step * 2, o.h + d * step * 2) }, size))} />}
           {img.scaled && <p className="hint">This picture is very large, so it's saved at {img.w} × {img.h} (from {img.nw} × {img.nh}) to fit this device's memory.</p>}
         </section>
 
@@ -366,10 +366,10 @@ export default function ScreenshotScrubber() {
                   <select aria-label={`Style for ${b.label}${b.value ? ` ${b.value}` : ""}`} value={b.mode} onChange={(e) => update(b.id, { mode: e.target.value })}>
                     {MODES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                   </select>
-                  <button type="button" className="ssx-x" onClick={() => document.getElementById(`${uid}-b-${b.id}`)?.focus()} aria-label={`Select ${b.label} on the picture`}>
+                  <button type="button" className="ssx-x wb-btn" onClick={() => document.getElementById(`${uid}-b-${b.id}`)?.focus()} aria-label={`Select ${b.label} on the picture`}>
                     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
                   </button>
-                  <button type="button" className="ssx-x" onClick={() => remove(b.id)} aria-label={`Delete ${b.label}${b.value ? ` ${b.value}` : ""}`}>
+                  <button type="button" className="ssx-x wb-btn" onClick={() => remove(b.id)} aria-label={`Delete ${b.label}${b.value ? ` ${b.value}` : ""}`}>
                     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
                   </button>
                 </li>
@@ -395,9 +395,9 @@ export default function ScreenshotScrubber() {
             </div>
             <fieldset className="ssx-modes">
               <legend className="label">Style for text boxes</legend>
-              {MODES.map(([v, t]) => (
+              <div className="ssx-mode-seg wb-seg">{MODES.map(([v, t]) => (
                 <label key={v} className={textMode === v ? "on" : ""}><input type="radio" name={`${uid}-tm`} value={v} checked={textMode === v} onChange={() => applyTextMode(v)} />{t}{v === "solid" && " (safest)"}</label>
-              ))}
+              ))}</div>
             </fieldset>
             {softText && (
               <div className="tk-alert warn" role="alert"><span aria-hidden="true">⚠</span><span><b>Blurred or pixelated text can sometimes be read back.</b> Use solid boxes for anything that must stay secret.</span></div>
@@ -411,7 +411,8 @@ export default function ScreenshotScrubber() {
               <option value="image/jpeg">JPEG (smaller for photos)</option>
             </select>
             <button type="button" className="btn primary ssx-dl" onClick={download} disabled={phase !== "ready" || exporting}>{exporting ? "Saving…" : "Download clean copy"}</button>
-            {saved && <p className="ssx-saved" role="status"><span aria-hidden="true">✓</span> {saved}</p>}
+            {exporting && <Progress label="Saving" />}
+            {saved && <p className="ssx-saved" role="status"><Stamp /> <span>{saved}</span></p>}
             <div className="ssx-foot">
               <button type="button" className="linkish" onClick={() => inputRef.current?.click()}>Open another picture</button>
               <button type="button" className="linkish" onClick={reset}>Start over</button>

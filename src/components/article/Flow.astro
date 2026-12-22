@@ -29,6 +29,7 @@ const { title, steps } = Astro.props;
   .stop.end.end { color: var(--on-solid); }
   @media (max-width: 600px) { ol { flex-direction: column; align-items: flex-start; gap: 0; } li + li::before { width: 2px; height: 14px; margin: 0 0 0 19px; background: repeating-linear-gradient(180deg, var(--lime-deep) 0 4px, transparent 4px 7px); } :global([data-theme="dark"]) li + li::before { background: repeating-linear-gradient(180deg, var(--lime) 0 4px, transparent 4px 7px); } li { flex-direction: column; align-items: flex-start; } }
   a.stop:hover { border-color: var(--lime-deep); }
+  @media (max-width: 640px) { a.stop { min-height: 44px; box-sizing: border-box; } }
   .stop.end { padding-left: 14px; background: var(--solid); color: var(--on-solid); border-color: var(--solid); }
   .ic { width: 28px; height: 28px; }
   .ic :global(.tool-icon) { width: 100%; height: 100%; display: block; }

@@ -4,6 +4,9 @@
 // model), pick solid cover, blur or pixelate, then check the final image and tick a box before it downloads.
 // The effect is baked into the pixels with filter-free code (lib/image/blur-face/effects.js) and the photo is
 // re-encoded, so metadata is left behind. Photos are handled one at a time; nothing is uploaded or stored.
+import { UploadArt } from "../../UploadArt.jsx";
+import { Progress, Stamp } from "../../Progress.jsx";
+import { Nudge } from "../../Nudge.jsx";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useFileDrop } from "../../pdf/useFileDrop.js";
 import ModelGate from "../ModelGate.jsx";
@@ -257,9 +260,10 @@ export default function BlurFace() {
       <div className="pmx"><div className="pm-shell">
         <div className={`p2h stage pm-stage${drag ? " drag" : ""}${opening ? " busy" : ""}`}>
           {picker}{live}
-          <div className="sheet pm-sheet bf-sheet" aria-hidden="true"><span className="corner" /><span className="bf-art"><i className="f1" /><i className="f2" /><i className="pl" /></span></div>
+          <UploadArt kind="photo" />
           <div className="copy">
             <p className="p2h-t">{drag ? "Drop them. Nothing leaves your device." : opening ? "Opening your photo…" : "Drop or paste a photo"}</p>
+            {opening && <Progress label="Opening your photo" />}
             <button type="button" className="btn primary pick" onClick={() => inputRef.current?.click()} disabled={opening}>Choose photos</button>
             {error && <div className="tk-alert warn bf-err" role="alert"><span aria-hidden="true">⚠</span><span><b>Can't open this file.</b> {error}</span></div>}
             <ul className="facts">
@@ -274,6 +278,7 @@ export default function BlurFace() {
   }
 
   const onCount = boxes.filter((b) => b.on).length;
+  const picked = boxes.find((b) => b.id === sel);
   const others = queue.length > 1;
   const queueBar = others && (
     <section className="tk-card bf-queue" aria-label="Photos">
@@ -304,10 +309,10 @@ export default function BlurFace() {
           <p id={`${uid}-why`} className="hint">Download unlocks once you tick this.</p>
           <div className="bf-acts">
             <button type="button" className="btn primary" onClick={download} disabled={!checked}>Download {EXT[result.type].toUpperCase()}</button>
-            <button type="button" className="btn" onClick={backToEdit}>Back to editing</button>
-            {nextIdx >= 0 && <button type="button" className="btn" onClick={goNext}>Next photo</button>}
+            <button type="button" className="btn ghost" onClick={backToEdit}>Back to editing</button>
+            {nextIdx >= 0 && <button type="button" className="btn ghost" onClick={goNext}>Next photo</button>}
           </div>
-          {saved && <p className="bf-saved" role="status"><span aria-hidden="true">✓</span> {saved}</p>}
+          {saved && <p className="bf-saved" role="status"><Stamp /> <span>{saved}</span></p>}
           <div className="bf-foot">
             <button type="button" className="linkish" onClick={() => inputRef.current?.click()}>Add more photos</button>
             <button type="button" className="linkish" onClick={reset}>Start over</button>
@@ -324,11 +329,11 @@ export default function BlurFace() {
       {queueBar}
       {error && <div className="tk-alert warn" role="alert"><span aria-hidden="true">⚠</span><span>{error}</span></div>}
       <div className="bf-grid">
-        <section className="bf-canvas tk-card" aria-label="Photo with boxes">
+        <section className="bf-canvas tk-card tp-land" aria-label="Photo with boxes">
           <div className="bf-tools">
-            <button type="button" className="bf-tool" onClick={() => addBox("manual")}>Add box</button>
-            <button type="button" className="bf-tool" onClick={() => addBox("plate")}>Add number plate</button>
-            <button type="button" className={`bf-tool${drawMode ? " on" : ""}`} aria-pressed={drawMode} onClick={() => setDrawMode((v) => !v)}>
+            <button type="button" className="bf-tool wb-btn" onClick={() => addBox("manual")}>Add box</button>
+            <button type="button" className="bf-tool wb-btn" onClick={() => addBox("plate")}>Add number plate</button>
+            <button type="button" className={`bf-tool wb-btn${drawMode ? " on" : ""}`} aria-pressed={drawMode} onClick={() => setDrawMode((v) => !v)}>
               {drawMode ? "Drag on the photo" : "Draw a box"}
             </button>
             <span className="bf-dims">{img.w} × {img.h}</span>
@@ -348,6 +353,7 @@ export default function BlurFace() {
               ))}
             </div>
           </div>
+          {picked && <Nudge label={label(picked)} onMove={(x, y) => update(picked.id, (o) => moveBox(o, x * stepPx, y * stepPx, size))} onSize={(d) => update(picked.id, (o) => resizeBox(o, d * stepPx, d * stepPx, size))} />}
           {img.scaled && <p className="hint">This photo is very large, so it's saved at {img.w} × {img.h} (from {img.nw} × {img.nh}) to fit this device's memory.</p>}
         </section>
 
@@ -359,6 +365,7 @@ export default function BlurFace() {
           )}
           <section className="tk-card bf-list" aria-labelledby={`${uid}-lh`}>
             <h2 id={`${uid}-lh`}>Boxes <span>{onCount} of {boxes.length} on</span></h2>
+            {faces.s === "running" && <Progress label="Looking for faces" />}
             <p className="bf-faces" role="status">
               {faces.s === "running" ? "Looking for faces on your device…"
                 : faces.s === "done" ? (faces.n ? `${plural(faces.n, "face")} found. Check for any that were missed.` : "No faces found. Add a box over any face you can see.")
@@ -388,21 +395,25 @@ export default function BlurFace() {
           <section className="tk-card bf-opts" aria-label="Effect">
             <fieldset className="bf-modes">
               <legend className="label">Effect</legend>
-              {EFFECTS.map(([v, t]) => (
-                <label key={v} className={look.effect === v ? "on" : ""}><input type="radio" name={`${uid}-fx`} value={v} checked={look.effect === v} onChange={() => setLook((l) => ({ ...l, effect: v }))} />{t}{v === "solid" && " (recommended)"}</label>
-              ))}
+              <div className="bf-seg bf-seg-fx wb-seg">
+                {EFFECTS.map(([v, t]) => (
+                  <label key={v} className={look.effect === v ? "on" : ""}><input type="radio" name={`${uid}-fx`} value={v} checked={look.effect === v} onChange={() => setLook((l) => ({ ...l, effect: v }))} />{t}{v === "solid" && " (recommended)"}</label>
+                ))}
+              </div>
             </fieldset>
             {look.effect === "solid" ? (
               <fieldset className="bf-modes bf-cols">
                 <legend className="label">Cover colour</legend>
-                {COLOURS.map(([c, t]) => (
-                  <label key={c} className={look.colour === c ? "on" : ""}><input type="radio" name={`${uid}-c`} value={c} checked={look.colour === c} onChange={() => setLook((l) => ({ ...l, colour: c }))} /><i style={{ background: c }} aria-hidden="true" />{t}</label>
-                ))}
+                <div className="bf-seg wb-seg">
+                  {COLOURS.map(([c, t]) => (
+                    <label key={c} className={look.colour === c ? "on" : ""}><input type="radio" name={`${uid}-c`} value={c} checked={look.colour === c} onChange={() => setLook((l) => ({ ...l, colour: c }))} /><i style={{ background: c }} aria-hidden="true" />{t}</label>
+                  ))}
+                </div>
               </fieldset>
             ) : (
               <div className="bf-range">
                 <label className="label" htmlFor={`${uid}-s`}>Strength <span>{look.strength}</span></label>
-                <input id={`${uid}-s`} type="range" min="0" max="100" step="5" value={look.strength} onChange={(e) => setLook((l) => ({ ...l, strength: +e.target.value }))} />
+                <input id={`${uid}-s`} type="range" min="0" max="100" step="5" value={look.strength} style={{ "--v": `${look.strength}%` }} onChange={(e) => setLook((l) => ({ ...l, strength: +e.target.value }))} />
               </div>
             )}
             <p className={`bf-note${look.effect === "solid" ? "" : " warn"}`}>Blur and pixelation can sometimes be partly reversed. Use solid cover for anything sensitive.</p>
@@ -410,6 +421,7 @@ export default function BlurFace() {
 
           <section className="tk-card bf-out" aria-label="Save">
             <button type="button" className="btn primary bf-go" onClick={toCheck} disabled={busy || faces.s === "running"}>{busy ? "Making the final image…" : "Check the result"}</button>
+            {busy && <Progress label="Making the final image" />}
             <p className="hint">Next you see the final image and confirm every face and plate is covered. Saved as {EXT[img.type].toUpperCase()}, with location and camera details removed.</p>
             <div className="bf-foot">
               <button type="button" className="linkish" onClick={() => inputRef.current?.click()}>Add more photos</button>

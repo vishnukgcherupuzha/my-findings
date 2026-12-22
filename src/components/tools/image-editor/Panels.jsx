@@ -10,17 +10,31 @@ import { AiChip, AiProgress } from "./Ai.jsx";
 
 export const COLORS = ["#FFFFFF", "#111111", "#E5484D", "#F5A524", "#F5D90A", "#30A46C", "#3FA7C9", "#6E56CF", "#E93D82"];
 
-/** Range slider with label, live value, double-click to reset, keyboard friendly. */
+/** Range slider with label, live value and a Reset button once it is changed. Double-click resets too. */
 export function Range({ label, value, min = -100, max = 100, step = 1, onChange, onDone, reset = 0, fmt = (v) => (v > 0 ? `+${v}` : v), id }) {
   const rid = id ?? `ie-r-${label.replace(/\W/g, "")}`;
+  // Double-tap resets on touch screens, where browsers do not reliably send a double-click for sliders.
+  const tap = useRef({ t: 0, x: 0 });
+  const input = useRef(null);
+  const back = () => { if (value !== reset) { onChange(reset); onDone?.(); } };
+  const pct = (v) => `${((v - min) / (max - min)) * 100}%`;
+  const up = (e) => {
+    onDone?.();
+    if (e.pointerType !== "touch") return;
+    const p = tap.current, twice = e.timeStamp - p.t < 350 && Math.abs(e.clientX - p.x) < 24;
+    tap.current = { t: twice ? 0 : e.timeStamp, x: e.clientX };
+    if (twice) setTimeout(() => { onChange(reset); onDone?.(); });
+  };
   return (
     <div className={`ie-range${value !== reset ? " on" : ""}`}>
-      <label htmlFor={rid} onDoubleClick={() => { onChange(reset); onDone?.(); }} title="Double-click to reset">{label}</label>
+      <label htmlFor={rid} onDoubleClick={back} title="Double-click to reset">{label}</label>
       <output htmlFor={rid}>{fmt(value)}</output>
-      <input id={rid} type="range" min={min} max={max} step={step} value={value}
-        style={{ "--p": `${((value - min) / (max - min)) * 100}%`, "--z": `${((reset - min) / (max - min)) * 100}%` }}
-        onChange={(e) => onChange(+e.target.value)} onPointerUp={onDone} onKeyUp={onDone} onBlur={onDone}
-        onDoubleClick={() => { onChange(reset); onDone?.(); }} />
+      {/* The button goes away once the slider is back at its start, so focus moves to the slider. */}
+      {value !== reset && <button type="button" className="ie-range-reset" onClick={() => { back(); input.current?.focus({ preventScroll: true }); }} title={`Reset ${label.toLowerCase()}`} aria-label={`Reset ${label.toLowerCase()}`}><RotateCcw aria-hidden="true" /></button>}
+      <input ref={input} id={rid} type="range" min={min} max={max} step={step} value={value}
+        style={{ "--v": pct(value), "--z": min < 0 ? pct(0) : "0%" }} // filled from zero: the middle on two-way sliders, else the left end
+        onChange={(e) => onChange(+e.target.value)} onPointerUp={up} onKeyUp={onDone} onBlur={onDone}
+        onDoubleClick={back} />
     </div>
   );
 }
@@ -47,6 +61,23 @@ export function Chips({ items, value, onChange, label }) {
   );
 }
 
+/* ---------------- edits shared by the desktop panels and the phone bar (Mobile.jsx) ---------------- */
+
+export const setAdjust = (commit, k) => (v) => commit((d) => ({ ...d, adjust: { ...d.adjust, [k]: v } }), `adj-${k}`);
+export const resetAdjust = (commit) => commit((d) => ({ ...d, adjust: Object.fromEntries(ADJUST_KEYS.map((k) => [k, 0])) }));
+export const setAngle = (commit) => (v) => commit((d) => ({ ...d, angle: v }), "angle");
+export const setRatio = (setOpts, api) => (id) => { const r = RATIOS.find((x) => x.id === id).r; setOpts({ cropRatio: r }); api.ratio(id, r); };
+export const setPreset = (commit, id) => commit((d) => ({ ...d, preset: id, strength: d.preset === id ? d.strength : 1 }));
+export const setStrength = (commit) => (v) => commit((d) => ({ ...d, strength: v / 100 }), "strength");
+export const setText = ({ obj, update, opts, setOpts }) => (patch, tag) => (obj ? update(obj.id, patch, tag) : setOpts({ text: { ...opts.text, ...patch } }));
+export const setShape = ({ obj, update, setOpts }) => (p) => { setOpts(p); if (obj && obj.type !== "redact") update(obj.id, { ...(p.shapeColor ? { color: p.shapeColor, fill: obj.fill ? p.shapeColor : null } : {}) }); };
+export const setRedact = ({ obj, update, setOpts }) => (p) => { setOpts(p); if (obj?.type === "redact") update(obj.id, { ...(p.redactMode ? { mode: p.redactMode } : {}), ...(p.redactAmount ? { amount: p.redactAmount } : {}) }, "redact"); };
+
+export const BRUSHES = [{ id: "pen", label: "Pen", icon: <Pencil /> }, { id: "marker", label: "Highlighter", icon: <Highlighter /> }];
+export const SHAPES = [{ id: "arrow", label: "Arrow", icon: <ArrowUpRight /> }, { id: "rect", label: "Box", icon: <Square /> }, { id: "ellipse", label: "Circle", icon: <Circle /> }, { id: "line", label: "Line", icon: <Minus /> }];
+export const REDACT_MODES = [{ id: "blur", label: "Blur" }, { id: "pixelate", label: "Pixelate" }, { id: "solid", label: "Solid box" }];
+export const ALIGNS = [["left", <AlignLeft key="l" />], ["center", <AlignCenter key="c" />], ["right", <AlignRight key="r" />]];
+
 const Sub = ({ children }) => <p className="ie-sub">{children}</p>;
 
 /* ---------------- tool panels ---------------- */
@@ -55,16 +86,16 @@ export function CropPanel({ doc, commit, opts, setOpts, api }) {
   return (
     <>
       <Sub>Aspect ratio</Sub>
-      <Chips label="Aspect ratio" value={doc.ratio} onChange={(id) => { const r = RATIOS.find((x) => x.id === id).r; setOpts({ cropRatio: r }); api.ratio(id, r); }} items={RATIOS} />
+      <Chips label="Aspect ratio" value={doc.ratio} onChange={setRatio(setOpts, api)} items={RATIOS} />
       <Sub>Straighten</Sub>
       <Range label="Angle" min={-45} max={45} step={0.5} value={doc.angle} fmt={(v) => `${v}°`}
-        onChange={(v) => commit((d) => ({ ...d, angle: v }), "angle")} onDone={() => commit(null, "seal")} />
+        onChange={setAngle(commit)} onDone={() => commit(null, "seal")} />
       <Sub>Rotate and flip</Sub>
       <div className="ie-row4">
-        <button type="button" className="ie-tbtn" onClick={() => api.turn(-1)}><RotateCcw />Left</button>
-        <button type="button" className="ie-tbtn" onClick={() => api.turn(1)}><RotateCw />Right</button>
-        <button type="button" className="ie-tbtn" onClick={() => commit((d) => ({ ...d, flipX: !d.flipX }))}><FlipHorizontal2 />Flip</button>
-        <button type="button" className="ie-tbtn" onClick={() => commit((d) => ({ ...d, flipY: !d.flipY }))}><FlipVertical2 />Flip</button>
+        <button type="button" className="wb-btn ie-tbtn" onClick={() => api.turn(-1)}><RotateCcw />Left</button>
+        <button type="button" className="wb-btn ie-tbtn" onClick={() => api.turn(1)}><RotateCw />Right</button>
+        <button type="button" className="wb-btn ie-tbtn" onClick={() => commit((d) => ({ ...d, flipX: !d.flipX }))}><FlipHorizontal2 />Flip</button>
+        <button type="button" className="wb-btn ie-tbtn" onClick={() => commit((d) => ({ ...d, flipY: !d.flipY }))}><FlipVertical2 />Flip</button>
       </div>
       <p className="ie-note">Drag the corners on the photo. {Math.round(doc.crop.w)} × {Math.round(doc.crop.h)} px.</p>
       <button type="button" className="ie-link" onClick={api.resetCrop}>Reset crop</button>
@@ -102,7 +133,6 @@ export function Histogram({ tone }) {
 const ADJ_GROUPS = [["Light", ["exposure", "contrast", "highlights", "shadows"]], ["Colour", ["saturation", "warmth", "tint"]], ["Effects", ["vignette"]]];
 
 export function AdjustPanel({ doc, commit, api, tone }) {
-  const set = (k) => (v) => commit((d) => ({ ...d, adjust: { ...d.adjust, [k]: v } }), `adj-${k}`);
   const seal = () => commit(null, "seal");
   const changed = ADJUST_KEYS.filter((k) => doc.adjust[k]).length;
   return (
@@ -112,12 +142,12 @@ export function AdjustPanel({ doc, commit, api, tone }) {
       {ADJ_GROUPS.map(([g, keys]) => (
         <div className="ie-group" key={g}>
           <p className="ie-sub">{g}</p>
-          {keys.map((k) => <Range key={k} label={LABELS[k]} value={doc.adjust[k]} onChange={set(k)} onDone={seal} />)}
+          {keys.map((k) => <Range key={k} label={LABELS[k]} value={doc.adjust[k]} onChange={setAdjust(commit, k)} onDone={seal} />)}
         </div>
       ))}
       <div className="ie-foot-row">
         <span className="ie-note">{changed ? `${changed} adjusted · double-click a slider to reset` : "Double-click any slider to reset it"}</span>
-        {changed > 0 && <button type="button" className="ie-link" onClick={() => commit((d) => ({ ...d, adjust: Object.fromEntries(ADJUST_KEYS.map((k) => [k, 0])) }))}>Reset all</button>}
+        {changed > 0 && <button type="button" className="ie-link" onClick={() => resetAdjust(commit)}>Reset all</button>}
       </div>
     </>
   );
@@ -128,7 +158,7 @@ export function FiltersPanel({ doc, commit, thumbs }) {
     <>
       <div className="ie-presets" role="radiogroup" aria-label="Filters">
         {PRESETS.map((p) => (
-          <button key={p.id} type="button" role="radio" aria-checked={doc.preset === p.id} onClick={() => commit((d) => ({ ...d, preset: p.id, strength: d.preset === p.id ? d.strength : 1 }))}>
+          <button key={p.id} type="button" role="radio" aria-checked={doc.preset === p.id} onClick={() => setPreset(commit, p.id)}>
             <img src={thumbs[p.id]} alt="" width="84" height="84" />
             <span>{p.name}</span>
           </button>
@@ -136,15 +166,15 @@ export function FiltersPanel({ doc, commit, thumbs }) {
       </div>
       {doc.preset !== "none" && (
         <Range label="Strength" min={0} max={100} value={Math.round(doc.strength * 100)} reset={100} fmt={(v) => `${v}%`}
-          onChange={(v) => commit((d) => ({ ...d, strength: v / 100 }), "strength")} onDone={() => commit(null, "seal")} />
+          onChange={setStrength(commit)} onDone={() => commit(null, "seal")} />
       )}
     </>
   );
 }
 
-export function TextPanel({ obj, update, opts, setOpts, api }) {
+export function TextPanel({ obj, update, opts, setOpts, api, textSize }) {
   const o = obj ?? opts.text;
-  const set = (patch, tag) => (obj ? update(obj.id, patch, tag) : setOpts({ text: { ...opts.text, ...patch } }));
+  const set = setText({ obj, update, opts, setOpts });
   return (
     <>
       <button type="button" className="ie-auto" onClick={api.addText}>+ Add text</button>
@@ -165,11 +195,11 @@ export function TextPanel({ obj, update, opts, setOpts, api }) {
         <button type="button" aria-pressed={!!o.stroke} onClick={() => set({ stroke: !o.stroke })}>Outline</button>
         <button type="button" aria-pressed={!!o.shadow} onClick={() => set({ shadow: !o.shadow })}>Shadow</button>
         <span className="ie-sep" />
-        {[["left", <AlignLeft key="l" />], ["center", <AlignCenter key="c" />], ["right", <AlignRight key="r" />]].map(([a, ic]) => (
+        {ALIGNS.map(([a, ic]) => (
           <button key={a} type="button" aria-pressed={(o.align ?? "left") === a} onClick={() => set({ align: a })} title={`Align ${a}`}>{ic}</button>
         ))}
       </div>
-      {obj && <Range label="Size" min={6} max={Math.max(400, Math.round(obj.size * 2))} value={Math.round(obj.size)} reset={Math.round(obj.size)} fmt={(v) => `${v}px`} onChange={(size) => set({ size }, `sz-${obj.id}`)} onDone={api.seal} />}
+      {obj && <Range label="Size" min={6} max={Math.max(400, Math.round(obj.size * 2))} value={Math.round(obj.size)} reset={textSize} fmt={(v) => `${v}px`} onChange={(size) => set({ size }, `sz-${obj.id}`)} onDone={api.seal} />}
       <p className="ie-note">{obj ? "Drag the text to move it. Drag a corner to resize." : "Tap the photo where the text should go."}</p>
     </>
   );
@@ -179,7 +209,7 @@ export function DrawPanel({ opts, setOpts }) {
   return (
     <>
       <Chips label="Brush" value={opts.marker ? "marker" : "pen"} onChange={(v) => setOpts({ marker: v === "marker" })}
-        items={[{ id: "pen", label: "Pen", icon: <Pencil /> }, { id: "marker", label: "Highlighter", icon: <Highlighter /> }]} />
+        items={BRUSHES} />
       <Sub>Colour</Sub>
       <Swatches value={opts.drawColor} onChange={(drawColor) => setOpts({ drawColor })} />
       <Range label="Size" min={1} max={60} value={opts.drawWidth} reset={6} fmt={(v) => v} onChange={(drawWidth) => setOpts({ drawWidth })} />
@@ -189,11 +219,11 @@ export function DrawPanel({ opts, setOpts }) {
 }
 
 export function ShapesPanel({ opts, setOpts, obj, update, api }) {
-  const set = (p) => { setOpts(p); if (obj && obj.type !== "redact") update(obj.id, { ...(p.shapeColor ? { color: p.shapeColor, fill: obj.fill ? p.shapeColor : null } : {}) }); };
+  const set = setShape({ obj, update, setOpts });
   return (
     <>
       <Chips label="Shape" value={opts.shape} onChange={(shape) => setOpts({ shape })}
-        items={[{ id: "arrow", label: "Arrow", icon: <ArrowUpRight /> }, { id: "rect", label: "Box", icon: <Square /> }, { id: "ellipse", label: "Circle", icon: <Circle /> }, { id: "line", label: "Line", icon: <Minus /> }]} />
+        items={SHAPES} />
       <Sub>Colour</Sub>
       <Swatches value={opts.shapeColor} onChange={(shapeColor) => set({ shapeColor })} />
       {(opts.shape === "rect" || opts.shape === "ellipse") && (
@@ -207,11 +237,11 @@ export function ShapesPanel({ opts, setOpts, obj, update, api }) {
 }
 
 export function RedactPanel({ opts, setOpts, obj, update, api, ai }) {
-  const set = (p) => { setOpts(p); if (obj?.type === "redact") update(obj.id, { ...(p.redactMode ? { mode: p.redactMode } : {}), ...(p.redactAmount ? { amount: p.redactAmount } : {}) }, "redact"); };
+  const set = setRedact({ obj, update, setOpts });
   return (
     <>
       <Chips label="Style" value={opts.redactMode} onChange={(redactMode) => set({ redactMode })}
-        items={[{ id: "blur", label: "Blur" }, { id: "pixelate", label: "Pixelate" }, { id: "solid", label: "Solid box" }]} />
+        items={REDACT_MODES} />
       {opts.redactMode !== "solid" && <div className="ie-gap" />}
       {opts.redactMode !== "solid" && <Range label="Strength" min={10} max={100} value={opts.redactAmount} reset={60} fmt={(v) => v} onChange={(redactAmount) => set({ redactAmount })} onDone={api.seal} />}
       <p className="ie-note">Drag a box over faces, number plates, names or anything private. Saved images contain only the hidden version.</p>
@@ -263,7 +293,7 @@ export function FacesPanel({ opts, setOpts, api, ai }) {
       <AiResult ai={ai} id="faces" />
       <Sub>Style</Sub>
       <Chips label="Style" value={opts.redactMode} onChange={(redactMode) => setOpts({ redactMode })}
-        items={[{ id: "blur", label: "Blur" }, { id: "pixelate", label: "Pixelate" }, { id: "solid", label: "Solid box" }]} />
+        items={REDACT_MODES} />
       {opts.redactMode !== "solid" && <div className="ie-gap" />}
       {opts.redactMode !== "solid" && <Range label="Strength" min={10} max={100} value={opts.redactAmount} reset={60} fmt={(v) => v} onChange={(redactAmount) => setOpts({ redactAmount })} />}
       <p className="ie-note">Each face gets its own blur box that you can move, resize or delete. Small, side-on or covered faces can be missed, so always check.</p>
@@ -323,7 +353,7 @@ export function Layers({ doc, sel, setSel, api, thumb, tab, setTab, hist }) {
   const cur = doc.objects.find((o) => o.id === sel);
   return (
     <>
-      <div className="ie-tabs" role="tablist">
+      <div className="ie-tabs wb-seg" role="tablist">
         <button type="button" role="tab" aria-selected={tab === "layers"} onClick={() => setTab("layers")}>Layers</button>
         <button type="button" role="tab" aria-selected={tab === "history"} onClick={() => setTab("history")}>History</button>
       </div>
@@ -353,10 +383,10 @@ export function Layers({ doc, sel, setSel, api, thumb, tab, setTab, hist }) {
               <p className="ie-sub">Selected: {objLabel(cur)}</p>
               <Range label="Opacity" min={5} max={100} value={Math.round((cur.opacity ?? 1) * 100)} reset={100} fmt={(v) => `${v}%`} onChange={(v) => api.update(cur.id, { opacity: v / 100 }, `op-${cur.id}`)} onDone={api.seal} />
               <div className="ie-row4">
-                <button type="button" className="ie-tbtn" onClick={() => api.order(cur.id, 1)}><ChevronUp />Forward</button>
-                <button type="button" className="ie-tbtn" onClick={() => api.order(cur.id, -1)}><ChevronDown />Back</button>
-                <button type="button" className="ie-tbtn" onClick={() => api.duplicate(cur.id)}><Copy />Copy</button>
-                <button type="button" className="ie-tbtn danger" onClick={() => api.remove(cur.id)}><Trash2 />Delete</button>
+                <button type="button" className="wb-btn ie-tbtn" onClick={() => api.order(cur.id, 1)}><ChevronUp />Forward</button>
+                <button type="button" className="wb-btn ie-tbtn" onClick={() => api.order(cur.id, -1)}><ChevronDown />Back</button>
+                <button type="button" className="wb-btn ie-tbtn" onClick={() => api.duplicate(cur.id)}><Copy />Copy</button>
+                <button type="button" className="wb-btn ie-tbtn danger" onClick={() => api.remove(cur.id)}><Trash2 />Delete</button>
               </div>
             </div>
           )}

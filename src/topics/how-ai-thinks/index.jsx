@@ -7,6 +7,7 @@ import {
 import { renderScoreCard } from "./shareCard";
 import TopicOutro from "../../components/TopicOutro.jsx";
 import "./styles.css";
+import CountUp from "../CountUp.jsx";
 
 const SLUG = "how-ai-thinks";
 const TITLE = "How Does AI Actually Think?";
@@ -15,23 +16,6 @@ const pct = (p) => (p < 0.01 ? "<1%" : `${Math.round(p * 100)}%`);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- rewards ---------- */
-function confetti() {
-  if (typeof window === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const box = document.createElement("div");
-  box.className = "think-confetti";
-  const colors = ["#CBF53D", "#7FB7A4", "#E8B04B", "#C9B6F2", "#F4A3A3", "#9FD0F0"];
-  for (let i = 0; i < 44; i++) {
-    const s = document.createElement("i");
-    s.style.left = `${Math.random() * 100}%`;
-    s.style.background = colors[i % colors.length];
-    s.style.setProperty("--dx", `${(Math.random() - 0.5) * 200}px`);
-    s.style.setProperty("--r", `${Math.random() * 720 - 360}deg`);
-    s.style.animationDelay = `${Math.random() * 0.25}s`;
-    box.appendChild(s);
-  }
-  document.body.appendChild(box);
-  setTimeout(() => box.remove(), 2200);
-}
 function chime() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -401,7 +385,7 @@ function ScoreCard({ answers, onReset }) {
       ) : (
         <>
           <span className="label">Your result</span>
-          <div className="score-big">You think <span>{p}%</span> like an AI</div>
+          <div className="score-big">You think <span><CountUp n={p} />%</span> like an AI</div>
           <p className="score-verdict">{verdict(p)}</p>
           <p className="muted small">{right} of {SCORE_KEYS.length} guesses matched what an AI would do.</p>
           <div className="row">
@@ -438,7 +422,7 @@ export default function HowAiThinks() {
   const record = (key, ok) => setAnswers((a) => (key in a ? a : { ...a, [key]: ok }));
   const complete = (i) => {
     const id = LEVELS[i].id;
-    if (!done[id]) { confetti(); if (sound) chime(); }
+    if (!done[id] && sound) chime();
     setDone((d) => ({ ...d, [id]: true }));
     const next = LEVELS.slice(i + 1).find((l) => !done[l.id])?.id || "recap";
     setTimeout(() => document.getElementById(next)?.scrollIntoView({ behavior: "smooth", block: "start" }), 700);

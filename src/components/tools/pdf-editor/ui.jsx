@@ -44,7 +44,7 @@ export function ColorField({ value, onChange, onOpen, swatches, allowNone, label
         </P.Portal>
       </P.Root>
       <Tip label={hasNativeEyedropper ? "Pick from screen" : "Pick from page"}>
-        <button type="button" className="ui-icon-btn" aria-label={`Pick ${label.toLowerCase()} from the page`}
+        <button type="button" className="ui-icon-btn wb-btn" aria-label={`Pick ${label.toLowerCase()} from the page`}
           onClick={async () => { onOpen?.(); const c = await eyedrop(); if (c) { pushRecent(c); onChange(c, { live: true }); } }}>
           <svg className="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6.5 3 3M4 20l1.5-4.5L15 6l3-3 3 3-3 3-9.5 9.5z" /></svg>
         </button>

@@ -1,66 +1,87 @@
-/* Shell styles added with the Astro move: nav links, theme knob, footer links, article prose, ad slots. */
-.nav-link { color: var(--ink-2); text-decoration: none; font-size: 14px; font-weight: 600; padding: 6px 10px; border-radius: 999px; }
-.nav-link:hover { color: var(--ink); background: var(--sage-soft); }
-.nav-link.on { color: var(--ink); background: var(--sage-soft); }
+/* Shell styles added with the Astro move: header and menu, footer links, ad slots. */
+/* NAV. One row at every width: links never wrap. As room runs out the bar drops the socials, then the section label or
+   "by vshnoooooo", and under 1000px the links move into the menu. Breakpoints come from the measured link widths. */
+.nav {
+  position: sticky; top: 0; z-index: 50; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding: 14px max(var(--gutter), env(safe-area-inset-right)) 14px max(var(--gutter), env(safe-area-inset-left));
+  background: var(--paper); border-bottom: 1px solid var(--hairline);
+}
+.brand { display: flex; align-items: baseline; gap: 12px; text-decoration: none; white-space: nowrap; }
+.brand .wm { font-size: 22px; }
+.brand .wm b { -webkit-text-stroke-width: .7px; }
+.brand .label { font-size: 11px; }
+.lm-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.lm-by-link { font: 500 11px "JetBrains Mono", monospace; letter-spacing: .06em; color: var(--ink-3); text-decoration: none; white-space: nowrap; }
+.lm-by-link:hover { color: var(--ink); text-decoration: underline; }
+.nav-right { display: flex; align-items: center; gap: 6px; flex: none; }
+
+/* Only the current page is filled; hover underlines. */
+.nav-link { color: var(--ink-2); text-decoration: none; font-size: 14px; font-weight: 600; padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+.nav-link:hover, .nm-link:hover { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.nav-link.on, .nm-link[aria-current] { color: var(--ink); background: var(--sage-soft); }
+:is(.nav-link, .nm-link, .nav-soc, .theme-btn, .nav-menu > summary, .lm-nav a):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.nav-soc { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2); }
+.nav-soc:hover { color: var(--on-lime); background: var(--lime); }
+
+.theme-btn {
+  width: 64px; height: 34px; border-radius: 99px; border: 1px solid var(--hairline); background: var(--surface);
+  cursor: pointer; position: relative; padding: 0; flex: none;
+}
+.theme-btn::after { content: ""; position: absolute; inset: -6px; } /* 44px tall to touch, same size to look at */
+.nav-right .theme-btn { margin-left: 8px; }
+.knob {
+  position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--solid); color: var(--lime); transition: transform .35s cubic-bezier(.6,-0.4,.3,1.5);
+}
+.knob > span { display: inline-flex; }
 .knob .i-sun { display: none; }
 [data-theme="light"] .knob { transform: translateX(30px); background: var(--lime); color: var(--on-lime); }
 [data-theme="light"] .knob .i-sun { display: inline-flex; }
 [data-theme="light"] .knob .i-moon { display: none; }
-.knob > span { display: inline-flex; }
+
+/* Menu: a <details>, so it opens by touch, keyboard and without JavaScript. The negative margin keeps the bar's height. */
+.nav-menu { display: none; }
+.nav-menu > summary { display: grid; place-items: center; width: 44px; height: 44px; margin: -5px -10px -5px 2px; border-radius: 12px; color: var(--ink); cursor: pointer; list-style: none; }
+.nav-menu > summary::-webkit-details-marker { display: none; }
+.nav-menu[open] > summary { background: var(--sage-soft); }
+.nav-menu .nm-x, .nav-menu[open] .nm-bars { display: none; }
+.nav-menu[open] .nm-x { display: block; }
+.nm-panel {
+  position: absolute; top: 100%; right: 0; width: 320px; max-height: calc(100dvh - 100%); box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
+  padding: 12px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) 16px;
+  background: var(--paper); border: 1px solid var(--hairline); border-top: 0; border-radius: 0 0 0 var(--radius-card); box-shadow: var(--shadow);
+}
+.nm-panel .label { margin: 8px 12px 4px; font-size: 11px; }
+.nm-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.nm-list + .label { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--hairline); }
+.nm-link { display: flex; align-items: center; width: 100%; min-height: 44px; box-sizing: border-box; padding: 8px 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: 600 16px/1.3 "Inter Variable", Inter, system-ui, sans-serif; text-align: left; text-decoration: none; cursor: pointer; }
+/* Feedback in the header only where a tool workspace fills the screen, so the page's own feedback link is out of reach. */
+.nav-fb { display: none; border: 0; background: none; font-family: inherit; cursor: pointer; }
+body:has(.p2h.ws) .nav-fb { display: inline-flex; }
+
+@media (max-width: 1239px) { .nav-soc { display: none; } }
+@media (min-width: 1000px) and (max-width: 1119px) { .brand .label, .lm-hub .lm-by-link { display: none; } }
+@media (max-width: 999px) {
+  .nav-right > .nav-link, body:has(.p2h.ws) .nav-right > .nav-fb { display: none; }
+  .nav-menu { display: block; }
+}
+@media (max-width: 640px) {
+  .nav-right .theme-btn { width: 52px; }
+  [data-theme="light"] .nav-right .knob { transform: translateX(18px); }
+}
+@media (max-width: 599px) { .nm-panel { left: 0; width: auto; border-inline: 0; border-radius: 0 0 var(--radius-card) var(--radius-card); padding-left: max(16px, env(safe-area-inset-left)); } }
+@media (max-width: 480px) { .brand .label, .lm-by-link { display: none; } }
+
+/* FOOTER LINKS */
 .foot-links { display: flex; flex-wrap: wrap; gap: 14px; }
 .foot-links a { color: var(--ink-3); text-decoration: none; }
-.foot-links a:hover { color: var(--ink); }
-@media (max-width: 640px) {
-  .nav-link { font-size: 13px; padding: 6px 5px; }
-  .nav-right .theme-btn { width: 52px; } .nav-right .theme-btn .knob.light, [data-theme="light"] .nav-right .knob { transform: translateX(18px); }
-  .nav-link[href="/about"], .nav-soc { display: none; }
-}
+.foot-links a:hover { color: var(--ink); text-decoration: underline; }
 
 .ad-slot { margin: 40px auto; max-width: 760px; display: flex; flex-direction: column; gap: 6px; }
 .ad-slot .label { font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .1em; }
+@media (pointer: coarse), (max-width: 767px) { .brand { min-height: 44px; align-items: center; } }
 
-.prose-wrap { max-width: 760px; margin: 0 auto; padding: 40px clamp(16px, 4vw, 24px) 24px; }
-.prose-wrap .crumbs { font-size: 13px; color: var(--ink-3); margin-bottom: 18px; }
-.prose-wrap .crumbs a { color: var(--ink-2); }
-.prose-wrap h1 { font-size: clamp(32px, 5vw, 52px); letter-spacing: -.03em; line-height: 1.08; margin: 0 0 14px; }
-.prose-wrap .meta { color: var(--ink-3); font-size: 14px; display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }
-.prose { font-size: 18px; line-height: 1.72; color: var(--ink); }
-.prose h2 { font-size: 28px; letter-spacing: -.02em; margin: 44px 0 12px; scroll-margin-top: 90px; }
-.prose h3 { font-size: 21px; margin: 32px 0 10px; }
-.prose a { color: var(--lime-deep); }
-[data-theme="dark"] .prose a { color: var(--lime); }
-.prose img { max-width: 100%; height: auto; border-radius: 16px; }
-.prose blockquote { margin: 24px 0; padding: 4px 20px; border-left: 3px solid var(--lime); color: var(--ink-2); }
-.prose code { font-family: "JetBrains Mono Variable", monospace; font-size: .88em; background: var(--sage-soft); padding: 2px 6px; border-radius: 6px; }
-.prose pre { overflow-x: auto; padding: 16px; border-radius: 14px; }
-.prose pre code { background: none; padding: 0; }
-.prose table { border-collapse: collapse; width: 100%; font-size: 16px; }
-.prose th, .prose td { border-bottom: 1px solid var(--hairline); padding: 8px; text-align: left; }
-.sources { margin-top: 48px; padding: 20px 24px; border: 1px solid var(--hairline); border-radius: 18px; font-size: 15px; }
-.sources h2 { font-size: 18px; margin: 0 0 8px; }
-.sources ol { margin: 0; padding-left: 20px; color: var(--ink-2); }
-.tag-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.tag-list a { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--sage-soft); color: var(--ink-2); text-decoration: none; }
-.article-list { list-style: none; padding: 0; display: grid; gap: 14px; }
-.article-list li a { display: block; padding: 20px 22px; border-radius: 20px; background: var(--surface); border: 1px solid var(--card-border); text-decoration: none; color: var(--ink); }
-.article-list li a:hover { box-shadow: var(--shadow-sm); }
-.article-list h2, .article-list h3 { margin: 0 0 6px; font-size: 21px; }
-.article-list p { margin: 0; color: var(--ink-2); font-size: 15px; }
-.article-list .label { font-size: 12px; color: var(--ink-3); }
-
-/* Narrow phones (≤400px): the links + theme switch don't fit beside the wordmark, so tighten them and drop the duplicate Home link. */
-@media (max-width: 400px) {
-  .nav { gap: 8px; }
-  .nav .brand { flex: none; }
-  .nav-right { min-width: 0; }
-  .nav-right .nav-link { padding: 6px 4px; font-size: 12.5px; }
-  /* The wordmark already links home. */
-  .nav-right .nav-link[href="/"] { display: none; }
-  .brand .wm { font-size: 19px; }
-}
-@media (max-width: 340px) {
-  .nav { padding-left: 12px; padding-right: 12px; }
-  .brand .wm { font-size: 17px; }
-  .nav-right .theme-btn { margin-left: 2px; }
-  .nav-right .nav-link { padding: 6px 3px; font-size: 12px; }
-}
+/* Reserve the tool's height before its client-only island loads, so the copy below doesn't jump (CLS). */
+astro-island:has(> .p2h.stage), .tool-main > astro-island:empty { display: block; }
+.tool-main > astro-island:empty { min-height: clamp(400px, calc(100dvh - 64px - 200px), 540px); }
+@media (max-width: 860px) { .tool-main > astro-island:empty { min-height: 480px; } }

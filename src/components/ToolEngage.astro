@@ -1,6 +1,6 @@
 ---
-// Share + feedback on every tool page: a floating pill that opens one dialog (nothing in the page flow), plus the
-// after-download popup. Plain HTML with a small inline script, no framework.
+// Share + feedback on every tool page: a quiet Feedback link under the tool, a floating pill that shows up once a file
+// has been downloaded (tool:done), the one dialog both open, and the after-download popup. Plain HTML with a small inline script, no framework.
 import { getTool } from "../tools.js";
 import { SITE } from "../site.js";
 import Icon from "./LucideIcon.jsx";
@@ -24,7 +24,8 @@ const links = [
 ];
 const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 ---
-<div class="te-fab" role="group" aria-label="Share or send feedback" data-dodge={t.category === "privacy" ? "" : undefined}>
+<p class="te-quiet">Something not working? <button type="button" class="js-open" data-focus="feedback">Send feedback</button></p>
+<div class="te-fab" role="group" aria-label="Share or send feedback" hidden data-dodge={t.category === "privacy" ? "" : undefined}>
   {app && <button type="button" class="te-install js-lm-install" hidden title={installTitle}><Icon name="download" size={16} /> Install</button>}
   <button type="button" class="js-open te-share" data-focus="share"><Icon name="share" size={16} /> Share</button>
   <button type="button" class="js-open" data-focus="feedback"><Icon name="message" size={16} /> Feedback</button>
@@ -64,7 +65,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     <div class="te-compose">
       <label class="sr" for={`fb-msg-${t.slug}`}>Your feedback</label>
       <textarea id={`fb-msg-${t.slug}`} name="message" rows="3" maxlength="4000" placeholder="What should I fix or add?" required></textarea>
-      <button type="submit" class="btn-main"><Icon name="send" size={16} /> Send<span class="te-lbl-long">feedback</span></button>
+      <button type="submit" class="btn-main ink-press"><Icon name="send" size={16} /> Send<span class="te-lbl-long">feedback</span></button>
     </div>
     <div class="te-more">
       <label class="sr" for={`fb-name-${t.slug}`}>Your name (optional)</label>
@@ -107,7 +108,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     <label class="te-check"><input type="checkbox" name="hide" /> Don't show this again</label>
     <p class="te-note js-done-note" hidden>Saved in this browser's local storage, so it stays hidden on this device and browser (not just this visit) until you clear site data. Private windows forget it when closed, and Safari may clear it if you don't visit for 7 days.</p>
     <div class="row">
-      <button type="submit" class="btn-main"><Icon name="send" size={16} /> Send</button>
+      <button type="submit" class="btn-main ink-press"><Icon name="send" size={16} /> Send</button>
       <button type="button" class="te-chip js-done-close">No thanks</button>
     </div>
     <p class="status" role="status" aria-live="polite"></p>
@@ -140,8 +141,13 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
     addEventListener("tool-engage:open", (e) => open((e as CustomEvent).detail));
     // ✕ shrinks the pill to a small round button; remembered on this device.
     const fab = document.querySelector<HTMLElement>(".te-fab")!, mini = document.querySelector<HTMLElement>(".te-mini")!;
-    const setMin = (m: boolean) => { fab.hidden = m; mini.hidden = !m; try { m ? localStorage.setItem("te-min", "1") : localStorage.removeItem("te-min"); } catch {} };
-    if (localStorage.getItem("te-min")) setMin(true);
+    let done = false, min = false;
+    try { min = !!localStorage.getItem("te-min"); } catch {}
+    const sync = () => { fab.hidden = !done || min; mini.hidden = !done || !min; mini.classList.toggle("te-on", done); };
+    const setMin = (m: boolean) => { min = m; sync(); try { m ? localStorage.setItem("te-min", "1") : localStorage.removeItem("te-min"); } catch {} };
+    // Nothing floats over the tool until a file has been downloaded. LinemendInstall and the image editor keep using the
+    // Install button inside the hidden pill: they read and press it through the DOM.
+    addEventListener("tool:done", (e) => { if (!done && (e as CustomEvent).detail?.file) { done = true; sync(); } });
     fab.querySelector(".js-min")!.addEventListener("click", () => setMin(true));
     mini.addEventListener("click", () => setMin(false));
     // Veilmend tools: step the pill aside while it sits over one of the tool's own controls (Download, Copy safe text),
@@ -298,7 +304,7 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 </script>
 
 <style>
-  .te-fab { position: fixed; left: auto; width: max-content; right: 20px; bottom: 20px; z-index: 30; display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: var(--solid); box-shadow: var(--shadow); }
+  .te-fab { position: fixed; left: auto; width: max-content; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); z-index: 30; display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: var(--solid); box-shadow: var(--shadow); }
   .te-fab button { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; padding: 8px 14px; border: 0; border-radius: 99px; background: transparent; color: var(--on-solid); }
   .te-fab button:hover { background: rgba(127,127,127,.25); }
   .te-fab .te-share, .te-fab .te-share:hover { background: var(--lime); color: var(--on-lime); }
@@ -328,13 +334,25 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .js-copy span[hidden] { display: none; }
   .te-fab .te-min { background: transparent !important; color: var(--on-solid) !important; opacity: .6; padding: 8px 10px; }
   .te-fab .te-min:hover { opacity: 1; }
-  .te-mini { position: fixed; right: 20px; bottom: 20px; z-index: 30; width: 44px; height: 44px; border: 0; border-radius: 99px; cursor: pointer; display: grid; place-items: center; color: var(--on-solid); background: var(--solid); box-shadow: var(--shadow); }
+  .te-mini { position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); z-index: 30; width: 44px; height: 44px; border: 0; border-radius: 99px; cursor: pointer; display: grid; place-items: center; color: var(--on-solid); background: var(--solid); box-shadow: var(--shadow); }
   /* The PDF editor has these actions in its own toolbar, so no floating button covers the page. */
   :global(body:has(.pe, .ie)) .te-fab, :global(body:has(.pe, .ie)) .te-mini { display: none; }
   /* Tool workspaces fill the screen: keep only the small round button so it covers less. */
   :global(body:has(.p2h.ws)) .te-fab { display: none; }
-  :global(body:has(.p2h.ws)) .te-mini, :global(body:has(.p2h.ws)) .te-mini[hidden] { display: grid; }
-  @media (max-width: 767px) { .te-fab { right: 12px; bottom: 12px; } .te-fab button { padding: 7px 11px; font-size: 13px; } }
+  :global(body:has(.p2h.ws)) .te-mini.te-on, :global(body:has(.p2h.ws)) .te-mini.te-on[hidden] { display: grid; }
+  .te-quiet { margin: 18px 0 0; font-size: 14px; color: var(--ink-3); }
+  .te-quiet button { font: inherit; font-weight: 600; padding: 4px 0; border: 0; background: none; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .te-quiet button:hover { color: var(--ink); }
+  .te-quiet button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+  /* App views fill the screen; the editors and the header (Nav) carry Feedback there. */
+  :global(body:has(.pe, .ie, .p2h.ws)) .te-quiet { display: none; }
+  @media (max-width: 767px), (pointer: coarse) {
+    .te-fab button, .te-quiet button, .te-chip, .te-dialog .te-seg button { min-height: 44px; }
+    .te-fab .te-min { min-width: 44px; justify-content: center; }
+    .te-fab ~ dialog .te-close { width: 44px; height: 44px; }
+  }
+  @media (max-width: 767px) { .te-fab { right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); } .te-fab button { padding: 7px 11px; font-size: 13px; } }
+  @media (max-width: 359px) { .te-fab button:not(.te-min) :global(svg) { display: none; } }
   /* Share / Feedback dialog: one compact panel with a segmented switch. Bottom sheet on phones. */
   .te-dialog { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--hairline); border-radius: 20px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); overflow: auto; }
   .te-dialog[open] { animation: te-pop .18s cubic-bezier(.2, .8, .2, 1); }
@@ -408,13 +426,13 @@ const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
   .card p { margin: 0; color: var(--ink-2); line-height: 1.5; }
   .card .row { margin: 0; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .btn-main { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-weight: 700; cursor: pointer; padding: 9px 16px; border-radius: 99px; border: 0; background: var(--lime); color: var(--on-lime); }
+  .btn-main { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-weight: 700; cursor: pointer; padding: 9px 16px; min-height: 44px; border-radius: var(--radius-btn); border: var(--edge-1); background: var(--lime); color: var(--on-lime); box-shadow: var(--shadow-ink); }
   .btn-main:disabled { opacity: .6; cursor: wait; }
-  .te-chip { position: relative; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; cursor: pointer; padding: 7px 14px; border-radius: 99px; border: 1px solid var(--hairline); background: transparent; color: var(--ink); text-decoration: none; }
-  .te-chip:hover, .te-chip[aria-pressed="true"] { border-color: var(--lime-deep); background: var(--sage-soft); }
+  .te-chip { position: relative; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; cursor: pointer; padding: 7px 14px; border-radius: var(--radius-btn); border: var(--edge-2); background: transparent; color: var(--ink); text-decoration: none; }
+  .te-chip:hover, .te-chip[aria-pressed="true"] { background: var(--sage-soft); }
   .te-chip:focus-visible, .btn-main:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .votes span { color: var(--ink-2); font-size: 14px; margin-right: 4px; }
-  textarea, input { font: inherit; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--hairline); background: var(--paper-2); color: var(--ink); }
+  textarea, input { font: inherit; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: var(--radius-ctl); border: var(--edge-ctl); background: var(--paper-2); color: var(--ink); }
   textarea { resize: vertical; }
   .alt { color: var(--ink-2); font-size: 14px; }
   .status { min-height: 1.2em; font-size: 14px; }

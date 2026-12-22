@@ -1,6 +1,6 @@
 ---
 // Veilmend hub on /tools/privacy, mounted three times by src/pages/tools/[category].astro:
-//   part="tools"  the privacy tool cards, grouped by what you're about to share (each tool once), plus sister-brand helpers;
+//   part="tools"  the privacy tool cards, each under the moment it helps with (each tool once), plus sister-brand helpers;
 //   part="about"  the "always review" note and how it stays private (main column);
 //   part="guides" published Veilmend guides (side column, under the FAQ).
 // Tools still "coming-soon" in src/tools.js are skipped; a live privacy tool missing from the groups lands in "More".
@@ -24,9 +24,10 @@ const extra = (slug: string, e: Omit<Extra, "slug" | "brand" | "icon"> & { icon?
 const noNew = <T extends { tag?: string }>(t: T): T => ({ ...t, tag: t.tag?.split(" · ").filter((x) => x !== "New").join(" · ") || undefined });
 
 const groups = [
-  { id: "photo", title: "Before you share a photo", slugs: ["remove-photo-metadata", "screenshot-scrubber"],
+  { id: "photo", title: "Before you share a photo", slugs: ["remove-photo-metadata"],
     // Picmend's blur faces tool, cross-listed while it is live.
     extras: extra("blur-face", { name: "Blur faces", url: "/tools/image/blur-face", note: "Find faces, then cover them and number plates.", icon: "image" }) },
+  { id: "screenshot", title: "Before you post a screenshot", slugs: ["screenshot-scrubber"], extras: [] as Extra[] },
   { id: "ai", title: "Before you paste into AI", slugs: ["text-scrubber"], extras: [] as Extra[] },
   { id: "pdf", title: "Before you send a PDF", slugs: ["pdf-scrubber"],
     extras: extra("redact-pdf", { name: "Redact PDF", url: "/tools/pdf/redact-pdf", note: "Remove the text and images under the boxes you draw, not just cover them." }) },
@@ -34,12 +35,11 @@ const groups = [
 ];
 const placed = new Set(groups.flatMap((g) => g.slugs));
 const rest = TOOLS.filter((t) => t.category === c.id && !placed.has(t.slug)).map((t) => t.slug);
-const shown = [...groups, ...(rest.length ? [{ id: "more", title: "More privacy tools", slugs: rest, extras: [] as Extra[] }] : [])]
+const shown = [...groups, ...rest.map((slug) => ({ id: slug, title: "More from Veilmend", slugs: [slug], extras: [] as Extra[] }))]
   .map((g) => ({ ...g, tools: g.slugs.map(tool).filter((t) => !!t) }))
-  .filter((g) => g.tools.length > 0 || g.extras.length > 0)
-  .map((g) => ({ ...g, span: Math.max(1, g.tools.length) }));
-// Wide screens: one column per card, so every card sits in one row and a group with two tools spans two columns.
-const cols = shown.reduce((n, g) => n + g.span, 0);
+  .filter((g) => g.tools.length > 0 || g.extras.length > 0);
+// One cell per card, each with its own heading, so no column ends in a gap.
+const cells = shown.filter((g) => g.tools.length > 0);
 
 const has = (slug: string) => TOOLS.some((t) => t.slug === slug);
 const hasRedact = has("redact-pdf");
@@ -49,11 +49,11 @@ const guides = part === "guides" ? (await getArticles()).filter((a) => (a.data a
 {part === "tools" && (
   <section class="vm-tools" aria-labelledby="vm-what" data-category={c.id}>
     <h2 id="vm-what">What Veilmend does <span>Pick the moment that fits.</span></h2>
-    <div class:list={["vm-groups", { row: cols <= 6 }]} style={`--cols:${cols}`}>
-      {shown.map((g) => (
-        <div class="vm-group" id={`vm-${g.id}`} style={`--span:${g.span}`}>
+    <div class:list={["vm-groups", { row: cells.length <= 6 }]}>
+      {cells.map((g) => (
+        <div class="vm-group" id={`vm-${g.id}`}>
           <h3>{g.title}</h3>
-          <div class="vm-cards">{g.tools.map((t) => <ToolCard tool={noNew(t)} level={4} />)}</div>
+          {g.tools.map((t) => <ToolCard tool={noNew(t)} level={4} />)}
         </div>
       ))}
     </div>
@@ -110,21 +110,18 @@ const guides = part === "guides" ? (await getArticles()).filter((a) => (a.data a
   .vm-tools { margin-top: 36px; }
   .vm-tools h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0 0 16px; color: var(--ink); font-size: 24px; letter-spacing: -.02em; }
   .vm-tools h2 span { font-size: 15.5px; font-weight: 500; letter-spacing: 0; color: var(--ink-2); }
-  .vm-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; align-items: start; }
-  .vm-group { display: grid; gap: 12px; padding-top: 12px; border-top: 3px solid var(--vm-rose-deep); }
-  .vm-group h3 { margin: 0; color: var(--ink); font-size: 17px; letter-spacing: -.01em; }
-  .vm-cards { display: grid; gap: 12px; }
-  @media (min-width: 1400px) {
-    .vm-groups.row { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
-    .vm-groups.row .vm-group { grid-column: span var(--span); }
-    .vm-groups.row .vm-cards { grid-template-columns: repeat(var(--span), minmax(0, 1fr)); }
-  }
+  /* Up to three a row, one row when wide. The cards stretch, so the last row always fills the width. */
+  .vm-groups { display: flex; flex-wrap: wrap; gap: 20px 16px; }
+  .vm-group { flex: 1 1 max(min(280px, 100%), 30%); min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .vm-group h3 { margin: 0; color: var(--ink); font-size: 16px; letter-spacing: -.01em; }
+  .vm-group > :global(.tcard-x) { flex: 1; }
+  @media (min-width: 1400px) { .vm-groups.row { flex-wrap: nowrap; } .vm-groups.row .vm-group { flex: 1 1 0; } }
   /* Sister-brand tools: one full-width row, split evenly (one per column on phones). */
   .vm-extras { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); }
   .vm-extras li, .vm-extras a { height: 100%; box-sizing: border-box; }
-  .vm-extras a { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; border: 1px dashed var(--hairline); color: inherit; text-decoration: none; }
+  .vm-extras a { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: var(--radius-card); border: var(--edge-2); background: var(--surface); color: inherit; text-decoration: none; }
   .vm-extras a:hover { background: var(--vm-rose-soft); }
-  .vm-extras a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .vm-extras a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .vm-ico { flex: 0 0 40px; width: 40px; height: 40px; }
   .vm-ico :global(.tool-icon) { display: block; width: 100%; height: 100%; }
   .vm-ico :global(.tool-icon-fallback) { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--paper-2); color: var(--ink); }

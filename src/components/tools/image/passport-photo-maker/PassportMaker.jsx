@@ -5,8 +5,11 @@
 // background with the existing on-device background remover.
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useFileDrop } from "../../pdf/useFileDrop.js";
-import { Group, Seg } from "../BatchTool.jsx";
+import { Group, Row, Seg } from "../BatchTool.jsx";
 import ModelGate from "../ModelGate.jsx";
+import { UploadArt } from "../../UploadArt.jsx";
+import { Progress, Stamp } from "../../Progress.jsx";
+import { Nudge } from "../../Nudge.jsx";
 import { decode, kb, save } from "../../../../lib/image/core.js";
 import { checkFile, checkPixels, explainDecodeError, IMAGE_ACCEPT } from "../../../../lib/image/errors.js";
 import { AI_MODELS, aiSeen, findFaces, markAiSeen, removeBackground } from "../../../../lib/image/editor/ai.js";
@@ -25,7 +28,8 @@ const OTHER = [
 ];
 const SWATCHES = [["#ffffff", "White"], ["#f2f2f2", "Light grey"], ["#dbe9f6", "Light blue"], ["#2f5d9a", "Blue"]];
 const MAX_DETECT = 1024; // the face finder sees a copy at most this big
-const DATE = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+/** 21 Dec 2026, the same as fmtDate in lib/content.js (which can't load in the browser). */
+const DATE = (iso) => { const [y, m, d] = iso.split("-"); return `${+d} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[m - 1]} ${y}`; };
 const sizeText = (p, out) => p.kind === "print"
   ? `${p.widthIn ? `${p.widthIn} × ${p.heightIn} in (${p.widthMm} × ${p.heightMm} mm)` : `${p.widthMm} × ${p.heightMm} mm`}, ${out.w} × ${out.h} px at ${DPI} dpi`
   : out ? `${out.w} × ${out.h} px` : `your whole photo, at least ${p.minPx.w} × ${p.minPx.h} px`;
@@ -215,6 +219,7 @@ export default function PassportMaker() {
   const modeBar = (
     <div className="pm-bar">
       <Group label="Use"><Seg label="Use" value={use} onChange={(u) => { setUse(u); setBgGate(false); }} options={[["official", "Passport or visa"], ["other", "CV, ID badge or other non-official use"]]} /></Group>
+      <Row />
       {official ? (
         <Group label="Document" grow>
           <select id={ids.doc} className="pp-sel" aria-label="Document" value={presetId} onChange={(e) => setPresetId(e.target.value)}>
@@ -240,11 +245,12 @@ export default function PassportMaker() {
       <div className={`pmx pp${drag ? " drag" : ""}`}>
         <div className="pm-shell">
           {modeBar}
-          {info}
           <div className={`p2h stage pm-stage${drag ? " drag" : ""}${busy ? " busy" : ""}`}>
             {picker}
+            <UploadArt kind="photo" />
             <div className="copy">
               <p className="p2h-t">{drag ? "Drop it. Nothing leaves your device." : busy ? "Opening your photo…" : "Drop a photo of your face, taken straight on against a plain wall"}</p>
+              {busy && <Progress label="Opening your photo" />}
               {!busy && <button type="button" className="btn primary pick" onClick={() => inputRef.current?.click()}>Choose photo</button>}
               {err && <div className="tk-alert danger" role="alert">{err}</div>}
               <ul className="facts">
@@ -253,6 +259,7 @@ export default function PassportMaker() {
               </ul>
             </div>
           </div>
+          {info}
         </div>
       </div>
     );
@@ -265,8 +272,8 @@ export default function PassportMaker() {
     <div className={`pmx pp${drag ? " drag" : ""}`}>
       {picker}
       <div className="pm-shell pm-shell-flat">{modeBar}{info}</div>
-      <div className="pp-work">
-        <div className="pp-left">
+      <div className="pp-work tp-land">
+        <div className="pp-left wb-panel lift">
           {crop && <Frame base={work} crop={crop} setCrop={setCrop} out={out} guides={guided ? guides : null} setGuides={setGuides} band={band} preset={preset} movable={preset.crop} />}
           {preset.crop && crop && (
             <div className="pp-ctrls" role="group" aria-label="Crop">
@@ -279,6 +286,13 @@ export default function PassportMaker() {
                   onChange={(e) => setCrop({ ...crop, a: (+e.target.value * Math.PI) / 180 })} />
                 <span className="pm-val">{((crop.a * 180) / Math.PI).toFixed(1)}°</span>
               </label>
+            </div>
+          )}
+          {preset.crop && crop && (
+            <div className="pp-nudges">
+              <Nudge label="photo" onMove={(x, y) => setCrop({ ...crop, cx: crop.cx - x * 0.01 * out.h * crop.k, cy: crop.cy - y * 0.01 * out.h * crop.k })} />
+              {guided && <Nudge label="top of head line" vertical onMove={(_x, y) => setGuides(moveGuide("crown", toOut(crop, out, guides.crown).y + y * 0.01 * out.h, guides, crop, out))} />}
+              {guided && <Nudge label="chin line" vertical onMove={(_x, y) => setGuides(moveGuide("chin", toOut(crop, out, guides.chin).y + y * 0.01 * out.h, guides, crop, out))} />}
             </div>
           )}
           <div className="pp-btns">
@@ -306,7 +320,7 @@ export default function PassportMaker() {
               </div>
               {cut ? <p className="pp-note">Background changed on this device. Pick another colour any time.</p>
                 : bgGate ? <ModelGate model={AI_MODELS["remove-bg"]} load={(onP, signal) => removeBackground(base, onP, signal)} onReady={(c) => setCut(c)}>{() => null}</ModelGate>
-                  : <button type="button" className="btn primary" onClick={() => setBgGate(true)}>Change background</button>}
+                  : <button type="button" className="btn ghost" onClick={() => setBgGate(true)}>Change background</button>}
             </section>
           )}
           <section className="pp-card" aria-labelledby="pp-checks-h">
@@ -330,7 +344,8 @@ export default function PassportMaker() {
               ))}
             </div>
             {prints && <p className="pp-note">Print at 100% or “actual size”, never “fit to page”. Measure one photo with a ruler before you cut.</p>}
-            {saved && <p className="pp-note" role="status">Saved {saved.name} ({kb(saved.size)}).{official && preset.fileSize?.minKB && saved.size < preset.fileSize.minKB * 1000 ? ` That is under the ${preset.fileSize.minKB} KB minimum: use a bigger photo.` : ""}</p>}
+            {busy && <Progress label="Making your file" />}
+            {saved && <p className="pp-note" role="status"><Stamp /> Saved {saved.name} ({kb(saved.size)}).{official && preset.fileSize?.minKB && saved.size < preset.fileSize.minKB * 1000 ? ` That is under the ${preset.fileSize.minKB} KB minimum: use a bigger photo.` : ""}</p>}
           </section>
         </div>
       </div>
@@ -356,14 +371,14 @@ function PresetInfo({ p, out, id }) {
 }
 
 function FaceFinder({ find, onFind }) {
-  if (find.s === "running") return <p className="pp-card pp-find" role="status">{find.text}</p>;
+  if (find.s === "running") return <p className="pp-card pp-find" role="status">{find.text}<Progress label="Finding your face" /></p>;
   if (find.s === "found") return <p className="pp-card pp-find" role="status">Face found. The guides show where we think your crown and chin are. Move them if they are off.</p>;
-  if (find.s === "none") return <p className="pp-card pp-find warn" role="status">No face found, place the guides yourself: drag the top line to the top of your head and the bottom line to your chin, then press Fit crop to guides.</p>;
+  if (find.s === "none") return <p className="pp-card pp-find warn" role="status">No face found, place the guides yourself: move the top line to the top of your head and the bottom line to your chin, then press Fit crop to guides.</p>;
   return (
     <div className="pp-card pp-find">
       {find.s === "error" && <p role="alert">{find.text}</p>}
       <p>Find your face automatically to place the guides. The face finder runs on this device and downloads once (about 14 MB). Or place the guides yourself.</p>
-      <button type="button" className="btn primary" onClick={onFind}>{find.s === "error" ? "Try again" : "Find my face"}</button>
+      <button type="button" className="btn ghost" onClick={onFind}>{find.s === "error" ? "Try again" : "Find my face"}</button>
     </div>
   );
 }
@@ -391,7 +406,7 @@ function Frame({ base, crop, setCrop, out, guides, setGuides, band, preset, mova
   useEffect(() => {
     // Measure the column, not the wrapper, so a wide frame can't hold its own box open.
     const el = wrap.current?.parentElement; if (!el) return;
-    const ro = new ResizeObserver(() => setW(el.clientWidth - 24));
+    const ro = new ResizeObserver(() => setW(el.clientWidth - 48));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -446,14 +461,17 @@ function Frame({ base, crop, setCrop, out, guides, setGuides, band, preset, mova
   );
 }
 
-function Guide({ which, label, y, dispH, preset, guides, setGuides, crop, out, s }) {
+/** Guides with one line moved to `oy` (output pixels), kept inside the photo and clear of the other line. */
+function moveGuide(which, oy, guides, crop, out) {
   const minGap = 0.05 * out.h;
-  const setY = (oy) => {
-    const other = toOut(crop, out, guides[which === "crown" ? "chin" : "crown"]).y;
-    const v = which === "crown" ? Math.min(oy, other - minGap) : Math.max(oy, other + minGap);
-    const clamped = Math.max(0, Math.min(out.h, v));
-    setGuides({ ...guides, [which]: toSrc(crop, out, { x: out.w / 2, y: clamped }) });
-  };
+  const other = toOut(crop, out, guides[which === "crown" ? "chin" : "crown"]).y;
+  const v = which === "crown" ? Math.min(oy, other - minGap) : Math.max(oy, other + minGap);
+  const clamped = Math.max(0, Math.min(out.h, v));
+  return { ...guides, [which]: toSrc(crop, out, { x: out.w / 2, y: clamped }) };
+}
+
+function Guide({ which, label, y, dispH, preset, guides, setGuides, crop, out, s }) {
+  const setY = (oy) => setGuides(moveGuide(which, oy, guides, crop, out));
   const drag = useRef(false);
   const top = y;
   const pct = (top / dispH) * 100;

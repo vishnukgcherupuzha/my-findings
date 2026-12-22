@@ -1,3 +1,5 @@
+import { UploadArt } from "../UploadArt.jsx";
+import { Progress, Stamp } from "../Progress.jsx";
 import { downloadBlob } from "../../../lib/pdf/engine/files.js";
 import { useEffect, useRef, useState } from "react";
 import { useFileDrop } from "./useFileDrop.js";
@@ -60,22 +62,14 @@ export default function PdfToHtml() {
   return (
     <div className={`p2h stage${drag ? " drag" : ""}${busy ? " busy" : ""}`} aria-busy={busy}>
       {picker}
-      <div className="sheet" aria-hidden="true">
-        <span className="corner" />
-        <i className="ln w90" /><i className="ln w70" /><i className="ln w80" /><i className="ln w40" />
-        <div className="seam"><span>PDF</span><span>HTML</span></div>
-        <code>&lt;section&gt;</code>
-        <code className="in">&lt;span style=…&gt;</code>
-        <code className="in">&lt;img class="bg"&gt;</code>
-        <code>&lt;/section&gt;</code>
-      </div>
+      <UploadArt label={["PDF", "HTML"]} />
 
       {busy ? (
         <div className="copy" role="status">
           <p className="big">{state.total ? <>{state.done}<span>/{state.total}</span></> : "…"}</p>
           <h2>{state.total ? "Converting pages" : "Opening your PDF"}</h2>
           <p className="fname" title={state.name}>{state.name}</p>
-          <div className="meter"><i style={{ width: `${pct}%` }} /></div>
+          <Progress label="Converting" value={state.total ? pct : undefined} />
         </div>
       ) : (
         <div className="copy">
@@ -94,7 +88,7 @@ export default function PdfToHtml() {
 
 // Injected only into the on-page preview (never into the downloaded file): lets the sidebar
 // jump to pages / zoom, and reports which page is in view.
-const BRIDGE = `<style>html,body{background:transparent!important}body{padding:76px 0 32px!important}.pg{width:min(calc(100% - 48px),calc(var(--w)*var(--z,1)*1px))!important;margin-bottom:24px!important;border-radius:4px;box-shadow:0 2px 4px rgba(40,44,28,.08),0 18px 40px -16px rgba(40,44,28,.35)!important}</style>
+const BRIDGE = `<style>html,body{background:transparent!important}body{padding:76px 0 32px!important}.pg{width:min(calc(100% - 48px),calc(var(--w)*var(--z,1)*1px))!important;margin-bottom:24px!important;border-radius:4px;box-shadow:none!important;outline:1px solid rgba(40,44,28,.22)}</style>
 <script>(function(){var R=document.documentElement,P=function(){return [].slice.call(document.querySelectorAll('.pg'))},cur=0,z=1;
 function rescale(){dispatchEvent(new Event('resize'))}
 function setZoom(m){var ps=P();if(!ps.length)return;var w=parseFloat(ps[0].style.getPropertyValue('--w')),h=parseFloat(ps[0].style.getPropertyValue('--h'));
@@ -158,11 +152,11 @@ function Workspace({ state, drag, picker, onAnother, onDownload, onOpen }) {
   return (
     <div className={`p2h done ws${drag ? " drag" : ""}`}>
       {picker}
-      <aside className="side">
+      <aside className="side wb-panel lift">
         <div className="side-head">
           <a className="label crumb" href="/tools/pdf">PDF tools / PDF to HTML</a>
           <h1 title={state.name}>{state.title || base}</h1>
-          <p className="meta">{state.pages} {state.pages === 1 ? "page" : "pages"}, {fmtSize(state.size)}, ready in {(state.ms / 1000).toFixed(1)}s</p>
+          <p className="meta"><Stamp /> {state.pages} {state.pages === 1 ? "page" : "pages"}, {fmtSize(state.size)}, ready in {(state.ms / 1000).toFixed(1)}s</p>
         </div>
 
         <div className="get">
@@ -171,8 +165,8 @@ function Workspace({ state, drag, picker, onAnother, onDownload, onOpen }) {
             <span>Download HTML<small>{base}.html</small></span>
           </button>
           <div className="row">
-            <button type="button" className="ghost" onClick={onOpen}>Open in new tab</button>
-            <button type="button" className="ghost" onClick={copyHtml} aria-live="polite">{copied ? "Copied" : "Copy HTML"}</button>
+            <button type="button" className="ghost wb-btn" onClick={onOpen}>Open in new tab</button>
+            <button type="button" className="ghost wb-btn" onClick={copyHtml} aria-live="polite">{copied ? "Copied" : "Copy HTML"}</button>
           </div>
         </div>
 
@@ -182,37 +176,37 @@ function Workspace({ state, drag, picker, onAnother, onDownload, onOpen }) {
 
         <nav className="thumbs" ref={thumbsRef} aria-label="Pages">
           {state.thumbs.map((src, i) => (
-            <button type="button" key={i} data-n={i + 1} className={page === i + 1 ? "on" : ""} aria-current={page === i + 1 ? "page" : undefined} onClick={() => go(i + 1)}>
+            <button type="button" key={i} data-n={i + 1} className={`wb-tile${page === i + 1 ? " on" : ""}`} aria-current={page === i + 1 ? "page" : undefined} onClick={() => go(i + 1)}>
               <img src={src} alt="" loading="lazy" />
               <span>{i + 1}</span>
             </button>
           ))}
         </nav>
 
-        <button type="button" className={`another${drag ? " hot" : ""}`} onClick={onAnother}>
+        <button type="button" className={`another wb-drop${drag ? " hot" : ""}`} onClick={onAnother}>
           <strong>{drag ? "Drop to convert this PDF" : "Convert another PDF"}</strong>
           <small>Click or drop a file anywhere</small>
         </button>
       </aside>
 
       <section className="viewer" aria-label="Converted page preview">
-        <div className="vbar">
+        <div className="vbar wb-bar">
           <div className="pager">
-            <button type="button" className="icon" onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page">‹</button>
+            <button type="button" className="icon wb-btn" onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page">‹</button>
             <label>
               <span className="sr">Page</span>
               <input type="number" min="1" max={state.pages} value={page} onChange={(e) => e.target.value && go(+e.target.value, false)} />
             </label>
             <span className="of">of {state.pages}</span>
-            <button type="button" className="icon" onClick={() => go(page + 1)} disabled={page >= state.pages} aria-label="Next page">›</button>
+            <button type="button" className="icon wb-btn" onClick={() => go(page + 1)} disabled={page >= state.pages} aria-label="Next page">›</button>
           </div>
           <div className="zoom">
-            <button type="button" className="icon" onClick={() => zoomBy(1 / 1.2)} aria-label="Zoom out">−</button>
+            <button type="button" className="icon wb-btn" onClick={() => zoomBy(1 / 1.2)} aria-label="Zoom out">−</button>
             <span className="pct">{Math.round(zoom * 100)}%</span>
-            <button type="button" className="icon" onClick={() => zoomBy(1.2)} aria-label="Zoom in">+</button>
+            <button type="button" className="icon wb-btn" onClick={() => zoomBy(1.2)} aria-label="Zoom in">+</button>
             <span className="sep" />
-            <button type="button" className="fit" onClick={() => send({ zoom: "page" })}>Fit page</button>
-            <button type="button" className="fit" onClick={() => send({ zoom: "width" })}>Fit width</button>
+            <button type="button" className="fit wb-btn" onClick={() => send({ zoom: "page" })}>Fit page</button>
+            <button type="button" className="fit wb-btn" onClick={() => send({ zoom: "width" })}>Fit width</button>
           </div>
         </div>
         <iframe ref={frame} className="out" title="Converted HTML" srcDoc={srcDoc} sandbox="allow-scripts allow-popups" />

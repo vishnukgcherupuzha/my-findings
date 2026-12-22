@@ -2,6 +2,8 @@
 // Built for hundreds of photos: the list is a fixed-height virtualised scroller (only visible rows are in the DOM),
 // photos are decoded one or two at a time and released straight after (only the small output blob is kept),
 // thumbnails are tiny 96px JPEGs, and React state is flushed in batches rather than once per photo.
+import { UploadArt } from "../UploadArt.jsx";
+import { Progress, Stamp } from "../Progress.jsx";
 import { useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Button } from "../../ui/Button.jsx";
@@ -21,7 +23,7 @@ async function thumb(src) {
 }
 
 /**
- * @param {{ opts: any, process: (src: ImageBitmap, file: File, opts: any) => Promise<{ blob: Blob, name: string, note?: string, w: number, h: number }>,
+ * @param {{ opts: any, process: (src: ImageBitmap, file: File, opts: any) => Promise<{ blob: Blob, name: string, note?: string, w: number, h: number, kept?: boolean }>,
  *   options: import("react").ReactNode, hero: { title: string, facts: [string, string][], art?: import("react").ReactNode }, zipName: string, verb: string,
  *   accept?: string, maxBytes?: number, maxPixels?: number }} p
  * Files that fail `checkFile` (type, size) get an error row and are never decoded. Decode failures and photos over
@@ -57,7 +59,7 @@ export default function BatchTool({ opts, process, options, hero, zipName, verb,
           const prev = itemsRef.current.get(it.id);
           if (prev?.thumb) URL.revokeObjectURL(prev.thumb);
           const th = await thumb(src); // await first: `pending` may be swapped by a flush meanwhile
-          pending.set(it.id, { ...it, ...r, error: null, thumb: th });
+          pending.set(it.id, { ...it, kept: false, note: undefined, ...r, error: null, thumb: th });
         } catch (e) {
           pending.set(it.id, { ...it, error: e?.message || String(e) });
         } finally { src?.close?.(); }
@@ -109,16 +111,16 @@ export default function BatchTool({ opts, process, options, hero, zipName, verb,
   if (!items.length) {
     return (
       <div className="pmx"><div className="pm-shell">
-        <div className="pm-bar">{options}</div>
         <div className={`p2h stage pm-stage${drag ? " drag" : ""}`}>
           {picker}
-          <div className="sheet pm-sheet" aria-hidden="true"><span className="corner" />{hero.art ?? <span className="pm-photo"><i /></span>}</div>
+          <UploadArt kind="photo" />
           <div className="copy">
             <p className="p2h-t">{drag ? "Drop them. Nothing leaves your device." : hero.title}</p>
             <button type="button" className="btn primary pick" onClick={() => inputRef.current?.click()}>Choose photos</button>
             <ul className="facts">{hero.facts.map(([b, t]) => <li key={b}><b>{b}</b> {t}</li>)}</ul>
           </div>
         </div>
+        <div className="pm-bar">{options}</div>
       </div></div>
     );
   }
@@ -128,15 +130,15 @@ export default function BatchTool({ opts, process, options, hero, zipName, verb,
       {picker}
       <div className="pm-shell pm-shell-flat"><div className="pm-bar">{options}</div></div>
       <div className="mdr-bar tk-card">
-        <span className="mdr-count"><b>{ok.length}</b> of {items.length} photo{items.length === 1 ? "" : "s"} {verb}{busy ? "…" : ""}{drag ? ". Drop to add more" : ""}</span>
+        <span className="mdr-count" role="status">{!busy && ok.length > 0 && <><Stamp /> </>}<b>{ok.length}</b> of {items.length} photo{items.length === 1 ? "" : "s"} {ok.length && ok.every((i) => i.kept) ? "ready" : verb}{busy ? "…" : ""}{drag ? ". Drop to add more" : ""}</span>
         <span className="mdr-bar-btns">
           {ok.length > 1 && <button type="button" className="btn primary" onClick={downloadAll} disabled={busy}>Download all as ZIP</button>}
           <Button variant="outline" onClick={() => inputRef.current?.click()}>Add photos</Button>
           <Button variant="ghost" onClick={clear}>Clear</Button>
         </span>
       </div>
-      {busy && <div className="pm-prog" role="progressbar" aria-label="Processing photos" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={done}><i style={{ width: `${(done / items.length) * 100}%` }} /></div>}
-      <div className="pm-list tk-card" ref={scroller} role="list" aria-label={`${items.length} photos`} style={{ "--rows": Math.min(items.length, 7) }}>
+      {busy && <Progress label="Processing photos" value={(done / items.length) * 100} />}
+      <div className="pm-list tk-card tp-land" ref={scroller} role="list" aria-label={`${items.length} photos`} style={{ "--rows": Math.min(items.length, 7) }}>
         <div style={{ height: virt.getTotalSize(), position: "relative" }}>
           {virt.getVirtualItems().map((v) => {
             const it = items[v.index];
@@ -146,10 +148,11 @@ export default function BatchTool({ opts, process, options, hero, zipName, verb,
                 <div className="pm-li-meta">
                   <b className="pm-li-name">{it.error ? it.name : it.outName ?? it.name}</b>
                   {it.error ? <span className="pm-li-err" role="alert">{it.error}</span>
+                    : it.kept ? <span className="pm-li-size">{it.note} · {kb(it.blob.size)} · {it.w}×{it.h}</span>
                     : it.blob ? <span className="pm-li-size">{kb(it.before)} → <b>{kb(it.blob.size)}</b> · {it.w}×{it.h}{it.note ? ` · ${it.note}` : ""}{it.blob.size < it.before && <> · <b className="pm-save">−{Math.round((1 - it.blob.size / it.before) * 100)}%</b></>}</span>
                     : <span className="pm-li-size">Waiting…</span>}
                 </div>
-                {it.blob && !it.error && <button type="button" className="btn primary pm-li-dl" onClick={() => save(it.blob, it.outName)} aria-label={`Download ${it.outName}`}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg><span>Download</span></button>}
+                {it.blob && !it.error && <button type="button" className={`btn ${ok.length > 1 ? "ghost" : "primary"} pm-li-dl`} onClick={() => save(it.blob, it.outName)} aria-label={`Download ${it.outName}`}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg><span>Download</span></button>}
                 <button type="button" className="pm-li-x" onClick={() => remove(it.id)} aria-label={`Remove ${it.name}`}>×</button>
               </div>
             );

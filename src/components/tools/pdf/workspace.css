@@ -2,77 +2,72 @@
    Layout: left panel (file, main action, options, page thumbnails) + viewer (pages, floating page/zoom bar).
    Class names keep the original .p2h prefix so existing PDF to HTML markup is unchanged. */
 /* ---------- Workspace (after conversion): sidebar + full-height viewer ---------- */
-.p2h button { font: inherit; cursor: pointer; }
+.p2h button:where(:not(.ui-btn)) { font: inherit; cursor: pointer; }
+.p2h button:where(.btn) { font-weight: 650; }
 /* The workspace is an app view: it owns the viewport, so the page itself never scrolls. */
 body:has(.p2h.ws) { height: 100dvh; overflow: hidden; }
 body:has(.p2h.ws) > .site-foot { display: none; }
 .tool:has(.p2h.ws) { max-width: none; padding: 0; }
 .tool:has(.p2h.ws) .intro { display: none; }
 .p2h.ws {
-  display: grid; grid-template-columns: 340px minmax(0, 1fr);
+  display: grid; grid-template-columns: 356px minmax(0, 1fr);
   height: calc(100dvh - 64px); min-height: 560px; border-top: 1px solid var(--hairline);
+  background: radial-gradient(circle, var(--dot) 1.4px, transparent 1.6px) 0 0 / 28px 28px var(--paper-2);
 }
 
-.p2h .side { display: flex; flex-direction: column; gap: 20px; min-height: 0; padding: 24px 22px 20px; border-right: 1px solid var(--hairline); background: var(--paper); }
+.p2h .side { display: flex; flex-direction: column; gap: 16px; min-height: 0; margin: 16px 0 16px 16px; padding: 20px; }
+/* Groups in the panel: the same light dashed line and space between each. */
+.p2h .side > :is(.opts, .opt, .rdx-list, .thumbs), .p2h .side .opts > * + :is(.opt, .stp-check) { border-top: 1px dashed var(--hairline); padding-top: 16px; }
 .p2h .side-head h1 { margin: 8px 0 6px; font-size: 28px; line-height: 1.08; letter-spacing: -.035em; font-weight: 800; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .p2h .side-head .meta { margin: 0; color: var(--ink-2); font-size: 14px; }
 .p2h .crumb { text-decoration: none; }
 .p2h .crumb:hover { color: var(--ink); }
 
 .p2h .get { display: grid; gap: 8px; }
-.p2h .dl { width: 100%; justify-content: flex-start; padding: 14px 20px; border: 0; border-radius: 20px; }
+.p2h .dl { width: 100%; justify-content: flex-start; padding: 14px 20px; }
 .p2h .dl span { display: grid; text-align: left; line-height: 1.2; font-weight: 700; font-size: 16px; }
 .p2h .dl small { font-weight: 500; font-size: 12.5px; opacity: .7; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .p2h .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.p2h button.ghost { padding: 10px 12px; border-radius: 999px; background: transparent; color: var(--ink); border: 1.5px solid var(--hairline); font-weight: 600; font-size: 14px; transition: border-color .15s; }
-.p2h button.ghost:hover { border-color: var(--ink-3); }
-.p2h .warn { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--sage-soft); color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
+.p2h button.ghost { padding: 10px 12px; font-weight: 600; font-size: 14px; }
+.p2h .warn { margin: 0; padding: 10px 14px; border: var(--edge-2); border-radius: var(--radius-btn); background: var(--sage-soft); color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
 
-.p2h .thumbs { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); align-content: start; gap: 14px 10px; padding: 4px 4px 8px; margin: 0 -4px; scrollbar-width: thin; }
-.p2h .thumbs button { display: grid; gap: 5px; padding: 0; border: 0; background: none; color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
-.p2h .thumbs img { width: 100%; display: block; border-radius: 4px; background: #fff; outline: 1.5px solid var(--hairline); transition: outline-color .15s, transform .15s; }
-.p2h .thumbs button:hover img { outline-color: var(--ink-3); }
+.p2h .thumbs { flex: 1 0 200px; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 12px 10px; padding: 16px 5px 8px; margin: 0 -5px; scrollbar-width: thin; }
+.p2h .thumbs button { display: grid; gap: 5px; padding: 0; border: 0; background: none; color: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.p2h .thumbs button.wb-tile { align-content: start; padding: 6px; }
+.p2h .thumbs img { width: 100%; display: block; border-radius: 4px; background: #fff; outline: 1px solid var(--hairline); }
 .p2h .thumbs button.on { color: var(--ink); font-weight: 700; }
-.p2h .thumbs button.on img { outline: 3px solid var(--lime); outline-offset: 1px; }
-.p2h .thumbs button:focus-visible { outline: none; }
-.p2h .thumbs button:focus-visible img { outline: 3px solid var(--ink); }
 
-.p2h .another { display: grid; gap: 2px; padding: 14px 16px; border-radius: 18px; border: 1.5px dashed var(--hairline); background: transparent; color: var(--ink); text-align: left; transition: background .2s, border-color .2s; }
+.p2h .another { display: grid; gap: 2px; padding: 12px 16px; color: var(--ink); text-align: left; }
 .p2h .another small { color: var(--ink-3); font-size: 12.5px; }
-.p2h .another:hover { border-color: var(--ink-3); }
-.p2h .another.hot { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
-.p2h .another.hot small { color: var(--on-lime); }
+.p2h .side .another:hover:not(:disabled) { background: var(--sage-soft); }
+.p2h .side .another.hot { background: var(--brand-fill); color: var(--on-brand); }
+.p2h .another.hot small { color: inherit; }
 
-.p2h .viewer { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--paper-2); isolation: isolate; }
-.p2h .viewer::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: radial-gradient(circle, var(--dot) 1.4px, transparent 1.6px); background-size: 28px 28px; }
-.p2h.drag .viewer::after { content: "Drop to convert"; position: absolute; inset: 12px; display: grid; place-items: center; border-radius: 24px; background: color-mix(in srgb, var(--lime) 85%, transparent); color: var(--on-lime); font-size: 32px; font-weight: 800; letter-spacing: -.03em; pointer-events: none; }
+.p2h .viewer { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; isolation: isolate; }
+.p2h.drag .viewer::after { content: "Drop to convert"; position: absolute; inset: 12px; display: grid; place-items: center; border: var(--edge-1); border-radius: var(--radius-card); background: color-mix(in srgb, var(--brand-fill) 88%, transparent); color: var(--on-brand); font-size: 32px; font-weight: 800; letter-spacing: -.03em; pointer-events: none; }
 .p2h .vbar {
   position: absolute; z-index: 2; left: 50%; top: 16px; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 14px; padding: 6px 8px; border-radius: 999px;
-  background: var(--solid); color: var(--on-solid); box-shadow: var(--shadow); white-space: nowrap;
+  display: flex; align-items: center; gap: 14px; padding: 7px; color: var(--ink); white-space: nowrap;
 }
-.p2h .vbar > div { display: flex; align-items: center; gap: 4px; }
-.p2h .vbar .icon { width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 20px; line-height: 1; display: grid; place-items: center; }
-.p2h .vbar .icon:hover:not(:disabled) { background: rgba(255,255,255,.12); }
-.p2h .vbar .icon:disabled { opacity: .3; cursor: default; }
-.p2h .vbar input { width: 44px; padding: 5px 0; border: 0; border-radius: 10px; background: rgba(255,255,255,.12); color: inherit; font: inherit; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.p2h .vbar > div { display: flex; align-items: center; gap: 6px; }
+.p2h .vbar .icon { width: 34px; height: 34px; padding: 0; font-size: 20px; line-height: 1; display: grid; place-items: center; }
+.p2h .vbar .icon:disabled { cursor: default; }
+.p2h .vbar input { box-sizing: border-box; width: 48px; height: 34px; padding: 0; border: var(--edge-ctl); border-radius: var(--radius-ctl); background: var(--surface); color: inherit; font: inherit; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
 .p2h .vbar input::-webkit-inner-spin-button { appearance: none; }
-.p2h .vbar .of, .p2h .vbar .pct { font-size: 14px; opacity: .75; font-variant-numeric: tabular-nums; }
+.p2h .vbar .of, .p2h .vbar .pct { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .p2h .vbar .pct { min-width: 44px; text-align: center; }
-.p2h .vbar .sep { width: 1px; height: 20px; margin: 0 6px; background: rgba(255,255,255,.2); }
-.p2h .vbar .fit { padding: 7px 12px; border: 0; border-radius: 999px; background: transparent; color: inherit; font-size: 13px; font-weight: 600; }
-.p2h .vbar .fit:hover { background: rgba(255,255,255,.12); }
-.p2h .vbar button:focus-visible, .p2h .vbar input:focus-visible { outline: 2px solid var(--lime); outline-offset: 1px; }
+.p2h .vbar .sep { width: 0; height: 20px; margin: 0 4px; border-left: 1px dashed var(--ctl-line); }
+.p2h .vbar .fit { height: 34px; padding: 0 12px; font-size: 13px; font-weight: 600; }
+.p2h .vbar input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .p2h .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.p2h .out { flex: 1; width: 100%; min-height: 0; border: 0; background: transparent; display: block; }
+.p2h .out { flex: 1; width: 100%; min-height: 0; border: 0; background: transparent; display: block; color-scheme: light; /* keeps the frame see-through in dark mode */ }
 
 @media (max-width: 900px) {
   body:has(.p2h.ws) { height: auto; overflow: visible; }
   .p2h.ws { grid-template-columns: minmax(0, 1fr); height: auto; }
-  .p2h .side { border-right: 0; border-bottom: 1px solid var(--hairline); padding: 18px 16px; gap: 14px; }
-  .p2h .thumbs { display: flex; overflow-x: auto; overflow-y: hidden; padding: 4px; }
-  .p2h .thumbs button { flex: 0 0 64px; }
-  .p2h .another { display: none; }
+  .p2h .side { margin: 16px 16px 4px; padding: 16px; }
+  .p2h .thumbs { display: flex; overflow-x: auto; overflow-y: hidden; flex: none; align-items: flex-start; padding: 16px 5px 8px; }
+  .p2h .thumbs button { flex: 0 0 76px; }
   .p2h .viewer { height: calc(100dvh - 64px); }
   .p2h .vbar { top: 10px; gap: 6px; }
   .p2h .vbar .zoom { display: none; }
@@ -82,51 +77,92 @@ body:has(.p2h.ws) > .site-foot { display: none; }
 .p2h.drag .viewer[data-drop]::after { content: attr(data-drop); }
 .p2h .pv-scroll { flex: 1; min-height: 0; overflow: auto; padding: 76px 24px 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 24px; overscroll-behavior: contain; }
 .p2h .pv-scroll > .pv-page { margin-inline: auto; }
-.p2h .pv-page { flex: none; position: relative; background: #fff; border-radius: 4px; overflow: hidden; box-shadow: 0 2px 4px rgba(40,44,28,.08), 0 18px 40px -16px rgba(40,44,28,.35); }
+.p2h .pv-page { flex: none; position: relative; background: #fff; border-radius: 4px; overflow: hidden; outline: 1px solid var(--ctl-line); }
 .p2h .pv-page > img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.p2h .pv-page.loading { background: linear-gradient(100deg, #fff 30%, #f3f1ea 50%, #fff 70%) 0 0 / 300% 100%; animation: pv-shimmer 1.2s linear infinite; }
-@keyframes pv-shimmer { to { background-position: -150% 0; } }
-@media (prefers-reduced-motion: reduce) { .p2h .pv-page.loading { animation: none; } }
+.p2h .pv-page.loading { background: #f3f1ea; }
 
 /* Compare toggle (Original / Compressed) in the viewer bar */
-.p2h .vbar .cmp { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(255,255,255,.1); }
-.p2h .vbar .cmp button { padding: 6px 12px; border: 0; border-radius: 999px; background: transparent; color: inherit; font-size: 13px; font-weight: 600; opacity: .75; }
-.p2h .vbar .cmp button[aria-pressed="true"] { background: var(--lime); color: var(--on-lime); opacity: 1; }
+.p2h .vbar .wb-seg { display: inline-flex; }
+.p2h .vbar .wb-seg button { min-height: 28px; padding: 0 12px; font-size: 13px; font-weight: 600; }
 
 /* Side-panel extras used by Compress / Image to PDF */
 .p2h .side { overflow-y: auto; scrollbar-width: thin; }
-.p2h .side .opts { display: grid; gap: 14px; }
-.p2h .side .opt { display: grid; gap: 6px; }
-.p2h .side .seg { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--paper-2); }
-.p2h .side .seg button { flex: 1; padding: 7px 8px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); font-size: 13px; font-weight: 600; }
-.p2h .side .seg button.on { background: var(--solid); color: var(--on-solid); }
-.p2h .side .seg button:disabled { opacity: .5; cursor: default; }
+.p2h .side .opts { display: grid; gap: 16px; }
+.p2h .side .opt { display: grid; gap: 8px; }
+.p2h .side .opt .label { display: flex; justify-content: space-between; align-items: baseline; color: var(--ink-2); }
+.p2h .side .opt .label output { color: var(--ink); font-weight: 700; }
+.p2h.ws .side .opt :is(input[type="text"], input[type="search"], input[type="number"]) { box-sizing: border-box; width: 100%; min-height: 42px; padding: 8px 12px; border: var(--edge-ctl); border-radius: var(--radius-ctl); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; }
+.p2h.ws .side .opt input[type]:is([type="text"], [type="search"], [type="number"]):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.p2h.ws .side .opt input[type][aria-invalid="true"] { border-color: var(--ui-danger); }
+.p2h .side .opt input[type="range"] { width: 100%; margin-inline: 0; }
+.p2h .side .rerr { color: var(--ui-danger); font-size: 12.5px; }
+.p2h .side .seg { display: flex; }
+/* Pick-one groups with a short hint under each name */
+.p2h.p2h .levels.wb-seg { display: grid; grid-template-columns: 1fr 1fr; }
+.p2h.p2h .levels.wb-seg button { display: grid; align-content: center; gap: 2px; min-width: 0; min-height: 46px; padding: 6px 4px; text-align: center; }
+.p2h.p2h .levels.wb-seg small { font-size: 11.5px; line-height: 1.2; opacity: 1; }
+.p2h.p2h.ws.p2i .levels.wb-seg, .p2h.p2h .levels.stp-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.p2h.p2h.ws.p2i .levels.wb-seg { padding: 3px; gap: 3px; border: var(--edge-2); border-radius: var(--radius-btn); background: var(--paper-2); }
+.p2h .side .seg button { flex: 1; min-height: 34px; padding: 4px 8px; font-size: 13px; font-weight: 600; }
+.p2h .side .wb-seg button:disabled { opacity: .5; cursor: default; }
 .p2h .side .stat { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 0; }
 .p2h .side .stat b { font-size: 40px; line-height: 1; letter-spacing: -.04em; font-weight: 800; color: var(--ink); }
 .p2h .side .stat span { color: var(--ink-2); font-size: 14px; }
 .p2h .side .busy { display: grid; gap: 6px; font-size: 13.5px; color: var(--ink-2); }
-.p2h .side .err { margin: 0; }
+.p2h .side .err { border: 1px solid currentColor; border-radius: var(--radius-btn); font-size: 14px; }
 .p2h .thumbs li { list-style: none; }
-.p2h .thumbs .acts { display: flex; justify-content: center; gap: 2px; opacity: 0; transition: opacity .12s; }
-.p2h .thumbs li:hover .acts, .p2h .thumbs li:focus-within .acts { opacity: 1; }
-.p2h .thumbs .acts button { width: 24px; height: 22px; display: grid; place-items: center; border-radius: 6px; color: var(--ink-2); }
+.p2h .thumbs li { padding: 6px; }
+.p2h .thumbs li > button { width: 100%; }
+.p2h .thumbs .acts { display: flex; justify-content: space-between; gap: 4px; margin-top: 6px; }
+.p2h .thumbs .acts button { width: 34px; height: 30px; display: grid; place-items: center; border-radius: 8px; color: var(--ink-2); }
 .p2h .thumbs .acts button:hover:not(:disabled) { background: var(--paper-2); color: var(--ink); }
 .p2h .thumbs .acts button:disabled { opacity: .3; }
 .p2h .thumbs li.dragging { opacity: .4; }
-.p2h .thumbs .tpage { display: grid; place-items: center; background: #fff; border-radius: 4px; outline: 1.5px solid var(--hairline); overflow: hidden; }
+.p2h .thumbs .tpage { display: grid; place-items: center; box-sizing: border-box; width: 100%; background: #fff; border-radius: 4px; outline: 1px solid var(--hairline); overflow: hidden; }
 .p2h .thumbs .tpage img { outline: 0 !important; border-radius: 0; width: 100%; height: 100%; object-fit: contain; }
-.p2h .thumbs .on .tpage { outline: 3px solid var(--lime); outline-offset: 1px; }
+.p2h .thumbs:has(.acts) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* PDF to images: ticked pages are the picked tiles; the page on screen has its number filled in. */
+.p2h .thumbs .tcell { padding: 6px; }
+.p2h .thumbs .tcell > button:first-child { padding-bottom: 1px; }
+.p2h .thumbs .tcell > button > span:last-child { justify-self: start; min-width: 20px; padding: 3px 5px; box-sizing: border-box; border-radius: 6px; line-height: 1.2; }
+.p2h .thumbs .tcell > button.on > span:last-child { background: var(--brand-fill); color: var(--on-brand); }
+.p2h.ws .thumbs .tcell .tpick { top: 10px; left: 10px; }
+.p2h.ws .thumbs .tcell .tpick::before { content: ""; position: absolute; inset: -8px; }
+.p2h.ws .thumbs .tcell .tdl { top: auto; right: 5px; bottom: 5px; width: 26px; height: 24px; border-radius: 8px; background: transparent; box-shadow: none; opacity: 1; }
+.p2h.ws .thumbs .tcell .tdl:hover:not(:disabled) { background: var(--paper-2); }
 .p2h .linkish { padding: 2px 0; border: 0; background: none; color: var(--ink-3); text-decoration: underline; font-size: 13.5px; justify-self: start; }
 .p2h .linkish:hover { color: var(--ink); }
-@media (max-width: 900px) { .p2h .thumbs .acts { opacity: 1; } .p2h .pv-scroll { padding: 64px 12px 24px; } }
-.p2h.ws .levels { grid-template-columns: 1fr 1fr; margin: 0; max-width: none; }
+@media (max-width: 900px) { .p2h .pv-scroll { padding: 64px 12px 24px; } }
+.p2h.ws .levels { margin: 0; max-width: none; }
 .p2h .i2p-sheet { box-sizing: border-box; width: 100%; height: 100%; display: grid; place-items: center; }
 .p2h .i2p-sheet img { display: block; max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; }
 .p2h .get .ghost { width: 100%; }
 .p2h .another:disabled { opacity: .5; cursor: default; }
 @media (max-width: 900px) {
-  .p2h .thumbs > li { flex: 0 0 76px; display: grid; gap: 2px; }
-  .p2h .thumbs > li > button { flex: none; width: 100%; }
+  .p2h .thumbs > li { flex: 0 0 150px; box-sizing: border-box; }
   .p2h .thumbs .acts { gap: 0; }
-  .p2h .thumbs .acts button { flex: none; width: 24px; }
+  .p2h .thumbs .acts button { flex: none; }
+  .p2h.ws .thumbs .tcell { flex: 0 0 132px; box-sizing: border-box; }
 }
+
+/* Small screens: the page bar takes its own row (wrapping if needed) instead of floating over the page. */
+@media (max-width: 1240px) {
+  .p2h .vbar { position: relative; order: -1; left: auto; top: auto; transform: none; flex: none; align-self: center; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 16px); box-sizing: border-box; margin: 12px 0 8px; }
+  .p2h .pv-scroll { padding-top: 12px; }
+}
+@media (pointer: coarse), (max-width: 900px) {
+  .p2h .vbar .icon, .p2h .thumbs .acts button { width: 44px; height: 44px; }
+  .p2h .vbar :is(input, .fit), .p2h .vbar .wb-seg button, .p2h .side .seg button, .p2h button.ghost { min-height: 44px; box-sizing: border-box; }
+  .p2h .linkish { min-height: 44px; }
+  .p2h.ws .side .opt :is(input[type="text"], input[type="search"], input[type="number"]), .p2h .vbar input { min-height: 44px; font-size: 16px; }
+  .p2h.ws .thumbs .tcell .tpick::before { inset: -12px; }
+  .p2h.ws .thumbs .tcell .tdl { width: 44px; height: 44px; right: 2px; bottom: 2px; }
+  .p2h .thumbs .tcell > button > span:last-child { margin-block: 9px; }
+}
+
+/* PDF to Word result (stage card, so the note inside stays quiet) */
+.p2h.p2w .p2w-note { border: 1px dashed var(--ctl-line); border-radius: var(--radius-btn); background: var(--sage-soft); }
+.p2h.p2w .p2w-thumbs img { outline: 1px solid var(--ctl-line); }
+.p2h.p2w .warn { color: var(--ink-2); }
+@media (max-width: 900px) { .p2h .thumbs li .tpage { max-height: 180px; } }
+@media (max-width: 360px) { .p2h.p2h .levels.wb-seg button { padding-inline: 0; } .p2h.p2h .levels.wb-seg small { font-size: 10.5px; letter-spacing: -.02em; } }

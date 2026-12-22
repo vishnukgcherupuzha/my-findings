@@ -70,7 +70,7 @@ test("maker: presets switch sizes, no-face photo still exports exact sizes and t
   await expect(page.locator(".pp-facts")).toContainText("2 × 2 in (51 × 51 mm), 600 × 600 px at 300 dpi");
   await doc.selectOption("india-online");
   await expect(page.locator(".pp-facts")).toContainText("630 × 810 px");
-  await expect(page.locator(".pp-src")).toContainText("last checked 22 December 2026");
+  await expect(page.locator(".pp-src")).toContainText("last checked 22 Dec 2026");
   await doc.selectOption("uk-print");
 
   await openPhoto(page);

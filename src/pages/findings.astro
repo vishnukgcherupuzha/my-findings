@@ -18,6 +18,9 @@ const jsonLd = [{ "@context": "https://schema.org", "@type": "ItemList", name: "
   .findings-page { max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 0 auto; padding: 64px var(--gutter) 48px; }
   h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.04em; margin: 10px 0 12px; line-height: 1; font-weight: 800; }
   .lede { font-size: 19px; color: var(--ink-2); max-width: 620px; line-height: 1.5; margin: 0 0 32px; }
+  /* Fits 320px; no looping dots outside the homepage. */
+  .findings-page :global(.findings) { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
+  .findings-page :global(.findings .dots i) { animation: none; }
   /* Wide screens: four columns with the newest finding featured across two, so the grid fills whole rows
      instead of ending in a half-empty row. */
   @media (min-width: 1280px) {

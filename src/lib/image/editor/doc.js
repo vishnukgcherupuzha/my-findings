@@ -24,7 +24,7 @@ export const OBJECT_NAMES = { text: "Text", rect: "Box", ellipse: "Circle", arro
 
 /** Rotate an object's geometry with the image (90° steps). W×H is the turned size before this turn. */
 function turnObj(o, W, H, dir) {
-  if (o.type === "draw") {
+  if (o.pts) { // drawings and painted blur
     const pts = [];
     for (let i = 0; i < o.pts.length; i += 2) {
       const x = o.pts[i], y = o.pts[i + 1];
@@ -66,7 +66,7 @@ export const ops = {
   duplicate(doc, id) {
     const o = doc.objects.find((x) => x.id === id);
     if (!o) return doc;
-    const c = o.type === "draw" ? { ...o, id: uid(), pts: o.pts.map((p) => p + 24) } : { ...o, id: uid(), x: o.x + 24, y: o.y + 24 };
+    const c = o.pts ? { ...o, id: uid(), pts: o.pts.map((p) => p + 24) } : { ...o, id: uid(), x: o.x + 24, y: o.y + 24 };
     return { ...doc, objects: [...doc.objects, c] };
   },
   /** Scale the whole document by k (upscale): size, crop and every object's position, size, stroke and points. */
@@ -96,6 +96,7 @@ export const initHistory = (doc) => ({ past: [], doc, future: [], tag: null });
  * History reducer.
  * actions: { type: "set", doc, tag? } commit a new doc. Consecutive sets with the same tag (e.g. one slider drag)
  *   merge into a single undo step. { type: "undo" } { type: "redo" } { type: "load", doc } (reset history).
+ *   { type: "restore", past, doc, future } goes back to an earlier history (Cancel in a phone tool).
  *   { type: "prune", keep: [rev] } drops undo/redo steps whose source revision was freed from memory.
  */
 export function history(state, action) {
@@ -115,6 +116,7 @@ export function history(state, action) {
       if (!state.future.length) return state;
       return { past: [...state.past, state.doc], doc: state.future[0], future: state.future.slice(1), tag: null };
     }
+    case "restore": return { past: action.past, doc: action.doc, future: action.future, tag: null };
     case "seal": return { ...state, tag: null };
     case "prune": {
       const keep = new Set(action.keep), ok = (d) => keep.has(d.rev ?? 0);

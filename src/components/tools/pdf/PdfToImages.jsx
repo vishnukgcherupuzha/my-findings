@@ -1,3 +1,5 @@
+import { UploadArt } from "../UploadArt.jsx";
+import { Progress, Saved } from "../Progress.jsx";
 import { downloadBlob } from "../../../lib/pdf/engine/files.js";
 import { useEffect, useRef, useState } from "react";
 import { PageViewer } from "./PageViewer.jsx";
@@ -52,16 +54,12 @@ export default function PdfToImages() {
   return (
     <div className={`p2h stage p2i${drag ? " drag" : ""}${busy ? " busy" : ""}`} aria-busy={busy}>
       {input}
-      <div className="sheet" aria-hidden="true">
-        <span className="corner" />
-        <i className="ln w90" /><i className="ln w70" /><i className="ln w80" /><i className="ln w40" />
-        <div className="seam"><span>PDF</span><span>PNG · JPG</span></div>
-      </div>
+      <UploadArt label={["PDF", "PNG"]} />
       {busy ? (
         <div className="copy" role="status">
           <h2>Opening your PDF</h2>
           <p className="fname" title={state.name}>{state.name}</p>
-          <div className="meter"><i style={{ width: "30%" }} /></div>
+          <Progress label="Opening your PDF" />
         </div>
       ) : (
         <div className="copy">
@@ -145,7 +143,7 @@ function Workspace({ doc, drag, input, onAnother }) {
   return (
     <div className={`p2h done ws p2i${drag ? " drag" : ""}`}>
       {input}
-      <aside className="side">
+      <aside className="side wb-panel lift">
         <div className="side-head">
           <a className="label crumb" href="/tools/pdf">PDF tools / PDF to images</a>
           <h1 title={doc.name}>{doc.base}</h1>
@@ -161,10 +159,11 @@ function Workspace({ doc, drag, input, onAnother }) {
         {busy && (
           <div className="busy" role="status">
             <span>Converting page {Math.min(busy.done + 1, busy.total)} of {busy.total}</span>
-            <div className="meter"><i style={{ width: `${Math.round((busy.done / busy.total) * 100) || 3}%` }} /></div>
+            <Progress label="Converting pages" value={(busy.done / busy.total) * 100} />
             <button type="button" className="linkish" onClick={() => abort.current?.abort()}>Cancel</button>
           </div>
         )}
+        <Saved busy={busy} />
         {err && <p className="warn" role="alert">{err}</p>}
 
         <div className="opts">
@@ -175,7 +174,7 @@ function Workspace({ doc, drag, input, onAnother }) {
           {format !== "png" && (
             <label className="opt">
               <span className="label">Quality <output>{quality}%</output></span>
-              <input type="range" min="40" max="100" step="5" value={quality} disabled={!!busy} onChange={(e) => setQuality(+e.target.value)} />
+              <input type="range" min="40" max="100" step="5" value={quality} style={/** @type {any} */ ({ "--v": `${((quality - 40) / 60) * 100}%` })} disabled={!!busy} onChange={(e) => setQuality(+e.target.value)} />
             </label>
           )}
           <div className="opt">
@@ -187,8 +186,8 @@ function Workspace({ doc, drag, input, onAnother }) {
             <input type="text" className="range" value={shownRange} placeholder="e.g. 1-3, 5" disabled={!!busy} aria-invalid={!!rangeErr} onChange={(e) => onRange(e.target.value)} onBlur={() => !rangeErr && setRangeText(null)} />
             {rangeErr && <small className="rerr" role="alert">{rangeErr}</small>}
             <span className="row">
-              <button type="button" className="ghost" disabled={!!busy || all} onClick={() => setPages(Array.from({ length: doc.total }, (_, i) => i + 1))}>Select all</button>
-              <button type="button" className="ghost" disabled={!!busy || !pages.length} onClick={() => setPages([])}>Select none</button>
+              <button type="button" className="ghost wb-btn" disabled={!!busy || all} onClick={() => setPages(Array.from({ length: doc.total }, (_, i) => i + 1))}>Select all</button>
+              <button type="button" className="ghost wb-btn" disabled={!!busy || !pages.length} onClick={() => setPages([])}>Select none</button>
             </span>
           </label>
         </div>
@@ -197,7 +196,7 @@ function Workspace({ doc, drag, input, onAnother }) {
           {vpages.map((p, i) => {
             const n = i + 1, on = sel.has(n);
             return (
-              <div key={i} className={`tcell${on ? " picked" : ""}`}>
+              <div key={i} className={`tcell wb-tile${on ? " picked sel" : ""}`}>
                 <button type="button" data-n={n} className={page === n ? "on" : ""} aria-current={page === n ? "page" : undefined} onClick={() => viewer.current?.go(n)}>
                   <span className="tpage" style={{ aspectRatio: `${p.w} / ${p.h}` }}>{thumbs[i] && <img src={thumbs[i].src} alt="" loading="lazy" />}</span>
                   <span>{n}</span>
@@ -211,7 +210,7 @@ function Workspace({ doc, drag, input, onAnother }) {
           })}
         </nav>
 
-        <button type="button" className={`another${drag ? " hot" : ""}`} onClick={onAnother}>
+        <button type="button" className={`another wb-drop${drag ? " hot" : ""}`} onClick={onAnother}>
           <strong>{drag ? "Drop to open this PDF" : "Convert another PDF"}</strong>
           <small>Click or drop a file anywhere</small>
         </button>
@@ -224,7 +223,7 @@ function Workspace({ doc, drag, input, onAnother }) {
 
 function Seg({ items, value, onChange, label, disabled }) {
   return (
-    <div className="levels" role="radiogroup" aria-label={label}>
+    <div className="levels wb-seg" role="radiogroup" aria-label={label}>
       {items.map(([id, name, hint]) => (
         <button key={id} type="button" role="radio" aria-checked={value === id} className={value === id ? "on" : ""} disabled={disabled} onClick={() => onChange(id)}>
           <b>{name}</b><small>{hint}</small>

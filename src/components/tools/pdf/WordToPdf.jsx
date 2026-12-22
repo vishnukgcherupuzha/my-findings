@@ -2,6 +2,7 @@
 // from a hidden iframe so the browser's "Save as PDF" makes the file. Nothing is uploaded.
 import { useEffect, useRef, useState } from "react";
 import { DropStage } from "./kit/Stage.jsx";
+import { Progress, Stamp } from "../Progress.jsx";
 import { useFileDrop } from "./useFileDrop.js";
 import { fmtBytes } from "../../../lib/pdf/engine/files.js";
 
@@ -85,7 +86,10 @@ function Preview({ file, pick, input }) {
     const go = () => {
       const w = frame.contentWindow;
       // Remove the iframe once printing ends; the fallback covers browsers that never fire afterprint.
-      w?.addEventListener("afterprint", () => frame.remove(), { once: true });
+      w?.addEventListener("afterprint", () => {
+        frame.remove();
+        dispatchEvent(new CustomEvent("tool:done", { detail: { file: `${stem(file.name)}.pdf` } })); // same event as every other tool
+      }, { once: true });
       setTimeout(() => frame.remove(), 60000);
       w?.focus(); w?.print();
     };
@@ -96,16 +100,17 @@ function Preview({ file, pick, input }) {
   return (
     <div className="pk w2p">
       {input}
-      <div className="pk-bar">
+      <div className="pk-bar wb-bar">
         <p className="pk-stat"><b title={file.name}>{file.name}</b> · {fmtBytes(file.size)}</p>
         <span className="pk-row">
-          <button type="button" className="pk-link" onClick={pick}>Use another file</button>
+          <button type="button" className="wb-btn pk-link" onClick={pick}>Use another file</button>
           <button type="button" className="btn primary pk-go" onClick={save} disabled={state !== "ready"}>{state === "working" ? "Reading…" : "Save as PDF"}</button>
         </span>
       </div>
-      {state === "ready" && <p className="pk-hint">In the print dialog, set the destination to <b>Save as PDF</b> and turn off headers and footers.</p>}
+      {state === "working" && <Progress label="Reading your Word file" />}
+      {state === "ready" && <p className="pk-hint" role="status"><Stamp /> In the print dialog, set the destination to <b>Save as PDF</b> and turn off headers and footers.</p>}
       {error && <p className="pk-rerr" role="alert">{error}</p>}
-      <div className="w2p-view" ref={box} aria-label="Document preview" />
+      <div className="w2p-view wb-panel" ref={box} aria-label="Document preview" />
     </div>
   );
 }

@@ -114,20 +114,20 @@ const jsonLd = [
 </Base>
 
 <style>
-  .cat-page { max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 0 auto; padding: 48px var(--gutter) 64px; box-sizing: border-box; }
-  h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.04em; margin: 12px 0 12px; line-height: 1; font-weight: 800; max-width: 22ch; }
+  .cat-page { max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 0 auto; padding: clamp(28px, 4vw, 48px) var(--gutter) 64px; box-sizing: border-box; }
+  h1 { font-size: clamp(30px, 17px + 4.3vw, 76px); letter-spacing: -.04em; margin: 12px 0 12px; line-height: 1.04; text-wrap: balance; font-weight: 800; max-width: 22ch; }
   .lede { font-size: 19px; color: var(--ink-2); max-width: var(--measure); line-height: 1.5; margin: 0 0 16px; }
   .hh-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
   .hh-n { font: 600 11px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
-  .hh-link { color: var(--lime-deep); font-weight: 700; font-size: 15px; }
+  .hh-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--lime-deep); font-weight: 700; font-size: 15px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 16px; margin-top: 28px; }
 
   .presets { margin-top: 48px; }
   .presets h2, .prose h2, .guides h2, .faq h2 { color: var(--ink); font-size: 24px; letter-spacing: -.02em; margin: 0 0 12px; }
   .chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  .chips a { display: inline-block; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--hairline); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14.5px; }
-  .chips a:hover { border-color: var(--lime-deep); }
-  .chips a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .chips a { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 6px 14px; border-radius: var(--radius-btn); border: var(--edge-2); background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14.5px; }
+  .chips a:hover { background: var(--sage-soft); }
+  .chips a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .hub-shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; margin-top: 40px; }
   @media (min-width: 900px) { .hub-shots { grid-template-columns: var(--cols); align-items: start; } }
   .hub-shots figure { margin: 0; }
@@ -150,5 +150,5 @@ const jsonLd = [
   .faq dt { color: var(--ink); font-weight: 700; }
   .faq dd { margin: 2px 0 0; }
   .back { margin: 32px 0 0; }
-  .back a { color: var(--lime-deep); font-weight: 700; }
+  .back a { display: inline-flex; align-items: center; min-height: 44px; color: var(--lime-deep); font-weight: 700; }
 </style>

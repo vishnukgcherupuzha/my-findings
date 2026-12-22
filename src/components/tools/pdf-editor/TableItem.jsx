@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { tableCellCss } from "../../../lib/pdf/convert.js";
 import { tableOps } from "./table.js";
 import { cssObj, round, styleObj } from "./util.js";
@@ -35,6 +36,7 @@ export default function TableItem({ it, pi, selected, editing, h: H, zoomRef }) 
   }, [it.cells, it.cols, it.size, it.pad, it.font, it.header, editingCell?.[0], editingCell?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const commit = (r, c, el) => {
+    H.typing();
     const text = el.innerText.replace(/\n$/, "");
     if (text !== it.cells[r][c]) H.patch(pi, it.id, tableOps.setCell(it, r, c, text));
   };
@@ -74,7 +76,7 @@ export default function TableItem({ it, pi, selected, editing, h: H, zoomRef }) 
 
   return (
     <div className={`pe-it k-table${selected ? " sel" : ""}${editing ? " editing-table" : ""}${it.hidden ? " hid" : ""}`} style={styleObj(it)} data-id={it.id}
-      onPointerDown={(e) => { if (e.target.closest("td[contenteditable]")) { e.stopPropagation(); return; } H.down(e, it, pi); }}>
+      onPointerDown={(e) => { if (e.target.closest("td[contenteditable]")) { e.stopPropagation(); return; } H.down(e, it, pi); }} onClick={(e) => H.tap(e, it, pi)}>
       <table className="tb" ref={tableRef}>
         <colgroup>{it.cols.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
         <tbody>
@@ -87,12 +89,12 @@ export default function TableItem({ it, pi, selected, editing, h: H, zoomRef }) 
                   <td key={c} style={cssObj(tableCellCss(it, r))} className={`${isEd ? "ed" : ""}${isAct ? " act" : ""}`}
                     ref={(el) => { refs.current[`${r}:${c}`] = el; }}
                     contentEditable={isEd ? "plaintext-only" : undefined} suppressContentEditableWarning
-                    onClick={(e) => { if (selected) { e.stopPropagation(); setActive([r, c]); H.cellFocus(pi, it.id, r, c); } }}
+                    onClick={(e) => { if (selected) { e.stopPropagation(); if (isAct && !isEd && matchMedia("(pointer: coarse)").matches) { flushSync(() => moveTo(r, c)); return; } setActive([r, c]); H.cellFocus(pi, it.id, r, c); } }}
                     onDoubleClick={(e) => { e.stopPropagation(); H.select(pi, it.id); moveTo(r, c); H.cellFocus(pi, it.id, r, c); }}
                     onContextMenu={() => { setActive([r, c]); H.cellFocus(pi, it.id, r, c); }}
                     onBlur={isEd ? (e) => commit(r, c, e.currentTarget) : undefined}
                     onKeyDown={isEd ? (e) => onKey(e, r, c) : undefined}
-                    onInput={isEd ? () => H.flow(pi, it.id, false) : undefined}>
+                    onInput={isEd ? (e) => { H.typing(pi, it.id, tableOps.setCell(it, r, c, e.currentTarget.innerText.replace(/\n$/, ""))); H.flow(pi, it.id, false); } : undefined}>
                     {v}
                   </td>
                 );

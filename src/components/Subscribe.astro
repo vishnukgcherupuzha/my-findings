@@ -28,8 +28,8 @@ const { source = Astro.url.pathname } = Astro.props;
   }
 </script>
 <style>
-  .subscribe { margin: 48px 0 0; padding: 22px 24px; border-radius: 20px; background: var(--surface); border: 1px solid var(--card-border); display: grid; gap: 12px; font-size: 15px; color: var(--ink-2); }
+  .subscribe { margin: 48px 0 0; padding: 22px 24px; border-radius: 20px; background: var(--surface); border: var(--edge-2); display: grid; gap: 12px; font-size: 15px; color: var(--ink-2); }
   .subscribe .row { display: flex; gap: 8px; flex-wrap: wrap; }
-  .subscribe input[type=email] { flex: 1 1 220px; padding: 12px 14px; border-radius: 999px; border: 1px solid var(--hairline); background: var(--paper); color: var(--ink); font: inherit; }
+  .subscribe input[type=email] { flex: 1 1 220px; padding: 12px 14px; border-radius: var(--radius-btn); border: var(--edge-ctl); background: var(--paper); color: var(--ink); font: inherit; }
   .subscribe .msg { margin: 0; min-height: 1.2em; font-size: 14px; }
 </style>

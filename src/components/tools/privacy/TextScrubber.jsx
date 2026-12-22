@@ -100,7 +100,7 @@ export default function TextScrubber() {
   return (
     <div className="tsx">
       <div className="tsx-top">
-        <div className="tsx-steps" role="tablist" aria-label="Step">
+        <div className="tsx-steps wb-seg" role="tablist" aria-label="Step">
           <button role="tab" id={`${uid}-t1`} aria-selected={mode === "scrub"} aria-controls={`${uid}-p1`} onClick={() => setMode("scrub")}>
             <span className="n" aria-hidden="true">1</span>Hide details
           </button>
@@ -109,12 +109,12 @@ export default function TextScrubber() {
           </button>
         </div>
         <p className="tsx-mem"><b>Nothing is saved.</b> Text and swaps live in this tab only. Refresh and they're gone.</p>
-        {(text || reply || words.length > 0) && <button type="button" className="tsx-clear" onClick={clearAll}>Clear everything</button>}
+        {(text || reply || words.length > 0) && <button type="button" className="tsx-clear wb-btn" onClick={clearAll}>Clear everything</button>}
       </div>
 
       {mode === "scrub" ? (
         <div id={`${uid}-p1`} role="tabpanel" aria-labelledby={`${uid}-t1`}>
-          <div className="tsx-swap">
+          <div className="tsx-swap wb-panel lift">
             <section className="tsx-pane">
               <header className="tsx-ph">
                 <h2 id={`${uid}-in-h`}>Your text</h2>
@@ -180,7 +180,7 @@ export default function TextScrubber() {
         </div>
       ) : (
         <div id={`${uid}-p2`} role="tabpanel" aria-labelledby={`${uid}-t2`}>
-          <div className="tsx-swap">
+          <div className="tsx-swap wb-panel lift">
             <section className="tsx-pane">
               <header className="tsx-ph"><h2>The AI's reply</h2></header>
               <HighlightArea id="tsc-reply" label="Paste the AI's reply" value={reply} onChange={setReply} ranges={replyRanges} placeholder="Paste the answer that contains [NAME_1], [EMAIL_1] and so on." />

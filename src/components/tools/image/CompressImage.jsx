@@ -2,9 +2,22 @@
 import { useState } from "react";
 import BatchTool, { Group, Row, Seg } from "./BatchTool.jsx";
 import { Select } from "../../ui/Select.jsx";
+import { stripMetadata } from "../../../lib/metadata/strip.js";
 import { capSize, encode, encodeUnder, EXT, outName } from "../../../lib/image/core.js";
 
+/** Already under the target size: the original picture, untouched, minus its hidden data (location, camera). */
+async function keepOriginal(src, file, kb) {
+  const { bytes, removed } = stripMetadata(new Uint8Array(await file.arrayBuffer()));
+  const blob = removed.length && bytes.length <= file.size ? new Blob([bytes], { type: file.type }) : file;
+  return { blob, w: src.width, h: src.height, outName: file.name, kept: true, note: `Already under ${kb} KB, original kept` };
+}
+
 async function process(src, file, o) {
+  // Nothing to shrink: keep the original, unless a format was picked on purpose or the picture is over the max side.
+  if (o.mode === "target" && file.size <= o.kb * 1024 && /^image\/(jpeg|png|webp)$/.test(file.type)
+    && (!o.picked || o.format === "same" || o.format === file.type) && (!o.maxSide || Math.max(src.width, src.height) <= o.maxSide)) {
+    try { return await keepOriginal(src, file, o.kb); } catch { /* odd file: compress it as usual */ }
+  }
   const mime = o.format === "same" ? (["image/png", "image/webp"].includes(file.type) ? file.type : "image/jpeg") : o.format;
   const ext = EXT[mime];
   if (o.mode === "target") {
@@ -36,7 +49,7 @@ export default function CompressImage({ preset = {} } = {}) {
         </Group>
       )}
       <Row />
-      <Group label="Format"><Select label="Format" className="pm-sel" value={o.format} onChange={(format) => up({ format })} options={[{ value: "image/jpeg", label: "JPG" }, { value: "image/webp", label: "WebP" }, { value: "image/png", label: "PNG" }, { value: "same", label: "Keep original" }]} /></Group>
+      <Group label="Format"><Select label="Format" className="pm-sel" value={o.format} onChange={(format) => up({ format, picked: true })} options={[{ value: "image/jpeg", label: "JPG" }, { value: "image/webp", label: "WebP" }, { value: "image/png", label: "PNG" }, { value: "same", label: "Keep original" }]} /></Group>
       <Group label="Max side"><Select label="Max width or height" className="pm-sel" value={String(o.maxSide)} onChange={(v) => up({ maxSide: +v })} options={[{ value: "0", label: "Original" }, ...[3840, 2560, 1920, 1280, 1024, 800].map((n) => ({ value: String(n), label: `${n} px` }))]} /></Group>
     </>
   );

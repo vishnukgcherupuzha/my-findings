@@ -1,0 +1,5 @@
+---
+// Markdown tables in articles: the box scrolls sideways on narrow screens, the <table> keeps its semantics.
+// Focusable so keyboard users can scroll it.
+---
+<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table {...Astro.props}><slot /></table></div>

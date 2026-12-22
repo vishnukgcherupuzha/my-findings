@@ -2,6 +2,7 @@
 // the logo is read locally as a data: URL and embedded, and nothing is saved between visits.
 import { useId, useMemo, useState } from "react";
 import { Button } from "../../ui/Button.jsx";
+import { Progress, Saved } from "../Progress.jsx";
 import { Select } from "../../ui/Select.jsx";
 import { Slider } from "../../ui/Slider.jsx";
 import { SwitchRow } from "../../ui/Switch.jsx";
@@ -97,7 +98,7 @@ export default function QrGenerator() {
       <div className="qrg-form tk-card">
         <fieldset className="qrg-types">
           <legend className="label">What's it for?</legend>
-          <div className="qrg-chips">
+          <div className="qrg-chips wb-seg">
             {TYPES.map(([k, l]) => (
               <label key={k} className={type === k ? "on" : ""}>
                 <input type="radio" name={`${uid}-type`} value={k} checked={type === k} onChange={() => setType(k)} />{l}
@@ -124,11 +125,11 @@ export default function QrGenerator() {
 
         <h2 className="qrg-h">Style</h2>
         <div className="qrg-opts">
-          <div><label className="label" htmlFor={`${uid}-fg`}>Code colour</label><span className="qrg-color"><input id={`${uid}-fg`} type="color" value={fg} onChange={(e) => setFg(e.target.value)} /><code>{fg}</code></span></div>
-          <div><label className="label" htmlFor={`${uid}-bg`}>Background</label><span className="qrg-color"><input id={`${uid}-bg`} type="color" value={bg} onChange={(e) => setBg(e.target.value)} /><code>{bg}</code></span></div>
+          <div><label className="label" htmlFor={`${uid}-fg`}>Code colour</label><span className="qrg-color"><input id={`${uid}-fg`} type="color" className="wb-swatch" value={fg} onChange={(e) => setFg(e.target.value)} /><code>{fg}</code></span></div>
+          <div><label className="label" htmlFor={`${uid}-bg`}>Background</label><span className="qrg-color"><input id={`${uid}-bg`} type="color" className="wb-swatch" value={bg} onChange={(e) => setBg(e.target.value)} /><code>{bg}</code></span></div>
           <div>
             <span className="label">Shape</span>
-            <div className="qrg-seg" role="radiogroup" aria-label="Shape">
+            <div className="qrg-seg wb-seg" role="radiogroup" aria-label="Shape">
               {[["square", "Square"], ["rounded", "Rounded"], ["dots", "Dots"]].map(([v, l]) => (
                 <button key={v} type="button" role="radio" aria-checked={style === v} className={style === v ? "on" : ""} onClick={() => setStyle(v)}>{l}</button>
               ))}
@@ -147,7 +148,7 @@ export default function QrGenerator() {
             {logo ? (
               <span className="qrg-logo"><img src={logo} alt="Your logo" /><button type="button" className="linkish" onClick={() => setLogo(null)}>Remove</button></span>
             ) : (
-              <label className="qrg-file"><input type="file" accept="image/*" onChange={onLogo} /> Add a logo</label>
+              <label className="qrg-file wb-drop"><input type="file" accept="image/*" onChange={onLogo} /> Add a logo</label>
             )}
           </div>
           {logo && (
@@ -160,7 +161,7 @@ export default function QrGenerator() {
         </div>
       </div>
 
-      <div className="qrg-out tk-card">
+      <div className="qrg-out tk-card wb-panel lift">
         <div className="qrg-preview" style={{ background: bg }}>
           {previewSrc ? <img src={previewSrc} alt="QR code preview" /> : <p className="hint">{err || "Fill in the details and your QR code appears here."}</p>}
         </div>
@@ -170,6 +171,8 @@ export default function QrGenerator() {
           <button type="button" className="btn primary" disabled={!geo || busy} onClick={downloadPng}>Download PNG</button>
           <Button variant="outline" disabled={!geo} onClick={downloadSvg}>Download SVG</Button>
         </div>
+        {busy && <Progress label="Making the picture" />}
+        <Saved busy={busy} />
         <small className="hint">Error correction: {ec === "H" ? "High (logo)" : "Medium"}. Always test with your phone before printing.</small>
       </div>
     </div>

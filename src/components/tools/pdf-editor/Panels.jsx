@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, GripVertical, RotateCw, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { FONTS, HIGHLIGHTS, KINDS, MOD, SWATCHES, kindOf, labelOf, round } from "./util.js";
 import { NumGesture } from "./numGesture.js";
@@ -7,6 +7,7 @@ import { Icons } from "./icons.js";
 import { tableOps, tableWidth } from "./table.js";
 import { cropImgCss, cropOf, hasCrop } from "../../../lib/pdf/convert.js";
 import { cssObj } from "./util.js";
+import { SheetHead } from "./mobile.jsx";
 
 /** Scale (keeping shape) and centre an image item inside its page. */
 function fitToPage(it, page) {
@@ -50,8 +51,41 @@ function SliceThumb({ p }) {
 
 /* ---------------- Left: pages + layers ---------------- */
 
-export function LeftPanel({ doc, sel, view, api, goPage }) {
-  const [tab, setTab] = useState("pages");
+/* Phone: drag a page by its handle. The row under the finger shows where it will land. */
+function usePageDrag(api) {
+  const [drag, setDrag] = useState(null); // { from, to }
+  const start = (e, from) => {
+    e.preventDefault();
+    const list = e.currentTarget.closest(".pe-left");
+    let to = from, x = e.clientX, y = e.clientY;
+    const find = () => {
+      const i = [...list.querySelectorAll(".pe-thumb")].findIndex((r) => { const b = r.getBoundingClientRect(); return y >= b.top && y <= b.bottom && x >= b.left && x <= b.right; });
+      if (i >= 0 && i !== to) { to = i; setDrag({ from, to }); }
+    };
+    setDrag({ from, to });
+    const move = (ev) => { x = ev.clientX; y = ev.clientY; find(); };
+    // Keep scrolling while the finger rests near the top or bottom of the sheet.
+    const t = setInterval(() => {
+      const b = list.getBoundingClientRect();
+      const d = y < b.top + 90 ? -10 : y > b.bottom - 110 ? 10 : 0;
+      if (d) { list.scrollTop += d; find(); }
+    }, 16);
+    const end = (ev) => {
+      clearInterval(t);
+      removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
+      setDrag(null);
+      if (ev.type === "pointerup" && to !== from) api.movePage(from, to - from);
+    };
+    addEventListener("pointermove", move); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+  };
+  return [drag, start];
+}
+
+/** `mobile`: shown as a bottom sheet, one list at a time (`tab` picks it), with bigger page rows. */
+export function LeftPanel({ doc, sel, view, api, goPage, mobile, tab: sheetTab, onClose }) {
+  const [deskTab, setTab] = useState("pages");
+  const tab = mobile ? sheetTab : deskTab;
+  const [drag, startDrag] = usePageDrag(api);
   const [q, setQ] = useState("");
   const pi = view;
   const page = doc.pages[pi];
@@ -59,24 +93,26 @@ export function LeftPanel({ doc, sel, view, api, goPage }) {
 
   return (
     <aside className="pe-left" aria-label="Pages and layers">
-      <div className="pe-tabs" role="tablist">
+      {mobile ? <SheetHead title={tab === "pages" ? "Pages" : `Layers on page ${pi + 1}`} onClose={onClose} /> : <div className="pe-tabs"><div className="wb-seg" role="tablist">
         <button role="tab" aria-selected={tab === "pages"} className={tab === "pages" ? "on" : ""} onClick={() => setTab("pages")}>Pages <span>{doc.pages.length}</span></button>
         <button role="tab" aria-selected={tab === "layers"} className={tab === "layers" ? "on" : ""} onClick={() => setTab("layers")}>Layers <span>{page?.items.length || 0}</span></button>
-      </div>
+      </div></div>}
 
       {tab === "pages" ? (
         <div className="pe-pages">
           {doc.pages.map((p, i) => (
-            <div key={p.id} className={`pe-thumb${i === pi ? " on" : ""}`}>
+            <div key={p.id} className={`pe-thumb wb-tile${i === pi ? " on" : ""}${drag?.from === i ? " dragging" : drag?.to === i ? (drag.to > drag.from ? " drop-after" : " drop-before") : ""}`}>
               <button type="button" className="pe-thumb-img" onClick={() => goPage(i)} aria-label={`Go to page ${i + 1}`} style={{ aspectRatio: `${p.w} / ${p.h}` }}>
                 {!p.bg && p.items.some((it) => it.type === "image") ? <MiniPage p={p} /> : p.slices && p.thumb ? <SliceThumb p={p} /> : p.thumb ? <img src={p.thumb} alt="" /> : <span className="blank">Blank</span>}
                 {p.items.some((it) => !it.origin) && <em title="Has added elements">edited</em>}
               </button>
               <div className="pe-thumb-bar">
-                <span>{i + 1}</span>
+                <span>{mobile && "Page "}{i + 1}</span>
+                {mobile && <button type="button" className="grip" aria-label={`Drag page ${i + 1} to reorder`} onPointerDown={(e) => startDrag(e, i)}><GripVertical size={18} aria-hidden="true" /></button>}
                 <div className="acts">
                   <button type="button" title="Move up" disabled={i === 0} onClick={() => api.movePage(i, -1)}><ArrowUp size={14} aria-hidden="true" /></button>
                   <button type="button" title="Move down" disabled={i === doc.pages.length - 1} onClick={() => api.movePage(i, 1)}><ArrowDown size={14} aria-hidden="true" /></button>
+                  {mobile && <button type="button" title="Rotate page" onClick={() => api.rotatePage(i)}><RotateCw size={14} aria-hidden="true" /></button>}
                   <button type="button" title="Duplicate page" onClick={() => api.duplicatePage(i)}><Copy size={14} aria-hidden="true" /></button>
                   <button type="button" title="Delete page" disabled={doc.pages.length < 2} onClick={() => api.deletePage(i)}><X size={14} aria-hidden="true" /></button>
                 </div>
@@ -103,7 +139,7 @@ export function LeftPanel({ doc, sel, view, api, goPage }) {
                 </li>
               );
             })}
-            {!layers.length && <li className="empty">{q ? "No matches on this page." : "Nothing on this page yet. Press T and click to add text."}</li>}
+            {!layers.length && <li className="empty">{q ? "No matches on this page." : mobile ? "Nothing on this page yet." : "Nothing on this page yet. Press T and click to add text."}</li>}
           </ul>
         </div>
       )}
@@ -129,7 +165,8 @@ const Field = ({ label, children }) => (
 
 const ORIGINAL = "__original";
 
-export function Inspector({ doc, sel, view, api, onExport }) {
+/** `mobile`: a bottom sheet with the selected element's properties, or find and replace when `find` is set. */
+export function Inspector({ doc, sel, view, api, onExport, mobile, find, onClose }) {
   const page = doc.pages[sel.page];
   const items = page ? page.items.filter((it) => sel.ids.includes(it.id)) : [];
   const it = items.length === 1 ? items[0] : null;
@@ -150,6 +187,13 @@ export function Inspector({ doc, sel, view, api, onExport }) {
     onChange: (c, o) => api.update(sel.page, sel.ids, { [key]: map(c) }, o?.live ? { history: false } : undefined),
   });
 
+  if (mobile && find) return (
+    <aside className="pe-right" aria-label="Find and replace">
+      <SheetHead title="Find and replace" onClose={onClose} />
+      <section className="pe-sec"><FindReplace doc={doc} api={api} /></section>
+    </aside>
+  );
+  if (mobile && !items.length) return <aside className="pe-right" aria-label="Properties" />;
   if (!items.length) return <DocPanel doc={doc} view={view} api={api} onExport={onExport} />;
 
   const kind = it ? kindOf(it) : null;
@@ -164,13 +208,14 @@ export function Inspector({ doc, sel, view, api, onExport }) {
   return (
     <aside className="pe-right" aria-label="Properties">
       <NumGesture.Provider value={numCtx}><TipProvider>
-        <div className="pe-ihead">
+        {mobile && <SheetHead title={it ? KINDS[kind].name : `${items.length} elements`} onClose={onClose} />}
+        {!mobile && <div className="pe-ihead">
           <span className={`ico k-${kind || "multi"}`}>{kind ? KINDS[kind].icon : items.length}</span>
           <div>
             <strong>{it ? KINDS[kind].name : `${items.length} elements`}</strong>
             <small>{it?.origin ? "From the original PDF" : it ? "Added by you" : `On page ${sel.page + 1}`}</small>
           </div>
-        </div>
+        </div>}
 
         {it?.type === "text" && (
           <>
@@ -184,7 +229,7 @@ export function Inspector({ doc, sel, view, api, onExport }) {
                 onChange={(v) => set({ font: v === ORIGINAL ? it.origFont : v, sx: 1 })} />
               <div className="pe-pair">
                 <NumberField label="Size" value={round(it.size)} min={4} max={400} step={0.5} onChange={(v) => set({ size: v, baseSize: v })} />
-                <Segmented type="multiple" label="Text style" value={styleValue} className="fill"
+                <Segmented type="multiple" label="Text style" value={styleValue} className="fill wb-seg"
                   onChange={(v) => set({ bold: v.includes("bold"), italic: v.includes("italic"), underline: v.includes("underline") })}
                   items={[
                     { value: "bold", title: "Bold", icon: <b>B</b> },
@@ -204,7 +249,7 @@ export function Inspector({ doc, sel, view, api, onExport }) {
                 }}>Wrap text</SwitchRow>
               {it.w && (
                 <>
-                  <Segmented label="Alignment" value={it.align || "left"} className="fill" onChange={(v) => set({ align: v })}
+                  <Segmented label="Alignment" value={it.align || "left"} className="fill wb-seg" onChange={(v) => set({ align: v })}
                     items={["left", "center", "right", "justify"].map((a) => ({ value: a, title: `Align ${a}`, icon: Icons[a] }))} />
                   <SwitchRow checked={fitOn}
                     hint={fitOn && it.size < (it.baseSize || it.size) - 0.1 ? `Shrunk from ${round(it.baseSize)} to ${round(it.size)}` : "Keeps long text inside the box"}
@@ -244,12 +289,12 @@ export function Inspector({ doc, sel, view, api, onExport }) {
                 <NumberField label="Cols" value={it.cols.length} min={1} max={20} onChange={(v) => set(tableOps.grid(it, it.cells.length, Math.round(v)))} />
               </div>
               <div className="pe-pair even">
-                <button type="button" className="pe-btn" onClick={() => set(tableOps.insertRow(it, it.cells.length))}>{Icons.plus}Add row</button>
-                <button type="button" className="pe-btn" onClick={() => set(tableOps.insertCol(it, it.cols.length))}>{Icons.plus}Add column</button>
+                <button type="button" className="pe-btn wb-btn" onClick={() => set(tableOps.insertRow(it, it.cells.length))}>{Icons.plus}Add row</button>
+                <button type="button" className="pe-btn wb-btn" onClick={() => set(tableOps.insertCol(it, it.cols.length))}>{Icons.plus}Add column</button>
               </div>
               <div className="pe-pair even">
                 <NumberField label="Width" value={round(tableWidth(it))} min={40} onChange={(v) => set(tableOps.resize(it, v))} />
-                <button type="button" className="pe-btn" onClick={() => set(tableOps.distribute(it))}>Equal columns</button>
+                <button type="button" className="pe-btn wb-btn" onClick={() => set(tableOps.distribute(it))}>Equal columns</button>
               </div>
               <p className="pe-hint">Right-click a cell to insert or delete rows and columns. Double-click a cell to type, Tab moves to the next cell.</p>
             </Section>
@@ -274,12 +319,12 @@ export function Inspector({ doc, sel, view, api, onExport }) {
           <Section title="Image">
             <img className="pe-imgprev" src={it.src} alt="" />
             <div className="pe-pair even">
-              <button type="button" className={`pe-btn${it.cropping ? " on" : ""}`} onClick={() => api.update(sel.page, [it.id], { cropping: !it.cropping }, { history: false })}>
+              <button type="button" className={`pe-btn wb-btn${it.cropping ? " on" : ""}`} onClick={() => { api.update(sel.page, [it.id], { cropping: !it.cropping }, { history: false }); if (mobile) onClose(); }}>
                 {it.cropping ? "Done cropping" : "Crop"}
               </button>
-              <button type="button" className="pe-btn" onClick={() => set(fitToPage(it, page))}>Fit to page</button>
+              <button type="button" className="pe-btn wb-btn" onClick={() => set(fitToPage(it, page))}>Fit to page</button>
             </div>
-            {hasCrop(it) && <button type="button" className="pe-btn" onClick={() => set(uncrop(it))}>Reset crop</button>}
+            {hasCrop(it) && <button type="button" className="pe-btn wb-btn" onClick={() => set(uncrop(it))}>Reset crop</button>}
             <p className="pe-hint">{it.cropping ? "Drag the corners to crop. Double-click or press Done when finished." : "Double-click the image to crop it. Hold Shift while resizing to keep its shape."}</p>
           </Section>
         )}
@@ -307,10 +352,10 @@ export function Inspector({ doc, sel, view, api, onExport }) {
 
         <Section title="Arrange">
           <div className="pe-pair even">
-            <Tip label={`${MOD} ]`}><button type="button" className="pe-btn" onClick={() => api.reorder(sel.page, sel.ids, "front")}>{Icons.front}To front</button></Tip>
-            <Tip label={`${MOD} [`}><button type="button" className="pe-btn" onClick={() => api.reorder(sel.page, sel.ids, "back")}>{Icons.back}To back</button></Tip>
-            <Tip label={`${MOD} D`}><button type="button" className="pe-btn" onClick={() => api.duplicate(sel.page, sel.ids)}>{Icons.copy}Duplicate</button></Tip>
-            <Tip label="Delete or Backspace"><button type="button" className="pe-btn danger" onClick={() => api.remove(sel.page, sel.ids)}>{Icons.trash}Delete</button></Tip>
+            <Tip label={`${MOD} ]`}><button type="button" className="pe-btn wb-btn" onClick={() => api.reorder(sel.page, sel.ids, "front")}>{Icons.front}To front</button></Tip>
+            <Tip label={`${MOD} [`}><button type="button" className="pe-btn wb-btn" onClick={() => api.reorder(sel.page, sel.ids, "back")}>{Icons.back}To back</button></Tip>
+            <Tip label={`${MOD} D`}><button type="button" className="pe-btn wb-btn" onClick={() => api.duplicate(sel.page, sel.ids)}>{Icons.copy}Duplicate</button></Tip>
+            <Tip label="Delete or Backspace"><button type="button" className="pe-btn wb-btn danger" onClick={() => api.remove(sel.page, sel.ids)}>{Icons.trash}Delete</button></Tip>
           </div>
         </Section>
       </TipProvider></NumGesture.Provider>
@@ -318,10 +363,9 @@ export function Inspector({ doc, sel, view, api, onExport }) {
   );
 }
 
-function DocPanel({ doc, view, api, onExport }) {
+function FindReplace({ doc, api }) {
   const [find, setFind] = useState("");
   const [rep, setRep] = useState("");
-  const p = doc.pages[view];
   const count = find ? doc.pages.reduce((n, pg) => n + pg.items.filter((it) => it.type === "text" && it.text.includes(find)).length, 0) : 0;
 
   function replaceAll() {
@@ -334,6 +378,19 @@ function DocPanel({ doc, view, api, onExport }) {
   }
 
   return (
+    <>
+      <input className="pe-search" placeholder="Find text" aria-label="Find text" value={find} onChange={(e) => setFind(e.target.value)} />
+      <input className="pe-search" placeholder="Replace with" aria-label="Replace with" value={rep} onChange={(e) => setRep(e.target.value)} />
+      <button type="button" className="pe-btn wb-btn" disabled={!count} onClick={replaceAll}>
+        {find ? (count ? `Replace ${count} line${count === 1 ? "" : "s"}` : "No matches") : "Replace all"}
+      </button>
+    </>
+  );
+}
+
+function DocPanel({ doc, view, api, onExport }) {
+  const p = doc.pages[view];
+  return (
     <aside className="pe-right" aria-label="Document">
       <Section title="Document">
         <input className="pe-title" value={doc.title} onChange={(e) => api.setTitle(e.target.value)} aria-label="Document title" />
@@ -344,17 +401,12 @@ function DocPanel({ doc, view, api, onExport }) {
       </Section>
 
       <Section title="Find and replace">
-        <input className="pe-search" placeholder="Find text" value={find} onChange={(e) => setFind(e.target.value)} />
-        <input className="pe-search" placeholder="Replace with" value={rep} onChange={(e) => setRep(e.target.value)} />
-        <button type="button" className="pe-btn" disabled={!count} onClick={replaceAll}>
-          {find ? (count ? `Replace ${count} line${count === 1 ? "" : "s"}` : "No matches") : "Replace all"}
-        </button>
+        <FindReplace doc={doc} api={api} />
       </Section>
 
       <Section title="Export">
-        <button type="button" className="btn primary full" onClick={() => onExport("pdf")}>Save as PDF</button>
-        <button type="button" className="pe-btn" onClick={() => onExport("html")}>Download HTML</button>
-        <p className="pe-hint">PDF uses your browser's print dialog. Choose "Save as PDF" as the destination.</p>
+        <button type="button" className="pe-btn wb-btn" onClick={() => onExport("html")}>Download HTML</button>
+        <p className="pe-hint">For a PDF, use Save as PDF at the top. It opens your browser's print dialog: choose "Save as PDF" as the destination.</p>
       </Section>
 
       <Section title="Shortcuts">

@@ -1,5 +1,7 @@
 // Photo metadata remover. Byte-level stripping (see src/lib/metadata/strip.js), so photos are never re-encoded.
 // Files are read with FileReader/arrayBuffer in the browser and never uploaded. Nothing is stored.
+import { UploadArt } from "../UploadArt.jsx";
+import { Progress, Stamp } from "../Progress.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../../ui/Button.jsx";
 import { useFileDrop } from "../pdf/useFileDrop.js";
@@ -66,16 +68,10 @@ export default function MetadataRemover() {
     return (
       <div className={`p2h stage mdr-stage${drag ? " drag" : ""}${busy ? " busy" : ""}`}>
         {picker}
-        <div className="sheet mdr-sheet" aria-hidden="true">
-          <span className="corner" />
-          <span className="mdr-photo"><i /></span>
-          <span className="seam"><span>EXIF</span><span>removed</span></span>
-          <code className="mdr-x">GPS 51.50, −0.12</code>
-          <code className="mdr-x">iPhone 15 Pro</code>
-          <code className="mdr-x">1 Jun 2024, 14:22</code>
-        </div>
+        <UploadArt kind="photo" />
         <div className="copy">
           <h2>{drag ? "Drop them. Nothing leaves your device." : busy ? "Checking your photos…" : "Drop photos anywhere on this page"}</h2>
+          {busy && <Progress label="Checking your photos" />}
           <button type="button" className="btn primary pick" onClick={() => inputRef.current?.click()} disabled={busy}>Choose photos</button>
           <ul className="facts">
             <li><b>See what it gives away.</b> Location, camera and date, in plain English.</li>
@@ -91,22 +87,23 @@ export default function MetadataRemover() {
     <div className={`tk mdr${drag ? " drag" : ""}`}>
       {picker}
       <div className="mdr-bar tk-card">
-        <span className="mdr-count"><b>{ok.length}</b> clean photo{ok.length === 1 ? "" : "s"} ready{drag ? ". Drop to add more" : ""}</span>
+        <span className="mdr-count" role="status">{!busy && ok.length > 0 && <><Stamp /> </>}<b>{ok.length}</b> clean photo{ok.length === 1 ? "" : "s"} ready{drag ? ". Drop to add more" : ""}</span>
         <span className="mdr-bar-btns">
           {ok.length > 1 && <button type="button" className="btn primary" onClick={downloadAll}>Download all as ZIP</button>}
           <Button variant="outline" onClick={() => inputRef.current?.click()} disabled={busy}>{busy ? "Checking…" : "Add photos"}</Button>
           <Button variant="ghost" onClick={clear}>Clear</Button>
         </span>
       </div>
-      <ul className="mdr-list">
-        {items.map((it) => <li key={it.id}><Item it={it} /></li>)}
+      {busy && <Progress label="Checking your photos" />}
+      <ul className="mdr-list tp-land">
+        {items.map((it) => <li key={it.id}><Item it={it} many={ok.length > 1} /></li>)}
       </ul>
       <p className="hint mdr-review">This removes hidden data only. Faces, text and anything else you can see in the photo stay as they are, so check the result before sharing.</p>
     </div>
   );
 }
 
-function Item({ it }) {
+function Item({ it, many }) {
   if (it.error) {
     return (
       <div className="mdr-item tk-card">
@@ -133,7 +130,7 @@ function Item({ it }) {
           <b className="mdr-name">{it.name}</b>
           <span className="mdr-size">{kb(it.before)} → <b>{kb(it.after)}</b>{saved > 0 && <> ({kb(saved)} of hidden data removed)</>}</span>
         </div>
-        <button type="button" className="btn primary mdr-dl" onClick={() => save(it.blob, it.outName)} aria-label={`Download clean copy of ${it.name}`}>Download</button>
+        <button type="button" className={`btn ${many ? "ghost" : "primary"} mdr-dl`} onClick={() => save(it.blob, it.outName)} aria-label={`Download clean copy of ${it.name}`}>Download</button>
       </div>
 
       {f.gps && (

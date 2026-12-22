@@ -5,8 +5,8 @@ import { CATEGORIES } from "../tools.js";
 import { SECTIONS } from "../sections.js";
 import { TOPICS } from "../topics/index.js";
 
-const hubs = CATEGORIES.filter((c) => c.brand).map((c) => ({ href: c.url, kicker: c.name, title: c.brand, body: c.tagline, meta: `${c.tools.length} tools` }));
-const sections = SECTIONS.filter((s) => s.id !== "tools").map((s) => ({ href: s.href, kicker: "Read and play", title: s.name, body: s.tagline, meta: s.id === "findings" ? `${TOPICS.length} findings` : "Explainers" }));
+const hubs = CATEGORIES.filter((c) => c.brand).map((c) => ({ tint: ({ pdf: "lm", image: "pm", privacy: "vm" } as Record<string, string>)[c.id], href: c.url, kicker: c.name, title: c.brand, body: c.tagline, meta: `${c.tools.length} tools` }));
+const sections = SECTIONS.filter((s) => s.id !== "tools").map((s) => ({ tint: undefined, href: s.href, kicker: "Read and play", title: s.name, body: s.tagline, meta: s.id === "findings" ? `${TOPICS.length} findings` : "Explainers" }));
 const cards = [...hubs, ...sections];
 ---
 <Base title="Page not found" description="This page does not exist. Browse the latest findings instead." noindex>
@@ -16,7 +16,7 @@ const cards = [...hubs, ...sections];
     <p class="nf-lede">That page doesn't exist (or moved). Check the address, or start from one of these.</p>
     <ul class="nf-grid">
       {cards.map((c) => (
-        <li><a class="nf-card" href={c.href}>
+        <li><a class="nf-card ink-press" data-tint={c.tint} href={c.href}>
           <span class="label">{c.kicker}</span>
           <span class="nf-title">{c.title}</span>
           <span class="nf-body">{c.body}</span>
@@ -28,15 +28,12 @@ const cards = [...hubs, ...sections];
 </Base>
 
 <style>
-  .nf { width: 100%; max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 0 auto; padding: 64px var(--gutter) 24px; }
-  h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.04em; margin: 10px 0 12px; line-height: 1; font-weight: 800; }
+  .nf { width: 100%; max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 0 auto; padding: clamp(32px, 5vw, 64px) var(--gutter) 24px; }
+  h1 { font-size: clamp(30px, 17px + 4.3vw, 76px); letter-spacing: -.04em; margin: 10px 0 12px; line-height: 1; font-weight: 800; }
   .nf-lede { font-size: 18px; color: var(--ink-2); margin: 0 0 32px; max-width: var(--measure); }
   .nf-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
-  .nf-card { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 22px; border-radius: 22px; border: 1px solid var(--card-border); background: var(--surface); color: var(--ink-2); text-decoration: none; transition: border-color .15s, transform .15s; }
-  .nf-card:hover { border-color: var(--lime-deep); transform: translateY(-3px); }
-  .nf-card:focus-visible { outline: 3px solid var(--lime-deep); outline-offset: 3px; }
+  .nf-card { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 22px; border-radius: var(--radius-card); border: var(--edge-1); background: var(--surface); box-shadow: var(--shadow-ink); color: var(--ink-2); text-decoration: none; }
   .nf-title { font-size: 26px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); }
   .nf-body { font-size: 15px; line-height: 1.5; }
   .nf-meta { margin-top: auto; padding-top: 8px; font: 600 13px "JetBrains Mono", monospace; color: var(--ink); }
-  @media (prefers-reduced-motion: reduce) { .nf-card { transition: none; } }
 </style>

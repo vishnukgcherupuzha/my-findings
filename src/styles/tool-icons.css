@@ -1,0 +1,43 @@
+/* Illustrated tool icons (src/assets/tool-icons). They carry their own ink outline and offset shadow. */
+.tool-icon .ti-shadow { display: none; }
+/* Dark mode: a thin paper-coloured edge around the whole icon, like a die-cut sticker, keeps the dark outline visible. */
+[data-theme="dark"] .tool-icon:not(.tool-icon-fallback) { filter: drop-shadow(1px 0 0 #E9E6D8) drop-shadow(-1px 0 0 #E9E6D8) drop-shadow(0 1px 0 #E9E6D8) drop-shadow(0 -1px 0 #E9E6D8); }
+
+/* Tool cards (.tcard-x, ToolCard.astro): on hover or keyboard focus every icon gets a small nudge (ToolCard adds the lift),
+   and eight icons act out their job once through the .ta-* groups inside their SVG. Merge, split, compress, rotate and
+   remove background ease into a finished pose and ease back when you leave; the other three replay and end as they began.
+   Distances are in the icon's own 96-unit grid. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tcard-x .tool-icon { transition: transform var(--t-enter) var(--ease-ink), rotate var(--t-enter) var(--ease-ink); }
+  .tcard-x:is(:hover, :focus-visible) .tool-icon:not(.ti-merge-pdf, .ti-split-pdf, .ti-compress-image, .ti-rotate-pdf, .ti-remove-background, .ti-blur-face, .ti-sign-pdf, .ti-redact-pdf) { rotate: -4deg; }
+
+  .tcard-x .tool-icon [class^="ta-"] { transform-box: fill-box; transform-origin: center; transition: transform var(--t-enter) ease-out, opacity var(--t-press) ease-out; }
+  .tcard-x:is(:hover, :focus-visible) .tool-icon [class^="ta-"] { transition: transform var(--t-act) var(--ease-ink); }
+
+  .tcard-x:is(:hover, :focus-visible) .ti-merge-pdf .ta-left { transform: translate(20px, 1px); }
+  .tcard-x:is(:hover, :focus-visible) .ti-merge-pdf .ta-right { transform: translate(-20px, 1px); }
+
+  .tcard-x:is(:hover, :focus-visible) .ti-split-pdf .ta-top { transform: translate(-3px, -4px) rotate(-4deg); }
+  .tcard-x:is(:hover, :focus-visible) .ti-split-pdf .ta-bottom { transform: translate(3px, 4px) rotate(3deg); }
+
+  .tcard-x:is(:hover, :focus-visible) .ti-compress-image .ta-pic { transform: scale(.72); }
+  .tcard-x:is(:hover, :focus-visible) .ti-compress-image .ta-left { transform: translateX(7px); }
+  .tcard-x:is(:hover, :focus-visible) .ti-compress-image .ta-right { transform: translateX(-7px); }
+
+  .tcard-x .ti-rotate-pdf .ta-arrow { transform-box: view-box; transform-origin: 67px 67px; }
+  .tcard-x:is(:hover, :focus-visible) .ti-rotate-pdf :is(.ta-page, .ta-arrow) { transform: rotate(90deg); }
+
+  /* No overshoot here: the background would flip past its edge. */
+  .tcard-x .ti-remove-background .ta-bg { transform-origin: left center; }
+  .tcard-x:is(:hover, :focus-visible) .ti-remove-background .ta-bg { transform: scaleX(0); transition: transform 440ms ease-in-out; }
+  .tcard-x:is(:hover, :focus-visible) .ti-remove-background .ta-cut { transform: translateX(-31px); opacity: 0; transition: transform 440ms ease-in-out, opacity 120ms 440ms linear; }
+
+  .tcard-x:is(:hover, :focus-visible) .ti-blur-face .ta-block { animation: ta-drop var(--t-act) both; }
+  .tcard-x:is(:hover, :focus-visible) .ti-sign-pdf .ta-ink { stroke-dasharray: 1 1.2; animation: ta-write var(--t-act) both; }
+  .tcard-x .ti-redact-pdf .ta-bar { transform-origin: left center; }
+  .tcard-x:is(:hover, :focus-visible) .ti-redact-pdf .ta-bar { animation: ta-bar var(--t-act) both; }
+}
+@keyframes ta-drop { 0% { transform: none; animation-timing-function: ease-out; } 45% { transform: translateY(-24px); animation-timing-function: ease-in; } 85% { transform: translateY(2px); animation-timing-function: ease-out; } 100% { transform: none; } }
+/* The stroke is 1 long (pathLength) and its dash pattern repeats every 2.2: it wipes off, then is drawn again from the start. */
+@keyframes ta-write { 0% { stroke-dashoffset: 0; animation-timing-function: ease-in; } 25% { stroke-dashoffset: -1.1; animation-timing-function: ease-in-out; } 100% { stroke-dashoffset: -2.2; } }
+@keyframes ta-bar { 0% { transform: none; animation-timing-function: ease-in; } 30% { transform: scaleX(0); animation-timing-function: ease-in-out; } 100% { transform: none; } }

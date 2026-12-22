@@ -3,7 +3,7 @@
 // time, so the table and the tool can never disagree. No JavaScript on this page.
 import { PRESETS, DPI } from "../../../../lib/image/passport/presets.js";
 import { outputSize } from "../../../../lib/image/passport/geometry.js";
-const date = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+import { fmtDate as date } from "../../../../lib/content.js";
 const rows = PRESETS.map((p) => {
   const out = outputSize(p);
   const size = p.kind === "print" ? (p.widthIn ? `${p.widthIn} × ${p.heightIn} in (${p.widthMm} × ${p.heightMm} mm)` : `${p.widthMm} × ${p.heightMm} mm`) : "Digital";
@@ -48,7 +48,7 @@ const rows = PRESETS.map((p) => {
   .pps-cta h2 { margin: 0; font-size: 24px; letter-spacing: -.02em; color: var(--ink); }
   .pps-go { font-size: 17px; padding: 14px 22px; text-decoration: none; }
   .pps-go:focus-visible, .pps a:focus-visible, .pps-scroll:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-  .pps-scroll { overflow-x: auto; border: 1px solid var(--hairline); border-radius: 20px; background: var(--surface); }
+  .pps-scroll { overflow-x: auto; border: var(--edge-2); border-radius: var(--radius-card); background: var(--surface); }
   .pps-t { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
   .pps-t th, .pps-t td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--hairline); }
   .pps-t thead th { font-size: 12.5px; font-weight: 700; color: var(--ink-3); background: var(--paper-2); }

@@ -1,18 +1,20 @@
 // Picmend Image Editor: three panels (tools | photo | layers), adapts to tablet (floating tool card, layers drawer)
-// and phone (bottom tool bar + options sheet). Everything happens in this tab; nothing is uploaded.
-import { ArrowLeft, Crop, Cpu, Download, Eraser, Expand, Layers as LayersIcon, Lock, Maximize, MessageSquare, Pencil, Redo2, ScanFace, Scaling, Shapes, Share2, Shrink, SlidersHorizontal, SquareSplitHorizontal, Sparkles, Type, Undo2, WandSparkles, X, MousePointer2, ImagePlus, ZoomIn, ZoomOut } from "lucide-react";
+// and phone or small tablet (full screen, one control at a time: Mobile.jsx). Everything happens in this tab; nothing is uploaded.
+import { UploadArt } from "../UploadArt.jsx";
+import { ArrowLeft, Crop, Cpu, Download, Eraser, Expand, Layers as LayersIcon, Lock, Maximize, MessageSquare, Pencil, Redo2, ScanFace, Scaling, Shapes, Share2, Shrink, SlidersHorizontal, SquareSplitHorizontal, Sparkles, Trash2, Type, Undo2, WandSparkles, X, MousePointer2, ImagePlus, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { decode, EXT, MIME, canEncodeAvif, kb, outName, save, toBlob } from "../../../lib/image/core.js";
 import { applyAdjust, autoEnhance, combine, PRESETS } from "../../../lib/image/editor/adjust.js";
 import { AI_MODELS, aiSeen, cachedModels, deleteModel, eraseArea, findFaces, markAiSeen, removeBackground, upscale2x } from "../../../lib/image/editor/ai.js";
-import { history, newDoc, ops } from "../../../lib/image/editor/doc.js";
+import { history, newDoc, ops, uid } from "../../../lib/image/editor/doc.js";
 import { turnedSize } from "../../../lib/image/editor/geometry.js";
-import { cutSource, norm, renderExport, renderFinal, renderGeo, renderTone } from "../../../lib/image/editor/render.js";
-import { clearSession, loadSession, saveSession } from "../../../lib/image/editor/session.js";
+import { bounds, cutSource, exportScale, renderExport, renderFinal, renderGeo, renderTone } from "../../../lib/image/editor/render.js";
+import { clearSession, flushSession, loadSession, saveSession } from "../../../lib/image/editor/session.js";
 import { useFileDrop } from "../pdf/useFileDrop.js";
 import { AiCard } from "./Ai.jsx";
 import Canvas from "./Canvas.jsx";
-import { AdjustPanel, CropPanel, CutoutPanel, DrawPanel, EraserPanel, FacesPanel, FiltersPanel, Layers, RedactPanel, ShapesPanel, TextPanel, UPSCALE_MAX, UpscalePanel } from "./Panels.jsx";
+import { Before, FontList, MobileBar, Sheet } from "./Mobile.jsx";
+import { AdjustPanel, CropPanel, CutoutPanel, DrawPanel, EraserPanel, FacesPanel, FiltersPanel, Layers, Range, RedactPanel, ShapesPanel, TextPanel, UPSCALE_MAX, UpscalePanel } from "./Panels.jsx";
 
 /** Blur: a soft dot dissolving into fading rings (lucide has no blur icon). Matches lucide sizing/stroke. */
 function BlurIcon(props) {
@@ -43,10 +45,13 @@ const TOOLS = [
 const toolOf = (id) => TOOLS.find((t) => t.id === id);
 
 const PREVIEW_MAX = 2048; // longest side of the on-screen working copy
+const PREVIEW_PHONE = 1280; // smaller on phones, so sliders stay smooth; saving always starts from the full photo
+// Phones (both ways up) and small tablets get the full-screen, one-control-at-a-time layout. Same query in editor.css.
+const COMPACT = "(max-width: 899px), (max-width: 1023px) and (max-height: 500px)";
 const DEFAULT_OPTS = {
   cropRatio: 0, drawColor: "#E5484D", drawWidth: 6, marker: false,
   shape: "arrow", shapeColor: "#E5484D", shapeFill: false, shapeWidth: 6,
-  redactMode: "blur", redactAmount: 60, eraseSize: 40,
+  redactMode: "blur", redactAmount: 60, redactShape: "box", redactSize: 60, eraseSize: 40,
   text: { font: "Inter Variable", color: "#FFFFFF", bgColor: null, bold: false, stroke: false, shadow: true, align: "left" },
 };
 
@@ -59,8 +64,8 @@ export default function ImageEditor({ preset = {} } = {}) {
 
   const open = useCallback(async (file) => {
     if (!file) return;
-    if (!/^image\//.test(file.type) && !/\.(heic|heif|avif|webp)$/i.test(file.name)) return setLoad({ status: "error", msg: "That file isn't an image. Try a JPG, PNG, WebP, HEIC or AVIF photo." });
-    setLoad({ status: "working", name: file.name });
+    if (!/^image\//.test(file.type) && !/\.(heic|heif|avif|webp)$/i.test(file.name)) return setLoad((l) => ({ status: "error", msg: "That file isn't an image. Try a JPG, PNG, WebP, HEIC or AVIF photo.", restored: l.restored }));
+    setLoad((l) => ({ status: "working", name: file.name, restored: l.restored }));
     try {
       const bmp = await decode(file);
       const name = file.name.replace(/\.[^.]+$/, "") || "image";
@@ -68,12 +73,13 @@ export default function ImageEditor({ preset = {} } = {}) {
       const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height; c.getContext("2d").drawImage(bmp, 0, 0);
       const blob = /jpeg|png|webp/.test(file.type) ? file : await toBlob(c, "image/png");
       const doc = { ...newDoc(bmp.width, bmp.height, name), srcType: file.type };
-      setSrc({ bmp, blob, id: Date.now() });
+      const photo = uid();
+      setSrc({ bmp, blob, id: Date.now(), photo });
       dispatch({ type: "load", doc });
       setLoad({ status: "idle" });
-      saveSession({ blob, doc });
+      saveSession({ blob, doc, photo: `${photo}|0` });
     } catch (e) {
-      setLoad({ status: "error", msg: e?.message || "Couldn't open this image." });
+      setLoad((l) => ({ status: "error", msg: e?.message || "Couldn't open this image.", restored: l.restored }));
     }
   }, []);
 
@@ -86,7 +92,7 @@ export default function ImageEditor({ preset = {} } = {}) {
         try {
           const bmp = await createImageBitmap(s.blob);
           const mask = s.maskBlob ? await createImageBitmap(s.maskBlob) : null;
-          setSrc({ bmp, blob: s.blob, mask, maskBlob: s.maskBlob, id: 1 });
+          setSrc({ bmp, blob: s.blob, mask, maskBlob: s.maskBlob, id: 1, photo: s.photo?.split("|")[0] ?? uid() });
           dispatch({ type: "load", doc: s.doc });
           setLoad({ status: "idle", restored: true });
           return;
@@ -100,25 +106,65 @@ export default function ImageEditor({ preset = {} } = {}) {
   // Paste an image from the clipboard on the empty screen.
   useEffect(() => {
     const onPaste = (e) => {
-      if (hist?.doc) return;
+      if (hist?.doc || load.status === "checking") return; // the saved photo is still loading: don't overwrite it
       const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith("image/"));
       if (f) { e.preventDefault(); open(f); }
     };
     addEventListener("paste", onPaste);
     return () => removeEventListener("paste", onPaste);
-  }, [hist?.doc, open]);
+  }, [hist?.doc, open, load.status]);
 
   // Opening another photo replaces the current edit, so ask first when there is work to lose.
   const [pending, setPending] = useState(null); // { file } | { pick: true }
   const dirty = !!hist?.doc && (hist.past.length > 0 || !!load.restored);
-  const drag = useFileDrop((f) => (dirty ? setPending({ file: f }) : open(f)));
+  const drag = useFileDrop((f) => { if (load.status === "checking") return; if (dirty) setPending({ file: f }); else open(f); });
   const picker = <input ref={inputRef} type="file" accept="image/*,.heic,.heif" hidden onChange={(e) => { open(e.target.files[0]); e.target.value = ""; }} />;
   const pickNow = () => inputRef.current?.click();
   const pick = () => (dirty ? setPending({ pick: true }) : pickNow());
   const resolvePending = (go) => { const p = pending; setPending(null); if (go && p) p.file ? open(p.file) : pickNow(); };
 
+  // Edits that are not in a downloaded or shared file yet: ask before the Back button leaves the page.
+  const [saved, setSaved] = useState(null); // the doc as last downloaded or shared
+  const unsaved = !!hist?.doc && hist.past.length > 0 && hist.doc !== saved;
+  const leave = useLeaveGuard(unsaved);
+
   if (!hist?.doc || !src) return <Empty load={load} drag={drag} picker={picker} pick={pick} />;
-  return <Workspace key={src.id} startTool={preset.tool} pending={pending} resolvePending={resolvePending} hist={hist} dispatch={dispatch} src={src} setSrc={setSrc} picker={picker} pick={pick} drag={drag} restored={load.restored} onClose={() => { clearSession(); setSrc(null); dispatch({ type: "load", doc: null }); setLoad({ status: "idle" }); }} />;
+  return <Workspace key={src.id} leave={leave} unsaved={unsaved} onSaved={setSaved} error={load.status === "error" ? load : null} startTool={preset.tool} pending={pending} resolvePending={resolvePending} hist={hist} dispatch={dispatch} src={src} setSrc={setSrc} picker={picker} pick={pick} drag={drag} restored={load.restored} onClose={() => { clearSession(); setSrc(null); dispatch({ type: "load", doc: null }); setLoad({ status: "idle" }); }} />;
+}
+
+/**
+ * Back-button guard. While there are unsaved edits an extra history entry sits on top of the page, so the first Back
+ * lands here and can ask. The entry is added again only on "Keep editing" (a tap), because browsers skip entries that
+ * were added without one. Returns { asking, ask(url), stay(), go() }.
+ */
+function useLeaveGuard(unsaved) {
+  const [asking, setAsking] = useState(null); // { url? }
+  const on = useRef(!!window.history.state?.ieGuard);
+  const live = useRef(unsaved);
+  live.current = unsaved;
+  const arm = () => { if (!on.current) { window.history.pushState({ ...window.history.state, ieGuard: true }, ""); on.current = true; } };
+  useEffect(() => { if (unsaved) arm(); }, [unsaved]);
+  useEffect(() => {
+    const f = () => {
+      const was = on.current;
+      on.current = !!window.history.state?.ieGuard;
+      if (!was || on.current) return;
+      if (live.current) setAsking({}); else window.history.back(); // nothing to lose: carry on back
+    };
+    addEventListener("popstate", f);
+    return () => removeEventListener("popstate", f);
+  }, []);
+  return {
+    asking,
+    ask: (url) => setAsking({ url }),
+    stay: () => { setAsking(null); arm(); },
+    go: () => {
+      const url = asking?.url;
+      setAsking(null);
+      if (url || window.navigation?.canGoBack === false) location.assign(url ?? "/tools/image");
+      else window.history.back();
+    },
+  };
 }
 
 /* ---------------- empty state ---------------- */
@@ -128,12 +174,7 @@ function Empty({ load, drag, picker, pick }) {
   return (
     <div className={`p2h stage ie-stage${drag ? " drag" : ""}${busy ? " busy" : ""}`} aria-busy={busy}>
       {picker}
-      <div className="sheet ie-sheet" aria-hidden="true">
-        <span className="ie-demo-photo"><i className="sun" /><i className="hill" /><i className="sea" /></span>
-        <span className="ie-demo-crop"><i /><i /><i /><i /></span>
-        <span className="ie-demo-text">Golden hour</span>
-        <span className="ie-demo-sl"><i style={{ "--w": "68%" }} /><i style={{ "--w": "40%" }} /><i style={{ "--w": "82%" }} /></span>
-      </div>
+      <UploadArt kind="photo" />
       <div className="copy">
         <p className="ie-drop-t">{drag ? "Drop it. Nothing leaves your device." : busy ? (load.status === "checking" ? "Getting ready…" : "Opening your photo…") : "Drop a photo to start editing"}</p>
         {!busy && (
@@ -161,14 +202,20 @@ function useMedia(q) {
   return m;
 }
 
-function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, setSrc, picker, pick, drag, onClose, restored }) {
+function Workspace({ leave, unsaved, onSaved, error, startTool, pending, resolvePending, hist, dispatch, src, setSrc, picker, pick, drag, onClose, restored }) {
   const doc = hist.doc;
-  const [tool, setToolRaw] = useState(startTool || "adjust");
+  const phone = useMedia(COMPACT);
+  const [tool, setToolRaw] = useState(startTool || (phone ? "select" : "adjust"));
+  // Phone: the history as it was when a tool was opened (Cancel goes back to it), and the control on show.
+  const [session, setSession] = useState(() => (phone && startTool && startTool !== "select" ? { past: hist.past, doc: hist.doc, future: hist.future } : null));
+  const [ctl, setCtl] = useState(null);
+  const [aiMenu, setAiMenu] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const [sel, setSel] = useState(null);
   const [zoom, setZoom] = useState(1);
-  const [opts, setOptsRaw] = useState(DEFAULT_OPTS);
+  const [opts, setOptsRaw] = useState(() => ({ ...DEFAULT_OPTS, redactShape: phone ? "brush" : "box" }));
   const [compare, setCompare] = useState(false);
-  const [drawer, setDrawer] = useState(null); // tablet/phone: "layers" | "tool"
+  const [drawer, setDrawer] = useState(null); // tablet: "layers"; phone sheets: "layers" | "font" | "more"
   const [rtab, setRtab] = useState("layers");
   const [exportOpen, setExportOpen] = useState(false);
   const [settings, setSettings] = useState(false);
@@ -177,11 +224,11 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
   const [paint, setPaint] = useState({ key: "", list: [] }); // eraser brush strokes, turned-space, not part of the doc
   const [toast, setToast] = useState(restored ? "Welcome back. Your last photo was restored from this device." : null);
   const [cached, setCached] = useState({});
-  const phone = useMedia("(max-width: 767px)");
   const setOpts = (p) => setOptsRaw((o) => ({ ...o, ...p }));
   const { w: W, h: H } = turnedSize(doc.w, doc.h, doc.rot);
 
   useEffect(() => { if (toast) { const t = setTimeout(() => setToast(null), 4200); return () => clearTimeout(t); } }, [toast]);
+  useEffect(() => { if (error) setToast(error.msg); }, [error]);
   useEffect(() => { cachedModels().then(setCached); }, [ai.running, settings]);
 
   /* ---- commit edits ---- */
@@ -204,27 +251,29 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
   }), [commit, dispatch]);
 
   /* ---- source revisions: rev 0 is the opened photo; erase and upscale add new pixels as new revisions ---- */
-  const [revs] = useState(() => new Map([[0, { bmp: src.bmp, blob: src.blob }]]));
+  const [revs] = useState(() => new Map([[0, { bmp: src.bmp, blob: src.blob, photo: src.photo }]]));
   const base = revs.get(doc.rev ?? 0) ?? revs.get(0);
   const histRef = useRef(hist);
-  useEffect(() => { histRef.current = hist; });
+  const sessionRef = useRef(session);
+  useEffect(() => { histRef.current = hist; sessionRef.current = session; });
   /** Store new pixels as a revision and commit it. `check` throws if the run is stale (closed photo, undo meanwhile). */
   const addRev = async (canvas, check, fn = (d) => d) => {
     const [blob, bmp] = await Promise.all([toBlob(canvas, "image/png"), createImageBitmap(canvas)]);
     try { check(); } catch (e) { bmp.close?.(); throw e; }
     const m = revs, rev = Math.max(...m.keys()) + 1;
-    m.set(rev, { bmp, blob });
+    m.set(rev, { bmp, blob, photo: uid() });
     // Free revisions no undo step can reach (this commit clears redo), then keep the opened photo and the 4 newest.
-    const used = new Set([0, rev, ...[...histRef.current.past, docRef.current].map((d) => d.rev ?? 0)]);
+    const back = sessionRef.current?.doc.rev ?? 0; // Cancel must still find its pixels
+    const used = new Set([0, rev, back, ...[...histRef.current.past, docRef.current].map((d) => d.rev ?? 0)]);
     const old = [...m.keys()].filter((k) => !used.has(k));
-    old.push(...[...m.keys()].filter((k) => k > 0 && used.has(k)).sort((a, b) => a - b).slice(0, -4));
+    old.push(...[...m.keys()].filter((k) => k > 0 && k !== back && used.has(k)).sort((a, b) => a - b).slice(0, -4));
     for (const k of old) { m.get(k).bmp.close?.(); m.delete(k); }
     commit((d) => ({ ...fn(d), rev }));
     if (old.length) dispatch({ type: "prune", keep: [...m.keys()] });
   };
 
   /* ---- working copy at preview resolution ---- */
-  const pScale = Math.min(1, PREVIEW_MAX / Math.max(doc.w, doc.h));
+  const pScale = Math.min(1, (phone ? PREVIEW_PHONE : PREVIEW_MAX) / Math.max(doc.w, doc.h));
   const source = useMemo(() => (doc.cutout && src.mask ? cutSource(base.bmp, src.mask, doc.bg) : base.bmp), [base, src.mask, doc.cutout, doc.bg]);
   const geoKey = `${doc.rot}|${doc.flipX}|${doc.flipY}|${doc.angle}`;
   const geo = useMemo(() => renderGeo(source, doc, pScale), [source, geoKey, pScale]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -267,11 +316,21 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
   const baseThumb = thumbs.none;
 
   /* ---- autosave (debounced) ---- */
+  const flushRef = useRef(null); // writes an edit that is still waiting for the pause
   useEffect(() => {
     // The current revision is saved as the photo, so a reload starts from the erased or upscaled pixels.
-    const t = setTimeout(() => saveSession({ blob: base.blob, doc: { ...doc, rev: 0 }, maskBlob: src.maskBlob }), 600);
-    return () => clearTimeout(t);
+    const put = (closing) => { flushRef.current = null; (closing ? flushSession : saveSession)({ blob: base.blob, doc: { ...doc, rev: 0 }, maskBlob: src.maskBlob, photo: `${base.photo}|${src.maskBlob?.size ?? 0}` }); };
+    flushRef.current = put;
+    const t = setTimeout(() => put(false), 600);
+    return () => { clearTimeout(t); flushRef.current = null; };
   }, [doc, src, base]);
+  // Switching app, locking the phone or closing the tab: write the last edit now instead of after the pause.
+  useEffect(() => {
+    const now = () => flushRef.current?.(true);
+    const hid = () => document.visibilityState === "hidden" && now();
+    document.addEventListener("visibilitychange", hid); addEventListener("pagehide", now);
+    return () => { document.removeEventListener("visibilitychange", hid); removeEventListener("pagehide", now); };
+  }, []);
 
   /* ---- tools ---- */
   const setTool = (id) => {
@@ -280,8 +339,23 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
     setToolRaw(id);
     setAi((a) => (a.running ? a : { ...a, error: null, msg: null }));
     if (id === "crop" || id === "eraser") setSel(null);
-    if (phone) setDrawer(id === "select" ? null : "tool");
+    if (phone) {
+      setDrawer(null); setCtl(null); setAiMenu(false);
+      if (id !== "select") setSession((s) => s ?? { past: hist.past, doc: hist.doc, future: hist.future });
+    }
   };
+  /** Phone: leave the open tool. keep = Done, otherwise everything done in it is undone. */
+  const closeTool = (keep) => {
+    if (!keep) {
+      if (ai.running) stopRef.current?.abort();
+      dispatch({ type: "restore", past: session.past, doc: session.doc, future: session.future });
+      dispatch({ type: "prune", keep: [...revs.keys()] });
+      setOpts({ cropRatio: 0 });
+    } else dispatch({ type: "seal" });
+    setStrokes([]); setSession(null); setSel(null); setCtl(null); setDrawer(null); setCompare(false); setToolRaw("select");
+  };
+  // Turning a tablet to the wide layout: edits stay, and the open sheet or menu of the phone layout goes away.
+  useEffect(() => { if (!phone) { setSession(null); setAiMenu(false); setDrawer(null); } }, [phone]);
 
   const addText = (p) => {
     const size = Math.round(Math.max(W, H) / 14);
@@ -290,7 +364,7 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
     commit((d) => ops.add(d, o));
     queueMicrotask(() => {
       const last = docRef.current.objects.at(-1);
-      setSel(last?.id);
+      setSel(last?.id); setCtl("words");
       setTimeout(() => { const el = document.getElementById("ie-text-input"); el?.focus(); el?.select(); }, 30);
     });
     if (tool !== "text") setToolRaw("text");
@@ -326,15 +400,17 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
     setToast("Background removed on your device. Undo brings it back.");
   };
   const runFaces = async (onP, { check }) => {
-    // The preview is already turned, flipped and straightened, so its boxes divided by the preview scale are object coordinates.
-    const found = await findFaces(geo, onP);
+    // The preview is already turned, flipped and straightened, so its boxes divided by that scale are object coordinates.
+    // Phones preview smaller, but faces are always looked for at the full preview size, so small ones are not missed.
+    const fScale = Math.min(1, PREVIEW_MAX / Math.max(doc.w, doc.h));
+    const found = await findFaces(fScale === pScale ? geo : renderGeo(source, doc, fScale), onP);
     check(true);
     if (!found.length) return "No faces found. Draw a box instead.";
-    const have = docRef.current.objects.filter((o) => o.type === "redact").map(norm);
+    const have = docRef.current.objects.filter((o) => o.type === "redact").map(bounds);
     const over = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
     const boxes = found.map((f) => {
-      const p = 0.15, x = Math.max(0, (f.x - f.w * p) / pScale), y = Math.max(0, (f.y - f.h * p) / pScale);
-      return { x, y, w: Math.min(W, (f.x + f.w * (1 + p)) / pScale) - x, h: Math.min(H, (f.y + f.h * (1 + p)) / pScale) - y };
+      const p = 0.15, x = Math.max(0, (f.x - f.w * p) / fScale), y = Math.max(0, (f.y - f.h * p) / fScale);
+      return { x, y, w: Math.min(W, (f.x + f.w * (1 + p)) / fScale) - x, h: Math.min(H, (f.y + f.h * (1 + p)) / fScale) - y };
     }).filter((b) => !have.some((r) => over(r, b) > 0.5 * b.w * b.h));
     if (!boxes.length) return "Every face found is already hidden.";
     commit((d) => boxes.reduce((x, b) => ops.add(x, { type: "redact", mode: opts.redactMode, amount: opts.redactAmount, ...b }), d));
@@ -412,7 +488,7 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
         e.preventDefault();
         const st = (e.shiftKey ? 10 : 1) / zoom;
         const dx = e.key === "ArrowLeft" ? -st : e.key === "ArrowRight" ? st : 0, dy = e.key === "ArrowUp" ? -st : e.key === "ArrowDown" ? st : 0;
-        commit((d) => ({ ...d, objects: d.objects.map((o) => (o.id !== sel ? o : o.type === "draw" ? { ...o, pts: o.pts.map((v, i) => v + (i % 2 ? dy : dx)) } : { ...o, x: o.x + dx, y: o.y + dy })) }), `nudge-${sel}`);
+        commit((d) => ({ ...d, objects: d.objects.map((o) => (o.id !== sel ? o : o.pts ? { ...o, pts: o.pts.map((v, i) => v + (i % 2 ? dy : dx)) } : { ...o, x: o.x + dx, y: o.y + dy })) }), `nudge-${sel}`);
         return;
       }
       if (mod || e.altKey) return;
@@ -426,20 +502,23 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
 
   // Selecting an object switches to its tool's panel so its options are right there.
   const selObj = doc.objects.find((o) => o.id === sel);
+  const toolFor = (o) => (o.type === "text" ? "text" : o.type === "draw" ? "draw" : o.type === "redact" ? "redact" : "shapes");
   useEffect(() => {
     if (!selObj) return;
-    const want = selObj.type === "text" ? "text" : selObj.type === "draw" ? "draw" : selObj.type === "redact" ? "redact" : "shapes";
+    const want = toolFor(selObj);
     if (tool !== want && tool !== "select") setToolRaw(want);
   }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const t = toolOf(tool);
   const panelProps = { doc, commit, opts, setOpts, api: fullApi, obj: selObj, update: api.update, tone };
+  // Phone: only the matching kind of object is edited by the open tool.
+  const barProps = { ...panelProps, obj: selObj && toolFor(selObj) === tool ? selObj : null, ai, thumbs, strokes, setStrokes, textSize: Math.round(Math.max(W, H) / 14) };
   let panel;
   switch (tool) {
     case "crop": panel = <CropPanel {...panelProps} />; break;
     case "adjust": panel = <AdjustPanel {...panelProps} />; break;
     case "filters": panel = <FiltersPanel {...panelProps} thumbs={thumbs} />; break;
-    case "text": panel = <TextPanel {...panelProps} obj={selObj?.type === "text" ? selObj : null} />; break;
+    case "text": panel = <TextPanel {...panelProps} obj={selObj?.type === "text" ? selObj : null} textSize={barProps.textSize} />; break;
     case "draw": panel = <DrawPanel {...panelProps} />; break;
     case "shapes": panel = <ShapesPanel {...panelProps} />; break;
     case "redact": panel = <RedactPanel {...panelProps} obj={selObj?.type === "redact" ? selObj : null} ai={ai} />; break;
@@ -451,7 +530,8 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
   }
 
   const canUndo = hist.past.length > 0, canRedo = hist.future.length > 0;
-  const fitKey = `${doc.rot}|${tool === "crop"}`;
+  const fitKey = `${doc.rot}|${tool === "crop"}|${phone && !!session}`;
+  const pads = tool === "crop" ? [22, 22, 22, 22] : session ? [4, 4, 4, 4] : [8, 8, 60, 8]; // phone: top right bottom left
   const zoomBy = (k) => setZoom((z) => Math.max(0.02, Math.min(16, z * k)));
   const [fitTick, setFitTick] = useState(0);
   const rootRef = useRef(null);
@@ -477,30 +557,33 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
 
   const zpct = Math.round(zoom * 100);
   return (
-    <div ref={rootRef} className={`ie${drag ? " drag" : ""}${drawer ? ` drawer-${drawer}` : ""}${full ? " full" : ""}`}>
+    <div ref={rootRef} className={`ie${phone ? " compact" : ""}${drag ? " drag" : ""}${drawer ? ` drawer-${drawer}` : ""}${full ? " full" : ""}`}>
       {picker}
       <header className="ie-top">
         <div className="ie-doc">
-          <a className="ie-ib ie-back" href="/tools/image" title="All image tools" aria-label="All image tools"><ArrowLeft /></a>
-          <div className="ie-docname">
+          <a className={`ie-ib ie-back${phone ? "" : " wb-btn"}`} href="/tools/image" onClick={(e) => { if (unsaved && !(e.metaKey || e.ctrlKey || e.shiftKey)) { e.preventDefault(); leave.ask(e.currentTarget.href); } }} title="All image tools" aria-label="All image tools"><ArrowLeft /></a>
+          {!phone && <div className="ie-docname">
             <input className="ie-name" value={doc.name} onChange={(e) => commit((d) => ({ ...d, name: e.target.value }), "name")} onBlur={api.seal} aria-label="File name" spellCheck={false} />
             <span className="ie-saved" title="Your photo and edits are kept in this browser only"><Lock aria-hidden="true" />On this device · {Math.round(doc.crop.w)} × {Math.round(doc.crop.h)}</span>
-          </div>
+          </div>}
         </div>
         <div className="ie-hist-btns" role="group" aria-label="History">
           <button type="button" className="ie-ib" onClick={() => dispatch({ type: "undo" })} disabled={!canUndo} title="Undo (⌘Z)" aria-label="Undo"><Undo2 /></button>
           <button type="button" className="ie-ib" onClick={() => dispatch({ type: "redo" })} disabled={!canRedo} title="Redo (⇧⌘Z)" aria-label="Redo"><Redo2 /></button>
         </div>
         <div className="ie-top-r">
-          <button type="button" className="ie-ib ie-more" onClick={() => setSettings(true)} title="AI models on this device" aria-label="AI models on this device"><Cpu /></button>
-          <button type="button" className="ie-ib ie-open" onClick={pick} title="Open another photo" aria-label="Open another photo"><ImagePlus /></button>
-          <button type="button" className="ie-ib ie-full" onClick={toggleFull} aria-pressed={full} title={full ? "Exit full screen (Esc)" : "Full screen (⇧F)"} aria-label={full ? "Exit full screen" : "Full screen"}>{full ? <Shrink /> : <Expand />}</button>
-          <button type="button" className="ie-ib ie-layers-btn" onClick={() => setDrawer((d) => (d === "layers" ? null : "layers"))} aria-pressed={drawer === "layers"} aria-label="Layers"><LayersIcon /></button>
+          {!phone && <>
+          <button type="button" className="ie-ib wb-btn ie-clear" onClick={() => setClearing(true)} title="Close this photo and delete it from this browser"><Trash2 aria-hidden="true" /><span>Clear from this device</span></button>
+          <button type="button" className="ie-ib wb-btn ie-more" onClick={() => setSettings(true)} title="AI models on this device" aria-label="AI models on this device"><Cpu /></button>
+          <button type="button" className="ie-ib wb-btn ie-open" onClick={pick} title="Open another photo" aria-label="Open another photo"><ImagePlus /></button>
+          <button type="button" className="ie-ib wb-btn ie-full" onClick={toggleFull} aria-pressed={full} title={full ? "Exit full screen (Esc)" : "Full screen (⇧F)"} aria-label={full ? "Exit full screen" : "Full screen"}>{full ? <Shrink /> : <Expand />}</button>
+          <button type="button" className="ie-ib wb-btn ie-layers-btn" onClick={() => setDrawer((d) => (d === "layers" ? null : "layers"))} aria-pressed={drawer === "layers"} aria-label="Layers"><LayersIcon /></button>
+          </>}
           <button type="button" className="ie-btn sky ie-save" onClick={() => setExportOpen(true)}><Download aria-hidden="true" /><span>Save</span></button>
         </div>
       </header>
 
-      <nav className="ie-rail" aria-label="Tools">
+      {!phone && <nav className="ie-rail" aria-label="Tools">
         {TOOLS.map((x, i) => x.group ? (
           <div key={i} className="ie-rail-grp" role="separator" aria-label="AI tools, run on your device" title="AI tools, run on your device"><span>AI</span></div>
         ) : (
@@ -509,25 +592,27 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
             <em className="ie-tip" aria-hidden="true">{x.name}{x.key && <kbd>{x.key.toUpperCase()}</kbd>}{x.soon && <i>Soon</i>}</em>
           </button>
         ))}
-      </nav>
+      </nav>}
 
-      <section className="ie-left" aria-label={`${t.name} options`}>
+      {!phone && <section className="ie-left" aria-label={`${t.name} options`}>
         <div className="ie-ph">
           <div className="ie-ph-t">
             <p className="ie-ph-h">{t.ai ? AI_MODELS[t.ai].tool : t.name}</p>
             <p>{t.sub}</p>
           </div>
-          <button type="button" className="ie-ib ie-sheet-x" onClick={() => setDrawer(null)} aria-label="Close options"><X /></button>
         </div>
         <div className="ie-pb" key={tool}>{panel}</div>
-      </section>
+      </section>}
 
       <main className="ie-center">
-        {baseThumb && <div className="ie-ambient" aria-hidden="true" style={{ backgroundImage: `url(${baseThumb})` }} />}
         <Canvas canvas={outRef.current} version={ver} doc={doc} W={W} H={H} tool={tool} sel={sel} setSel={setSel} zoom={zoom}
           setZoom={setZoom} fitKey={`${fitKey}|${fitTick}`} commit={commit} opts={opts} onTextCreate={addText} compare={compare} cropping={tool === "crop"}
-          strokes={strokes} setStrokes={setStrokes} />
-        <div className="ie-float" role="toolbar" aria-label="View">
+          strokes={strokes} setStrokes={setStrokes} compact={phone} pads={pads} onTap={(o) => phone && tool === "select" && setTool(toolFor(o))} />
+        {phone && !session && <div className="ie-float" role="toolbar" aria-label="View">
+          <button type="button" className="ie-ib" onClick={() => setFitTick((n) => n + 1)} aria-label="Fit to screen"><Maximize aria-hidden="true" /></button>
+          <Before compare={compare} setCompare={setCompare} />
+        </div>}
+        {!phone && <div className="ie-float" role="toolbar" aria-label="View">
           <button type="button" className="ie-ib" onClick={() => zoomBy(1 / 1.25)} aria-label="Zoom out" title="Zoom out"><ZoomOut /></button>
           <button type="button" className="ie-zv" onClick={() => setFitTick((n) => n + 1)} title="Fit to screen">{zpct}%</button>
           <button type="button" className="ie-ib" onClick={() => zoomBy(1.25)} aria-label="Zoom in" title="Zoom in"><ZoomIn /></button>
@@ -535,28 +620,59 @@ function Workspace({ startTool, pending, resolvePending, hist, dispatch, src, se
           <button type="button" className="ie-ib" onClick={() => setFitTick((n) => n + 1)} title="Fit to screen" aria-label="Fit to screen"><Maximize /></button>
           <button type="button" className="ie-ib ie-cmp" aria-pressed={compare} onPointerDown={() => setCompare(true)} onPointerUp={() => setCompare(false)} onPointerLeave={() => setCompare(false)} onKeyDown={(e) => e.key === " " && setCompare(true)} onKeyUp={() => setCompare(false)} title="Hold to see the original (\\)" aria-label="Hold to compare with the original"><SquareSplitHorizontal /><span>Before</span></button>
           {tool === "crop" && <button type="button" className="ie-btn sky sm" onClick={() => setTool("adjust")}>Done</button>}
-        </div>
+        </div>}
         {ai.running && !["cutout", "faces", "eraser", "upscale", "redact"].includes(tool) && <div className="ie-ai-pill"><Cpu aria-hidden="true" />AI working on your device…</div>}
         {toast && <div className="ie-toast" role="status">{toast}</div>}
       </main>
 
-      <aside className="ie-right" aria-label="Layers and history">
-        <Layers doc={doc} sel={sel} setSel={(id) => { setSel(id); if (phone) setDrawer(null); }} api={api} thumb={baseThumb} tab={rtab} setTab={setRtab} hist={{ past: hist.past.length, future: hist.future.length }} />
+      {!phone && <aside className="ie-right" aria-label="Layers and history">
+        <Layers doc={doc} sel={sel} setSel={setSel} api={api} thumb={baseThumb} tab={rtab} setTab={setRtab} hist={{ past: hist.past.length, future: hist.future.length }} />
         <EngageRow />
-      </aside>
-      {drawer === "layers" && <button type="button" className="ie-scrim2" aria-label="Close layers" onClick={() => setDrawer(null)} />}
+      </aside>}
+      {!phone && drawer === "layers" && <button type="button" className="ie-scrim2" aria-label="Close layers" onClick={() => setDrawer(null)} />}
 
-      <nav className="ie-mbar" aria-label="Tools">
-        {TOOLS.filter((x) => !x.group).map((x) => (
-          <button key={x.id} type="button" className={`ie-tool${x.ai ? " ai" : ""}${x.soon ? " soon" : ""}`} aria-current={tool === x.id} onClick={() => (tool === x.id && drawer === "tool" ? setDrawer(null) : setTool(x.id))}>
-            <x.icon aria-hidden="true" /><span>{x.name}</span>
-          </button>
-        ))}
-      </nav>
+      {phone && <MobileBar tools={TOOLS} tool={tool} name={t.name} session={session} aiMenu={aiMenu} setAiMenu={setAiMenu} setTool={setTool}
+        onCancel={() => closeTool(false)} onDone={() => closeTool(true)} onFit={() => setFitTick((n) => n + 1)} compare={compare} setCompare={setCompare}
+        openSheet={setDrawer} ctl={ctl} setCtl={setCtl} panel={barProps} />}
+      {phone && drawer === "font" && <Sheet title="Font" onClose={() => setDrawer(null)}><FontList panel={barProps} onPick={() => setDrawer(null)} /></Sheet>}
+      {phone && drawer === "layers" && (
+        <Sheet title="Layers" onClose={() => setDrawer(null)}>
+          <Layers doc={doc} sel={sel} setSel={setSel} api={api} thumb={baseThumb} tab={rtab} setTab={setRtab} hist={{ past: hist.past.length, future: hist.future.length }} />
+        </Sheet>
+      )}
+      {phone && drawer === "more" && (
+        <Sheet title="More" onClose={() => { api.seal(); setDrawer(null); }}>
+          <label className="ie-field ie-fname"><span>File name</span><input value={doc.name} onChange={(e) => commit((d) => ({ ...d, name: e.target.value }), "name")} onBlur={api.seal} spellCheck={false} /></label>
+          <div className="ie-list">
+            <button type="button" onClick={() => { setDrawer(null); pick(); }}><ImagePlus aria-hidden="true" />Open another photo</button>
+            <button type="button" onClick={() => { setDrawer(null); setSettings(true); }}><Cpu aria-hidden="true" />AI models on this device</button>
+            <button type="button" className="danger" onClick={() => { setDrawer(null); setClearing(true); }}><Trash2 aria-hidden="true" />Clear from this device</button>
+          </div>
+          <p className="ie-note"><Lock aria-hidden="true" /> Your photo and edits are kept in this browser only.</p>
+          <EngageRow />
+        </Sheet>
+      )}
 
-      {pending && <ReplaceDialog file={pending.file} name={doc.name} onCancel={() => resolvePending(false)} onSave={() => { resolvePending(false); setExportOpen(true); }} onReplace={() => resolvePending(true)} />}
-      {exportOpen && <ExportDialog src={src} doc={doc} source={source} onClose={() => setExportOpen(false)} />}
-      {settings && <Settings cached={cached} onClose={() => setSettings(false)} onDelete={async (repo) => { await deleteModel(repo); setCached(await cachedModels()); }} onNew={() => { setSettings(false); onClose(); }} />}
+      {pending && (
+        <AskDialog icon={ImagePlus} title={pending.file ? `Open “${pending.file.name}”?` : "Open another photo?"} go={pending.file ? "Discard and open" : "Discard and choose"}
+          onCancel={() => resolvePending(false)} onSave={() => { resolvePending(false); setExportOpen(true); }} onGo={() => resolvePending(true)}>
+          Your edits to <b>{doc.name || "this photo"}</b> will be closed and can't be undone. Save a copy first if you want to keep them.
+        </AskDialog>
+      )}
+      {clearing && (
+        <AskDialog icon={Trash2} title="Clear this photo from this device?" go="Clear from this device"
+          onCancel={() => setClearing(false)} onSave={() => { setClearing(false); setExportOpen(true); }} onGo={onClose}>
+          <b>{doc.name || "This photo"}</b> and its edits will be deleted from this browser. This can't be undone. Files you already downloaded stay where they are.
+        </AskDialog>
+      )}
+      {leave.asking && (
+        <AskDialog icon={ArrowLeft} title="Leave the editor?" go="Leave"
+          onCancel={leave.stay} onSave={() => { leave.stay(); setExportOpen(true); }} onGo={() => { flushRef.current?.(true); leave.go(); }}>
+          Your edits to <b>{doc.name || "this photo"}</b> are not saved to a file yet. This browser keeps them until you open another photo, but you won't be able to undo steps.
+        </AskDialog>
+      )}
+      {exportOpen && <ExportDialog src={src} doc={doc} source={source} onSaved={() => onSaved(doc)} onClose={() => setExportOpen(false)} />}
+      {settings && <Settings cached={cached} onClose={() => setSettings(false)} onDelete={async (repo) => { await deleteModel(repo); setCached(await cachedModels()); }} onNew={() => { setSettings(false); setClearing(true); }} />}
       {aiCard && (
         <AiCard id={aiCard.id} cached={!!cached[AI_MODELS[aiCard.id].repo]} onClose={() => setAiCard(null)}
           goLabel={aiCard.soon ? "Got it" : aiCard.info ? "Got it" : aiCard.start ? undefined : "Continue"}
@@ -591,27 +707,29 @@ function EngageRow() {
   const install = () => run(() => setTimeout(() => document.querySelector(".te-fab .js-lm-install")?.click()));
   return (
     <div className="ie-engage">
-      <button type="button" className="ie-ib" onClick={() => open("share")} title="Share this tool"><Share2 aria-hidden="true" />Share</button>
-      <button type="button" className="ie-ib" onClick={() => open("feedback")} title="Send feedback"><MessageSquare aria-hidden="true" />Feedback</button>
-      {canInstall && <button type="button" className="ie-ib" onClick={install} title="Install Picmend as an app"><Download aria-hidden="true" />Install</button>}
+      <button type="button" className="ie-ib wb-btn" onClick={() => open("share")} title="Share this tool"><Share2 aria-hidden="true" />Share</button>
+      <button type="button" className="ie-ib wb-btn" onClick={() => open("feedback")} title="Send feedback"><MessageSquare aria-hidden="true" />Feedback</button>
+      {canInstall && <button type="button" className="ie-ib wb-btn" onClick={install} title="Install Picmend as an app"><Download aria-hidden="true" />Install</button>}
     </div>
   );
 }
 
-function ReplaceDialog({ file, name, onCancel, onSave, onReplace }) {
-  const go = useRef(null);
-  useEffect(() => { go.current?.focus(); const e = (ev) => ev.key === "Escape" && onCancel(); addEventListener("keydown", e); return () => removeEventListener("keydown", e); }, [onCancel]);
+/** "You may lose something" question: keep editing, save a copy first, or go ahead. */
+function AskDialog({ icon: Icon, title, go, onCancel, onSave, onGo, children }) {
+  const goRef = useRef(null), cancel = useRef(onCancel);
+  cancel.current = onCancel;
+  useEffect(() => { goRef.current?.focus(); const e = (ev) => ev.key === "Escape" && cancel.current(); addEventListener("keydown", e); return () => removeEventListener("keydown", e); }, []);
   return (
     <div className="ie-scrim" role="presentation" onPointerDown={(e) => e.target === e.currentTarget && onCancel()}>
       <div className="ie-card ie-replace" role="alertdialog" aria-modal="true" aria-labelledby="ie-rep-t" aria-describedby="ie-rep-d">
-        <button type="button" className="ie-ib ie-card-x" onClick={onCancel} aria-label="Cancel"><X /></button>
-        <span className="ie-replace-ico" aria-hidden="true"><ImagePlus /></span>
-        <h2 id="ie-rep-t">{file ? `Open “${file.name}”?` : "Open another photo?"}</h2>
-        <p id="ie-rep-d" className="ie-card-lead">Your edits to <b>{name || "this photo"}</b> will be closed and can't be undone. Save a copy first if you want to keep them.</p>
+        <button type="button" className="ie-ib wb-btn ie-card-x" onClick={onCancel} aria-label="Cancel"><X /></button>
+        <span className="ie-replace-ico" aria-hidden="true"><Icon /></span>
+        <h2 id="ie-rep-t">{title}</h2>
+        <p id="ie-rep-d" className="ie-card-lead">{children}</p>
         <div className="ie-card-acts">
           <button type="button" className="ie-btn ghost" onClick={onCancel}>Keep editing</button>
           <button type="button" className="ie-btn ghost" onClick={onSave}><Download aria-hidden="true" />Save first</button>
-          <button ref={go} type="button" className="ie-btn danger" onClick={onReplace}>{file ? "Discard and open" : "Discard and choose"}</button>
+          <button ref={goRef} type="button" className="ie-btn danger" onClick={onGo}>{go}</button>
         </div>
       </div>
     </div>
@@ -620,7 +738,7 @@ function ReplaceDialog({ file, name, onCancel, onSave, onReplace }) {
 
 /* ---------------- export ---------------- */
 
-function ExportDialog({ doc, source, onClose }) {
+function ExportDialog({ doc, source, onSaved, onClose }) {
   const transparent = doc.cutout && !doc.bg;
   const orig = EXT[doc.srcType] ?? "jpg";
   const [fmt, setFmt] = useState(transparent && orig === "jpg" ? "png" : orig === "avif" ? "jpg" : orig);
@@ -630,7 +748,9 @@ function ExportDialog({ doc, source, onClose }) {
   const [est, setEst] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
-  const out = { w: Math.round(doc.crop.w), h: Math.round(doc.crop.h) };
+  const full = { w: Math.round(doc.crop.w), h: Math.round(doc.crop.h) };
+  const dev = useMemo(() => exportScale(doc), [doc]); // below 1 when the photo is too large for this device
+  const out = { w: Math.round(doc.crop.w * dev), h: Math.round(doc.crop.h * dev) };
   const maxSide = size === "full" ? 0 : +size;
   const k = maxSide && Math.max(out.w, out.h) > maxSide ? maxSide / Math.max(out.w, out.h) : 1;
   const ow = Math.round(out.w * k), oh = Math.round(out.h * k);
@@ -649,53 +769,58 @@ function ExportDialog({ doc, source, onClose }) {
     return toBlob(c, mime, q / 100);
   }, [source, doc, fmt, q, maxSide]);
 
+  const built = useRef(null); // the finished file, so Share can open while the tap still counts
   // Live file size estimate.
   useEffect(() => {
     let off = false;
     setEst(null);
-    const t = setTimeout(() => build().then((b) => !off && setEst(b.size)).catch(() => {}), 250);
+    built.current = null;
+    // Very large photos are only rendered when saving, so choosing a format stays quick.
+    if (doc.w * doc.h * dev * dev > 17e6) return;
+    const t = setTimeout(() => build().then((b) => { if (!off) { built.current = b; setEst(b.size); } }).catch(() => {}), 250);
     return () => { off = true; clearTimeout(t); };
-  }, [build]);
+  }, [build]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function go(share) {
     setBusy(true); setErr(null);
     try {
-      const b = await build();
+      const b = built.current ?? (built.current = await build());
       const name = outName(`${doc.name}.x`, fmt, "-edited");
-      if (share && navigator.canShare?.({ files: [new File([b], name, { type: b.type })] })) {
+      if (share === true) {
         await navigator.share({ files: [new File([b], name, { type: b.type })], title: doc.name });
       } else if (share === "copy") {
         const png = fmt === "png" ? b : await toBlob(renderExport(source, doc, { maxSide }), "image/png");
         await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
       } else save(b, name);
+      if (share !== "copy") onSaved();
       onClose();
     } catch (e) {
-      if (e?.name !== "AbortError") setErr(e?.message || String(e));
+      if (e?.name === "NotAllowedError" && share === true) setErr("The file is ready now. Press Share again.");
+      else if (e?.name !== "AbortError") setErr(e?.message || String(e));
     } finally { setBusy(false); }
   }
 
   const fmts = [["jpg", "JPG"], ["png", "PNG"], ["webp", "WebP"], ...(avif ? [["avif", "AVIF"]] : [])];
-  const canShare = typeof navigator !== "undefined" && !!navigator.canShare;
+  const canShare = !!navigator.canShare?.({ files: [new File(["x"], `x.${fmt}`, { type: MIME[fmt] })] });
   const canCopy = typeof ClipboardItem !== "undefined" && !!navigator.clipboard?.write;
   return (
     <div className="ie-scrim" role="presentation" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="ie-card ie-export" role="dialog" aria-modal="true" aria-labelledby="ie-exp-t">
-        <button type="button" className="ie-ib ie-card-x" onClick={onClose} aria-label="Close"><X /></button>
+        <button type="button" className="ie-ib wb-btn ie-card-x" onClick={onClose} aria-label="Close"><X /></button>
         <h2 id="ie-exp-t">Save your photo</h2>
         <p className="ie-card-lead">Made on your device. {ow} × {oh} px{est ? `, about ${kb(est)}` : ""}.</p>
+        {dev < 1 && <p className="ie-note warn">This photo is too large for this device to save at full size ({full.w} × {full.h} px). It will be saved at up to {out.w} × {out.h} px.</p>}
         <h3 className="ie-sub">Format</h3>
         <div className="ie-chips" role="radiogroup" aria-label="Format">
           {fmts.map(([id, l]) => <button key={id} type="button" role="radio" aria-checked={fmt === id} onClick={() => setFmt(id)}>{l}</button>)}
         </div>
         {transparent && fmt === "jpg" && <p className="ie-note warn">JPG can't be see-through, so the background will be white. Pick PNG or WebP to keep it clear.</p>}
         {fmt !== "png" && (
-          <div className="ie-range"><label htmlFor="ie-q">Quality</label><output>{q}%</output>
-            <input id="ie-q" type="range" min={40} max={100} value={q} onChange={(e) => setQ(+e.target.value)} style={{ "--p": `${((q - 40) / 60) * 100}%`, "--z": "100%" }} />
-          </div>
+          <Range id="ie-q" label="Quality" min={40} max={100} value={q} reset={90} fmt={(v) => `${v}%`} onChange={setQ} />
         )}
         <h3 className="ie-sub">Size</h3>
         <div className="ie-chips" role="radiogroup" aria-label="Size">
-          {[["full", "Full size"], ["2048", "Large 2048"], ["1080", "Social 1080"], ["640", "Small 640"]].map(([id, l]) => <button key={id} type="button" role="radio" aria-checked={size === id} onClick={() => setSize(id)}>{l}</button>)}
+          {[["full", dev < 1 ? "Largest" : "Full size"], ["2048", "Large 2048"], ["1080", "Social 1080"], ["640", "Small 640"]].map(([id, l]) => <button key={id} type="button" role="radio" aria-checked={size === id} onClick={() => setSize(id)}>{l}</button>)}
         </div>
         {err && <p className="ie-err" role="alert">{err}</p>}
         <div className="ie-card-acts">
@@ -716,7 +841,7 @@ function Settings({ cached, onClose, onDelete, onNew }) {
   return (
     <div className="ie-scrim" role="presentation" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="ie-card" role="dialog" aria-modal="true" aria-labelledby="ie-set-t">
-        <button type="button" className="ie-ib ie-card-x" onClick={onClose} aria-label="Close"><X /></button>
+        <button type="button" className="ie-ib wb-btn ie-card-x" onClick={onClose} aria-label="Close"><X /></button>
         <h2 id="ie-set-t">AI models on this device</h2>
         <p className="ie-card-lead">These run inside your browser. Deleting one frees the space; it downloads again only if you use that tool.</p>
         <ul className="ie-models">

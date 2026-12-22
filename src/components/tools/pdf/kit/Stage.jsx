@@ -1,3 +1,5 @@
+import { UploadArt } from "../../UploadArt.jsx";
+import { Progress } from "../../Progress.jsx";
 /**
  * The empty state shared by the PDF tools: a full-height drop target with one big button.
  * @param {{ input: any, drag: boolean, pick: () => void, busy?: string | null, error?: string | null, title: string, button: string, facts: [string, string][], seam?: [string, string], className?: string }} p
@@ -6,15 +8,11 @@ export function DropStage({ input, drag, pick, busy, error, title, button, facts
   return (
     <div className={`p2h stage pk-stage ${className}${drag ? " drag" : ""}${busy ? " busy" : ""}`} aria-busy={!!busy}>
       {input}
-      <div className="sheet" aria-hidden="true">
-        <span className="corner" />
-        <i className="ln w90" /><i className="ln w70" /><i className="ln w80" /><i className="ln w40" />
-        <div className="seam"><span>{seam[0]}</span><span>{seam[1]}</span></div>
-      </div>
+      <UploadArt label={seam} />
       {busy ? (
         <div className="copy" role="status">
           <h2>{busy}</h2>
-          <div className="meter"><i style={{ width: "35%" }} /></div>
+          <Progress label={busy} />
         </div>
       ) : (
         <div className="copy">

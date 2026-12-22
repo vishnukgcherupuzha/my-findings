@@ -39,9 +39,9 @@ const siblings = v.siblings.map((s) => VARIANTS.find((x) => x.slug === s)).filte
     <div>
       <h2>More from Picmend</h2>
       <ul class="va-links">
-        <li><a href={t.url}><b>{t.name}</b><small>All the options of the full tool</small></a></li>
-        {siblings.map((s) => <li><a href={variantUrl(s!.slug)}><b>{s!.h1}</b><small>{s!.sub}</small></a></li>)}
-        <li><a href="/tools/image"><b>All Picmend tools</b><small>Edit, remove backgrounds, compress, resize, convert</small></a></li>
+        <li><a class="ink-press" href={t.url}><b>{t.name}</b><small>All the options of the full tool</small></a></li>
+        {siblings.map((s) => <li><a class="ink-press" href={variantUrl(s!.slug)}><b>{s!.h1}</b><small>{s!.sub}</small></a></li>)}
+        <li><a class="ink-press" href="/tools/image"><b>All Picmend tools</b><small>Edit, remove backgrounds, compress, resize, convert</small></a></li>
       </ul>
     </div>
   </div>
@@ -66,10 +66,8 @@ const siblings = v.siblings.map((s) => VARIANTS.find((x) => x.slug === s)).filte
   .pm-shot figcaption { font-size: 13.5px; color: var(--ink-3); margin-top: 6px; }
   .srcs { padding-left: 20px; margin: 0; }
   .limits { padding-left: 20px; margin: 0; display: grid; gap: 6px; }
-  .va-links { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px; }
-  .va-links a { display: block; padding: 14px; border-radius: 16px; border: 1px solid var(--hairline); color: inherit; text-decoration: none; height: 100%; box-sizing: border-box; }
-  .va-links a:hover { border-color: var(--lime-deep); }
-  .va-links a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .va-links { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 14px; }
+  .va-links a { display: block; padding: 14px; border-radius: var(--radius-card); border: var(--edge-1); background: var(--surface); box-shadow: var(--shadow-ink); color: inherit; text-decoration: none; height: 100%; box-sizing: border-box; }
   .va-links b { display: block; color: var(--ink); }
   .va-links small { display: block; font-size: 13.5px; line-height: 1.45; }
 </style>

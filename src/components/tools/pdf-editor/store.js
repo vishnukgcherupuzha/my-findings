@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { useSelector, useStore } from "react-redux";
 import { newId } from "../../../lib/pdf/convert.js";
 import { E } from "./state/editorReducer.js";
+import { rotatePage } from "./rotate.js";
 
 function makeApi(store) {
   const d = store.dispatch, g = () => store.getState().editor;
@@ -14,6 +15,7 @@ function makeApi(store) {
     for (const it of g().doc?.pages[pi]?.items || []) if (ids.includes(it.id)) out[it.id] = typeof patch === "function" ? patch(it) : patch;
     return out;
   };
+  let turning = Promise.resolve();
   return {
     load: (doc) => d(E.load(doc)),
     reset: () => d(E.reset()),
@@ -48,6 +50,18 @@ function makeApi(store) {
     },
     deletePage: (pi) => d(E.deletePage(pi)),
     movePage: (pi, dir) => d(E.movePage({ pi, dir })),
+    // Redrawing the background takes a moment, so quick taps queue up and each one turns the page again.
+    rotatePage: (pi) => {
+      const id = g().doc.pages[pi]?.id;
+      turning = turning.then(async () => {
+        const src = g().doc?.pages.find((p) => p.id === id);
+        if (!src) return;
+        const next = await rotatePage(src), pages = g().doc?.pages;
+        if (pages?.includes(src)) d(E.setPages({ pages: pages.map((p) => (p === src ? next : p)), history: true }));
+      }).catch(() => {});
+      return turning;
+    },
+    typing: (t) => d(E.typing(t)),
     exported: () => d(E.exported()),
     dismissRestored: () => d(E.dismissRestored()),
   };

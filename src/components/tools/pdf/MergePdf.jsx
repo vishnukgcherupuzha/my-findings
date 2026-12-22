@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, FilePlus, GripVertical, Trash2 } from "lucide-react";
 import { DropStage, LiveRegion } from "./kit/Stage.jsx";
+import { Progress, Saved } from "../Progress.jsx";
 import { usePdfInput } from "./kit/usePdfInput.jsx";
 import { Thumb } from "./kit/Thumb.jsx";
 import { shownSize } from "./kit/pages.js";
@@ -111,9 +112,9 @@ export default function MergePdf() {
     <div className={`pk pk-merge${drag ? " drag" : ""}`}>
       {input}
       <LiveRegion text={say} />
-      <div className="pk-bar">
+      <div className="pk-bar wb-bar">
         <p className="pk-stat"><b>{plural(files.length, "file")}</b> · {plural(pageCount, "page")}{loading ? ` · opening ${loading}…` : ""}</p>
-        <button type="button" className="pk-btn" onClick={pick}><FilePlus size={18} aria-hidden="true" /> Add PDFs</button>
+        <button type="button" className="wb-btn pk-btn" onClick={pick}><FilePlus size={18} aria-hidden="true" /> Add PDFs</button>
       </div>
 
       {problems.length > 0 && <div className="pk-alert warn" role="alert">{problems.map((p) => <p key={p}>{p}</p>)}</div>}
@@ -122,7 +123,7 @@ export default function MergePdf() {
         {files.map((f, i) => {
           const r = plan.find((p) => p.f === f);
           const first = f.src ? shownSize(f.src.pages[0]) : { w: 595, h: 842 };
-          const cls = ["pk-file", sorting?.from === i && "dragging", sorting && sorting.over === i && "drop-before", sorting && i === files.length - 1 && sorting.over === files.length && "drop-after"].filter(Boolean).join(" ");
+          const cls = ["pk-file wb-panel", sorting?.from === i && "dragging", sorting && sorting.over === i && "drop-before", sorting && i === files.length - 1 && sorting.over === files.length && "drop-after"].filter(Boolean).join(" ");
           return (
             <li key={f.id} className={cls} data-sort-index={i} {...dragProps(i)}>
               <button type="button" className="pk-grip" aria-label={`Drag to reorder ${f.name}`} title="Drag to reorder" {...dragProps(i, true)} tabIndex={-1}>
@@ -144,9 +145,9 @@ export default function MergePdf() {
                 {r?.error && <p className="pk-rerr" role="alert">{r.error}</p>}
               </div>
               <div className="pk-factions">
-                <button type="button" className="pk-icon" disabled={i === 0} onClick={() => move(i, i - 1, "moved up")} aria-label={`Move ${f.name} up`} title="Move up"><ArrowUp size={18} aria-hidden="true" /></button>
-                <button type="button" className="pk-icon" disabled={i === files.length - 1} onClick={() => move(i, i + 2, "moved down")} aria-label={`Move ${f.name} down`} title="Move down"><ArrowDown size={18} aria-hidden="true" /></button>
-                <button type="button" className="pk-icon danger" onClick={() => remove(f.id)} aria-label={`Remove ${f.name}`} title="Remove"><Trash2 size={18} aria-hidden="true" /></button>
+                <button type="button" className="wb-btn pk-icon" disabled={i === 0} onClick={() => move(i, i - 1, "moved up")} aria-label={`Move ${f.name} up`} title="Move up"><ArrowUp size={18} aria-hidden="true" /></button>
+                <button type="button" className="wb-btn pk-icon" disabled={i === files.length - 1} onClick={() => move(i, i + 2, "moved down")} aria-label={`Move ${f.name} down`} title="Move down"><ArrowDown size={18} aria-hidden="true" /></button>
+                <button type="button" className="wb-btn pk-icon danger" onClick={() => remove(f.id)} aria-label={`Remove ${f.name}`} title="Remove"><Trash2 size={18} aria-hidden="true" /></button>
               </div>
             </li>
           );
@@ -154,12 +155,12 @@ export default function MergePdf() {
       </ol>
       {sorting && <div className="pk-ghost" style={{ left: sorting.x, top: sorting.y }} aria-hidden="true">{files[sorting.from]?.name}</div>}
 
-      <button type="button" className={`pk-add${drag ? " hot" : ""}`} onClick={pick}>
+      <button type="button" className={`pk-add wb-drop${drag ? " hot" : ""}`} onClick={pick}>
         <strong>{drag ? "Drop to add these PDFs" : "Add more PDFs"}</strong>
         <small>Click, or drop files anywhere on the page</small>
       </button>
 
-      <div className="pk-out">
+      <div className="pk-out wb-bar">
         <label className="pk-field">
           <span>File name</span>
           <input type="text" value={outName} onChange={(e) => setOutName(e.target.value)} onBlur={() => !outName.trim() && setOutName("merged.pdf")} />
@@ -168,7 +169,8 @@ export default function MergePdf() {
           {busy ? `Merging… ${Math.round((busy.done / Math.max(1, busy.total)) * 100)}%` : `Merge ${plural(ready.length, "file")} and download`}
         </button>
       </div>
-      {busy && <div className="pk-meter" role="progressbar" aria-label="Merging" aria-valuenow={busy.done} aria-valuemax={busy.total}><i style={{ width: `${(busy.done / Math.max(1, busy.total)) * 100}%` }} /></div>}
+      {busy && <Progress label="Merging" value={(busy.done / Math.max(1, busy.total)) * 100} />}
+      <Saved busy={busy} />
       {bad && <p className="pk-hint warn">Fix the page range for “{bad.f.name}” first.</p>}
       {err && <p className="pk-alert danger" role="alert">{err}</p>}
 

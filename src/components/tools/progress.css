@@ -1,0 +1,29 @@
+/* Tool feedback shared by every tool (Progress.jsx): drop, working, done. Only transform and opacity move. */
+.tp-bar { width: 100%; height: 12px; box-sizing: border-box; border: var(--edge-2); border-radius: 99px; background: var(--surface); overflow: hidden; }
+.tp-bar i { display: block; height: 100%; background: var(--lime); transform: scaleX(0); transform-origin: 0 50%; }
+.tp-bar.wait i { transform: none; opacity: .5; } /* still state, used with reduced motion */
+
+.tp-stamp { display: inline-block; font-style: normal; flex: none; padding: 4px 9px; border: var(--edge-1); border-radius: 8px; background: var(--lime); color: var(--on-lime); font: 800 12px/1 "JetBrains Mono Variable", ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; transform: rotate(-4deg); pointer-events: none; }
+.tp-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; font-size: 14px; color: var(--ink-2); }
+.tp-saved:empty { display: none; }
+.tp-saved span { min-width: 0; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tp-bar i { transition: transform .3s ease-out; }
+  .tp-bar.wait i { width: 40%; opacity: 1; animation: tp-wait 1.4s ease-in-out infinite; }
+  .tp-stamp { animation: tp-stamp 420ms var(--ease-ink); }
+  /* A dropped file lands like a sheet of paper. */
+  .p2h.stage.busy .ua { animation: tp-drop var(--t-enter) var(--ease-ink); }
+  .tp-land, .p2h.ws .side-head, .pk-files, .pk-grid { animation: tp-land var(--t-enter) var(--ease-ink); }
+}
+@keyframes tp-wait { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@keyframes tp-stamp { from { opacity: 0; transform: rotate(6deg) scale(1.7); } }
+@keyframes tp-drop { from { opacity: .4; transform: translateY(-14px) rotate(-1.5deg); } }
+@keyframes tp-land { from { opacity: .4; transform: translateY(-14px); } }
+
+/* Nudge.jsx: tap buttons that do the same as dragging. */
+.tp-nudge { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+.tp-nudge > span { margin-right: 6px; }
+.tp-nudge button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: var(--edge-2); border-radius: var(--radius-ctl); background: var(--surface); color: var(--ink); cursor: pointer; } /* press and hover: .wb-btn */
+/* Phones: the label takes its own line, so all six buttons fit on one row. */
+@media (max-width: 600px) { .tp-nudge { gap: 5px; } .tp-nudge:has(> :nth-child(7)) > span { flex: 0 0 100%; } .tp-nudge:has(> :nth-child(7)) button { flex: 1 1 40px; min-width: 0; } }
