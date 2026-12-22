@@ -9,3 +9,5 @@ step: back to the coder (loop 1/3) to fix it; NITs 1-3 are cheap to do in the sa
 User approved: after review passes, commit + merge into main + push + deploy, together with topic/redact-thumbs
 (commit 88ac3f6 in main folder).
 Previews: dev :4501 (layout), :4331 (articles worktree), :4321 (main folder).
+
+Delivered 2026-12-22: footer fix (review blocker) applied; re-checked lint/build/510 unit/571 browser; merged into main (93a82a8) with topic/redact-thumbs; pushed; deployed (Version e9702aeb). Non-blocking review items remain in 06-review.md.
