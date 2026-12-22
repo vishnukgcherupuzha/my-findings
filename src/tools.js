@@ -803,15 +803,15 @@ export const ALL_TOOLS = [
     features: [
       "Repeats the recipient, purpose and date across the document",
       "Solid covers that replace the picture underneath",
-      "Suggests covers for numbers, codes and addresses, and you check each one", // [CHECK] what it suggests
-      "Opens photos, iPhone HEIC and PDF scans", // [CHECK] file types and page limit
+      "Suggests covers for document numbers, coded lines, barcodes, QR codes and addresses, and you check each one",
+      "Opens JPG, PNG and PDF, up to 10 pages, so you can add both sides of a card",
       "Saved copy has no location, camera or other hidden data",
     ],
     steps: [
       "Ask if a marked copy is accepted, then choose a photo or scan of your ID.",
-      "Type who it's for, why and the date.", // [CHECK] labels
-      "Check each suggested cover, and draw your own over your signature and anything else they don't need.",
-      "Save the copy, open it, and check it before you send it.",
+      "Check each suggested cover, and add your own over your signature and anything else they don't need.",
+      "Choose what the copy is for and add who it's going to. Today's date is added for you.",
+      "Look at every page, save the copy, then open it and check it before you send it.",
     ],
     limits: [
       "Some checks need a clear, unaltered copy. Ask before you send a marked one.",
@@ -819,16 +819,17 @@ export const ALL_TOOLS = [
       "It can't find signatures reliably. You need to cover yours by hand.",
       "It can miss a number or a code, so look over the whole document.",
       "It can't take back a copy you've already sent.",
+      "iPhone HEIC photos open in Safari only. In other browsers, turn them into JPG first with our HEIC to JPG tool.",
       "It only stamps and covers. It can't change the details on a document.",
     ],
     faq: [
       ["Will a landlord, bank or employer accept a watermarked ID?", "Some will and some won't, so ask first. In right to work and right to rent checks, they must keep a clear copy that can't be manually altered. If they need a clean one, offer to show the original so they can make their own copy."],
-      ["What should the watermark on my ID say?", "Say who it's for, why, and the date. For example: \"Copy for Example Lettings only. Tenancy application. 22 December 2026.\" Being exact makes the copy harder to reuse somewhere else."],
+      ["What should the watermark on my ID say?", "Say why you're sending it, who it's for, and the date. For example: \"For rental application only, Example Lettings, 22 Dec 2026.\" Being exact makes the copy harder to reuse somewhere else."],
       ["Which details should I cover?", "Cover only what the other person says they don't need. Common ones are the document number, address, signature and barcodes. On a passport, the two lines at the bottom of the photo page repeat your number and date of birth, so cover those too."],
       ["Can someone see what's under a cover?", "Not from the saved copy. Each cover replaces that part of the picture, and the file is saved flat, with no separate layer to move or delete. Check that the cover reaches past the edges of the text."],
       ["How is this different from a normal photo watermark?", "This page is for documents. It stamps the recipient and purpose, and helps you cover details. To put your name or logo on photos you've taken, use Picmend's Add a watermark."],
       ["Is my ID uploaded?", "No. Your ID is opened, stamped and saved in your own browser. The page can't contact other sites and loads no analytics, and the picture is cleared when you close it."],
-      ["Can I do it on my phone?", "Yes. Take a photo of the document, open it here and save the marked copy. Remember to delete the first photo if you don't need it."], // [CHECK] phone tested
+      ["Can I do it on my phone?", "It should work in a current browser. Take a photo of the document, open it here and save the marked copy. Remember to delete the first photo if you don't need it."],
     ],
   },
   {

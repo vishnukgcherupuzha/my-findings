@@ -180,3 +180,10 @@ test("leaving the page clears everything", async ({ page }) => {
   await expect(box(page)).toHaveValue("");
   expect(await page.content()).not.toContain(MARK);
 });
+
+test("an iPhone HEIC picture gets an answer, never a page that hangs", async ({ page }) => {
+  await page.goto("/tools/privacy/scam-link-checker");
+  await page.locator('main input[type="file"]').setInputFiles("tests/fixtures/heic-to-jpg/photo-120x80.heic");
+  // Safari's engine can open HEIC, so it looks for a code; the others say it can't be opened.
+  await expect(page.getByText(/This HEIC photo could not be opened|No QR code found/)).toBeVisible({ timeout: 15_000 });
+});

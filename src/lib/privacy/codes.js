@@ -24,8 +24,10 @@ export async function readCodes(image, { qrOnly = false, max = 16 } = {}) {
 
 /** Read codes from a picture file (screenshot or photo of a code). @param {Blob} file */
 export async function readCodesFromFile(file, opts) {
-  const { decode, capSize, draw } = await import("../image/core.js");
-  const src = await decode(/** @type {File} */ (file));
+  const { decode, capSize, draw, isHeic } = await import("../image/core.js");
+  // decode() falls back to heic2any, which the strict policy on these pages blocks, and then it never answers. So HEIC opens
+  // only where the browser can do it itself (Safari); elsewhere this rejects and the page says so.
+  const src = isHeic(file) ? await createImageBitmap(file, { imageOrientation: "from-image" }) : await decode(/** @type {File} */ (file));
   const { w, h } = capSize(src.width, src.height, 2400);
   const c = draw(src, { w, h, dx: 0, dy: 0, dw: w, dh: h }, "#fff");
   src.close?.();

@@ -69,7 +69,8 @@ export default function ProtectIdPhoto() {
   const nudge = boxStep(size) * 4;
 
   /** Any change to a page or the stamp means it has to be looked at again. */
-  const changed = useCallback(() => { setChecked(false); setSeen([]); setSaved([]); }, []);
+  const rev = useRef(0); // goes up with every change, so a save in progress can tell that what it is writing is out of date
+  const changed = useCallback(() => { rev.current++; setChecked(false); setSeen([]); setSaved([]); }, []);
   const patchPage = useCallback((id, fn) => setPages((s) => s.map((p) => (p.id === id ? { ...p, ...fn(p) } : p))), []);
 
   const reset = useCallback(() => {
@@ -204,11 +205,14 @@ export default function ProtectIdPhoto() {
   const blocked = !stamp ? "purpose" : reading ? "reading" : unseen.length ? "unseen" : !checked ? "tick" : "";
   async function download(only) {
     if (blocked || saving) return;
-    const list = pages, { signal } = ctl.current;
+    // Each picture is taken together with its own covers, and any change while saving throws the copy away: old covers on a
+    // turned or swapped picture would leave the details showing.
+    const list = pages.map((p) => ({ ...p, canvas: full.current.get(p.id) })), { signal } = ctl.current, at = rev.current;
+    const same = () => { if (rev.current !== at || list.some((p) => p.canvas?.width !== p.w || p.canvas.height !== p.h)) throw new Error("changed"); };
     setError(null); setSaved(only ? saved : []);
     try {
       const { fileName, pageBytes, pdfFrom } = await import("../../../lib/privacy/id/export.js");
-      const make = (p) => pageBytes({ canvas: full.current.get(p.id), boxes: p.boxes, lines: stamp.lines, look, type: fmt === "png" ? "image/png" : "image/jpeg" });
+      const make = async (p) => { same(); const out = await pageBytes({ canvas: p.canvas, boxes: p.boxes, lines: stamp.lines, look, type: fmt === "png" ? "image/png" : "image/jpeg" }); if (!signal.aborted) same(); return out; };
       let bytes, n = only ?? 1;
       if (fmt === "pdf") {
         const jpgs = [];
@@ -216,10 +220,11 @@ export default function ProtectIdPhoto() {
         bytes = await pdfFrom(jpgs);
       } else { setSaving(n); bytes = await make(list[n - 1]); }
       if (signal.aborted) return;
+      same();
       const name = fileName(fmt, n, list.length);
       save(new Blob([bytes], { type: FORMATS.find((f) => f[0] === fmt)[2] }), name);
       setSaved((s) => [...s.filter((x) => x !== name), name]);
-    } catch { if (!signal.aborted) setError({ text: "The copy couldn't be saved. This device may be low on memory: close other tabs and try again, or save fewer pages." }); }
+    } catch { if (!signal.aborted) setError({ text: rev.current !== at ? "The copy changed while it was being saved, so nothing was saved. Check it again, then save." : "The copy couldn't be saved. This device may be low on memory: close other tabs and try again, or save fewer pages." }); }
     if (!signal.aborted) setSaving(0);
   }
 
@@ -228,7 +233,7 @@ export default function ProtectIdPhoto() {
   // ---------- empty ----------
   if (!page) {
     return (
-      <FilePick onFile={(f, all) => open(all)} accept={ACCEPT} art="photo" title="Open a copy of your ID" button="Choose a photo or PDF" error={alert} busy={busy}
+      <FilePick onFile={(f, all) => open(all)} accept={ACCEPT} multiple art="photo" title="Open a copy of your ID" button="Choose a photo or PDF" error={alert} busy={busy}
         facts={[["Cover.", "Hide the numbers and codes they don't need."], ["Stamp.", "Mark who the copy is for and why, right across it."], ["Your own ID only.", "Ask first if they need an unmarked copy. Some checks do."]]} />
     );
   }

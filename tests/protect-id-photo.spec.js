@@ -283,3 +283,21 @@ test("a bad second file keeps the first page, and leaving the page clears everyt
   await page.evaluate(() => dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
   await expect(page.getByRole("heading", { name: "Open a copy of your ID" })).toBeVisible();
 });
+
+test("changing a page while a copy is being saved stops the save", async ({ page }) => {
+  // Turning a page swaps its picture. Old covers on the new picture would leave the number showing, so nothing may be saved.
+  await page.route(/\/_astro\/export[^/]*\.js/, async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
+  const s = await png("passport");
+  await open(page, [s.file, { ...s.file, name: "second.png" }]);
+  await read(page);
+  await stampAndCheck(page);
+  await page.getByRole("button", { name: /^Page 2/ }).click();
+  await page.getByLabel("I've checked every page").check();
+  let saved = 0;
+  page.on("download", () => saved++);
+  await page.getByRole("button", { name: "Save the copy" }).click();
+  await page.locator(".idp-steps button").first().click();
+  await page.getByRole("button", { name: "Turn the picture" }).click();
+  await expect(page.getByText("The copy changed while it was being saved, so nothing was saved.")).toBeVisible({ timeout: 30_000 });
+  expect(saved).toBe(0);
+});
