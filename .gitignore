@@ -38,3 +38,11 @@ subscribers.csv
 # Picmend self-hosted AI files (npm run ai:fetch), uploaded to R2 at delivery
 .ai-assets/
 .claude/worktrees/
+
+# Task screenshots stay local (notes only in git)
+docs/tasks/**/*.png
+docs/tasks/**/*.jpg
+docs/tasks/**/*.jpeg
+docs/tasks/**/*.webp
+docs/tasks/**/*.svg
+docs/tasks/**/*.html

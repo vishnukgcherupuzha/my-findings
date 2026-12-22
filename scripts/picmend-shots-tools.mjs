@@ -1,7 +1,7 @@
-// Real screenshots of the metadata remover, the passport resize preset and the convert tool for the image articles.
-// Usage: npx astro dev --port 4432, then node scripts/picmend-shots-tools.mjs <photo-dir> [metadata|passport|formats...]
+// Real screenshots of the metadata remover and the convert tool for the image articles.
+// Usage: npx astro dev --port 4432, then node scripts/picmend-shots-tools.mjs <photo-dir> [metadata|formats...]
 // Astro runs one dev server per project: if one is already up, point SHOTS_BASE at it (for example http://localhost:4321).
-// <photo-dir> holds three freely licensed photos: trafalgar.jpg (landscape), portrait.jpg (portrait), harbour.jpg (landscape).
+// <photo-dir> holds two freely licensed photos: trafalgar.jpg (landscape), harbour.jpg (landscape).
 // Sample files are built in SHOTS_FIX (default: <photo-dir>/../fixtures). The EXIF written into the metadata sample is dummy data:
 // the public coordinates of Trafalgar Square, a made-up phone model and date. Never use a photo with real personal metadata.
 // Saves 912px-wide WebP files to public/picmend/shots/.
@@ -14,7 +14,7 @@ const BASE = process.env.SHOTS_BASE || "http://localhost:4432";
 const OUT = path.resolve("public/picmend/shots");
 const W = 912;
 const [dir, ...only] = process.argv.slice(2);
-if (!dir) { console.error("Pass the folder with trafalgar.jpg, portrait.jpg and harbour.jpg (freely licensed photos)."); process.exit(1); }
+if (!dir) { console.error("Pass the folder with trafalgar.jpg and harbour.jpg (freely licensed photos)."); process.exit(1); }
 const FIX = path.resolve(process.env.SHOTS_FIX || path.join(dir, "..", "fixtures"));
 const src = (n) => path.join(dir, n), fx = (n) => path.join(FIX, n);
 
@@ -26,7 +26,6 @@ async function makeFixtures() {
     IFD2: { DateTimeOriginal: "2024:12:23 18:42:10" },
     IFD3: { GPSLatitudeRef: "N", GPSLatitude: "51/1 30/1 2880/100", GPSLongitudeRef: "W", GPSLongitude: "0/1 7/1 4116/100" },
   }).toFile(fx("trafalgar-square.jpg"));
-  await sharp(src("portrait.jpg")).resize({ width: 1600 }).jpeg({ quality: 90 }).toFile(fx("portrait.jpg"));
   // The same pixels saved twice, so the list shows how the starting format changes the size.
   const harbour = sharp(src("harbour.jpg")).resize({ width: 1600 });
   await harbour.clone().jpeg({ quality: 90 }).toFile(fx("harbour-from-jpg.jpg"));
@@ -69,13 +68,6 @@ const shots = {
     await page.locator(".mdr-item").first().waitFor({ timeout: 30_000 });
     await shoot(page, ".tk.mdr", "metadata");
     console.log("   ", (await page.locator(".mdr-item").first().innerText()).replace(/\s+/g, " "));
-  },
-  async passport(browser) {
-    const page = await open(browser, "/tools/image/passport-photo-size");
-    await drop(page, fx("portrait.jpg"));
-    await batchDone(page, 1, "resized");
-    await shoot(page, ".tk.pm", "passport");
-    console.log("   ", (await page.locator(".pm-li").first().innerText()).replace(/\s+/g, " "));
   },
   async formats(browser) {
     const page = await open(browser, "/tools/image/convert-image");
