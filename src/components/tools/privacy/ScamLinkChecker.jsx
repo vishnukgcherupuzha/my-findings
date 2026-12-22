@@ -70,6 +70,8 @@ function Signs({ signs }) {
 
 function LinkCard({ r, many }) {
   const long = r.shown.length > SHOW_CHARS;
+  const hops = []; // every step, so an address several links deep is still named
+  for (let h = r.next; h; h = h.next) hops.push(h);
   return (
     <li className="slc-link wb-panel">
       {many && <h3 className={`vm-sev ${TONE[r.level]}`}>{VERDICT[r.level]}</h3>}
@@ -79,12 +81,12 @@ function LinkCard({ r, many }) {
         <code translate="no" dir="ltr">{long ? `${r.shown.slice(0, SHOW_CHARS)}…` : r.shown}</code>
         {long && <small>Showing the first {SHOW_CHARS} of {num(r.shown.length)} characters.</small>}
       </div>
-      {r.next && (
-        <div className="slc-hop">
+      {hops.map((h, i) => (
+        <div className="slc-hop" key={i}>
           <CornerDownRight size={20} aria-hidden="true" />
-          <div><Site r={r.next} label="It then sends you on to" /><code translate="no" dir="ltr">{r.next.shown.slice(0, SHOW_CHARS)}</code><Signs signs={r.next.signs} /></div>
+          <div><Site r={h} label="It then sends you on to" /><code translate="no" dir="ltr">{h.shown.slice(0, SHOW_CHARS)}</code><Signs signs={h.signs} /></div>
         </div>
-      )}
+      ))}
       <Signs signs={r.signs} />
       {many && r.level === "none" && <p className="slc-notsafe">{NOT_SAFE}</p>}
     </li>

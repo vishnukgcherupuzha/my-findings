@@ -96,7 +96,7 @@ export function extractLinks(input) {
   const found = new Map();
   let more = false;
   // Not \s: that includes U+FEFF, which hides inside words.
-  const parts = text.split(/[ \t\r\n\f\v\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000<>"\u201C\u201D\u2018\u2019\u00AB\u00BB`]+|\]\(|[,;](?=h(?:tt|xx|\*\*)ps?:)/i).filter(Boolean)
+  const parts = text.split(/[ \t\r\n\f\v\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000<>"\u201C\u201D\u2018\u2019\u00AB\u00BB`]+|\]\(|[,;](?=h(?:tt|xx|\*\*)ps?:[\\/]{2})/i).filter(Boolean)
     .flatMap((p) => (APP.test(p.replace(HIDDEN, "")) ? [p] : p.split("|").filter(Boolean))); // "ms-word:ofe|u|https://..." is one link
   outer: for (const part of parts) {
     const token = refang(part);

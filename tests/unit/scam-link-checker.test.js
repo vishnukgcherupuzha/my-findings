@@ -178,6 +178,43 @@ describe("found by the security review", () => {
     expect(links("https://bbc.co.uk,https://evil-shop.test/x")).toEqual(["https://bbc.co.uk", "https://evil-shop.test/x"]);
     expect(ids("https://bbc.co.uk,evil-shop.test/x")).toContain("odd-host");
   });
+  it("never passes over what it didn't read", () => {
+    const wrap = (l, n) => { for (let i = 0; i < n; i++) l = `https://www.google.com/url?q=${encodeURIComponent(l)}`; return l; };
+    for (let n = 1; n < 9; n++) expect(one(wrap("https://evil-shop.test/x", n)).level, `${n} deep`).not.toBe("none");
+    for (let n = 1; n < 9; n++) expect(one(wrap("https://royalmail.parcel-fee.example/x", n)).level, `${n} deep`).not.toBe("none");
+  });
+  it.each([
+    ["long padding", (e) => `https://www.google.com/url?q=https://www.google.com/${"a".repeat(5000)}?q=${encodeURIComponent(e)}`],
+    ["a long path", (e) => `https://www.google.com/${"a".repeat(5000)}/${e}`],
+    ["a semicolon", (e) => `https://www.google.com/url?a=1;q=${e}`],
+    ["many layers of coding", (e) => `https://www.google.com/url?q=${[1, 2, 3, 4, 5, 6, 7].reduce((a) => encodeURIComponent(a), e)}`],
+    ["a broken code", (e) => `https://www.google.com/url?z=%ff%zz&q=%zz${encodeURIComponent(`;${e}`)}`],
+    ["the part after #", (e) => `https://www.google.com/#/a?x=1&q=${e}`],
+  ])("finds an address behind %s", (_, hide) => {
+    const sites = [];
+    for (let r = one(hide("https://evil-shop.test/x")).next; r; r = r.next) sites.push(r.site);
+    expect(sites.at(-1)).toBe("evil-shop.test");
+  });
+  it("isn't fooled by a longer lookalike of an address already read", () => {
+    const pad = "a".repeat(90);
+    expect(one("https://www.google.com/url?q=https://royalmail.parcel-fee.example.bbc.co.uk/&z=1;https://royalmail.parcel-fee.example").level).toBe("strong");
+    expect(one(`https://www.google.com/url?q=https://${pad}@www.bbc.co.uk/&z=1;https://${pad}@royalmail.parcel-fee.example/`).level).toBe("strong");
+  });
+  it("leaves a shared message alone unless the address in it has signs", () => {
+    expect(one("https://wa.me/?text=Look%20at%20https://www.bbc.co.uk/news").level).toBe("none");
+    expect(one("https://wa.me/?text=Pay%20https://royalmail.parcel-fee.example/pay").level).toBe("strong");
+  });
+  it("checks every address in an app link", () => {
+    const l = "steam://open?a=https://www.bbc.co.uk/x&b=https://royalmail.parcel-fee.example/pay";
+    expect(one(l)).toMatchObject({ level: "strong", shown: l });
+    expect(one(l).next.site).toBe("parcel-fee.example");
+    expect(one("steam://open?a=https://www.bbc.co.uk&u=" + Buffer.from("https://royalmail.parcel-fee.example/p").toString("base64url")).level).toBe("strong");
+  });
+  it("doesn't split a comma that sits before an @", () => {
+    const r = checkText("https://www.paypal.com,https:@evil-shop.test/");
+    expect(r.results).toHaveLength(1);
+    expect(r).toMatchObject({ level: "strong", results: [{ site: "evil-shop.test" }] });
+  });
   it("stays quick on long hostile text", () => {
     const t = performance.now();
     for (const h of ["ms-".repeat(16000), `${"a-".repeat(25000)}://`, "x://".repeat(12000), "view-source:".repeat(4000), "|".repeat(50000), `https://a.test/?${"u=https://a.test/%3Fu%3D".repeat(2000)}`]) checkText(h);

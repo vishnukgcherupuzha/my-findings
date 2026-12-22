@@ -68,3 +68,13 @@ All 17 findings are fixed. Not yet looked at again by a reviewer who didn't writ
 | C1, C2 | Worker files have new names. Test server redirects `.html` | Browser tests |
 | J1, H1 | More invisible characters written out. BLAKE hashes with a size are recognised | Unit tests |
 | D1 | Notices for the eight new packages printed on the licences page | Build fails if one is missing |
+
+### Loop 1, extra findings on the L1, L2 and L4 fixes (automated commit review)
+| Gap | Fix |
+|---|---|
+| Links nested past the depth limit were passed over | Anything not read now raises "Too many addresses packed inside" |
+| Only the first address in an app link was checked | App links and web links share one step that checks them all |
+| A comma before `https:@` split one link into two harmless ones | Splits only before a full `https://` |
+| Also found while testing: long padding, semicolons, many layers of coding, broken codes | A last sweep of the decoded text. Unit tests for each |
+
+The page now names every step of a link, not only the first. An address that follows a space (a shared message) counts only if it has warning signs itself.

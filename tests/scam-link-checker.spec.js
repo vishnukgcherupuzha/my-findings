@@ -187,3 +187,14 @@ test("an iPhone HEIC picture gets an answer, never a page that hangs", async ({ 
   // Safari's engine can open HEIC, so it looks for a code; the others say it can't be opened.
   await expect(page.getByText(/This HEIC photo could not be opened|No QR code found/)).toBeVisible({ timeout: 15_000 });
 });
+
+test("names an address hidden two links deep", async ({ page }) => {
+  await page.goto(URL_);
+  const inner = `https://www.google.com/url?q=${encodeURIComponent("https://royalmail.parcel-fee.example/pay")}`;
+  await box(page).fill(`https://www.google.com/url?q=${encodeURIComponent(inner)}`);
+  await go(page).click();
+  await expect(verdict(page)).toHaveText("Strong warning signs");
+  await expect(page.locator(".slc-hop")).toHaveCount(2);
+  await expect(page.locator(".slc-hop").last()).toContainText("parcel-fee.example");
+  await expectNotClickable(page);
+});
