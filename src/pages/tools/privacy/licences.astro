@@ -2,6 +2,7 @@
 // Credits for the open-source code and data inside the Veilmend tools. Keep in step with package.json.
 import Legal from "../../../layouts/Legal.astro";
 import { breadcrumbLd } from "../../../tools.js";
+import unicodeLicence from "../../../lib/privacy/links/UNICODE-LICENSE.txt?raw";
 const title = "Open-source licences";
 const path = "/tools/privacy/licences";
 const crumbs: [string, string][] = [["Tools", "/tools"], ["Privacy tools", "/tools/privacy"], [title, path]];
@@ -12,6 +13,7 @@ const parts: [string, string, string, string][] = [
   ["zxing-wasm and ZXing-C++", "Reads QR codes and barcodes", "MIT and Apache-2.0", "https://github.com/Sec-ant/zxing-wasm"],
   ["tldts", "Reads domain names", "MIT", "https://github.com/remusao/tldts"],
   ["Public Suffix List", "Knows that .co.uk is one ending. Data by Mozilla and volunteers, used unchanged", "MPL-2.0", "https://publicsuffix.org/"],
+  ["Unicode confusables data", "Knows which letters look alike. A smaller table made from version 18.0.0", "Unicode License V3", "https://www.unicode.org/Public/security/"],
   ["Tesseract and tesseract.js", "Reads text in pictures", "Apache-2.0", "https://github.com/naptha/tesseract.js"],
   ["heic2any with libheif", "Opens iPhone HEIC photos, used unchanged", "MIT and LGPL", "https://github.com/alexcorvi/heic2any"],
   ["PDF.js", "Opens PDFs", "Apache-2.0", "https://github.com/mozilla/pdf.js"],
@@ -21,7 +23,7 @@ const parts: [string, string, string, string][] = [
 <Legal title={title} seoTitle="Open-Source Licences" description="The open-source code and data inside the Veilmend privacy tools, with their licences and links to the source."
   crumbs={crumbs} jsonLd={[breadcrumbLd([["Home", ""], ...crumbs])]} updated="22 Dec 2026"
   lede="Veilmend is built on open-source work. All of it is served from this site, so no other site is contacted when you use a tool."
-  toc={[["parts", "What we use"]]}>
+  toc={[["parts", "What we use"], ["unicode", "Unicode licence"]]}>
   <section id="parts">
     <h2>What we use</h2>
     <dl class="lg-keep">
@@ -29,5 +31,9 @@ const parts: [string, string, string, string][] = [
         <div><dt>{name}</dt><dd><p>{what}.</p><span class="keep">{licence} · <a href={url} rel="noopener">Source</a></span></dd></div>
       ))}
     </dl>
+  </section>
+  <section id="unicode">
+    <h2>Unicode licence</h2>
+    <p style="white-space: pre-line">{unicodeLicence}</p>
   </section>
 </Legal>

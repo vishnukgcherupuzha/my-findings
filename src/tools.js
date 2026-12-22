@@ -845,13 +845,13 @@ export const ALL_TOOLS = [
     keywords: ["scam link checker", "check if a link is a scam", "is this link a scam", "phishing link checker", "check a link without opening it", "qr code scam checker"],
     features: [
       "Picks out the real website name from a long link",
-      "Spots lookalike letters, hidden characters and borrowed brand names", // [CHECK] checks built
+      "Spots lookalike letters, hidden characters and borrowed brand names",
       "Reads links in a pasted message or a QR code picture",
       "Never opens the link, and shows it as plain text you can't tap",
       "Explains each warning in plain words",
     ],
     steps: [
-      "Copy the link or message without opening it, or choose a picture of the QR code.", // [CHECK] QR input
+      "Copy the link or message without opening it, or choose a picture of the QR code.",
       "Paste it here and read the real website name.",
       "Check the warning signs. If you're unsure, go to the company's own website or app instead.",
     ],
@@ -860,7 +860,7 @@ export const ALL_TOOLS = [
       "It doesn't look the site up in a list of reported scams.",
       "It can't see where a short link, such as bit.ly, ends up.",
       "It can't spot a genuine website that has been hacked, or a new scam site with an ordinary name.",
-      "Its list of brand names is limited, so it won't know every company.", // [CHECK] brand list
+      "It knows about 100 brand names, so it won't recognise every company.",
     ],
     faq: [
       ["How can I tell if a link is a scam?", "Look at the end of the name just before the first single slash. That is the real website. In \"royalmail.example.com/track\" the website is example.com, not Royal Mail. Also be wary of a message that rushes you or asks for a small payment."],
