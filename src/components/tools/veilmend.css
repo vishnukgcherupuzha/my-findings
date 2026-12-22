@@ -58,3 +58,6 @@
   .vm-sev, .vm-review { border-color: CanvasText; }
   .vm-sev::before, .vm-review::before { background: CanvasText; forced-color-adjust: none; }
 }
+
+/* Text buttons: at least the 24px minimum target on desktop. Touch sizes are set per tool. */
+:where(.vmx) :is(.linkish, .pw-link) { min-height: 24px; }

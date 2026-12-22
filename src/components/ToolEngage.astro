@@ -23,6 +23,7 @@ const links = [
   ["Email", `mailto:?subject=${e(`Try this: ${t.name}`)}&body=${e(`${text}\n\n${url}`)}`],
 ];
 // Veilmend pages load no third-party code, so no Turnstile there (the honeypot and the Worker checks still apply).
+// No page uses Turnstile today. Before setting TURNSTILE_SECRET, let the Worker accept these pages without a token, or their messages will fail.
 const sitekey = t.category === "privacy" ? "" : import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 ---
 <p class="te-quiet">Something not working? <button type="button" class="js-open" data-focus="feedback">Send feedback</button></p>

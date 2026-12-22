@@ -53,7 +53,7 @@ export default function EncryptFile() {
   return job
     ? <Work key={job.n} file={job.file} lock={job.lock} onOther={() => setJob(null)} onFile={open} openError={error} />
     : <FilePick onFile={open} title="Drop a file to lock it, or a .age file to open it" button="Choose a file" artLabel={["FILE", "LOCKED"]} error={error}
-        facts={[["Any file.", "Photos, documents, zips, videos."], ["Opens without us.", "The free age app can open it too."], ["Stays on your device.", "The file and password are never sent."]]} />;
+        facts={[["Any file.", "Photos, documents, zips, videos."], ["Opens without us.", <>The free <a href="https://age-encryption.org" rel="noopener noreferrer" target="_blank">age app</a> or our <a href={SCRIPT} download="veilmend-decrypt.mjs">small script</a> can open it too.</>], ["Stays on your device.", "The file and password are never sent."]]} />;
 }
 
 function Work({ file, lock, onOther, onFile, openError }) {
@@ -68,12 +68,14 @@ function Work({ file, lock, onOther, onFile, openError }) {
   const heading = useRef(/** @type {HTMLHeadingElement | null} */ (null));
   const drag = useFileDrop((f) => { if (f && !stop.current) onFile(f); });
   useEffect(() => () => stop.current?.abort(), []);
-  useEffect(() => { if (out) heading.current?.focus(); }, [out]);
+  useEffect(() => { heading.current?.focus(); }, [out]); // on opening too, so a screen reader hears the new screen
 
   const name = lock ? lockedName(file.name) : openedName(file.name);
   const advice = lock ? passwordAdvice(pw) : null;
   const mismatch = lock && !!pw2 && pw !== pw2;
   const ready = !busy && (lock ? !!advice?.ok && pw === pw2 && agreed : !!pw);
+
+  const todo = !lock || busy || !advice?.ok || mismatch ? "" : !pw2 ? "Next: type the password again." : !agreed ? "Next: tick the box to confirm you'll keep the password." : "";
 
   async function run() {
     if (!ready || stop.current) return;
@@ -106,11 +108,12 @@ function Work({ file, lock, onOther, onFile, openError }) {
           {lock ? (
             <div className="vm-review" role="note"><span><b>Test it before you delete the original.</b> Download the locked file, choose it here and open it with your password. This page never changes or deletes your original.</span></div>
           ) : <p className="hint">Every part of the file passed its check. The download isn't locked any more.</p>}
+          {lock && <p className="hint">Want to be able to open it even if this site is offline? Keep our <a href={SCRIPT} download="veilmend-decrypt.mjs">small Node.js script</a>, or use the free <a href="https://age-encryption.org" rel="noopener noreferrer" target="_blank">age app</a>.</p>}
           <Button variant="ghost" onClick={onOther}>{lock ? "Test it, or lock another file" : "Open or lock another file"}</Button>
         </div>
       ) : (
         <form className="copy pw-form" autoComplete="off" onSubmit={(e) => { e.preventDefault(); run(); }}>
-          <h2>{lock ? "Choose a password" : "Enter the password"}</h2>
+          <h2 ref={heading} tabIndex={-1}>{lock ? "Choose a password" : "Enter the password"}</h2>
           <label className="pw-field">
             <span>{lock ? "New password" : "Password"}</span>
             <span className="pw-input">
@@ -129,6 +132,7 @@ function Work({ file, lock, onOther, onFile, openError }) {
               <span><b>If I lose this password, nobody can open the file.</b> Not even this site. There is no reset.</span></label>
           </>}
           <button type="submit" className="btn primary pick" disabled={!ready}>{lock ? "Lock this file" : "Open this file"}</button>
+          {lock && <p className="hint" role="status">{todo}</p>}
           {busy && <div className="vef-busy">
             <p role="status">{busy.share > 0 ? (lock ? (busy.share > .5 ? "Checking the locked copy opens" : "Locking your file") : "Checking and opening your file") : "Turning your password into a key. This takes a few seconds on purpose."}</p>
             <Progress label={lock ? "Locking your file" : "Opening your file"} value={busy.share > 0 ? busy.share * 100 : undefined} />

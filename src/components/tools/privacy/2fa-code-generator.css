@@ -35,3 +35,4 @@
 .tgx-next code { display: inline-flex; gap: .4em; margin-left: 6px; font: 600 16px var(--tgx-mono); color: var(--ink); }
 .tgx-empty { padding: 28px 16px; border: 1.5px dashed var(--ctl-line); border-radius: 16px; background: var(--paper); text-align: center; }
 @media (pointer: coarse), (max-width: 767px) { .tgx .ui-btn { min-height: 44px; } }
+@media (max-width: 480px) { .tgx-set { grid-template-columns: minmax(0, 1fr) 124px minmax(0, .8fr); gap: 10px; } }

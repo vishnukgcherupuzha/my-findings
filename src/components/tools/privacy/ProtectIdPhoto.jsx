@@ -164,7 +164,11 @@ export default function ProtectIdPhoto() {
   // ---------- boxes ----------
   const setBoxes = (fn) => { patchPage(page.id, (p) => ({ boxes: fn(p.boxes) })); changed(); };
   const update = (id, patch) => setBoxes((s) => s.map((b) => (b.id === id ? { ...b, ...(typeof patch === "function" ? patch(b) : patch) } : b)));
-  const remove = (id) => { setBoxes((s) => s.filter((b) => b.id !== id)); setSel(null); setStatus("Box removed"); };
+  const remove = (id) => {
+    const kind = page.boxes.find((b) => b.id === id)?.type;
+    setBoxes((s) => s.filter((b) => b.id !== id)); setSel(null); setStatus("Box removed");
+    requestAnimationFrame(() => document.getElementById(`${uid}-add-${kind}`)?.focus({ preventScroll: true })); // the button pressed has gone
+  };
   const addBox = (r, kind = "other") => {
     const id = `${page.id}-m${++seq}`;
     setBoxes((s) => [...s, { id, type: kind, kind: "manual", label: KINDS.find((k) => k.id === kind)?.box, value: "", why: "Added by you", mode: "solid", on: true, ...clampRect(r, size) }]);
@@ -190,14 +194,17 @@ export default function ProtectIdPhoto() {
   const dropPage = () => {
     const c = full.current.get(page.id); if (c) c.width = c.height = 0;
     full.current.delete(page.id); words.current.delete(page.id);
-    setPages((s) => s.filter((p) => p.id !== page.id)); setCur((i) => Math.max(0, Math.min(i, count - 2))); setSel(null); changed(); setStatus("Page removed");
+    setPages((s) => s.filter((p) => p.id !== page.id)); setCur((i) => Math.max(0, Math.min(i, count - 2))); setSel(null); changed(); setStatus("Page removed"); setAnnounce((a) => a + 1);
   };
 
   // ---------- moving between steps ----------
   const toTop = () => requestAnimationFrame(() => { const r = root.current; if (r && r.getBoundingClientRect().top < 70) r.scrollIntoView({ block: "start" }); });
-  const go = (n) => { setStep(n); setSel(null); setDrawing(false); setZoom(false); if (n === 2) { setCur(0); setSeen([]); } heading.current?.focus({ preventScroll: true }); toTop(); };
+  const [announce, setAnnounce] = useState(0);
+  const go = (n) => { setStep(n); setSel(null); setDrawing(false); setZoom(false); if (n === 2) { setCur(0); setSeen([]); } setAnnounce((a) => a + 1); toTop(); };
+  // The new step's heading takes focus once it is on the page, so a screen reader hears that the step changed.
+  useEffect(() => { if (announce) heading.current?.focus({ preventScroll: true }); }, [announce]);
   const opened = count > 0;
-  useEffect(() => { if (opened) root.current?.scrollIntoView({ block: "start" }); }, [opened]);
+  useEffect(() => { if (opened) { root.current?.scrollIntoView({ block: "start" }); heading.current?.focus({ preventScroll: true }); } }, [opened]);
 
   // ---------- save ----------
   const fmt = format || (count > 1 ? "pdf" : "jpg");
@@ -304,7 +311,7 @@ export default function ProtectIdPhoto() {
                   <li key={k.id} className={on ? "has" : ""}>
                     <div className="idp-kind">
                       <h3>{k.name} <span className="idp-n">{on ? `${on} covered` : mine.length ? "Showing" : auto ? (isReading ? "Looking…" : "None found") : ""}</span></h3>
-                      <button type="button" className="wb-btn idp-tool" aria-label={`Add a box for: ${k.name}`} onClick={() => addKind(k)}><Plus size={16} aria-hidden="true" />Box</button>
+                      <button type="button" id={`${uid}-add-${k.id}`} className="wb-btn idp-tool" aria-label={`Add a box for: ${k.name}`} onClick={() => addKind(k)}><Plus size={16} aria-hidden="true" />Box</button>
                       {k.hint && <p>{k.hint}</p>}
                     </div>
                     {mine.map((b) => (

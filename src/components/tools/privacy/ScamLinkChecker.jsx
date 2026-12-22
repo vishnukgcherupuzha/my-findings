@@ -30,7 +30,7 @@ function Advice({ open }) {
   return (
     <section className="slc-advice" aria-labelledby={uid}>
       <h2 id={uid}>What to do next</h2>
-      <p>Advice for the UK. These links go to official sites.</p>
+      <p>Advice for the UK. The links go to public bodies, police and not-for-profit organisations.</p>
       <div className="slc-advice-list">
         {ADVICE.map((a, i) => (
           <details key={a.id} className="tk-card" open={open && i === 0}>

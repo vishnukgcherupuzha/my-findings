@@ -207,13 +207,30 @@ describe("found by the security review", () => {
   it("names an address in a message, without calling it a destination", () => {
     const r = one("https://wa.me/?text=Look%20at%20https://evil-shop.test/news");
     expect(r.level).toBe("none");
-    expect(r.signs.find((s) => s.id === "mentions").title).toContain("evil-shop.test");
+    expect(r.signs.find((s) => s.id === "mentions").detail).toContain("evil-shop.test");
   });
   it("reads https: without its slashes, as browsers do", () => {
     expect(links("https://www.bbc.co.uk,https:evil-shop.test/x")).toHaveLength(2);
     expect(hopsOf("https://www.google.com/url?q=https:evil-shop.test/x")).toEqual(["evil-shop.test"]);
     expect(hopsOf("https://www.google.com/url?a=1;q=https:evil-shop.test/x")).toEqual(["evil-shop.test"]);
   });
+  const G = "https://www.google.com/url?q=";
+  it.each([
+    ["https:203.0.113.9/x", "203.0.113.9"], ["https:a@evil-shop.test/x", "evil-shop.test"], ["https:%09//evil-shop.test/x", "evil-shop.test"], ["ht%0Atps://evil-shop.test/x", "evil-shop.test"],
+    ["%01https://evil-shop.test/x", "evil-shop.test"], ["%20%0D%0Ahttps://evil-shop.test/x", "evil-shop.test"], ["//www.bbc.co.uk@evil-shop.test/x", "evil-shop.test"], ["//203.0.113.9/x", "203.0.113.9"],
+    ["/%09/evil-shop.test/x", "evil-shop.test"], ["https:%5C%5Cevil-shop.test/x", "evil-shop.test"], ["https:///evil-shop.test/x", "evil-shop.test"], ["h%09ttps%3A%2F%2Fevil-shop.test", "evil-shop.test"],
+  ])("reads %s as a browser would", (v, site) => {
+    expect(hopsOf(G + v)).toEqual([site]);
+    expect(hopsOf(`https://www.google.com/x?a=1;q=${v}`)).toEqual([site]);
+  });
+  it("reads tabs inside an address in the path and after #", () => {
+    expect(hopsOf("https://www.google.com/r/ht%09tps://evil-shop.test/x")).toEqual(["evil-shop.test"]);
+    expect(hopsOf("https://www.google.com/#ht%09tps://evil-shop.test/?a=b")).toEqual(["evil-shop.test"]);
+  });
+  it("doesn't split on a comma when an invisible character sits before the @", () => {
+    expect(checkText("https://www.paypal.com,https:\ufeff@evil-shop.test/").results.map((r) => r.site)).toEqual(["evil-shop.test"]);
+  });
+  it.each(["https://www.example.com/a?time=12:30&note=https:", "https://www.bbc.co.uk/x?ref=page.html&v=1.2.3", "https://www.gov.uk/search?q=what+is+https", "https://www.bbc.co.uk/a;b=c?d=//x"])("finds nothing hidden in %s", (l) => expect(hopsOf(l)).toEqual([]));
   it("keeps a comma inside a user name as part of one link", () => {
     for (const u of ["https:@", "https:x@", "https:x,y@"]) expect(checkText(`https://www.paypal.com,${u}evil-shop.test/`).results.map((r) => r.site), u).toEqual(["evil-shop.test"]);
   });
@@ -241,5 +258,28 @@ describe("found by the security review", () => {
     const t = performance.now();
     for (const h of ["ms-".repeat(16000), `${"a-".repeat(25000)}://`, "x://".repeat(12000), "view-source:".repeat(4000), "|".repeat(50000), `https://a.test/?${"u=https://a.test/%3Fu%3D".repeat(2000)}`]) checkText(h);
     expect(performance.now() - t).toBeLessThan(1500);
+  });
+});
+
+// The browser's own parser says where each scrambled value really goes; the checker must never miss that site.
+describe("scrambled redirect values, against the browser's parser", () => {
+  let seed = +(process.env.SEED ?? 20261222);
+  const rnd = (n) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed % n; };
+  const pick = (a) => a[rnd(a.length)];
+  const BITS = ["https:", "http:", "HTTPS:", "//", "/", "\\", "\\\\", "@", ":", ",", ";", "|", ".", "\t", "\n", " ", "+", "%2F", "%5C", "%40", "%09", "%252F", "\u200b", "\ufeff", "\u0001", "www.bbc.co.uk", "a", "?", "#", "&", "="];
+  const EVIL = "evil-shop.test";
+  const reaches = (v) => { try { const u = new URL(v, "https://www.google.com/url"); return /^https?:$/.test(u.protocol) && u.hostname === EVIL; } catch { return false; } };
+  const named = (r) => { for (; r; r = r.next) if (r.site === EVIL || r.signs.some((s) => `${s.title} ${s.detail}`.includes(EVIL) || s.id === "crowded")) return true; return false; };
+  /** A value a redirect page would send on to the trick site, however it was scrambled. */
+  const value = () => { for (;;) { const v = [...Array.from({ length: rnd(6) }, () => pick(BITS)), EVIL, ...Array.from({ length: rnd(3) }, () => pick(BITS))].join(""); if (reaches(v)) return v; } };
+  it("in a query value, coded once or twice, in a path-like tail and as a pasted link", { timeout: 300_000 }, () => {
+    const missed = [];
+    for (let i = 0; i < +(process.env.FUZZ ?? 1500); i++) {
+      const v = value(), once = encodeURIComponent(v);
+      for (const l of [`https://www.google.com/url?q=${once}`, `https://www.google.com/url?a=https://www.bbc.co.uk&q=${encodeURIComponent(once)}`, `https://www.google.com/x?a=1;q=${once}`, `https://www.google.com/#${once}`]) {
+        if (!checkText(l).results.some(named)) missed.push([v, l]);
+      }
+    }
+    expect(missed.slice(0, 12), `${missed.length} missed`).toEqual([]);
   });
 });

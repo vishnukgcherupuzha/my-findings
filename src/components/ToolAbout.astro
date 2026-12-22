@@ -31,6 +31,7 @@ const hasDemo = !!t.demo && existsSync(new URL(`../../public${t.demo.src}`, impo
     <h2 id="tool-faq-h">Frequently asked questions</h2>
     <dl>{faq.map(([q, a]) => <div><dt>{q}</dt><dd>{a}</dd></div>)}</dl>
     {t.guide && <p class="guide-link">{t.category === "privacy" ? "Read more:" : "Step-by-step guide with screenshots:"} <a href={t.guide}>{t.guide.includes("free-pdf-tools") ? "Free PDF tools guide" : "Read the guide"}</a></p>}
+    {t.category === "privacy" && <p class="guide-link">Built with <a href="/tools/privacy/licences">open-source code</a>, served from this site.</p>}
   </div>
   <div class="ta-side">
     {shot && <figure class="pm-shot"><img src={shot.src} width={shot.w} height={shot.h} alt={shot.alt} loading="lazy" decoding="async" /><figcaption>{shot.alt}.</figcaption></figure>}

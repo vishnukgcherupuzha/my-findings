@@ -301,3 +301,17 @@ test("changing a page while a copy is being saved stops the save", async ({ page
   await expect(page.getByText("The copy changed while it was being saved, so nothing was saved.")).toBeVisible({ timeout: 30_000 });
   expect(saved).toBe(0);
 });
+
+test("focus follows the steps, so a screen reader hears each change", async ({ page }) => {
+  await open(page, [(await png("passport")).file]);
+  const h = (name) => page.getByRole("heading", { name });
+  await expect(h("Cover what they don't need")).toBeFocused();
+  await page.getByRole("button", { name: "Next: add the stamp" }).click();
+  await expect(h("Say what this copy is for")).toBeFocused();
+  await page.locator(".idp-steps button").first().click();
+  await expect(h("Cover what they don't need")).toBeFocused();
+  const add = page.getByRole("button", { name: "Add a box for: Signature" });
+  await add.click();
+  await page.locator(".idp-kinds li", { has: add }).getByRole("button", { name: /^Delete the box/ }).click();
+  await expect(add).toBeFocused();
+});

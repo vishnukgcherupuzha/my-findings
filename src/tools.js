@@ -768,7 +768,7 @@ export const ALL_TOOLS = [
       "Download the result, and share the password a different way from the file.",
     ],
     limits: [
-      "Files up to 2 GB on a computer, tested in Chrome, Firefox and Safari's engine. Private windows in Chrome have less room and may refuse files near 1 GB.",
+      "Files up to 2 GB on a computer, tested in Chrome, Firefox and Safari's engine. Private windows in Chrome have less room: a file near 1 GB may lock there but not open again.",
       "Files up to 200 MB on phones and tablets. We set that lower because we haven't tested bigger ones there.",
       "A lost password can't be recovered, by us or by anyone else.",
       "It makes a locked copy. The original file stays on your device until you delete it.",
@@ -780,7 +780,7 @@ export const ALL_TOOLS = [
       ["How do I password protect a file before I email it?", "Lock the file here, then attach the locked copy to your email. Send the password another way, such as a phone call or a text. If both are in the same inbox, anyone who gets in has both."],
       ["What if I forget the file's password?", "The file can't be opened. There's no reset link and no back door. Keep the password in a password manager, and keep the original until you've opened the locked copy once to test it."],
       ["Which encryption does it use?", "It uses age, an open file format. Your password is turned into a key with scrypt, which makes each guess slow, and the file is encrypted with ChaCha20-Poly1305. We haven't found an independent audit of the age library this page uses."],
-      ["Can I open the file without this website?", "Yes. Any app that supports password-locked age files can open it, including the free age command-line tool. There is also a small script on this page that needs only Node.js. That way you can still open your files if this site is ever offline."],
+      ["Can I open the file without this website?", "Yes. Any app that supports password-locked age files can open it, including the free age command-line tool. This page also links to a small script that needs only Node.js, so save a copy of it. That way you can still open your files if this site is ever offline."],
       ["Should I use this or Protect PDF?", "Use Protect PDF if the file is a PDF and the other person just wants to open it in a normal PDF reader. Use this for any other type of file, or when both of you are happy to use an age app or this page."],
       ["Why won't my locked file open?", "Either the password is wrong or the file was damaged or changed. The page can't tell which. Check for capital letters and extra spaces, then download the locked file again and retry."],
       ["Is my file uploaded to encrypt it?", "No. The file is read and locked by your own browser, and the page is blocked from contacting other sites. We never receive the file, its name or the password."],
@@ -790,7 +790,7 @@ export const ALL_TOOLS = [
   {
     slug: "protect-id-photo", category: "privacy", status: "live",
     guide: "/articles/send-copy-of-id-safely",
-    related: ["remove-photo-metadata", "screenshot-scrubber", "encrypt-file", "redact-pdf"],
+    related: ["remove-photo-metadata", "watermark-image", "encrypt-file", "screenshot-scrubber", "redact-pdf"],
     icon: "id-card",
     name: "ID photo protector",
     h1: "Add a watermark to your ID before you send it",
@@ -1370,13 +1370,12 @@ export const getCategory = (id) => {
   return c;
 };
 
-/** Same category (brand) first, then the rest. Hand-picked tools (t.related) lead each part. */
+/** Hand-picked tools (t.related) first, whatever their brand, then the same brand, then the rest. */
 /** @param {string} slug */
 export function relatedTools(slug, n = 4) {
   const t = getTool(slug);
   const picked = (t.related || []).map((s) => TOOLS.find((o) => o.slug === s)).filter((o) => !!o);
-  const all = [...new Set([...picked, ...TOOLS])].filter((o) => o.slug !== slug);
-  return [...all.filter((o) => o.category === t.category), ...all.filter((o) => o.category !== t.category)].slice(0, n);
+  return [...new Set([...picked, ...TOOLS.filter((o) => o.category === t.category), ...TOOLS])].filter((o) => o.slug !== slug).slice(0, n);
 }
 
 /** @param {[string, string][]} items [name, path] */

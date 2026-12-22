@@ -9,7 +9,7 @@ const t = getTool(Astro.props.slug);
 const steps = Astro.props.steps ?? t.steps;
 // The PDF editor gets its video tutorial at the top of the panel.
 const video = t.slug === "pdf-editor" ? TUTORIALS[0] : null;
-const feats = toolFeatures(t).slice(0, 4);
+const feats = toolFeatures(t).slice(0, t.category === "privacy" ? 5 : 4);
 ---
 <aside class="tool-aside" aria-label={`About ${t.name}`}>
   {video && (

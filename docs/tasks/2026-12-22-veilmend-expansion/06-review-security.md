@@ -78,3 +78,6 @@ All 17 findings are fixed. Not yet looked at again by a reviewer who didn't writ
 | Also found while testing: long padding, semicolons, many layers of coding, broken codes | A last sweep of the decoded text. Unit tests for each |
 
 The page now names every step of a link, not only the first. An address that follows a space (a shared message) counts only if it has warning signs itself.
+
+### Loops 2 and 3 on the link checker (automated commit review)
+Six more ways to confuse the checker, all from reading an address differently from a browser: partly decoded addresses, padding, missing slashes, tabs and control characters, invisible characters, addresses with no name. The browser's own URL parser now decides, on values cleaned as browsers clean them, at every stage of decoding. Every address found is named, even if a more worrying one is shown. A fuzz test compares the checker with that parser: 300,000 scrambled links over three seeds, none missed. 6,000 run in every unit test.

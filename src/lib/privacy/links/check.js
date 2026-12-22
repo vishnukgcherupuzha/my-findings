@@ -173,18 +173,32 @@ function addNew(out, found) {
 const RANK = { none: 0, some: 1, strong: 2 };
 const MAX_PARTS = 200, MAX_INSIDE = 12, MAX_DEPTH = 3; // parts of an address looked through, and links inside it checked, per pasted link
 
-/** A destination in one "name=value" part. @param {string} p @param {Set<string>} out */
+/** What a browser does to an address before reading it: drops tabs and line breaks anywhere, and spaces and control
+ *  characters at the ends (WHATWG URL standard). A leading "+" is a space in a web form value. @param {string} s */
+// eslint-disable-next-line no-control-regex
+const clean = (s) => s.replace(/[\t\r\n]/g, "").replace(/^[\u0000-\u0020+]+|[\u0000-\u0020]+$/g, "");
+
+/** The address in a value, if a browser would read one there. The browser's own parser decides, not a pattern.
+ *  @param {string} v already cleaned @param {boolean} bareName take "site.com" with nothing in front too @returns {string | null} */
+function addressIn(v, bareName = false) {
+  if (/^(?:javascript:|data:[a-z]*[/;,])/i.test(v) || APP.exec(v)?.index === 0) return v;
+  const m = /^(https?:)?([\\/]*)(.*)$/is.exec(v);
+  if (!m || (!m[1] && m[2].length < 2 && !(bareName && !m[2]))) return null;
+  const link = `${m[1] ?? "https:"}//${m[3]}`;
+  let host;
+  try { host = new URL(link).hostname; } catch { return m[1] && m[2] ? link : null; } // broken, but written as an address: say so
+  if (m[1] && m[2]) return link;
+  const ip = host.startsWith("[") || /^\d+(?:\.\d+){3}$/.test(host);
+  if (!m[1] && !m[2]) return /^[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+(?:[/?#:]|$)/u.test(v) && !/\.(?:html?|php|aspx?|jsp)$/i.test(v) && !ip && realEnding(host) ? link : null;
+  return ip || realEnding(host) ? link : null;
+}
+
+/** A destination in one "name=value" part, or in the part as a whole. @param {string} p @param {Set<string>} out */
 function fromPart(p, out) {
   const eq = p.indexOf("="), name = eq < 0 ? "" : p.slice(0, eq);
-  const found = [];
-  for (const layer of layers(p.slice(eq + 1))) {
-    const v = fromBase64(layer).replace(/^[\s+]+/, "").trimEnd(); // "+" is a space here, and browsers drop leading ones
-    const bare = v.replace(/^https?:/i, "");
-    if (/^(?:https?:[\\/]|javascript:|data:[a-z]*[/;,])/i.test(v) || APP.exec(v)?.index === 0) found.push(v);
-    else if (/^[\\/]{2}[^\\/]/.test(v) && realEnding(v.replace(/^[\\/]+/, "").split(/[\\/?#:]/)[0].toLowerCase())) found.push(`https:${v}`);
-    else if ((bare !== v || REDIRECT_NAMES.test(name)) && /^[\w-]+(?:\.[\w-]+)+(?:[/?#:]|$)/.test(bare) && !/\.(?:html?|php|aspx?|jsp)$/i.test(bare) && realEnding(bare.split(/[/?#:]/)[0].toLowerCase())) found.push(`https://${bare}`);
+  for (const [text, bareName] of eq < 0 ? [[p, false]] : [[p.slice(eq + 1), REDIRECT_NAMES.test(name)], [p, false]]) {
+    addNew(out, layers(/** @type {string} */ (text)).map((l) => addressIn(clean(fromBase64(clean(l))), !!bareName)).filter((l) => l !== null));
   }
-  addNew(out, found);
 }
 
 /** Last look, at every stage of decoding: any web address the steps above didn't pick up, whatever separates it.
@@ -192,8 +206,7 @@ function fromPart(p, out) {
  *  @param {string} text @param {Set<string>} out @returns {string[]} the ones that come after words */
 function sweep(text, out) {
   /** @param {string} s */
-  const addresses = (s) => [...s.matchAll(/https?:(?:[\\/]+[^\\/]|(?=[\w-]+\.[\w.-]*[a-z]{2}))/gi)].map((m) => ({ at: m.index, t: s.slice(m.index).split(/[\s&;|,"'<>]/)[0] }))
-    .filter(({ t }) => /^https?:[\\/]/i.test(t) || realEnding(t.replace(/^https?:/i, "").split(/[\\/?#:]/)[0].toLowerCase()));
+  const addresses = (s) => [...s.matchAll(/https?:[\\/]*[^\s\\/]/gi)].map((m) => ({ at: m.index, t: s.slice(m.index).split(/[\s&;|,"'<>]/)[0] })).filter(({ t }) => /^https?:[\\/]/i.test(t) || t.length > 2048 || addressIn(t));
   const said = [];
   // Whole addresses are compared: "https://a.test" isn't the "https://a.test.other.example" already found.
   const known = new Set([...out].flatMap((o) => layers(o).flatMap((d) => [d, ...addresses(d).map((x) => x.t)])));
@@ -214,13 +227,15 @@ function sweep(text, out) {
 function hiddenTargets(url) {
   /** @type {Set<string>} */
   const out = new Set();
-  const pairs = `${url.search.slice(1)}&${url.hash.slice(1).replace(/^[^?]*\?/, "")}`.split("&");
+  const hash = url.hash.slice(1);
+  const pairs = [hash, ...`${url.search.slice(1)}&${hash.replace(/^[^?]*\?/, "")}`.split(/[&;]/)].filter(Boolean);
   for (const p of pairs.slice(0, MAX_PARTS)) fromPart(p, out);
   const google = /(?:^|\.)google\.[a-z.]+$/.test(url.hostname);
   const inPath = [];
-  for (const path of layers(url.pathname)) {
-    const at = path.search(/https?:\/{1,2}[^/]/i);
-    if (at > 0) inPath.push(path.slice(at).replace(/^(https?:)\/{1,2}/i, "$1//").replace(/__.*$/s, ""));
+  for (const layer of layers(url.pathname)) {
+    const path = clean(layer), at = path.search(/https?:[\\/]*[^\\/]/i);
+    const inside = at > 0 ? addressIn(path.slice(at).replace(/__.*$/s, "")) : null;
+    if (inside) inPath.push(inside);
     const amp = google ? /^\/amp\/(?:s\/)?([^/]+\.[^/]+.*)$/i.exec(path) : null; // Google's copy of someone else's page
     if (amp) inPath.push(`https://${amp[1]}`);
   }
@@ -237,8 +252,8 @@ function insideApp(rest) {
   for (const p of parts.slice(0, MAX_PARTS)) fromPart(p, out);
   const found = [];
   for (const layer of layers(rest)) {
-    const bare = layer.replace(/^[\\/]+/, ""), host = bare.split(/[\\/?#:|]/)[0].toLowerCase();
-    if (host.includes(".") && realEnding(host)) found.push(`https://${bare}`);
+    const inside = addressIn(`//${clean(layer).replace(/^[\\/]+/, "").split("|")[0]}`);
+    if (inside) found.push(inside);
   }
   addNew(out, found);
   const said = sweep(rest, out);
@@ -261,7 +276,13 @@ function checkInside({ list, said, cut }, depth, left) {
   return { results, named, missed: cut };
 }
 /** @param {string[]} sites @returns {Sign} */
-const mentions = (sites) => ({ id: "mentions", level: "note", title: `The text in it mentions ${clip([...new Set(sites)].join(", "), 80)}`, detail: "That address is part of a message inside the link. We checked its name too." });
+const mentions = (sites) => ({ id: "mentions", level: "note", title: "The text in it mentions an address", detail: `It's part of a message inside the link: ${[...new Set(sites)].join(", ")}. We checked the name too.` });
+/** Every other address found, so none is left unnamed because a more worrying one was shown.
+ *  @param {Sign[]} signs @param {Result[]} results @param {Result | null} shown @param {string} [own] */
+function nameOthers(signs, results, shown, own = "") {
+  const sites = [...new Set(results.map((r) => r.site))].filter((s) => s && s !== own && s !== shown?.site);
+  if (sites.length) signs.push({ id: "also", level: "note", title: "More addresses inside it", detail: `It also holds ${sites.join(", ")}. The most worrying one is shown.` });
+}
 /** @returns {Sign} */
 const crowded = () => ({ id: "crowded", level: "some", title: "Too many addresses packed inside", detail: "We stopped before reading them all. Ordinary links don't look like this." });
 
@@ -310,6 +331,7 @@ export function checkLink(link, { shown = link, hidden = [], defanged = false, d
     const { results, named, missed } = checkInside(insideApp(link.slice(link.indexOf(":") + 1)), depth, left);
     out.next = [...results].sort((a, b) => RANK[b.level] - RANK[a.level])[0] ?? null;
     if (out.next?.level === "strong") signs.push({ id: "redirect", level: "strong", title: `Contains the address ${clip(out.next.site || "of something that isn't a website")}`, detail: "That address has strong warning signs of its own." });
+    nameOthers(signs, results, out.next);
     if (named.length) signs.push(mentions(named));
     if (missed) signs.push(crowded());
     return done();
@@ -395,6 +417,7 @@ export function checkLink(link, { shown = link, hidden = [], defanged = false, d
     const where = clip(worst.next.site || "something that isn't a website");
     signs.push({ id: "redirect", level: worst.level, title: `Sends you on to ${where}`, detail: wrapped ? "An email or chat service wrapped the original link. Judge it by where it goes next." : "The real destination is tucked inside the link, behind a different site's name." });
   }
+  nameOthers(signs, results, out.next, out.site);
   if (named.length) signs.push(mentions(named));
   if (missed) signs.push(crowded());
   return done();

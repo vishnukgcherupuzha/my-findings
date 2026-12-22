@@ -1,6 +1,6 @@
 // JWT decoder (Veilmend). Shows what is inside a JSON Web Token. It never checks the signature and says so at all times.
 // Token content is drawn as React text only, never as HTML.
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Clock, OctagonAlert, ShieldQuestion, X } from "lucide-react";
 import { Button } from "../../ui/Button.jsx";
@@ -90,6 +90,8 @@ function Result({ token }) {
 export default function JwtDecoder() {
   const uid = useId();
   const [text, setText] = useState("");
+  const area = useRef(/** @type {HTMLTextAreaElement|null} */ (null));
+  const fill = (t) => { setText(t); area.current?.focus(); }; // the button pressed is replaced, so focus moves to the box
   const { token, error } = useMemo(() => { try { return { token: decodeJwt(text), error: "" }; } catch (e) { return { token: null, error: explain(e) }; } }, [text]);
   useEffect(() => {
     const clear = () => flushSync(() => setText(""));
@@ -103,11 +105,11 @@ export default function JwtDecoder() {
       <section className="wb-panel jdx-card" aria-labelledby={`${uid}-in`}>
         <header>
           <h2 id={`${uid}-in`}>Token</h2>
-          {text ? <Button size="sm" variant="ghost" onClick={() => setText("")}><X size={15} aria-hidden="true" />Clear</Button>
-            : <button type="button" className="linkish" onClick={() => setText(makeSample())}>Try an example</button>}
+          {text ? <Button size="sm" variant="ghost" onClick={() => fill("")}><X size={15} aria-hidden="true" />Clear</Button>
+            : <button type="button" className="linkish" onClick={() => fill(makeSample())}>Try an example</button>}
         </header>
         <label htmlFor={`${uid}-t`}>Paste a JSON Web Token</label>
-        <textarea id={`${uid}-t`} rows={5} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} autoComplete="off" autoCapitalize="none" translate="no" aria-invalid={!!error} aria-describedby={`${uid}-h`} />
+        <textarea ref={area} id={`${uid}-t`} rows={5} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} autoComplete="off" autoCapitalize="none" translate="no" aria-invalid={!!error} aria-describedby={`${uid}-h`} />
         <p className="hint" id={`${uid}-h`}>A token that still works is like a password: don't share it or post it. To look for tokens in code or logs, use the <a href="/tools/privacy/secret-checker">Secret checker</a>.</p>
         {error && <p className="tk-alert danger" role="alert"><OctagonAlert size={18} aria-hidden="true" /><span><b>Can't decode that.</b> {error}</span></p>}
       </section>

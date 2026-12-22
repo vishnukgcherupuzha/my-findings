@@ -6,7 +6,7 @@ import { UploadArt } from "../../UploadArt.jsx";
 import { Progress } from "../../Progress.jsx";
 
 /** @param {{ onFile: (f: File, all: File[]) => void, title: string, button: string, accept?: string, art?: "pdf"|"photo", artLabel?: [string, string], multiple?: boolean, error?: string,
- *   busy?: string, facts?: [string, string][], children?: any }} p  busy: what is happening, while a file is opening */
+ *   busy?: string, facts?: [string, any][], children?: any }} p  busy: what is happening, while a file is opening */
 export function FilePick({ onFile, title, button, accept, art = "pdf", artLabel, multiple = false, error, busy, facts = [], children }) {
   const input = useRef(/** @type {HTMLInputElement|null} */ (null));
   const drag = useFileDrop((f, all) => { if (f && !busy) onFile(f, all); });

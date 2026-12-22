@@ -1,32 +1,35 @@
 ---
 // Credits for the open-source code and data inside the Veilmend tools. Keep in step with package.json.
 import Legal from "../../../layouts/Legal.astro";
-import { breadcrumbLd } from "../../../tools.js";
+import { TOOLS, breadcrumbLd } from "../../../tools.js";
 import unicodeLicence from "../../../lib/privacy/links/UNICODE-LICENSE.txt?raw";
 const files = import.meta.glob(["/node_modules/{age-encryption,zxing-wasm,tldts}/LICENSE", "/node_modules/@noble/{hashes,ciphers,curves,post-quantum}/LICENSE", "/node_modules/@scure/base/LICENSE"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
-const notices = Object.entries(files).map(([f, text]) => [f.replace(/^.*node_modules\/|\/LICENSE$/g, ""), text.trim()]);
-if (notices.length !== 8) throw new Error(`Expected 8 licence files, found ${notices.length}`);
+// Only what the tools that are live today use. The hash checker shares its worker file with file encryption.
+const live = (...slugs: string[]) => TOOLS.some((t) => slugs.includes(t.slug));
+const crypto = live("encrypt-file", "file-hash-checker"), codes = live("protect-id-photo", "scam-link-checker", "2fa-code-generator"), links = live("scam-link-checker");
+const uses = (name: string) => (name === "zxing-wasm" ? codes : name === "tldts" ? links : crypto);
+if (Object.keys(files).length !== 8) throw new Error(`Expected 8 licence files, found ${Object.keys(files).length}`);
+const notices = Object.entries(files).map(([f, text]) => [f.replace(/^.*node_modules\/|\/LICENSE$/g, ""), text.trim()]).filter(([name]) => uses(name));
 const title = "Open-source licences";
 const path = "/tools/privacy/licences";
 const crumbs: [string, string][] = [["Tools", "/tools"], ["Privacy tools", "/tools/privacy"], [title, path]];
-const parts: [string, string, string, string][] = [
-  ["age-encryption", "Encrypts and opens files in the age format", "BSD-3-Clause", "https://github.com/FiloSottile/typage"],
-  ["noble hashes, ciphers, curves and post-quantum, and scure base", "File hashes, key derivation and encryption", "MIT", "https://github.com/paulmillr/noble-hashes"],
-  ["EFF large word list", "Words for passphrases, by the Electronic Frontier Foundation", "CC BY 4.0", "https://www.eff.org/dice"],
-  ["zxing-wasm and ZXing-C++", "Reads QR codes and barcodes", "MIT and Apache-2.0", "https://github.com/Sec-ant/zxing-wasm"],
-  ["tldts", "Reads domain names", "MIT", "https://github.com/remusao/tldts"],
-  ["Public Suffix List", "Knows that .co.uk is one ending. Data by Mozilla and volunteers, used unchanged", "MPL-2.0", "https://publicsuffix.org/"],
-  ["Unicode confusables data", "Knows which letters look alike. A smaller table made from version 18.0.0", "Unicode License V3", "https://www.unicode.org/Public/security/"],
-  ["Tesseract and tesseract.js", "Reads text in pictures", "Apache-2.0", "https://github.com/naptha/tesseract.js"],
-  ["heic2any with libheif", "Opens iPhone HEIC photos in our image tools, used unchanged. Veilmend tools don't load it", "MIT and LGPL", "https://github.com/alexcorvi/heic2any"],
-  ["PDF.js", "Opens PDFs", "Apache-2.0", "https://github.com/mozilla/pdf.js"],
-  ["pdf-lib", "Writes PDFs", "MIT", "https://github.com/Hopding/pdf-lib"],
-];
+const parts = ([
+  ["age-encryption", "Encrypts and opens files in the age format", "BSD-3-Clause", "https://github.com/FiloSottile/typage", crypto],
+  ["noble hashes, ciphers, curves and post-quantum, and scure base", "File hashes, key derivation and encryption", "MIT", "https://github.com/paulmillr/noble-hashes", crypto],
+  ["EFF large word list", "Words for passphrases, by the Electronic Frontier Foundation", "CC BY 4.0", "https://www.eff.org/dice", live("password-generator")],
+  ["zxing-wasm and ZXing-C++", "Reads QR codes and barcodes", "MIT and Apache-2.0", "https://github.com/Sec-ant/zxing-wasm", codes],
+  ["tldts", "Reads domain names", "MIT", "https://github.com/remusao/tldts", links],
+  ["Public Suffix List", "Knows that .co.uk is one ending. Data by Mozilla and volunteers, used unchanged", "MPL-2.0", "https://publicsuffix.org/", links],
+  ["Unicode confusables data", "Knows which letters look alike. A smaller table made from version 18.0.0", "Unicode License V3", "https://www.unicode.org/Public/security/", links],
+  ["Tesseract and tesseract.js", "Reads text in pictures", "Apache-2.0", "https://github.com/naptha/tesseract.js", true],
+  ["PDF.js", "Opens PDFs", "Apache-2.0", "https://github.com/mozilla/pdf.js", true],
+  ["pdf-lib", "Writes PDFs", "MIT", "https://github.com/Hopding/pdf-lib", true],
+] as [string, string, string, string, boolean][]).filter((p) => p[4]);
 ---
 <Legal title={title} seoTitle="Open-Source Licences" description="The open-source code and data inside the Veilmend privacy tools, with their licences and links to the source."
   crumbs={crumbs} jsonLd={[breadcrumbLd([["Home", ""], ...crumbs])]} updated="22 Dec 2026"
   lede="Veilmend is built on open-source work. All of it is served from this site, so no other site is contacted when you use a tool."
-  toc={[["parts", "What we use"], ["notices", "Licence notices"], ["unicode", "Unicode licence"]]}>
+  toc={[["parts", "What we use"], ["elsewhere", "Elsewhere on this site"], ["notices", "Licence notices"], ...(links ? [["unicode", "Unicode licence"]] : [])] as [string, string][]}>
   <section id="parts">
     <h2>What we use</h2>
     <dl class="lg-keep">
@@ -35,14 +38,18 @@ const parts: [string, string, string, string][] = [
       ))}
     </dl>
   </section>
+  <section id="elsewhere">
+    <h2>Elsewhere on this site</h2>
+    <p>Our image tools open iPhone HEIC photos with <a href="https://github.com/alexcorvi/heic2any" rel="noopener">heic2any</a> (MIT), which includes <a href="https://github.com/strukturag/libheif" rel="noopener">libheif</a> (LGPL), both used unchanged. Veilmend's own tools don't load them.</p>
+  </section>
   <section id="notices">
     <h2>Licence notices</h2>
     {notices.map(([name, text]) => (
       <details><summary>{name}</summary><p style="white-space: pre-line; overflow-wrap: anywhere">{text}</p></details>
     ))}
   </section>
-  <section id="unicode">
+  {links && <section id="unicode">
     <h2>Unicode licence</h2>
     <p style="white-space: pre-line">{unicodeLicence}</p>
-  </section>
+  </section>}
 </Legal>

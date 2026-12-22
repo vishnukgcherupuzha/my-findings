@@ -71,7 +71,7 @@ test("a damaged file gives the same clear error and no download", async ({ page 
 test("the button waits for a long enough password, a match and the warning", async ({ page }) => {
   await page.goto(URL_);
   await pick(page, "a.pdf", Buffer.from("x"));
-  await expect(page.getByRole("link", { name: "Protect PDF" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Protect PDF", exact: true })).toBeVisible();
   const go = page.getByRole("button", { name: "Lock this file" });
   await page.getByLabel("New password").fill("short");
   await expect(page.getByText("Too short.")).toBeVisible();
@@ -123,4 +123,20 @@ test("leaving the page clears the password and the file name at once", async ({ 
   const left = await page.evaluate(() => { dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })); return [document.body.innerText, ...[...document.querySelectorAll("input")].map((i) => i.value)].join("|"); });
   expect(left).not.toContain(PW);
   expect(left).not.toContain(NAME);
+});
+
+test("the script is offered on every screen, focus moves, and the button says what is left to do", async ({ page }) => {
+  await page.goto(URL_);
+  const script = page.locator('a[href$="veilmend-decrypt.mjs"]');
+  await expect(script).toBeVisible();
+  await pick(page, NAME, Buffer.from("x"));
+  await expect(page.getByRole("heading", { name: "Choose a password" })).toBeFocused();
+  await page.getByLabel("New password").fill(PW);
+  await expect(page.getByText("Next: type the password again.")).toBeVisible();
+  await page.getByLabel("Type it again").fill(PW);
+  await expect(page.getByText("Next: tick the box")).toBeVisible();
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Lock this file" }).click();
+  await expect(page.getByRole("heading", { name: "Your file is locked" })).toBeVisible({ timeout: 60_000 });
+  await expect(script).toBeVisible();
 });

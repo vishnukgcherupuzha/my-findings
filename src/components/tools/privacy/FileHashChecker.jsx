@@ -58,6 +58,8 @@ function Checker({ file, onFile }) {
   const uid = useId();
   const input = useRef(/** @type {HTMLInputElement|null} */ (null));
   const stop = useRef(/** @type {AbortController|null} */ (null));
+  const heading = useRef(/** @type {HTMLHeadingElement|null} */ (null));
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []); // the file button has gone: say where we are now
   const [pasted, setPasted] = useState("");
   const [hashes, setHashes] = useState(/** @type {Record<string, string>} */ ({}));
   const [queue, setQueue] = useState(["SHA-256"]);
@@ -104,7 +106,7 @@ function Checker({ file, onFile }) {
 
       <div className="fhx-grid">
         <section className="wb-panel lift fhx-card" aria-labelledby={`${uid}-c`}>
-          <h2 id={`${uid}-c`}>Compare</h2>
+          <h2 id={`${uid}-c`} ref={heading} tabIndex={-1}>Compare</h2>
           <label htmlFor={`${uid}-t`}>The hash you were given</label>
           <textarea id={`${uid}-t`} rows={4} value={pasted} onChange={(e) => paste(e.target.value)} spellCheck={false} autoComplete="off" autoCapitalize="none" translate="no" />
           <div role="status">
