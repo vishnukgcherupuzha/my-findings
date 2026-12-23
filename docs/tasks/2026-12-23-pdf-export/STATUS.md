@@ -15,3 +15,11 @@
 ## Editor and copy (coder B), 2026-12-23
 - Done: original kept with the draft, page model fields, Download PDF button and shortcut, Print in the menu, warnings and notes, `renderText`, site wording, screenshots, tests. Checked against the real exporter.
 - Open: `convert-pages.spec.js` mobile screenshots fail, and fail the same way at HEAD.
+
+## Review (stage 6), 2026-12-23
+- 5 blocking findings, B1 to B5 in `06-review.md`. Next: back to stage 4, then test and review again.
+
+## Test (stage 5), 2026-12-23
+- Fail: 4 blocking findings, T1 to T4 in `05-test-report.md`. T1 (eraser over a form field) is new; T2 to T4 match B1, B2 and B4.
+- Lint, type check, unit tests and build pass. The 19 other Playwright failures are the same on origin/main. 12 screenshots refreshed, not committed.
+- Next: coder fixes T1 and B1 to B5 (loop 1 of 3), then test and review again.
