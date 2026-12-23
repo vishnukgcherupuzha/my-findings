@@ -72,7 +72,7 @@ function Editor({ startTool }) {
   const download = () => (running.current ??= (async () => {
     setNotes(null); setSaving({ done: 0, total: 0 });
     await new Promise((r) => setTimeout(r, 50)); // let the button change, and a line that was just finished settle
-    const res = await downloadPdf({ getDoc: () => live.current.doc, edited: live.current.dirty, onProgress: (done, total) => setSaving({ done, total }) });
+    const res = await downloadPdf({ getDoc: () => live.current.doc, onProgress: (done, total) => setSaving({ done, total }) });
     if (res?.how === "saved") {
       if (res.notes.length) setNotes({ name: res.name, lines: res.notes });
       if (live.current.doc === res.doc && !live.current.typing) api.exported(); // edits made meanwhile are not in the file

@@ -2,38 +2,17 @@
 // here: what is in the file, what is gone from it, and what still works.
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRawStream, PDFString, StandardFonts, decodePDFRawStream } from "pdf-lib";
+import { PDFDocument, PDFName, PDFNumber, PDFString, StandardFonts } from "pdf-lib";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { rotateModel } from "../../src/components/tools/pdf-editor/rotate.js";
 import { exportPdf, inspectSource } from "../../src/lib/pdf/exportPdf.js";
 import { protectPdf } from "../../src/lib/pdf/qpdf.js";
-import { CSS_SCALE, mergeRuns, r2, runBox } from "../../src/lib/pdf/textRuns.js";
 import { samples } from "../fixtures/edit-samples.mjs";
+import { PNG, modelOf, open, unpacked } from "../fixtures/export-model.mjs";
 
 const N = (s) => PDFName.of(s);
 const fixture = (n) => new Uint8Array(readFileSync(new URL(`../fixtures/${n}`, import.meta.url)));
-const PNG = `data:image/png;base64,${readFileSync(new URL("../fixtures/transparent.png", import.meta.url)).toString("base64")}`;
 const JPG = `data:image/jpeg;base64,${readFileSync(new URL("../fixtures/photo-iphone-rot6.jpg", import.meta.url)).toString("base64")}`;
-const open = (data) => pdfjs.getDocument({ data: new Uint8Array(data), fontExtraProperties: true, verbosity: 0 }).promise;
-
-/** The editor's document for a file: what extractPdf and PdfEditor.jsx make of it, with a stand-in for the page pictures. */
-async function modelOf(data) {
-  const pdf = await open(data), pages = [];
-  for (let index = 0; index < pdf.numPages; index++) {
-    const page = await pdf.getPage(index + 1), text = await page.getTextContent(), view = page.getViewport({ scale: CSS_SCALE });
-    const items = mergeRuns(text.items.flatMap((i) => {
-      const style = text.styles[i.fontName] || {}, box = runBox(i, style, view.transform, pdfjs.Util);
-      return box ? [{ ...box, text: i.str, font: `"pdf_${i.fontName}",${style.fontFamily}`, color: "#000000" }] : [];
-    })).map((b, k) => ({ id: `p${index}t${k}`, oid: `p${index}t${k}`, type: "text", text: b.text, x: r2(b.x), y: r2(b.y), size: r2(b.size), tw: r2(b.tw), angle: b.angle, font: b.font, psName: "", color: b.color, sx: 1, bold: false, italic: false, underline: false, opacity: 1 }));
-    for (const a of await page.getAnnotations()) {
-      if (a.subtype !== "FreeText") continue;
-      const [x, y] = [a.rect[0], a.rect[3]].map((v, i) => view.convertToViewportPoint(a.rect[0], a.rect[3])[i]), size = (a.defaultAppearanceData?.fontSize || 12) * CSS_SCALE;
-      a.textContent.forEach((t, i) => items.push({ id: `p${index}f${i}`, oid: `p${index}f${i}`, type: "text", text: t, x: r2(x + 2 * CSS_SCALE), y: r2(y + 2 * CSS_SCALE + i * size * 1.15), size: r2(size), tw: 50, angle: 0, font: "Helvetica, Arial, sans-serif", psName: "Helvetica", color: "#000000", sx: 1, opacity: 1 }));
-    }
-    pages.push({ id: `p${index}`, w: r2(view.width), h: r2(view.height), bg: PNG, thumb: "", items, links: [], src: { index, rot: 0, items } });
-  }
-  return { title: "Test", fontCss: "", pages };
-}
 const change = (p, text, patch) => {
   expect(p.items.filter((it) => it.text === text)).toHaveLength(1);
   return { ...p, items: p.items.map((it) => (it.text === text ? { ...it, ...patch } : it)) };
@@ -50,19 +29,6 @@ async function run(source, model, more) {
   for (let i = 1; i <= pdf.numPages; i++) text.push((await (await pdf.getPage(i)).getTextContent()).items.map((t) => t.str).join(" ").replace(/\s+/g, " ").trim());
   return { bytes, notes, pdf, text, doc: await PDFDocument.load(bytes) };
 }
-/** Everything in the file, unpacked: streams, strings and names. */
-function unpacked(doc) {
-  let out = "";
-  const seen = new Set(), look = (o) => {
-    if (!o || seen.has(o)) return;
-    if (o instanceof PDFRawStream) { try { out += `${Buffer.from(decodePDFRawStream(o).decode()).toString("latin1")}\n`; } catch { /* a picture */ } o = o.dict; }
-    if (o instanceof PDFString || o instanceof PDFHexString) { out += `${o.decodeText()}\n`; return; }
-    if (o instanceof PDFDict || o instanceof PDFArray) { seen.add(o); for (const v of o instanceof PDFDict ? o.values() : o.asArray()) look(v); }
-  };
-  for (const [, o] of doc.context.enumerateIndirectObjects()) look(o);
-  return out;
-}
-
 /** Four pages with everything that can point at a page. The words are written as plain strings, so they can be searched for. */
 async function richPdf() {
   const doc = await PDFDocument.create({ updateMetadata: false }), { context: ctx } = doc, font = await doc.embedFont(StandardFonts.Helvetica);
@@ -107,7 +73,7 @@ describe("a file nobody changed", () => {
   it("comes back byte for byte", async () => {
     const { bytes, notes } = await exportPdf({ model: await modelOf(rich), source: rich, pdfjs });
     expect(bytes).toBe(rich);
-    expect(notes).toEqual({ pictureText: 0, picturePages: [], keptWords: [], unlocked: false, signatureBroken: false });
+    expect(notes).toEqual({ pictureText: 0, picturePages: [], keptWords: [], lostExtras: { pages: [], kinds: [] }, erasedExtras: { pages: [], kinds: [] }, coveredPages: [], filledFields: false, unlocked: false, signatureBroken: false });
   });
   it("keeps fields, links, bookmarks and labels when only one page gets something new", async () => {
     const model = await modelOf(rich);
@@ -224,7 +190,7 @@ describe("text", () => {
     source.setTitle("About Secret1");
     const data = await source.save(), model = await modelOf(data);
     model.pages[0] = without(model.pages[0], "Secret1 words");
-    expect((await run(data, model)).notes.keptWords).toEqual([]); // "secret1 words" isn't in the title, only half of it
+    expect((await run(data, model)).notes.keptWords).toEqual(["title"]); // one of the two words is enough
     model.pages[0] = change({ ...model.pages[0], items: model.pages[0].src.items }, "Secret1 words", { text: "words" });
     expect((await run(data, model)).notes.keptWords).toEqual(["title"]);
   });
@@ -289,7 +255,7 @@ describe("other kinds of file", () => {
     ].map((it, i) => ({ id: `i${i}`, opacity: 1, angle: 0, ...it }));
     const { text, notes, doc, pdf } = await run(null, { title: "Photos", pages: [{ id: "a", w: 300, h: 400, bg: "", items, links: [{ url: "https://example.com/a(b)?q=é", x: 0, y: 0, w: 10, h: 10 }] }] });
     expect(text[0]).toBe("Name Price Tea €3 Wrapped text in a narrow box");
-    expect(notes).toEqual({ pictureText: 0, picturePages: [], keptWords: [], unlocked: false, signatureBroken: false });
+    expect(notes).toEqual({ pictureText: 0, picturePages: [], keptWords: [], lostExtras: { pages: [], kinds: [] }, erasedExtras: { pages: [], kinds: [] }, coveredPages: [], filledFields: false, unlocked: false, signatureBroken: false });
     expect(doc.getTitle()).toBe("Photos");
     expect(doc.getPage(0).getSize()).toEqual({ width: 225, height: 300 });
     expect((await annots(pdf, 0, "Link"))[0].url).toBe("https://example.com/a(b)?q=%C3%A9");
@@ -297,7 +263,7 @@ describe("other kinds of file", () => {
   it("a locked file needs its password and comes out unlocked", async () => {
     const locked = await protectPdf(rich, { password: "tea" });
     await expect(inspectSource(locked, "wrong")).rejects.toMatchObject({ code: "wrong-password" });
-    expect(await inspectSource(locked, "tea")).toEqual({ encrypted: true, signed: false });
+    expect(await inspectSource(locked, "tea")).toEqual({ encrypted: true, signed: false, pageCount: 4 });
     const model = await modelOf(rich);
     model.pages[0] = change(model.pages[0], "Heading 1", { text: "Title 1" });
     const { text, notes } = await run(locked, model, { password: "tea" });
@@ -306,7 +272,7 @@ describe("other kinds of file", () => {
   });
   it("a real signature stays valid in an unchanged file; otherwise it is reported and its data taken out", async () => {
     const data = fixture("signed.pdf"), model = await modelOf(data);
-    expect(await inspectSource(data)).toEqual({ encrypted: false, signed: true });
+    expect(await inspectSource(data)).toEqual({ encrypted: false, signed: true, pageCount: 1 });
     const same = await exportPdf({ model, source: data, pdfjs });
     expect(same.bytes).toBe(data);
     expect(same.notes.signatureBroken).toBe(false);
@@ -315,7 +281,7 @@ describe("other kinds of file", () => {
     expect(notes.signatureBroken).toBe(true);
     expect(text[0]).toContain("Signed by a test");
     expect(unpacked(doc)).not.toContain("ByteRange");
-    expect(await inspectSource(bytes)).toEqual({ encrypted: false, signed: false });
+    expect(await inspectSource(bytes)).toEqual({ encrypted: false, signed: false, pageCount: 1 });
     expect(doc.getForm().getFields().map((f) => f.getName())).toEqual(["Signature"]);
   });
   it("a long file with changes all through it is quick", async () => {
