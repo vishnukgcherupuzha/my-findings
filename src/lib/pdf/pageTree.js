@@ -34,6 +34,9 @@ export class PageTree {
     this.doc = doc;
     this.ctx = doc.context;
     this.pages = doc.getPages();
+    // Damaged files can list one annotation on two pages.
+    const seen = new Set(), listed = this.pages.flatMap((p) => [...new Set(items(p.node.lookup(N("Annots"))))]);
+    this.shared = new Set(listed.filter((r) => r instanceof PDFRef && (seen.has(r) || !seen.add(r))));
     /** Refs that must not be reachable any more: deleted pages and annotations. */
     this.dead = new Set();
     /** Pages whose own content was replaced, so the document's structure can't refer to it. */
@@ -166,9 +169,12 @@ export class PageTree {
       return false;
     }).filter((raw) => !gone.has(raw));
     if (!gone.size) return;
-    for (const r of gone) if (r instanceof PDFRef) this.dead.add(r);
     node.set(N("Annots"), this.ctx.obj(keep));
+    for (const r of gone) if (r instanceof PDFRef && !this.elsewhere(r)) this.dead.add(r);
   }
+
+  /** Is this annotation still on a page? */
+  elsewhere(ref) { return this.shared.has(ref) && this.doc.getPages().some((p) => items(p.node.lookup(N("Annots"))).includes(ref)); }
 
   /** The page a destination leads to. */
   target(dest) {
@@ -199,7 +205,7 @@ export class PageTree {
     const { ctx, doc, dead } = this, { catalog } = doc;
     const lost = [...dead].filter((r) => ctx.lookup(r) instanceof PDFPageLeaf);
     if (lost.length) {
-      for (const r of lost) for (const a of items(ctx.lookup(r).lookup(N("Annots")))) if (a instanceof PDFRef) dead.add(a);
+      for (const r of lost) for (const a of items(ctx.lookup(r).lookup(N("Annots")))) if (a instanceof PDFRef && !this.elsewhere(a)) dead.add(a);
       for (const p of doc.getPages()) this.dropAnnots(p.node, (a) => this.leadsNowhere(a));
       this.outline();
       const open = catalog.lookup(N("OpenAction"));

@@ -1,6 +1,6 @@
 // PDF editor "Download PDF": a real file, and the original PDF is kept in the browser only while there is a draft.
-import { readFile } from "node:fs/promises";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { readFile, readdir } from "node:fs/promises";
+import { OPS, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { test, expect } from "./fixtures.js";
 import { fixture, hideDoneModal, upload } from "./helpers.js";
 
@@ -223,6 +223,32 @@ test("a filled-in form field under the eraser is gone from the file", async ({ p
   await expect(page.locator(".pe-page").first().locator(".pe-it")).not.toHaveCount(0);
   expect(await save()).not.toContain("Ada Lovelace");
   await expect(page.locator(".pe-banner")).toHaveCount(0);
+});
+
+test("what the eraser covers on a page saved as a picture is wiped from the picture", async ({ page }) => {
+  await page.goto("/tools/pdf/pdf-editor");
+  const file = (await readdir("dist/_astro")).find((f) => /^exportPdf\..*\.js$/.test(f)); // as built: its names are shortened
+  const out = await page.evaluate(async (path) => {
+    const exportPdf = Object.values(await import(path)).find((f) => typeof f === "function" && String(f).includes("convertImage"));
+    const c = document.createElement("canvas"), g = c.getContext("2d");
+    c.width = 400; c.height = 400;
+    g.fillStyle = "#f00"; g.fillRect(0, 0, 400, 400);
+    const patch = (more) => ({ id: "e", type: "rect", kind: "whiteout", fill: "#00ff00", opacity: 1, angle: 0, x: 20, y: 20, w: 60, h: 60, ...more });
+    const base = { w: 200, h: 200, bg: c.toDataURL(), links: [] };
+    const pages = [{ ...base, id: "a", items: [patch({})] }, { ...base, id: "b", slices: [{ sy: 100, y: 0, h: 100 }], items: [patch({ opacity: 0.5 })] }];
+    const { bytes, notes } = await exportPdf({ model: { title: "t", pages }, source: null });
+    return { bytes: [...bytes], covered: notes.coveredPages };
+  }, `/_astro/${file}`);
+  expect(out.covered).toEqual([]);
+  const doc = await getDocument({ data: new Uint8Array(out.bytes), verbosity: 0, isOffscreenCanvasSupported: false }).promise, seen = [];
+  for (const n of [1, 2]) {
+    const sheet = await doc.getPage(n), { fnArray, argsArray } = await sheet.getOperatorList(), at = fnArray.indexOf(OPS.paintImageXObject);
+    const img = await new Promise((done) => sheet.objs.get(argsArray[at][0], done)), size = img.data.length / img.width / img.height;
+    seen.push((x, y) => [...img.data.slice((y * img.width + x) * size, (y * img.width + x) * size + 3)]);
+  }
+  expect([seen[0](100, 100), seen[0](300, 100)]).toEqual([[0, 255, 0], [255, 0, 0]]);
+  // The second page shows the lower half only: the patch is there, and the upper half, which isn't shown, is gone too.
+  expect([seen[1](100, 300), seen[1](300, 300), seen[1](300, 100)]).toEqual([[0, 255, 0], [255, 0, 0], [255, 255, 255]]);
 });
 
 test("the file has the new words as text, not the old ones, and says when text became a picture", async ({ page, isMobile }) => {

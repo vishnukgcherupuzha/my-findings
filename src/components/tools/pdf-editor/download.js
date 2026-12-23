@@ -46,11 +46,14 @@ export function noteLines(notes = {}) {
   if (pictureText) out.push(`${pictureText === 1 ? "One piece of text was" : `${pictureText} pieces of text were`} saved as a picture, because the PDF has no font with those letters. It looks the same and can still be searched.`);
   if (lostExtras?.kinds.length) {
     const single = lostExtras.pages.length === 1;
-    out.push(`On ${single ? "page" : "pages"} ${list(lostExtras.pages)}, the ${list(lostExtras.kinds)} couldn't be kept as ${single ? "that page was" : "those pages were"} turned into a picture. What they looked like may still show, but they can't be opened or filled in.`);
+    out.push(`On ${single ? "page" : "pages"} ${list(lostExtras.pages)}, the ${list(lostExtras.kinds)} couldn't be kept as ${single ? "that page was" : "those pages were"} turned into a picture. The words in them are gone from ${single ? "that page" : "those pages"}.`);
   }
-  if (erasedExtras?.kinds.length) out.push(`The ${list(erasedExtras.kinds)} partly under the eraser on ${erasedExtras.pages.length === 1 ? "page" : "pages"} ${list(erasedExtras.pages)} were removed, with everything written in them. Only their outline is left.`);
+  if (erasedExtras?.kinds.length) {
+    const { kinds, outlined = [] } = erasedExtras, left = !outlined.length ? "" : ` Only ${outlined.length === kinds.length ? "their outline" : `the outline of the ${list(outlined)}`} is left.`;
+    out.push(`The ${list(kinds)} partly under the eraser on ${erasedExtras.pages.length === 1 ? "page" : "pages"} ${list(erasedExtras.pages)} were removed, with everything written in them.${left}`);
+  }
   if (keptWords.length) out.push(`Words you removed may still be in this PDF's ${list(keptWords.map((w) => WHERE[w] ?? w))}. The editor doesn't change those.`);
-  if (coveredPages.length) out.push(`The eraser only covers pictures, it doesn't cut them: the part it hides on ${coveredPages.length === 1 ? "page" : "pages"} ${list(coveredPages)} can still be recovered from the file.`);
+  if (coveredPages.length) out.push(`The eraser removes text but only covers pictures and drawings: what it hides on ${coveredPages.length === 1 ? "page" : "pages"} ${list(coveredPages)} can still be recovered from the file.`);
   if (filledFields) out.push("This PDF has filled-in form fields: the editor shows them empty, but what's written in them is in your download.");
   return out;
 }
