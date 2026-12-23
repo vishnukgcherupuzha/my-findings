@@ -106,19 +106,20 @@ export const ALL_TOOLS = [
       "Add, duplicate and delete pages",
       "Undo and redo, and a command palette (Ctrl or Cmd K)",
       "Opens password-protected PDFs",
-      "Save as PDF through your browser's print dialog, or download as HTML",
+      "Download a real PDF that keeps form fields, bookmarks and links, or download as HTML",
       "Runs in your browser: nothing is uploaded",
     ],
     steps: [
       "Drop a PDF on the page or choose one. It opens in your browser; nothing is uploaded.",
       "Click any line to change its wording, or add text, boxes, highlights and images and drag them into place.",
-      "Choose Save as PDF and pick \"Save as PDF\" in your browser's print dialog.",
+      "Choose Download PDF. The file saves straight to your device.",
     ],
     limits: [
       "Scanned PDFs have no text layer, so there is nothing to edit in place. You can still cover areas and add new text and images on top.",
       "PDFs often embed only the letters they use, so a character the original font never had may show in a fallback font.",
       "Eraser patches cover content visually. They are not secure redaction, so don't rely on them to hide sensitive information.",
-      "Saving goes through the print dialog, so form fields, bookmarks and other interactive parts of the original are not kept in the saved PDF.",
+      "Some text is saved as a picture, for example in scripts the PDF has no font for, such as Malayalam. Now and then a whole page needs a picture as its background. The editor tells you when this happens.",
+      "The download of a password-protected PDF is unlocked, and a digital signature in the original stops being valid. You are warned before both.",
       "Files up to 50 MB.",
     ],
     demo: { src: "/linemend/pdf-editor-demo.webm", poster: "/linemend/pdf-editor-demo.webp", width: 1280, height: 720, alt: "Clicking a line in a PDF, retyping it, and the rest of the page staying in place" },
@@ -130,12 +131,12 @@ export const ALL_TOOLS = [
       ["How do I white out or replace text?", "To change wording, click the line and retype it. To hide something, use the eraser (E) to draw a white patch over it, then add new text on top if you need to. Patches only cover content, so they are not a secure way to redact."],
       ["Does it work on iPhone and Android?", "Yes. It runs in Safari, Chrome and other modern mobile browsers. Tools sit in a bottom bar, and side panels open as sheets. A computer is more comfortable for long documents."],
       ["Is it safe for bank statements, payslips and contracts?", "Your file is opened and edited inside your browser and is never uploaded to a server, which is safer than editors that upload your document. The latest file is kept in this browser so you can pick up where you left off, until you clear it with \"Close and clear from this browser\"."],
-      ["Can I fill and sign a PDF?", "Yes. Click into a line or add a text box to fill in your details, then add your signature as an image (pick, drop or paste a photo or PNG of it) and drag it into place. Save as PDF when you're done."],
+      ["Can I fill and sign a PDF?", "Yes. Click into a line or add a text box to fill in your details, then add your signature as an image (pick, drop or paste a photo or PNG of it) and drag it into place. Choose Download PDF when you're done."],
       ["How do I sign a PDF without printing it?", "Take a photo of your signature on white paper, or draw it in any app and save it as a PNG. In the editor press I, choose the image, and drag it onto the signature line. No printer or scanner needed."],
       ["Can I edit a PDF without uploading it?", "Yes, that is how this editor works. It is a private PDF editor that runs in your browser, so your file stays on your device. Once the page has loaded it keeps working even if your connection drops, much like an offline PDF editor."],
       ["Is it really free, with no watermark?", "Yes. No sign up, no watermark, no page limits and no trial."],
       ["Is anything uploaded?", "No. The PDF is read and edited by code running in your browser. Nothing you open, type or add is sent anywhere."],
-      ["How do I save the edited PDF?", "Choose Save as PDF (Ctrl or Cmd P). Your browser's print dialog opens; pick \"Save as PDF\" as the destination. You can also download the result as an HTML file."],
+      ["How do I save the edited PDF?", "Choose Download PDF (Ctrl or Cmd P) and the file saves to your device, on phones too. Form fields, bookmarks and links in the original are kept. If some text or a page had to be saved as a picture, the editor tells you. You can also print, or download the result as an HTML file."],
       ["Which browsers are supported?", "Current versions of Chrome, Edge, Firefox and Safari on Windows, Mac, Linux, Android and iOS. JavaScript must be turned on."],
     ],
   },
@@ -157,7 +158,7 @@ export const ALL_TOOLS = [
     steps: [
       "Open the PDF. The text tool is already selected.",
       "Click where the words should go and start typing. Drag the box to line it up with the form's lines.",
-      "Save as PDF from your browser's print dialog.",
+      "Choose Download PDF to save the file.",
     ],
     faq: [
       ["Can I fill in a PDF form that has no fields?", "Yes. Many forms are just printed lines. Click above a line and type, then drag the text so it sits on the line. Linemend doesn't fill interactive form fields, so this is for flat forms."],
@@ -184,7 +185,7 @@ export const ALL_TOOLS = [
     steps: [
       "Open the PDF. The image tool is already selected.",
       "Click the spot on the page where the picture should go and choose an image, or drop one onto the page.",
-      "Drag the corners to size it, then save as PDF.",
+      "Drag the corners to size it, then choose Download PDF.",
     ],
     faq: [
       ["Which image formats work?", "Anything your browser can open, which covers JPG, PNG, WebP and GIF. HEIC photos from an iPhone usually work in Safari; elsewhere, export them as JPG first."],
@@ -203,7 +204,7 @@ export const ALL_TOOLS = [
     title: "Highlight a PDF Online, Free",
     h1: "Highlight a PDF",
     promise: "Mark the lines that matter in a highlighter colour, then save a copy to share.",
-    description: "Highlight text in a PDF in your browser: drag over any line, pick a colour, add a note beside it, then save as PDF. Free, no upload, no sign-up.",
+    description: "Highlight text in a PDF in your browser: drag over any line, pick a colour, add a note beside it, then download the PDF. Free, no upload, no sign-up.",
     blurb: "Drag over the lines that matter, pick a colour, then save a highlighted copy.",
     tag: "Editor",
     keywords: [],
@@ -211,7 +212,7 @@ export const ALL_TOOLS = [
     steps: [
       "Open the PDF. The highlighter is already selected.",
       "Drag across the words you want to mark. Change the colour in the side panel.",
-      "Add a note with the text tool if you like, then save as PDF.",
+      "Add a note with the text tool if you like, then choose Download PDF.",
     ],
     faq: [
       ["Can I change the highlight colour?", "Yes. Select a highlight and pick another colour in the side panel. Highlights blend with the page, so the text underneath stays readable."],
@@ -238,7 +239,7 @@ export const ALL_TOOLS = [
     steps: [
       "Open the PDF. The eraser is already selected.",
       "Drag over what you want to hide. To change wording instead, click the line and retype it.",
-      "Type the replacement on top if needed, then save as PDF.",
+      "Type the replacement on top if needed, then choose Download PDF.",
     ],
     faq: [
       ["Should I white out or retype?", "If the PDF has real text, retyping is cleaner: click the line and change it, and the old words are replaced. Use a white patch for pictures, logos, stamps, or scanned pages with no text layer."],
@@ -373,7 +374,7 @@ export const ALL_TOOLS = [
     steps: [
       "Sign on white paper and take a photo, or save your signature as a PNG.",
       "Open the PDF. The image tool is ready: click the signature line and choose your signature image.",
-      "Resize it, add your name and date with the text tool (T), then Save as PDF.",
+      "Resize it, add your name and date with the text tool (T), then choose Download PDF.",
     ],
     faq: [
       ["How do I sign a PDF without printing it?", "Take a photo of your signature on white paper, open the PDF here, click the signature line and choose the photo. Drag the corners to size it, then save. No printer or scanner needed."],
@@ -500,7 +501,7 @@ export const ALL_TOOLS = [
     limits: [
       "Only .docx. Old .doc files need saving as .docx first (File, Save As in Word).",
       "Layout is close to Word's but not identical: complex text boxes, SmartArt and some headers and footers may shift.",
-      "Saving goes through the print dialog, like the PDF editor.",
+      "Saving goes through your browser's print dialog.",
     ],
     faq: [
       ["Can it convert .doc files?", "Not old .doc files. Open the file in Word, Google Docs or LibreOffice and save it as .docx first, then drop that here."],

@@ -19,7 +19,8 @@ function open() {
   return dbp;
 }
 
-function run(mode, fn) {
+/** Run one transaction: `fn` gets the store and returns the request whose result is wanted. */
+export function runTx(mode, fn) {
   return open().then((db) => new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, mode);
     const req = fn(tx.objectStore(STORE));
@@ -29,9 +30,9 @@ function run(mode, fn) {
 }
 
 export const idbStorage = {
-  getItem: (key) => run("readonly", (s) => s.get(key)),
-  setItem: (key, value) => run("readwrite", (s) => s.put(value, key)),
-  removeItem: (key) => run("readwrite", (s) => s.delete(key)),
+  getItem: (key) => runTx("readonly", (s) => s.get(key)),
+  setItem: (key, value) => runTx("readwrite", (s) => s.put(value, key)),
+  removeItem: (key) => runTx("readwrite", (s) => s.delete(key)),
 };
 
 /** Key where another tool (Image to PDF) leaves a ready document for the editor to open. */

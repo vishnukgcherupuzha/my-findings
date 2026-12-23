@@ -68,7 +68,7 @@ export function downloadBlob(blob, name) {
   a.href = URL.createObjectURL(blob);
   a.download = name;
   a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000); // iPhones ask first, and the file must still be there when they do
   dispatchEvent(new CustomEvent("tool:done", { detail: { file: name } }));
 }
 

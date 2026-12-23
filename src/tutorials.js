@@ -115,7 +115,7 @@ export const TUTORIALS = [
       "Double-click any line to edit it. The original font is kept.",
       "The eraser only covers things. To truly remove a line of original text, select it and press Delete.",
       "To add a signature, add it as an image (press I, or drag the picture onto the page).",
-      "Save as PDF opens your browser's print dialog. Set the destination to \"Save as PDF\" and switch on \"Background graphics\".",
+      "The video shows the older Save as PDF button. It is now called Download PDF and saves the file straight away, with no print dialog.",
       "Your work is saved in your browser as you go. On a shared computer, choose \"Close and clear\" from the command menu when you finish.",
     ],
   },

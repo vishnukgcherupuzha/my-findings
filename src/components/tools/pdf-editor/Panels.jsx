@@ -406,7 +406,7 @@ function DocPanel({ doc, view, api, onExport }) {
 
       <Section title="Export">
         <button type="button" className="pe-btn wb-btn" onClick={() => onExport("html")}>Download HTML</button>
-        <p className="pe-hint">For a PDF, use Save as PDF at the top. It opens your browser's print dialog: choose "Save as PDF" as the destination.</p>
+        <p className="pe-hint">For a PDF, use Download PDF at the top. To print, open the command menu and choose Print.</p>
       </Section>
 
       <Section title="Shortcuts">

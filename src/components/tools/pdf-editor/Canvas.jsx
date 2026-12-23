@@ -648,7 +648,7 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
         n = { ...n, slices: [...slicesOf(n), ...border(top), { fill, y: round(top + B), h: round(need - 2 * B), by: key }, ...border(round(top + need - B))].sort((a, b) => a.y - b.y) };
         inner = round(restH);
       }
-      const twin = { ...cur, id: `${row}~${Date.now().toString(36)}`, text: rest, y: round(top + B + pad), rowId: key, boxH: inner, boxH0: inner, want: undefined, fresh: undefined, origin: false };
+      const twin = { ...cur, id: `${row}~${Date.now().toString(36)}`, text: rest, y: round(top + B + pad), rowId: key, boxH: inner, boxH0: inner, want: undefined, fresh: undefined, origin: false, oid: undefined };
       // The block's other cells share the new height.
       n = { ...n, items: [...n.items.map((x) => (x.rowId === key ? { ...x, boxH: inner, boxH0: inner } : x)), twin] };
       pages[pi] = { ...p, items: p.items.map((x) => (x.id === it.id ? { ...x, text: head, fresh: undefined } : x)) };
@@ -701,7 +701,7 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
           const after = round(it.y + Ht);
           // Content after the table keeps its distance from the end of the (now split) table.
           const moved = shiftBody({ ...p, items }, after, round(F + restH - after), id);
-          const twin = { ...it, id: newId("t"), y: round(F), cells: hdr ? [it.cells[0], ...rest] : rest, flowH: restH, contOf: it.contOf || it.id, origin: false };
+          const twin = { ...it, id: newId("t"), y: round(F), cells: hdr ? [it.cells[0], ...rest] : rest, flowH: restH, contOf: it.contOf || it.id, origin: false, oid: undefined };
           items = [...moved.items.map((x) => (x.id === id ? { ...x, cells: keep, flowH: round(acc) } : x)), twin];
           p = { ...moved, items };
         }

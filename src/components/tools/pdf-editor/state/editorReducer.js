@@ -83,7 +83,7 @@ function reduce(s, action) {
       const doc = updPage(s.doc, pi, (pg) => ({ ...pg, items: pg.items.map((it) => (patches[it.id] ? { ...it, ...patches[it.id] } : it)) }));
       return commit(s, doc, at, history);
     }
-    case E.setTitle.type: return s.doc ? commit(s, { ...s.doc, title: p }, at) : s;
+    case E.setTitle.type: return s.doc ? commit(s, { ...s.doc, title: p, renamed: true }, at) : s;
     case E.addItems.type: {
       const { pi, items, editId = null } = p;
       const doc = updPage(s.doc, pi, (pg) => ({ ...pg, items: [...pg.items, ...items] }));

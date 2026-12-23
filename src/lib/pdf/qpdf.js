@@ -69,3 +69,11 @@ export function protectPdf(bytes, o) {
 export function unlockPdf(bytes, o) {
   return run(bytes, (i, out) => [`--password=${o.password}`, "--decrypt", i, out], o.wasmUrl);
 }
+
+/**
+ * Write the file again from scratch, so that anything no longer used (removed text, deleted pages) is gone from it.
+ * @param {Uint8Array} bytes @param {{ wasmUrl?: string, plain?: boolean }} [o] plain: leave streams uncompressed, for checking
+ */
+export function rewritePdf(bytes, o = {}) {
+  return run(bytes, (i, out) => [...(o.plain ? ["--qdf", "--object-streams=disable"] : ["--object-streams=generate"]), i, out], o.wasmUrl);
+}

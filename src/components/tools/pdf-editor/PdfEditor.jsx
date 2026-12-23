@@ -1,5 +1,5 @@
 import { UploadArt } from "../UploadArt.jsx";
-import { BringToFront, Copy, Ellipsis, Eraser, FileCode, FileDown, FilePlus, FolderOpen, Heading1, Highlighter, ImagePlus, Layers, Maximize, MessageSquare, Minimize, MoveHorizontal, Pilcrow, Redo2, RotateCw, Scan, Search, SendToBack, Share2, SlidersHorizontal, Square, Table, Trash2, Type, Undo2, X } from "lucide-react";
+import { BringToFront, Copy, Ellipsis, Eraser, FileCode, FileDown, FilePlus, FolderOpen, Heading1, Highlighter, ImagePlus, Layers, Maximize, MessageSquare, Minimize, MoveHorizontal, Pilcrow, Printer, Redo2, RotateCw, Scan, Search, SendToBack, Share2, SlidersHorizontal, Square, Table, Trash2, Type, Undo2, X } from "lucide-react";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFileDrop } from "../pdf/useFileDrop.js";
@@ -16,7 +16,9 @@ import { KeyboardBar } from "./mobile.jsx";
 import { useBackGuard, useKeyboard, useMobile, useNoFocusZoom } from "./mobileHooks.js";
 import { Tip, TipProvider } from "./ui.jsx";
 import { makeTable } from "./table.js";
-import { DEFAULT_FONT, HIGHLIGHTS, MOD, SWATCHES, canShareHtml, clamp, downloadBlob, htmlFile, printHtml, readImage, round } from "./util.js";
+import { downloadPdf, printPdf } from "./download.js";
+import { holdSource } from "./state/source.js";
+import { DEFAULT_FONT, HIGHLIGHTS, MOD, SWATCHES, canShareHtml, clamp, downloadBlob, htmlFile, readImage, round } from "./util.js";
 import { askPdfPassword, confirmModal } from "../../ui/modal.js";
 
 const loadLib = () => import("../../../lib/pdf/convert.js");
@@ -62,7 +64,21 @@ function Editor({ startTool }) {
   const inputRef = useRef(null);
   const drag = useFileDrop((f) => onFile(f));
   const { doc } = state;
-  const phone = useMobile();
+  const [saving, setSaving] = useState(null); // { done, total } while the PDF is being made
+  const [notes, setNotes] = useState(null); // { name, lines }: what couldn't be kept in the last download
+  const running = useRef(null);
+
+  /* Make the PDF and save it. A second press while it runs gets the same download. */
+  const download = () => (running.current ??= (async () => {
+    setNotes(null); setSaving({ done: 0, total: 0 });
+    await new Promise((r) => setTimeout(r, 50)); // let the button change, and a line that was just finished settle
+    const res = await downloadPdf({ getDoc: () => live.current.doc, edited: live.current.dirty, onProgress: (done, total) => setSaving({ done, total }) });
+    if (res?.how === "saved") {
+      if (res.notes.length) setNotes({ name: res.name, lines: res.notes });
+      if (live.current.doc === res.doc && !live.current.typing) api.exported(); // edits made meanwhile are not in the file
+    }
+    return res?.how;
+  })().finally(() => { running.current = null; setSaving(null); }));
 
   /* Before replacing the open document: if it has edits not in a downloaded file, ask
      Download & close / Discard / Cancel. Resolves true when it's OK to continue. */
@@ -76,10 +92,11 @@ function Editor({ startTool }) {
     });
     if (choice === "discard") return true;
     if (choice !== "save") return false;
-    const { renderHtml } = await loadLib();
-    await new Promise((r) => printHtml(renderHtml(live.current.doc, { print: true }), r));
-    // Phones don't wait for the print sheet or say how it ended, so ask before the only copy goes.
-    if (phone && await confirmModal({
+    const how = await download();
+    if (!how) return false;
+    if (how === "saved") return live.current.dirty ? confirmLeave(nextName) : true;
+    // The print dialog doesn't say how it ended, so ask before the only copy goes.
+    if (await confirmModal({
       title: "Did your PDF save?",
       description: "Check that the file is in your Files or Downloads. Your edits are removed from this browser when the new PDF opens.",
       actions: [{ id: "cancel", label: "Not yet, keep editing" }, { id: "ok", label: "Yes, open the new PDF", variant: "primary" }],
@@ -121,9 +138,14 @@ function Editor({ startTool }) {
     if (!password && doc && !(await confirmLeave(file.name))) return;
     setLoad({ status: "working", done: 0, total: 0, name: file.name });
     try {
-      const model = await lib.extractPdf(await file.arrayBuffer(), { password, onProgress: (done, total) => setLoad((s) => ({ ...s, done, total })) });
-      model.pages.forEach((p) => p.items.forEach((it) => { it.origFont = it.font; }));
-      api.load({ ...model, title: (model.title?.trim().length > 3 ? model.title.trim() : "") || file.name.replace(/\.pdf$/i, ""), fileName: file.name });
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const model = await lib.extractPdf(bytes.slice(), { password, onProgress: (done, total) => setLoad((s) => ({ ...s, done, total })) });
+      // Where each page and line came from, so the download can tell what changed (docs/tasks/2026-12-23-pdf-export).
+      model.pages.forEach((p, index) => {
+        p.items.forEach((it) => { it.origFont = it.font; it.oid = it.id; });
+        p.src = { index, rot: 0, items: p.items };
+      });
+      api.load({ ...model, srcId: holdSource(bytes, password), title: (model.title?.trim().length > 3 ? model.title.trim() : "") || file.name.replace(/\.pdf$/i, ""), fileName: file.name });
       setLoad({ status: "idle" });
     } catch (e) {
       if (e?.name === "PasswordException") {
@@ -138,7 +160,8 @@ function Editor({ startTool }) {
   const picker = <input ref={inputRef} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => { onFile(e.target.files[0]); e.target.value = ""; }} />;
 
   if (!doc) return <Stage load={load} drag={drag} picker={picker} pick={() => inputRef.current?.click()} />;
-  return <Workspace startTool={startTool} state={state} api={api} live={live} drag={drag} picker={picker} pick={() => inputRef.current?.click()} busy={load.status === "working" ? load : null} />;
+  return <Workspace startTool={startTool} state={state} api={api} live={live} drag={drag} picker={picker} pick={() => inputRef.current?.click()} busy={load.status === "working" ? load : null}
+    download={download} saving={saving} notes={notes} clearNotes={() => setNotes(null)} />;
 }
 
 /* ---------------- Upload stage ---------------- */
@@ -175,7 +198,7 @@ function Stage({ load, drag, picker, pick }) {
 
 /* ---------------- Editor workspace ---------------- */
 
-function Workspace({ startTool = "select", state, api, live, drag, picker, pick, busy }) {
+function Workspace({ startTool = "select", state, api, live, drag, picker, pick, busy, download, saving, notes, clearNotes }) {
   const { doc, sel, editing, past, future } = state;
   const [tool, setTool] = useState(startTool);
   const [zoom, setZoom] = useState(1);
@@ -337,16 +360,19 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
   const [printedAt, setPrintedAt] = useState(0); // last change that went to a phone's print sheet
   function exportAs(kind) {
     if (editing) doneTyping();
+    if (kind === "pdf") { download().then((how) => { if (how === "saved") say("PDF downloaded"); }); return; }
     const { doc, savedAt } = live.current; // includes the line that was just committed
+    if (kind === "print") {
+      // We can't tell whether anything was printed or saved, so the browser copy stays.
+      say("Opening print…");
+      printPdf(doc).then(() => setPrintedAt(savedAt));
+      return;
+    }
     loadLib().then(({ renderHtml }) => {
-      if (kind === "pdf" && mobile) {
-        // Phones don't wait for the print sheet, so we can't tell whether a file was really saved: keep the browser copy.
-        printHtml(renderHtml(doc, { print: true }), () => { setPrintedAt(savedAt); dispatchEvent(new CustomEvent("tool:done")); });
-        say("Opening print… choose Save as PDF");
-      } else if (kind === "share") {
+      if (kind === "share") {
         navigator.share({ files: [htmlFile(renderHtml(doc), doc.title)], title: doc.title }).catch((e) => { if (e?.name !== "AbortError") say("Sharing didn't work. Try Download HTML."); });
-      } else if (kind === "pdf") { printHtml(renderHtml(doc, { print: true }), () => { api.exported(); dispatchEvent(new CustomEvent("tool:done")); }); say("Opening print dialog… choose Save as PDF"); }
-      else { downloadBlob(new Blob([renderHtml(doc)], { type: "text/html" }), `${doc.title || "document"}.html`); api.exported(); say("HTML downloaded"); }
+      } else { downloadBlob(new Blob([renderHtml(doc)], { type: "text/html" }), `${doc.title || "document"}.html`); api.exported(); say("HTML downloaded");
+      }
     });
   }
 
@@ -393,7 +419,8 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
     { group: "View", hidden: !mobile, icon: <Layers size={16} aria-hidden="true" />, label: "Layers", keywords: "elements hide show order", run: () => setSheet("layers") },
     { group: "View", icon: <MoveHorizontal size={16} aria-hidden="true" />, label: "Fit width", keys: `${MOD} 0`, run: () => fit("width") },
     { group: "View", icon: <Scan size={16} aria-hidden="true" />, label: "Fit page", run: () => fit("page") },
-    { group: "Document", icon: <FileDown size={16} aria-hidden="true" />, hidden: mobile, label: "Save as PDF", keys: `${MOD} P`, keywords: "export print download", run: () => exportAs("pdf") },
+    { group: "Document", icon: <FileDown size={16} aria-hidden="true" />, hidden: mobile, label: "Download PDF", keys: `${MOD} P`, keywords: "export save", run: () => exportAs("pdf") },
+    { group: "Document", icon: <Printer size={16} aria-hidden="true" />, label: "Print", keywords: "paper save as pdf", run: () => exportAs("print") },
     { group: "Document", icon: <FileCode size={16} aria-hidden="true" />, label: "Download HTML", keys: `${MOD} S`, keywords: "export", run: () => exportAs("html") },
     { group: "Document", hidden: !canShare, icon: <Share2 size={16} aria-hidden="true" />, label: "Share HTML file", keywords: "send export", run: () => exportAs("share") },
     { group: "Document", icon: <Undo2 size={16} aria-hidden="true" />, hidden: mobile, label: "Undo", keys: `${MOD} Z`, disabled: !past.length, run: api.undo },
@@ -407,6 +434,8 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
   // Keyboard: tools, edits, clipboard, zoom.
   useEffect(() => {
     const onKey = (e) => {
+      // Works while typing too, or the browser would print this page with its toolbars.
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "p") { e.preventDefault(); exportAs("pdf"); return; }
       if (palette || editing) return;
       const t = e.target;
       if (t?.closest?.("input, textarea, select, [contenteditable], [role=combobox], [role=listbox], [role=slider], [data-radix-popper-content-wrapper]")) return;
@@ -418,7 +447,6 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
       if (mod && k === "k") { e.preventDefault(); setPalette("keys"); return; }
       if (mod && k === "s") { e.preventDefault(); exportAs("html"); return; }
       if (mod && k === "o") { e.preventDefault(); pick(); return; }
-      if (mod && k === "p") { e.preventDefault(); exportAs("pdf"); return; }
       if (mod && k === "d") { e.preventDefault(); if (ids.length) api.duplicate(s.page, ids); return; }
       if (mod && k === "a") { e.preventDefault(); api.select(view, d.pages[view].items.filter((i) => !i.hidden).map((i) => i.id)); return; }
       if (mod && k === "c" && ids.length) { clip.current = d.pages[s.page].items.filter((i) => ids.includes(i.id)); say(`Copied ${ids.length}`); return; }
@@ -524,7 +552,9 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
             <button type="button" className="pct" onClick={() => fit("width")} title="Fit width">{Math.round(zoom * 100)}%</button>
             <button type="button" onClick={() => userZoom((z) => clamp(round(z * 1.2 * 100) / 100, 0.2, 4))} aria-label="Zoom in">+</button>
           </div>
-          <button type="button" className="btn primary pe-export" aria-label="Save as PDF" onClick={() => exportAs("pdf")}><span className="long">Save as PDF</span><span className="short">Save</span></button>
+          <button type="button" className="btn primary pe-export" aria-label="Download PDF" aria-busy={!!saving} disabled={!!saving} onClick={() => exportAs("pdf")}>
+            <span className="long">{saving ? "Making PDF…" : "Download PDF"}</span><span className="short">{saving ? "Wait…" : "Download"}</span>
+          </button>
         </div>
       </header>
 
@@ -543,8 +573,16 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
         <div className="pe-pager">Page {view + 1} of {doc.pages.length}</div>
         {drag && <div className="pe-drop">Drop a PDF to open it, or an image to add it</div>}
         {busy && <div className="pe-drop">Opening {busy.name}… {busy.total ? `${busy.done}/${busy.total}` : ""}</div>}
-        {toast && <div className="pe-toast" role="status">{toast}</div>}
-        {state.restoredAt > 0 && (
+        {saving?.total > 1 ? <div className="pe-toast" role="status">Making your PDF… <span aria-hidden="true">{saving.done} of {saving.total} pages</span></div>
+          : toast && <div className="pe-toast" role="status">{toast}</div>}
+        {notes && (
+          <div className="pe-banner" role="status">
+            <span className="dot" />
+            <p><b>{notes.name} was downloaded.</b> {notes.lines.join(" ")}</p>
+            <button type="button" className="pe-banner-x" aria-label="Dismiss" onClick={clearNotes}><X size={16} aria-hidden="true" /></button>
+          </div>
+        )}
+        {!notes && state.restoredAt > 0 && (
           <div className="pe-banner" role="status">
             <span className="dot" />
             <p><b>Welcome back.</b> We restored your edits from {ago(state.restoredAt)}.</p>
@@ -552,7 +590,7 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
             <button type="button" className="pe-banner-x" aria-label="Dismiss" onClick={api.dismissRestored}><X size={16} aria-hidden="true" /></button>
           </div>
         )}
-        {!state.restoredAt && <LocalNotice />}
+        {!notes && !state.restoredAt && <LocalNotice />}
       </main>
 
       <Inspector doc={doc} sel={sel} view={view} api={api} onExport={exportAs} mobile={mobile} find={sheet === "find"} onClose={() => setSheet(null)} />

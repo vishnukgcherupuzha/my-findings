@@ -7,6 +7,7 @@ import { useSelector, useStore } from "react-redux";
 import { newId } from "../../../lib/pdf/convert.js";
 import { E } from "./state/editorReducer.js";
 import { rotatePage } from "./rotate.js";
+import { releaseSource } from "./state/source.js";
 
 function makeApi(store) {
   const d = store.dispatch, g = () => store.getState().editor;
@@ -17,8 +18,8 @@ function makeApi(store) {
   };
   let turning = Promise.resolve();
   return {
-    load: (doc) => d(E.load(doc)),
-    reset: () => d(E.reset()),
+    load: (doc) => { releaseSource(doc); d(E.load(doc)); },
+    reset: () => { releaseSource(null); d(E.reset()); },
     checkpoint: () => d(E.checkpoint()),
     undo: () => d(E.undo()),
     redo: () => d(E.redo()),
@@ -27,14 +28,14 @@ function makeApi(store) {
     update: (pi, ids, patch, opts) => { if (g().doc) d(E.updateItems({ pi, patches: patchesFor(pi, ids, patch), history: opts?.history !== false })); },
     setTitle: (title) => d(E.setTitle(title)),
     add: (pi, item, { editNow = false } = {}) => {
-      const it = { opacity: 1, angle: 0, ...item, id: newId(item.type[0]) };
+      const it = { opacity: 1, angle: 0, ...item, id: newId(item.type[0]), oid: undefined };
       d(E.addItems({ pi, items: [it], editId: editNow ? it.id : null }));
       return it.id;
     },
     remove: (pi, ids) => d(E.removeItems({ pi, ids })),
     duplicate: (pi, ids) => {
       const copies = g().doc.pages[pi].items.filter((it) => ids.includes(it.id))
-        .map((it) => ({ ...it, id: newId(it.type[0]), x: it.x + 12, y: it.y + 12, origin: false }));
+        .map((it) => ({ ...it, id: newId(it.type[0]), x: it.x + 12, y: it.y + 12, origin: false, oid: undefined }));
       if (copies.length) d(E.addItems({ pi, items: copies }));
     },
     reorder: (pi, ids, dir) => d(E.reorder({ pi, ids, dir })),

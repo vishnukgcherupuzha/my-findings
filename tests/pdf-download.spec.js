@@ -1,0 +1,218 @@
+// PDF editor "Download PDF": a real file, and the original PDF is kept in the browser only while there is a draft.
+import { readFile } from "node:fs/promises";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { test, expect } from "./fixtures.js";
+import { fixture, hideDoneModal, upload } from "./helpers.js";
+
+test.use({ serviceWorkers: "block" }); // it would serve the files a test blocks
+test.beforeEach(async ({ page }) => {
+  await hideDoneModal(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("pe-local-notice-v1", "1");
+    window.printed = 0; window.print = () => { window.parent.printed++; };
+    addEventListener("tool:done", (e) => { window.doneFile = e.detail?.file ?? null; });
+  });
+});
+
+const status = (page) => page.locator(".pe-save");
+const button = (page) => page.getByRole("button", { name: "Download PDF" });
+
+async function open(page, file = "sample.pdf", password) {
+  await page.goto("/tools/pdf/pdf-editor");
+  await upload(page, fixture(file));
+  if (password) { await page.getByRole("textbox", { name: "Password" }).fill(password); await page.keyboard.press("Enter"); }
+  await expect(page.locator(".pe-page").first()).toBeVisible({ timeout: 30_000 });
+}
+async function retitle(page, title) {
+  await page.getByLabel("Document title").first().fill(title);
+  await expect(status(page)).toHaveText("Saved in this browser");
+}
+/** What the browser holds: the draft's source id and every stored original. */
+const stored = (page) => page.evaluate(() => new Promise((resolve, reject) => {
+  const req = indexedDB.open("pdf-editor");
+  req.onerror = () => reject(req.error);
+  req.onsuccess = () => {
+    const db = req.result, s = db.transaction("kv").objectStore("kv"), out = { originals: [] };
+    s.get("persist:pdf-editor").onsuccess = (e) => { out.srcId = e.target.result?.draft?.doc?.srcId ?? null; };
+    s.openCursor(IDBKeyRange.bound("pe:src:", "pe:src:\uffff")).onsuccess = (e) => {
+      const c = e.target.result;
+      if (c) { out.originals.push({ id: c.key.slice(7), size: c.value.length }); c.continue(); }
+    };
+    s.transaction.oncomplete = () => { db.close(); resolve(out); };
+  };
+}));
+/** Change the stored data: `fn(store)` runs in the page. */
+const change = (page, fn) => page.evaluate((src) => new Promise((resolve) => {
+  const req = indexedDB.open("pdf-editor");
+  req.onsuccess = () => { const tx = req.result.transaction("kv", "readwrite"); new Function("s", `(${src})(s)`)(tx.objectStore("kv")); tx.oncomplete = () => { req.result.close(); resolve(); }; };
+}), fn.toString());
+
+test("downloads a real PDF named after the title, then lets go of the stored original", async ({ page }) => {
+  await open(page);
+  expect((await stored(page)).originals).toEqual([]); // nothing is stored until there is an edit
+  await retitle(page, "My report");
+  const size = (await readFile(fixture("sample.pdf"))).length;
+  const first = await stored(page);
+  expect(first.originals).toEqual([{ id: first.srcId, size }]);
+
+  const [file] = await Promise.all([page.waitForEvent("download"), button(page).click()]);
+  expect(file.suggestedFilename()).toBe("My report.pdf");
+  expect((await readFile(await file.path())).subarray(0, 5).toString()).toBe("%PDF-");
+  expect(await page.evaluate(() => window.doneFile)).toBe("My report.pdf");
+  expect(await page.evaluate(() => window.printed)).toBe(0);
+  await expect(status(page)).toHaveText("Downloaded");
+  await expect.poll(() => stored(page)).toEqual({ srcId: null, originals: [] });
+
+  // Still in memory: the next edit stores it again, and it downloads again.
+  await retitle(page, "My report 2");
+  await expect.poll(() => stored(page)).toEqual(first);
+  const [again] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("ControlOrMeta+p")]); // the title box still has the focus
+  expect(again.suggestedFilename()).toBe("My report 2.pdf");
+});
+
+test("a second click while the file is being made doesn't download twice", async ({ page }) => {
+  await open(page);
+  let n = 0;
+  page.on("download", () => n++);
+  await button(page).evaluate((b) => { b.click(); b.click(); });
+  await expect.poll(() => n).toBe(1);
+  await page.waitForTimeout(800);
+  expect(n).toBe(1);
+});
+
+test("the original survives a reload, and closing the PDF removes it with any left behind", async ({ page }) => {
+  await open(page);
+  await retitle(page, "Kept");
+  const before = await stored(page);
+  await page.reload();
+  await expect(page.locator(".pe-page").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Welcome back.")).toBeVisible();
+  expect(await stored(page)).toEqual(before);
+  await change(page, (s) => s.put(new Uint8Array(9), "pe:src:left-behind"));
+  await retitle(page, "Kept 2");
+  await expect.poll(() => stored(page)).toEqual(before);
+  const [file] = await Promise.all([page.waitForEvent("download"), button(page).click()]);
+  expect(file.suggestedFilename()).toBe("Kept 2.pdf");
+
+  await retitle(page, "Kept 3");
+  await page.getByLabel("Document title").first().blur();
+  await page.keyboard.press("/");
+  await page.keyboard.type("close and clear");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Close and clear" }).click();
+  await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeVisible();
+  await expect.poll(() => stored(page)).toEqual({ srcId: null, originals: [] });
+});
+
+test("an original left behind by a crash is removed on the next visit", async ({ page }) => {
+  await open(page);
+  await change(page, (s) => s.put(new Uint8Array(9), "pe:src:left-behind"));
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeVisible();
+  await expect.poll(async () => (await stored(page)).originals).toEqual([]);
+});
+
+test("no room for the original: edits are still kept, and after a reload it prints instead", async ({ page }) => {
+  await page.addInitScript(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (String(key).startsWith("pe:src:")) { this.transaction.abort(); throw new DOMException("Full", "QuotaExceededError"); }
+      return put.call(this, value, key);
+    };
+  });
+  await open(page);
+  await retitle(page, "Too big");
+  expect((await stored(page)).originals).toEqual([]);
+  await Promise.all([page.waitForEvent("download"), button(page).click()]); // still in memory
+  await retitle(page, "Too big 2");
+  await page.reload();
+  await expect(page.getByLabel("Document title").first()).toHaveValue("Too big 2", { timeout: 30_000 });
+  await button(page).click();
+  await page.getByRole("alertdialog", { name: "This PDF has to be printed to a file" }).getByRole("button", { name: "Print instead" }).click();
+  await expect.poll(() => page.evaluate(() => window.printed)).toBe(1);
+  await expect(status(page)).toHaveText("Saved in this browser"); // printing doesn't clear the draft
+});
+
+test("if the PDF can't be made, the draft stays and print is offered", async ({ page }) => {
+  await page.route("**/_astro/exportPdf*.js", (r) => r.abort());
+  await open(page);
+  await retitle(page, "Precious");
+  await upload(page, fixture("mixed.pdf"));
+  await page.getByRole("button", { name: "Download & close" }).click();
+  await page.getByRole("alertdialog", { name: "The PDF couldn't be made" }).getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByLabel("Document title").first()).toHaveValue("Precious");
+  const kept = await stored(page);
+  expect(kept.originals).toMatchObject([{ id: kept.srcId }]);
+});
+
+test("Download & close saves the file, then opens the next PDF", async ({ page }) => {
+  await open(page);
+  await retitle(page, "First");
+  await upload(page, fixture("one-page.pdf"));
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download & close" }).click()]);
+  expect(file.suggestedFilename()).toBe("First.pdf");
+  await expect(page.locator(".pe-page")).toHaveCount(1, { timeout: 30_000 });
+  await expect.poll(() => stored(page)).toEqual({ srcId: null, originals: [] });
+});
+
+test("password-protected: warns once, and asks for the password again after a reload", async ({ page }) => {
+  await open(page, "locked.pdf", "secret");
+  await retitle(page, "Payslip");
+  await page.reload();
+  await expect(page.locator(".pe-page").first()).toBeVisible({ timeout: 30_000 });
+  await button(page).click();
+  const pw = page.getByRole("dialog", { name: "This PDF is password protected" });
+  await pw.getByRole("textbox", { name: "Password" }).fill("wrong");
+  await page.keyboard.press("Enter");
+  await expect(pw.getByText("Wrong password. Try again.")).toBeVisible();
+  await pw.getByRole("textbox", { name: "Password" }).fill("secret");
+  await page.keyboard.press("Enter");
+  const warn = page.getByRole("alertdialog", { name: "Before you download" });
+  await expect(warn).toContainText("The copy you download will be unlocked");
+  await Promise.all([page.waitForEvent("download"), warn.getByRole("button", { name: "Download anyway" }).click()]);
+  await Promise.all([page.waitForEvent("download"), button(page).click()]);
+  await expect(warn).toHaveCount(0);
+});
+
+test("signed: warns before saving, and Cancel saves nothing", async ({ page }) => {
+  await open(page, "signed.pdf");
+  await retitle(page, "Changed");
+  let saved = 0;
+  page.on("download", () => saved++);
+  const warn = page.getByRole("alertdialog", { name: "Before you download" });
+  await button(page).click();
+  await expect(warn).toContainText("digital signature. It will stop being valid");
+  await warn.getByRole("button", { name: "Cancel" }).click();
+  await expect(warn).toHaveCount(0);
+  expect(saved).toBe(0);
+  await button(page).click();
+  await Promise.all([page.waitForEvent("download"), warn.getByRole("button", { name: "Download anyway" }).click()]);
+});
+
+test("the file has the new words as text, not the old ones, and says when text became a picture", async ({ page, isMobile }) => {
+  await open(page);
+  const line = page.locator(".pe-page").first().locator(".pe-it.k-text").first();
+  await expect(line).toHaveText("Fixture page 1");
+  const type = async (words) => {
+    if (isMobile) { await line.tap(); await line.tap(); } else await line.dblclick();
+    await expect(page.locator(".pe-it.editing")).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.insertText(words);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape"); // not selected any more either
+  };
+  const text = async () => {
+    const [file] = await Promise.all([page.waitForEvent("download"), button(page).click()]);
+    const doc = await getDocument({ data: new Uint8Array(await readFile(await file.path())), verbosity: 0 }).promise;
+    return (await (await doc.getPage(1)).getTextContent()).items.map((i) => i.str).join(" ");
+  };
+  await type("Signed copy");
+  const first = await text();
+  expect(first).toContain("Signed copy");
+  expect(first).not.toContain("Fixture");
+  await expect(page.locator(".pe-banner")).toHaveText("fixture.pdf was downloaded. Words you removed may still be in this PDF's hidden title details. The editor doesn't change those."); // the title is "fixture"
+  await page.getByRole("button", { name: "Dismiss" }).click(); // on a phone it covers the line
+  await type("മലയാളം");
+  expect(await text()).not.toContain("Signed copy");
+  await expect(page.locator(".pe-banner")).toContainText("One piece of text was saved as a picture");
+});

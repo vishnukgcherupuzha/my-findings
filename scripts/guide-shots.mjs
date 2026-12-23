@@ -102,7 +102,7 @@ async function editor(browser) {
   await pg.waitFor({ timeout: 30_000 });
   await settle(page, 1500);
   await shot(page, "workspace");
-  await shot(page, "toolbar", { clip: { x: 555, y: 66, width: 885, height: 56 } });
+  await shot(page, "toolbar", { clip: await toolbar(page) });
 
   // Select an existing line.
   const line = page.locator(".pe-page").first().getByText("Website design", { exact: true }).first();
@@ -211,13 +211,17 @@ async function editor(browser) {
   await page.keyboard.press("Escape");
 
   // Save status + restore banner on reload.
-  await shot(page, "save-status", { clip: { x: 0, y: 0, width: 520, height: 70 } });
+  await shot(page, "save-status", { el: page.locator(".pe-doc") });
   await page.reload({ waitUntil: "networkidle" });
   await page.locator(".pe-page").first().waitFor({ timeout: 30_000 });
   await shot(page, "restored", { wait: 1500 });
   await page.context().close();
 }
 
+async function toolbar(page) {
+  const a = await page.locator(".pe-tools").boundingBox(), b = await page.locator(".pe-right-top").boundingBox();
+  return { x: a.x - 10, y: b.y - 8, width: b.x + b.width - a.x + 18, height: b.height + 16 };
+}
 async function around(page, loc, padX, padY) {
   const b = await loc.boundingBox();
   return { x: Math.max(0, b.x - padX), y: Math.max(0, b.y - padY), width: Math.min(1440, b.width + padX * 2), height: b.height + padY * 2 };

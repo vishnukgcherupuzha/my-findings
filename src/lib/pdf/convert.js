@@ -10,6 +10,7 @@
 
 import * as pdfjs from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { CSS_SCALE, mergeRuns, r2, runBox } from "./textRuns.js";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -19,7 +20,6 @@ const BG_SCALE = 2; // background raster resolution relative to CSS px (crisp on
 export const MAX_BYTES = 50 * 1024 * 1024;
 
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const r2 = (n) => Math.round(n * 100) / 100;
 
 function toBase64(bytes) {
   let s = "";
@@ -61,30 +61,6 @@ const measureCtx = () => document.createElement("canvas").getContext("2d");
 let uid = 0;
 export const newId = (p = "el") => `${p}${Date.now().toString(36)}${(uid++).toString(36)}`;
 
-// PDF.js returns text in fragments (often one per word or glyph run). Join fragments that sit on the
-// same baseline with the same style into one line, so each line is a single editable element.
-const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const sameColor = (a, b) => { const x = hexRgb(a), y = hexRgb(b); return Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]) < 90; };
-function mergeRuns(runs) {
-  const out = [];
-  for (const r of runs) {
-    const last = out[out.length - 1];
-    if (
-      last && !last.angle && !r.angle && last.font === r.font && sameColor(last.color, r.color) &&
-      Math.abs(last.size - r.size) < 0.6 && Math.abs(last.y - r.y) < r.size * 0.25
-    ) {
-      const gap = r.x - (last.x + last.tw);
-      if (gap > -r.size * 0.3 && gap < r.size * 1.2) {
-        last.text += (gap > r.size * 0.12 && !last.text.endsWith(" ") && !r.text.startsWith(" ") ? " " : "") + r.text;
-        last.tw = r.x + r.tw - last.x;
-        continue;
-      }
-    }
-    out.push({ ...r });
-  }
-  return out;
-}
-
 /**
  * Parse a PDF into an editable page model.
  * Page units are CSS px at 96 dpi. Text items are absolutely positioned lines.
@@ -105,7 +81,7 @@ export async function extractPdf(data, { onProgress, password, signal } = {}) {
     for (let n = 1; n <= doc.numPages; n++) {
       if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
       const page = await doc.getPage(n);
-      const cssScale = 96 / 72; // PDF points -> CSS px
+      const cssScale = CSS_SCALE;
       const view = page.getViewport({ scale: cssScale });
       const raster = page.getViewport({ scale: cssScale * BG_SCALE });
 
@@ -134,21 +110,14 @@ export async function extractPdf(data, { onProgress, password, signal } = {}) {
 
       const runs = [];
       for (const item of text.items) {
-        if (!("str" in item) || !item.str.trim()) continue;
         const style = text.styles[item.fontName] || {};
-        const tx = Util.transform(view.transform, item.transform);
-        let angle = Math.atan2(tx[1], tx[0]);
-        if (style.vertical) angle += Math.PI / 2;
-        const size = Math.hypot(tx[2], tx[3]);
-        if (size < 0.5) continue;
-        const ascent = style.ascent ? style.ascent : style.descent ? 1 + style.descent : 0.8;
-        const x = angle === 0 ? tx[4] : tx[4] + size * ascent * Math.sin(angle);
-        const y = angle === 0 ? tx[5] - size * ascent : tx[5] - size * ascent * Math.cos(angle);
-        const tw = (style.vertical ? item.height : item.width) * cssScale;
+        const box = runBox(item, style, view.transform, Util);
+        if (!box) continue;
+        const { x, y, size, tw, angle } = box;
         const fam = fonts.get(item.fontName)?.family;
         const font = `${fam ? `"${fam}",` : ""}${style.fontFamily || "sans-serif"}`;
         const color = sampleColor(full, bg, x, y, Math.max(tw, 1), size * 1.2, BG_SCALE);
-        runs.push({ text: item.str, x, y, size, font, psName: fonts.get(item.fontName)?.psName || style.fontFamily || "", color, tw, angle: r2((angle * 180) / Math.PI) });
+        runs.push({ text: item.str, x, y, size, font, psName: fonts.get(item.fontName)?.psName || style.fontFamily || "", color, tw, angle });
       }
 
       const items = mergeRuns(runs).map((r) => {

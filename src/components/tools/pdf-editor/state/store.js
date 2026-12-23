@@ -1,9 +1,11 @@
 // Redux store with redux-persist.
 // Only `draft` is persisted: the latest document while it has edits that were not downloaded.
-// Downloading, opening another PDF or starting over sets draft to null, which overwrites the stored copy.
+// Downloading, opening another PDF or starting over sets draft to null, which overwrites the stored copy and removes
+// the stored original (source.js).
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 import { persistReducer, persistStore } from "redux-persist";
 import { idbStorage } from "./idbStorage.js";
+import { readDraft, writeDraft } from "./source.js";
 import { E, PERSIST_KEY, editorReducer, withTyping } from "./editorReducer.js";
 
 const combined = combineReducers({ editor: editorReducer, draft: (s = null) => s });
@@ -25,9 +27,9 @@ let store; // late-bound for the storage callbacks below
 
 // Report successful writes and failures back into the editor (drives the "Saved on this device" chip).
 const storage = {
-  getItem: idbStorage.getItem,
+  getItem: readDraft,
   removeItem: idbStorage.removeItem,
-  setItem: (key, value) => idbStorage.setItem(key, value).then(() => {
+  setItem: (key, value) => writeDraft(key, value).then(() => {
     store?.dispatch(E.persisted(value?.draft?.savedAt ?? Date.now()));
   }),
 };

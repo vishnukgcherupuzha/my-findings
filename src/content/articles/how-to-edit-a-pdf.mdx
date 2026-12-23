@@ -1,7 +1,8 @@
 ---
 title: "How to edit a PDF online for free: the complete guide"
-description: "Every feature of the free PDF editor explained with screenshots: change text, add text, boxes, highlights, images, tables and pages, then save as PDF."
+description: "Every feature of the free PDF editor explained with screenshots: change text, add text, boxes, highlights, images, tables and pages, then download the PDF."
 date: 2026-12-19
+updated: 2026-12-23
 tags: ["Tools", "PDF", "Guide"]
 draft: false
 ads: true
@@ -25,7 +26,7 @@ Go to the [PDF editor](/tools/pdf/pdf-editor) and drop a PDF anywhere on the pag
 
 After a moment every page is ready to edit. The screen has four areas:
 
-- **Top bar:** the document name, save status, the tool bar, undo and redo, zoom and **Save as PDF**.
+- **Top bar:** the document name, save status, the tool bar, undo and redo, zoom and **Download PDF**.
 - **Left panel:** Pages and Layers.
 - **Centre:** your pages. Scroll to move between them. The pill at the bottom shows which page you are on.
 - **Right panel:** Properties for whatever you have selected, or Document settings when nothing is selected.
@@ -34,7 +35,7 @@ After a moment every page is ready to edit. The screen has four areas:
 
 ## 2. The toolbar
 
-![The toolbar: Select, Text, Box, Highlight, Eraser, Image and Commands, followed by New PDF, Share, Feedback, Full screen, Undo, Redo, zoom and Save as PDF](/articles/how-to-edit-a-pdf/03-toolbar.jpg)
+![The toolbar: Select, Text, Box, Highlight, Eraser, Image and Commands, followed by New PDF, Share, Feedback, Full screen, Undo, Redo, zoom and Download PDF](/articles/how-to-edit-a-pdf/03-toolbar.jpg)
 
 From left to right:
 
@@ -128,7 +129,7 @@ Press **E** and drag over anything you want to remove. The Eraser places a patch
 
 Change the patch's Fill if the page is not white. A common trick is to erase a word and then add new text on top. This works on scanned PDFs too.
 
-> **Privacy note:** the eraser covers content visually, but the original text can still be inside the saved file. To truly remove a line of original text, select it and press **Delete** instead. For anything sensitive, check the saved PDF before you share it.
+> **Privacy note:** the eraser covers content visually, but the original text can still be inside the saved file. To truly remove a line of original text, select it and press **Delete** instead. The same words can still be in the file's bookmarks, comments or hidden title, and the editor tells you after the download if it finds them there. For anything sensitive, check the saved PDF before you share it.
 
 ## 8. Add an image, logo or signature
 
@@ -234,16 +235,20 @@ Come back later and the editor restores your work with a "Welcome back" message.
 
 The saved copy never leaves your device. On a shared computer, use **Close and clear from this browser** from the command menu when you are finished.
 
-## 16. Save as PDF or HTML
+## 16. Download as PDF or HTML
 
-Click **Save as PDF** (top right, or Ctrl P). Your browser's print dialog opens. Choose **Save as PDF** as the destination and click Save.
+Click **Download PDF** (top right, or Ctrl P). The file saves to your device under the document name, on phones too.
 
-<Steps>
-1. Click **Save as PDF**.
-2. In the print dialog, set Destination to **Save as PDF** (on a Mac, use the PDF button at the bottom).
-3. Keep margins at Default or None, and turn on **Background graphics** so highlights and fills are kept.
-4. Click **Save**.
-</Steps>
+The editor changes your original file instead of drawing it again, so **form fields, bookmarks and links are kept**. A few things to know:
+
+- **Text saved as a picture.** If you type letters the PDF has no font for, such as Malayalam, that text is saved as a sharp picture. It looks the same and can still be searched.
+- **A page with a picture background.** Now and then a page can't be changed safely, or a table cell grew and pushed the rest of the page down. That page keeps its look, but its background becomes a picture.
+- **Password-protected PDFs.** The copy you download is unlocked.
+- **Digitally signed PDFs.** The signature stops being valid, because the file has changed.
+
+The editor warns you before the last two, and tells you after the download if any text or page became a picture.
+
+To print on paper, open the command menu and choose **Print**. If you open edits you saved in this browser before 23 December 2026, the editor asks you to print to a PDF instead, because it didn't keep the original file back then.
 
 **Download HTML** (Ctrl S) saves the document as a single web page instead. That is useful if you want to publish it on a website. See also [how to convert a PDF to HTML](/articles/how-to-convert-pdf-to-html).
 
@@ -269,7 +274,7 @@ Click **Save as PDF** (top right, or Ctrl P). Your browser's print dialog opens.
   { keys: ["Mod", "+"], does: "Zoom in (− to zoom out)" },
   { keys: ["Mod", "0"], does: "Fit page width" },
   { keys: ["Mod", "O"], does: "Open a new PDF" },
-  { keys: ["Mod", "P"], does: "Save as PDF" },
+  { keys: ["Mod", "P"], does: "Download PDF" },
   { keys: ["Mod", "S"], does: "Download HTML" },
 ]} />
 

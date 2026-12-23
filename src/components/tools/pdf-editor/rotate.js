@@ -6,6 +6,9 @@ const R = (n) => Math.round(n * 100) / 100;
 
 const loadImg = (src) => new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error("Image failed")); i.src = src; });
 
+/** Has reflow moved, stretched or cut off part of the page's background? */
+const reflowed = (p) => !!p.slices && (p.slices.some((s) => s.fill || Math.abs(s.sy - s.y) > 0.05) || p.h - p.slices.reduce((sum, s) => sum + s.h, 0) > 1);
+
 /** Page model without its pictures: size, items and links after the turn. Reflow data no longer applies. */
 export function rotateModel(p) {
   const H = p.h;
@@ -15,7 +18,9 @@ export function rotateModel(p) {
     return { ...rest, x: R(H - it.y), y: R(it.x), angle: ((it.angle || 0) + 90) % 360 };
   });
   const links = (p.links || []).map((l) => ({ url: l.url, x: R(H - l.y - l.h), y: R(l.x), w: l.h, h: l.w }));
-  return { id: p.id, w: p.h, h: p.w, bg: p.bg, thumb: p.thumb, items, links };
+  // The turned background has any reflow baked in, so it no longer matches the page in the original file: drop the link.
+  const src = p.src && !reflowed(p) ? { src: { ...p.src, rot: (p.src.rot + 90) % 360 } } : null;
+  return { id: p.id, w: p.h, h: p.w, bg: p.bg, thumb: p.thumb, items, links, ...src };
 }
 
 /** Draw `paint(ctx, w, h)` on a w x h picture and return it turned a quarter clockwise. */
