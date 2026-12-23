@@ -16,6 +16,35 @@ export const toSeconds = (ts) => ts.split(":").reduce((acc, n) => acc * 60 + Num
 /** @type {Tutorial[]} */
 export const TUTORIALS = [
   {
+    slug: "why-linemend",
+    category: "pdf",
+    brand: "Linemend",
+    cta: { label: "Open the PDF tools", url: "/tools/pdf" },
+    id: "BiKdV3exV-o",
+    name: "Why use Linemend instead of iLovePDF or Acrobat?",
+    summary: "Where your file goes, what each one costs, and where the big tools beat us. An honest answer from the person who built Linemend.",
+    title: "Stop Uploading Your PDFs (Do This Instead)",
+    uploadDate: "2026-12-23T03:50:11-08:00",
+    duration: "PT2M46S",
+    description:
+      "iLovePDF works. Adobe Acrobat works. AI can read a PDF in seconds. So why use a small PDF tool you have never heard of? I built Linemend, so I'm biased. This is the honest answer: where your file goes, what it costs, and where the big tools beat us. Linemend edits your PDF in your browser. The file is not uploaded. It is free, with no account and no watermark.",
+    chapters: [
+      ["0:00", "Why use a small PDF tool?"],
+      ["0:16", "Where does your file go?"],
+      ["0:39", "Test it with the Wi-Fi off"],
+      ["0:52", "Login and price"],
+      ["1:19", "Where they beat us"],
+      ["1:46", "What about AI?"],
+      ["2:17", "Which one should you use?"],
+    ],
+    tips: [
+      "Use Acrobat or iLovePDF for scanned pages, difficult Word files and signatures with an audit trail.",
+      "iLovePDF and Acrobat details and prices were checked in December 2026 and can change.",
+      "All names, documents and numbers on screen are made up. The voice is an AI version of my own voice, and the character is an AI cartoon of me.",
+      "Linemend is not connected to iLovePDF, Adobe or OpenAI.",
+    ],
+  },
+  {
     slug: "stop-pasting-private-details-into-chatgpt",
     category: "privacy",
     brand: "Veilmend",
