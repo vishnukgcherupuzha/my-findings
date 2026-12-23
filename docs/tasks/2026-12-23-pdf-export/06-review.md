@@ -60,3 +60,52 @@ The wording is honest enough: the editor's limits and FAQ, the whiteout FAQ, the
 ## Not checked
 
 Nothing was run in a browser: the editor's screens, IndexedDB, quota failures, two tabs, phones and `renderText` were only read. Nor were Word files, real OCR scans, Adobe Reader, screenshots, accessibility with a screen reader, lint, build or the test suite (the tester has those).
+
+# Second review
+
+Commit `b6587a6`, 2026-12-23. **Result: 1 blocking finding (C1), back to stage 4.** B1, B3, B4, B5 and T1 are closed; B2 is closed except for C1.
+
+## First findings, scripts run again
+
+| | Result |
+|---|---|
+| B1 wrong pages | **Closed.** Files where the two libraries see different pages, or one page twice, now stop with an error, so print is offered |
+| B2 removed words | **Closed except C1.** All 10 leaks from the first review are now reported or gone; deleting the address line takes its `mailto:` link along |
+| B3 freezes | **Closed.** 39 s is now 11 ms, 19 s is now 9 ms; impossible inline images are refused |
+| B4 added pages | **Closed.** Not turned, full size |
+| B5 one odd page | **Closed.** A shared form is copied; an unreadable page becomes a picture, with added text in the right place |
+| T1 fields under the eraser | **Closed** in Node: nested, shared, radio, turned, duplicated and picture pages, calculation order, comments with replies, stamps, typed-on notes, a signed file |
+
+## BLOCKING
+
+**C1. A changed phone number stays in its link, and the user isn't told.** `src/lib/pdf/keptWords.js:36-46, 60-65`
+Proved: "+44 7700 900123" retyped as another number. `tel:+447700900123` stays in the file and works, and `keptWords` is empty. Numbers are compared in the groups they were written in. The same happens with an IBAN written in groups on the page and in one piece in the title. A card number was only found because of how its groups join.
+Fix: also compare numbers with spaces, dots, dashes, commas and brackets taken out, on both sides, and match when one contains the other from about 5 digits up. Do the same for codes that mix letters and digits.
+
+## NIT
+
+- **C2. Other words that are missed** (`keptWords.js:39, 64`), all proved: "950" against "Offer 950", "95,000" against "95000" (`> 5` should be `>= 5`), "O'Brien" against "obrien", "Zoë Müller" against "Zoe Muller". Fix with C1: drop accents and apostrophes, and count short numbers when only a few words were removed.
+- **C3. Needless warning** (`keptWords.js:157`): deleting a line with "Word" in it reports the document details, because the Producer is "Microsoft Word 2019" (proved). Skip `Producer`, `Creator` and `xmp:CreatorTool`.
+- **C4. A see-through eraser** (`exportPdf.js:66`): at 95% opacity the text beneath stays, with no message (proved). The opacity slider is offered for erasers. Add those pages to a message.
+- **C5. Attached files are unpacked before their size is checked** (`keptWords.js:182-183`): a 1.4 KB file unpacked 200 MB in 1.1 s (proved). Stop unpacking at the limit, or treat several filters as unreadable.
+- **C6. qpdf refuses small results with high object numbers**, such as one page kept from `long-220.pdf` (proved). The pdf-lib file is used instead; it was readable and already without the old objects. Renumbering before saving would avoid it.
+- **C7. Two pages sharing one list of annotations** (damaged files): erasing a field on one page removes it from both (proved).
+
+## Wording
+
+- `privacy.astro`: true. The draft goes after a download unless something was edited while the file was being made; "removed when you download" is fair. Print leaves it, which the text doesn't claim otherwise.
+- `src/tools.js:132` still says the file is kept "until you clear it"; it also goes after a download.
+- `download.js`, pages that became a picture: "What they looked like may still show" isn't true for what was typed in a field or printed on a stamp, because the picture has no text. Say "The words in them are gone from that page."
+- The other messages match the code.
+
+## Items left as they are
+
+- **Drawings under the eraser, no message: not blocking.** The tool page, FAQ, tutorial and article say the eraser only covers. But "The eraser only covers pictures" now suggests that drawings are cut. Say "pictures and drawings", and show it when curves lie under the eraser, since signatures and outlined text are often drawings.
+- **A single lower-case word: not blocking.** "diabetes" from a longer deleted line isn't reported when it is the title (proved). The article says the editor tells you "if it finds them there", so either report uncommon words of 7 letters or more, or say it can miss some.
+- **Hidden comment icons: not blocking.** The original has them and nothing was removed. A message like the one for filled-in fields would help, because people may send comments they never saw.
+
+## Checked, and not checked
+
+- 64 PDFs with the last page moved first, page 2 deleted where there were 3 or more, and a line removed: none refused, every other page had the right text, 0.5 s at most. The 9 warnings were all about deleted headings, and looked right.
+- By reading: injection, double clicks, drafts and the stored original are unchanged by the fixes.
+- Not checked: anything in a browser, including the new messages on screen, IndexedDB and phones; how results look; Word files, real OCR scans, Adobe Reader; lint, build and the test suite (tester).

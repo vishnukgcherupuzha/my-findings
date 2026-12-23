@@ -26,3 +26,9 @@
 ## Fixes after test and review (coder A), 2026-12-23
 - Fixed: B1 to B5, T1 to T4, N1 to N4, N6, N7, and a message when the eraser covers part of a picture. Tests: `tests/unit/export-pdf-safety.test.js`, plus two in `tests/pdf-download.spec.js`.
 - Left as it is: comment icons the editor doesn't show still appear in the download; standard-font text 3 to 5% wider in Poppler; N5; drawings (not pictures) under the eraser are covered without a message.
+
+## Second review, 2026-12-23
+- One blocking finding left, C1 in `06-review.md` (a changed phone number stays in its link, with no message). Next: coder fixes C1, then a short check.
+
+## Retest (stage 5), 2026-12-23
+- T1 to T4 and N2 fixed in the real editor. C1 reproduced there and still blocks. No needless messages in 32 simple edits; none of 130 files refused. 4 `/privacy` screenshots refreshed, not committed. Details: "Retest" in `05-test-report.md`.

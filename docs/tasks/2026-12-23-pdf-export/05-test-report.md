@@ -81,3 +81,57 @@ The desktop editor picture also gains the "What we send and what we don't" link.
 Real phones, Safari itself, Microsoft Word files, a real OCR scan (I made one), Adobe Reader, two tabs at once, very large files, `wrangler dev` (no server code changed).
 
 **Gate:** back to the coder (loop 1 of 3). After the fixes, test and review run again. Commit and push need the user's permission.
+
+# Retest
+
+Commit `b6587a6`, 2026-12-23, Node 24. **Result: T1 to T4 and N2 are fixed. One blocking finding is left: review C1, reproduced in the editor.**
+
+## BLOCKING
+
+**C1. A changed phone number stays in its link, with no message.** Page text "+44 7700 900123" with a `tel:+447700900123` link. Retype the number and download: the old number is still in the link, and no message appears.
+
+## Automatic checks
+
+- Lint, type check, build pass. Unit tests: 1,165 of 1,165.
+- Playwright: every spec that opens the PDF editor or the privacy page, plus all of `visual.spec.js` (844 tests): 828 passed, 8 skipped, 8 failed. `convert-pages` was left out.
+  - 4 were `/privacy` screenshots. The two new paragraphs about the draft explain them; I viewed the light ones and refreshed all 4 (desktop and mobile, light and dark).
+  - 4 are the known `blur-face` failure, one per browser, as on main.
+  - A last full visual run gave 243 of 244: the phone `/articles` picture that comes and goes, as on main.
+
+## First findings again, on files I made myself
+
+| | Result |
+|---|---|
+| T1 form fields | **Fixed.** Covered whole: gone. Covered in part: value gone, outline left, user told. Shown in two places, one erased: the other keeps its value and the user is told; both erased: gone. Also right on turned, copied and picture pages, after a reload, and with a dropdown. Undoing the eraser keeps the field |
+| T2 damaged file | **Fixed.** No download; print is offered and opens. A file that lists one page twice can't be opened by the editor at all |
+| T3 words left behind | **Fixed** for the first cases: erased heading, deleted page, comment, attached file, 3-letter name. A deleted link goes, address included. Comments under the eraser go |
+| T4 added page | **Fixed.** Upright and full size, also when the file sets a crop |
+| N2 signature warning after Download HTML | **Fixed.** An unchanged signed file still downloads byte for byte, with no warning |
+| Pictures under the eraser | Still only covered, but the user is now told |
+
+## "reopen inv2 no doubled line"
+
+**Not a fault, on either commit.** The first version of my script measured lines without their page, so equal lines on different pages looked doubled. It flags the untouched original too (25 lines). Counted per page, there are no doubled lines in 7 exports, one of them made with `053355e`.
+
+## Needless messages and refusals
+
+- 16 ordinary PDFs (Chrome, LibreOffice, macOS, TeX and others), a typo fix and a deleted line in each: **32 downloads, 0 messages.**
+- 135 files (fixtures, the coder's samples, 70 from macOS and its apps), renamed and downloaded: **130 of 130 that opened were saved with the right number of pages; none was refused.** 5 CUPS files didn't open: they are compressed data, not PDFs. Only the two copies of the form fixture gave a message, the one about filled-in fields.
+- One message was needless: deleting `jane.doe@example.com` reported "link addresses" because another link goes to `example.org`. Not blocking.
+
+## Main pass
+
+- Chromium: 81 of 81 checks. WebKit and Firefox: 21 of 21 each.
+- Phones (emulated Pixel 7, iPhone 14, iPhone SE): a message with three notes fits and can be dismissed. On the SE it covers most of the page. The page is 10 px too wide at 320 px, as on main.
+- I viewed 8 exported pages beside the editor. They match, except that filled-in values show only in the download, which the message explains.
+
+## Not blocking
+
+- "Only their outline is left" also appears for comment icons, which leave nothing.
+- The review's C2 to C7 were not retested here.
+
+## Not tested
+
+Real phones, Safari itself, Microsoft Word files, a real OCR scan, Adobe Reader, two tabs at once, very large files. B3 and B5 were retested by the reviewer only.
+
+**Gate:** the coder fixes C1, then a short check. Commit and push need the user's permission.
