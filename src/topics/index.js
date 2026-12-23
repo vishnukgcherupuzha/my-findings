@@ -3,6 +3,14 @@
 // To add a topic: create src/topics/<slug>/index.jsx, add an entry here, and render it in src/pages/[topic].astro.
 export const TOPICS = [
   {
+    slug: "why-rent-my-voice",
+    title: "Why Am I Renting My Own Voice?",
+    summary: "I paid ElevenLabs to sound like me. Then I found my Mac could do it. Hear both voices, and see how voice cloning really works.",
+    date: "2026-12-23",
+    tags: ["AI", "Fun", "Learn"],
+    preview: ["#9AAA88","#E8B04B","#DFE5D3","#E8B04B","#E8B04B","#9AAA88","#CBF53D","#DFE5D3","#CBF53D","#CBF53D","#9AAA88","#CBF53D","#E8B04B","#E8B04B","#9AAA88","#E8B04B","#DFE5D3","#E8B04B","#CBF53D","#CBF53D","#CBF53D","#9AAA88","#CBF53D","#DFE5D3"],
+  },
+  {
     slug: "how-ai-edits-video",
     title: "How Does AI Actually Edit a Video?",
     summary: "The AI never watched your video. Follow one raw clip through eight tiny games, then build your own video-editing plugin.",

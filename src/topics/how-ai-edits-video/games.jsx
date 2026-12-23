@@ -349,6 +349,7 @@ export function Tools({ record, onDone }) {
               {t.alt && <p className="muted small">Or: <code>{t.alt}</code></p>}
               {t.installNote && <p className="muted small">{t.installNote}</p>}
               {t.server && <p className="muted small">Hosted server: <code>{t.server}</code></p>}
+              {t.later && <p>{t.later[0]} <a href={t.later[2]}>{t.later[1]}</a></p>}
               <p className="tool-links">{t.links.map(([l, u]) => <a key={u} href={u} {...ext}>{l} <ExternalLink size={13} aria-hidden="true" /></a>)}</p>
             </article>
           );

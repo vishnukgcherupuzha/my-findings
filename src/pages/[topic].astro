@@ -11,6 +11,7 @@ import AiToolsCost from "../topics/ai-tools-cost/index.jsx";
 import HowRare from "../topics/how-rare-are-you/index.jsx";
 import HowAiThinks from "../topics/how-ai-thinks/index.jsx";
 import HowAiEditsVideo from "../topics/how-ai-edits-video/index.jsx";
+import WhyRentMyVoice from "../topics/why-rent-my-voice/index.jsx";
 import YourRung from "../topics/your-rung-2036/index.jsx";
 
 
@@ -20,8 +21,12 @@ export function getStaticPaths() {
 const { t } = Astro.props;
 const s = t.slug;
 const url = `${SITE.url}/${t.slug}`;
+const isStory = s === "why-rent-my-voice"; // a story to read, not an app
+const author = { "@type": "Person", name: SITE.author };
 const jsonLd = [
-  { "@context": "https://schema.org", "@type": "WebApplication", name: t.title, description: t.summary, url, applicationCategory: "EducationalApplication", operatingSystem: "Any", offers: { "@type": "Offer", price: "0" }, datePublished: t.date, author: { "@type": "Person", name: SITE.author } },
+  isStory
+    ? { "@context": "https://schema.org", "@type": "Article", headline: t.title, description: t.summary, url, datePublished: t.date, author, image: `${SITE.url}/og/${s}.png` }
+    : { "@context": "https://schema.org", "@type": "WebApplication", name: t.title, description: t.summary, url, applicationCategory: "EducationalApplication", operatingSystem: "Any", offers: { "@type": "Offer", price: "0" }, datePublished: t.date, author },
   { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
     { "@type": "ListItem", position: 1, name: SITE.name, item: SITE.url },
     { "@type": "ListItem", position: 2, name: t.title, item: url },
@@ -35,7 +40,8 @@ const jsonLd = [
   {s === "how-rare-are-you" && <HowRare client:idle />}
   {s === "how-ai-thinks" && <HowAiThinks client:idle />}
   {s === "how-ai-edits-video" && <HowAiEditsVideo client:idle />}
+  {s === "why-rent-my-voice" && <WhyRentMyVoice client:idle />}
   {s === "your-rung-2036" && <YourRung client:idle />}
-  <MoreTopics current={s} tags={t.tags} />
+  <MoreTopics current={s} tags={t.tags} limit={isStory ? 2 : undefined} />
   <div class="prose-wrap" style="padding-top:0"><Subscribe source={`tool:${s}`} /></div>
 </Base>
