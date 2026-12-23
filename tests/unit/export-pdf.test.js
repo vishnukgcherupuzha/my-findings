@@ -73,7 +73,7 @@ describe("a file nobody changed", () => {
   it("comes back byte for byte", async () => {
     const { bytes, notes } = await exportPdf({ model: await modelOf(rich), source: rich, pdfjs });
     expect(bytes).toBe(rich);
-    expect(notes).toEqual({ pictureText: 0, picturePages: [], keptWords: [], lostExtras: { pages: [], kinds: [] }, erasedExtras: { pages: [], kinds: [] }, coveredPages: [], filledFields: false, unlocked: false, signatureBroken: false });
+    expect(notes).toEqual({ pictureText: 0, picturePages: [], keptWords: [], lostExtras: { pages: [], kinds: [] }, erasedExtras: { pages: [], kinds: [], outlined: [] }, coveredPages: [], filledFields: false, unlocked: false, signatureBroken: false });
   });
   it("keeps fields, links, bookmarks and labels when only one page gets something new", async () => {
     const model = await modelOf(rich);
@@ -255,7 +255,7 @@ describe("other kinds of file", () => {
     ].map((it, i) => ({ id: `i${i}`, opacity: 1, angle: 0, ...it }));
     const { text, notes, doc, pdf } = await run(null, { title: "Photos", pages: [{ id: "a", w: 300, h: 400, bg: "", items, links: [{ url: "https://example.com/a(b)?q=é", x: 0, y: 0, w: 10, h: 10 }] }] });
     expect(text[0]).toBe("Name Price Tea €3 Wrapped text in a narrow box");
-    expect(notes).toEqual({ pictureText: 0, picturePages: [], keptWords: [], lostExtras: { pages: [], kinds: [] }, erasedExtras: { pages: [], kinds: [] }, coveredPages: [], filledFields: false, unlocked: false, signatureBroken: false });
+    expect(notes).toEqual({ pictureText: 0, picturePages: [], keptWords: [], lostExtras: { pages: [], kinds: [] }, erasedExtras: { pages: [], kinds: [], outlined: [] }, coveredPages: [], filledFields: false, unlocked: false, signatureBroken: false });
     expect(doc.getTitle()).toBe("Photos");
     expect(doc.getPage(0).getSize()).toEqual({ width: 225, height: 300 });
     expect((await annots(pdf, 0, "Link"))[0].url).toBe("https://example.com/a(b)?q=%C3%A9");

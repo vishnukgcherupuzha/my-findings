@@ -11,6 +11,7 @@
 import * as pdfjs from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { CSS_SCALE, mergeRuns, r2, runBox } from "./textRuns.js";
+import { solid } from "./eraser.js";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -195,8 +196,8 @@ function bgHtml(p) {
 }
 
 /** CSS declarations for one element; shared by the editor canvas (as a style object source) and the HTML export. */
-export function itemCss(it) {
-  const t = [];
+export function itemCss(item) {
+  const it = solid(item), t = [];
   if (it.angle) t.push(`rotate(${it.angle}deg)`);
   if (it.type === "text" && it.sx && it.sx !== 1) t.push(`scaleX(${it.sx})`);
   const base = [`left:${px(it.x)}`, `top:${px(it.y)}`];

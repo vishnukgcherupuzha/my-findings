@@ -267,7 +267,7 @@ export function Inspector({ doc, sel, view, api, onExport, mobile, find, onClose
 
         {it?.type === "rect" && (
           <Section title={kind === "highlight" ? "Highlight" : kind === "whiteout" ? "Eraser" : "Box"}>
-            <Field label="Fill"><ColorField label="Fill" value={it.fill} allowNone swatches={kind === "highlight" ? HIGHLIGHTS : SWATCHES} {...color("fill")} /></Field>
+            <Field label="Fill"><ColorField label="Fill" value={it.fill} allowNone={kind !== "whiteout"} swatches={kind === "highlight" ? HIGHLIGHTS : SWATCHES} {...color("fill")} /></Field>
             {kind === "rect" && (
               <>
                 <Field label="Border"><ColorField label="Border colour" value={it.stroke} swatches={SWATCHES} {...color("stroke")} /></Field>
@@ -277,7 +277,7 @@ export function Inspector({ doc, sel, view, api, onExport, mobile, find, onClose
                 </div>
               </>
             )}
-            {kind === "whiteout" && <p className="pe-hint">Covers what's underneath. Use the page colour to erase.</p>}
+            {kind === "whiteout" && <p className="pe-hint">Download PDF takes out the text underneath. Pictures and drawings may only be covered. Use the page colour as the fill.</p>}
           </Section>
         )}
 
@@ -345,10 +345,12 @@ export function Inspector({ doc, sel, view, api, onExport, mobile, find, onClose
           </Section>
         )}
 
-        <Section title="Opacity" aside={<span className="pe-val">{Math.round((it ? it.opacity ?? 1 : 1) * 100)}%</span>}>
-          <Slider label="Opacity" value={it ? it.opacity ?? 1 : 1} step={0.05} onStart={() => api.checkpoint()}
-            onChange={(v) => api.update(sel.page, sel.ids, { opacity: v }, { history: false })} />
-        </Section>
+        {kind !== "whiteout" && (
+          <Section title="Opacity" aside={<span className="pe-val">{Math.round((it ? it.opacity ?? 1 : 1) * 100)}%</span>}>
+            <Slider label="Opacity" value={it ? it.opacity ?? 1 : 1} step={0.05} onStart={() => api.checkpoint()}
+              onChange={(v) => api.update(sel.page, sel.ids, { opacity: v }, { history: false })} />
+          </Section>
+        )}
 
         <Section title="Arrange">
           <div className="pe-pair even">

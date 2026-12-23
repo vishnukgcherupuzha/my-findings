@@ -1,6 +1,7 @@
 // Draws editor items (text, boxes, pictures, tables) as PDF commands. One Layer per page: a form of its own, so its
 // names can't clash with the page's. Everything is in the editor's units: px from the top left corner, y down.
 import { PDFDict, PDFName } from "pdf-lib";
+import { solid } from "./eraser.js";
 import { standardFont } from "./itemLayout.js";
 
 const N = (s) => PDFName.of(s);
@@ -194,7 +195,8 @@ export class Layer {
   }
 
   /** @param {any} it */
-  rect(it) {
+  rect(item) {
+    const it = solid(item);
     const b = it.stroke && it.strokeWidth ? Math.min(it.strokeWidth, it.w / 2, it.h / 2) : 0, r = it.radius || 0, outer = Layer.box(0, 0, it.w, it.h, r);
     const body = this.fill(it.fill, outer);
     if (b) body.push(...this.fill(it.stroke, `${outer} ${Layer.box(b, b, it.w - 2 * b, it.h - 2 * b, Math.max(0, Math.min(r, it.w / 2, it.h / 2) - b))}`, "f*"));

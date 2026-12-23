@@ -6,8 +6,10 @@
 // itemLayout.js (where letters go) and drawItems.js (drawing what is new, moved or restyled).
 import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRef, PDFStream, StandardFonts } from "pdf-lib";
 import { rotateModel } from "../../components/tools/pdf-editor/rotate.js";
+import { artUnder, formLook } from "./artwork.js";
 import { UnsafePage, openPageText, stateBalance, verifyPageText, withoutText } from "./contentEdit.js";
 import { Layer, Shelf, parseColor } from "./drawItems.js";
+import { isEraser, solid } from "./eraser.js";
 import { layoutItem, standardFont } from "./itemLayout.js";
 import { cutElement, dropPrivateCopies, keptWords, lostPiece, removedWords, xmpOf, xmpStream } from "./keptWords.js";
 import { PageTree } from "./pageTree.js";
@@ -62,11 +64,13 @@ const touch = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]
 const within = (a, b) => a[0] >= b[0] - 1 && a[1] >= b[1] - 1 && a[2] <= b[2] + 1 && a[3] <= b[3] + 1;
 /** Does the item hide what is under it? */
 const hides = (it) => it.type !== "text" || !!it.bg;
-/** The eraser: what it covers is meant to be gone, not just out of sight. */
-const isEraser = (it) => it.type === "rect" && it.kind === "whiteout" && (it.opacity ?? 1) === 1 && parseColor(it.fill)?.a === 1 && !it.radius;
 const inItem = (it) => {
   const a = (-(it.angle || 0) * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
-  return (x, y) => { const dx = x - it.x, dy = y - it.y, u = dx * cos - dy * sin, v = dx * sin + dy * cos; return u >= 0 && v >= 0 && u <= it.w && v <= it.h; };
+  return (x, y) => {
+    const dx = x - it.x, dy = y - it.y, u = dx * cos - dy * sin, v = dx * sin + dy * cos, r = Math.min(it.radius || 0, it.w / 2, it.h / 2);
+    if (u < 0 || v < 0 || u > it.w || v > it.h) return false;
+    return !r || Math.hypot(Math.max(0, r - u, u - it.w + r), Math.max(0, r - v, v - it.h + r)) <= r; // round corners
+  };
 };
 
 /** How much of a box the erasers cover: "whole", "part", or null when they touch no more than its edge. */
@@ -94,7 +98,7 @@ function planPage(p) {
   items.forEach((e, i) => {
     const erasers = items.slice(i + 1).filter((x) => isEraser(x.it) && touch(e.area, x.area)).map((x) => x.it);
     if (!erasers.length || (e.it.type !== "text" && e.it.type !== "table")) return;
-    e.gone = !!e.o && e.change !== "text" && erasers.some((x) => !x.angle && within(e.area, [x.x, x.y, x.x + x.w, x.y + x.h]));
+    e.gone = !!e.o && e.change !== "text" && erasers.some((x) => !x.angle && !x.radius && within(e.area, [x.x, x.y, x.x + x.w, x.y + x.h]));
     e.erasers = erasers;
     if (e.change === "text") e.lifted = true;
   });
@@ -151,7 +155,7 @@ export async function inspectSource(/** @type {Uint8Array} */ bytes, /** @type {
 export const isUnchanged = (model, count) => !model.renamed && model.pages.length === count
   && model.pages.every((p, i) => p.src?.index === i && !turned(p.src.rot) && !isReflowed(p) && !planPage(p).touched);
 
-const noNotes = () => ({ pictureText: 0, picturePages: [], keptWords: [], lostExtras: { pages: [], kinds: [] }, erasedExtras: { pages: [], kinds: [] }, coveredPages: [], filledFields: false });
+const noNotes = () => ({ pictureText: 0, picturePages: [], keptWords: [], lostExtras: { pages: [], kinds: [] }, erasedExtras: { pages: [], kinds: [], outlined: [] }, coveredPages: [], filledFields: false });
 
 /**
  * The editor numbers pages the way PDF.js finds them, the file is changed with pdf-lib. In damaged files they can see different
@@ -178,6 +182,37 @@ async function toPng(src) {
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   const blob = await new Promise((r) => c.toBlob(r, "image/png"));
   if (!blob) throw new Error("A picture could not be read");
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+/**
+ * Paint boxes over a picture, so that what was there is gone from it. `keep`: strips of it that are used; the rest is wiped too.
+ * @param {string} src @param {{ w: number, h: number, boxes: any[], keep?: number[][] }} o in px, the picture being w by h
+ */
+async function paintOver(src, { w, h, boxes, keep }) {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const c = document.createElement("canvas"), g = c.getContext("2d");
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, c.width, c.height);
+  g.scale(c.width / w, c.height / h);
+  if (keep) { g.beginPath(); for (const [y, tall] of keep) g.rect(0, y, w, tall); g.clip(); }
+  g.drawImage(img, 0, 0, w, h);
+  for (const b of boxes) {
+    g.save();
+    if (b.strip) { g.beginPath(); g.rect(0, b.strip[0], w, b.strip[1]); g.clip(); }
+    g.translate(b.x, b.y);
+    g.rotate(((b.angle || 0) * Math.PI) / 180);
+    g.fillStyle = b.fill;
+    g.beginPath();
+    g.roundRect(0, 0, b.w, b.h, Math.min(b.radius || 0, b.w / 2, b.h / 2));
+    g.fill();
+    g.restore();
+  }
+  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+  if (!blob) throw new Error("A picture could not be made");
   return new Uint8Array(await blob.arrayBuffer());
 }
 
@@ -331,12 +366,12 @@ class Painter {
   }
 
   /** The editor's picture of the page without its text. Reflowed pages show it in slices. */
-  async background(p) {
+  async background(p, /** @type {string|Uint8Array} */ bg) {
     if (!p.bg) return;
     const { layer } = this, out = [];
-    if (!p.slices) out.push(await layer.picture(p.bg, 0, 0, p.w, p.h));
+    if (!p.slices) out.push(await layer.picture(bg, 0, 0, p.w, p.h));
     for (const s of [...(p.slices || [])].sort((a, b) => Number(!!a.fixed) - Number(!!b.fixed))) {
-      const pic = s.fill ? await layer.picture(s.fill, 0, s.y, p.w, s.h) : await layer.picture(p.bg, 0, s.y - s.sy, p.w, p.h);
+      const pic = s.fill ? await layer.picture(s.fill, 0, s.y, p.w, s.h) : await layer.picture(bg, 0, s.y - s.sy, p.w, p.h);
       out.push(`q ${Layer.box(0, s.y, p.w, s.fill ? s.h : s.h + 0.5)} W n ${pic} Q`);
     }
     layer.out.push(...out);
@@ -434,40 +469,40 @@ class Build {
     return { removed, visible };
   }
 
-  /** Where the page's pictures are, in its own units. */
-  async imagesOn(index) {
-    const { OPS, AnnotationMode, Util } = this.pdfjs, { fnArray, argsArray } = await (await this.jsPage(index)).getOperatorList({ annotationMode: AnnotationMode.DISABLE });
-    const draws = new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject, OPS.paintImageXObjectRepeat, OPS.paintImageMaskXObjectRepeat, OPS.paintImageMaskXObjectGroup, OPS.paintInlineImageXObjectGroup, OPS.paintSolidColorImageMask]);
-    const single = new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject, OPS.paintSolidColorImageMask]), stack = [], out = [];
-    let m = [1, 0, 0, 1, 0, 0];
-    fnArray.forEach((fn, i) => {
-      const args = argsArray[i];
-      if (fn === OPS.save || fn === OPS.beginGroup) stack.push(m);
-      else if (fn === OPS.paintFormXObjectBegin) { stack.push(m); if (args[0]) m = Util.transform(m, args[0]); }
-      else if (fn === OPS.restore || fn === OPS.endGroup || fn === OPS.paintFormXObjectEnd) m = stack.pop() ?? m;
-      else if (fn === OPS.transform) m = Util.transform(m, args);
-      else if (draws.has(fn)) out.push(single.has(fn) ? bound([[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => apply(m, x, y))) : [-Infinity, -Infinity, Infinity, Infinity]);
-    });
-    return out;
-  }
+  /** Is a picture that the user put on the page under an eraser? It is only covered. */
+  coversItem(items) { return items.some((e, i) => e.it.type === "image" && items.slice(i + 1).some((x) => isEraser(x.it) && touch(x.area, e.area))); }
 
-  /** The eraser takes letters out, but it only covers pictures. Is one of them under it? */
-  async coversPicture(p, items) {
+  /** Is a picture or a drawing of the original under an eraser? */
+  async coversArt(p, items) {
     const erasers = items.filter((e) => isEraser(e.it));
     if (!erasers.length) return false;
-    if (items.some((e, i) => e.it.type === "image" && items.slice(i + 1).some((x) => isEraser(x.it) && touch(x.area, e.area)))) return true;
-    const root = p.contOf ? this.model.pages.find((q) => q.id === p.contOf) : null, index = p.src?.index ?? p.from ?? root?.src?.index ?? root?.from;
-    if (index === undefined || !this.sources[index]) return !!p.bg;
     try {
-      const images = await this.imagesOn(index);
-      if (!images.length) return false;
-      if (!p.src || isReflowed(p)) return true; // the picture may have moved
-      const toPx = invert(await this.spaceOf(p));
-      return images.some((b) => {
-        const px = b.every(Number.isFinite) ? bound([[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].map(([x, y]) => apply(toPx, x, y))) : b;
-        return erasers.some((e) => touch(e.area, px));
-      });
-    } catch { return true; }
+      const page = await this.jsPage(p.src.index), { OPS, AnnotationMode } = this.pdfjs, back = await this.spaceOf(p);
+      const list = await page.getOperatorList({ annotationMode: AnnotationMode.DISABLE }), fonts = new Map();
+      for (const [i, fn] of list.fnArray.entries()) {
+        const name = fn === OPS.setFont ? list.argsArray[i][0] : null;
+        if (name && !fonts.has(name)) fonts.set(name, await new Promise((done, fail) => { page.commonObjs.get(name, done); setTimeout(fail, 5000); }));
+      }
+      return artUnder(list, OPS, erasers.map(({ area: [x1, y1, x2, y2] }) => bound([[x1, y1], [x2, y1], [x1, y2], [x2, y2]].map(([x, y]) => apply(back, x, y)))), fonts);
+    } catch { return true; } // it can't be ruled out
+  }
+
+  /**
+   * The editor's picture of a page, with what the eraser covers wiped from it. Pages that share one picture (reflow) each get
+   * their own, with only the parts they show: otherwise the covered part would stay in the other page's.
+   */
+  async wiped(p, i) {
+    const erasersOf = (q) => q.items.filter((it) => !it.hidden && isEraser(it)).map(solid), boxes = erasersOf(p);
+    if (!p.bg || (!boxes.length && !(p.slices && this.model.pages.some((q) => q.bg === p.bg && erasersOf(q).length)))) return p.bg;
+    if (this.paintOver) {
+      try {
+        const strips = p.slices?.filter((s) => !s.fill);
+        return await this.paintOver(p.bg, { w: p.w, h: p.h, ...(strips ? { keep: strips.map((s) => [s.sy, s.h + 0.5]) } : {}),
+          boxes: strips ? strips.flatMap((s) => boxes.map((b) => ({ ...b, y: b.y - (s.y - s.sy), strip: [s.sy, s.h + 0.5] }))) : boxes });
+      } catch { /* tell the user instead */ }
+    }
+    if (boxes.length) this.covered(i);
+    return p.bg;
   }
   drop(page, refs) { if (refs.length) { const gone = new Set(refs); this.tree.dropAnnots(page.node, (_, raw) => gone.has(raw)); } }
   covered(i) { if (!this.notes.coveredPages.includes(i + 1)) this.notes.coveredPages.push(i + 1); }
@@ -604,7 +639,7 @@ class Build {
 
   async original(p, plan, page, i) {
     if (p.src.rot) page.node.set(N("Rotate"), PDFNumber.of(turned(page.getRotation().angle + p.src.rot)));
-    if (await this.coversPicture(p, plan.items)) this.covered(i);
+    if (this.coversItem(plan.items)) this.covered(i);
     if (!isReflowed(p)) { // for those, see placeAnnots
       const toPx = invert(await this.spaceOf(p));
       this.deadLinks(p, plan, page, toPx);
@@ -631,7 +666,6 @@ class Build {
     const notes = await this.noteRefs(page, gone, p.src.index);
     if (!notes) return false;
     notes.push(...plan.under.part);
-    if (plan.under.part.some((x) => subtype(this.ctx.lookup(x)) === "Stamp")) this.covered(i);
 
     const draws = [];
     for (const [z, e] of plan.items.entries()) {
@@ -667,6 +701,12 @@ class Build {
     const layer = new Layer(this.shelf, p.w, p.h), painter = this.painter(layer, false, i);
     for (const { e } of draws.sort((a, b) => a.z - b.z)) await painter.draw(e.it, e.o && !typed.has(e.o) ? e.o : undefined, e.change, e.erasers);
     const under = notes.length ? this.flatten(page, notes) : [];
+    if (plan.under.part.length || plan.under.typed.size) {
+      const looks = under.map((u) => ({ of: u.of, ...formLook(this.ctx.lookup(u.ref)) }));
+      if (looks.some((x) => x.art)) this.covered(i);
+      this.lose(i, looks.filter((x) => x.any && plan.under.part.includes(x.of)).map((x) => this.ctx.lookup(x.of)), { pages: [], kinds: this.notes.erasedExtras.outlined });
+    }
+    if (!this.notes.coveredPages.includes(i + 1) && await this.coversArt(p, plan.items)) this.covered(i);
     const skip = this.attach(page, layer, await this.spaceOf(p), under);
     this.tidy(page);
     if (result) this.checks.push({ i, result, skip });
@@ -706,7 +746,7 @@ class Build {
       const own = numbers(/** @type {any} */ (form).dict.lookup(N("Matrix"))), m = own.length === 6 ? own : [1, 0, 0, 1, 0, 0];
       const b = bound([[box[0], box[1]], [box[2], box[1]], [box[0], box[3]], [box[2], box[3]]].map(([x, y]) => apply(m, x, y))), r = bound([[rect[0], rect[1]], [rect[2], rect[3]]]);
       const sx = b[2] > b[0] ? (r[2] - r[0]) / (b[2] - b[0]) : 1, sy = b[3] > b[1] ? (r[3] - r[1]) / (b[3] - b[1]) : 1;
-      out.push({ ref: copy, m: [sx, 0, 0, sy, r[0] - b[0] * sx, r[1] - b[1] * sy] });
+      out.push({ of: ref, ref: copy, m: [sx, 0, 0, sy, r[0] - b[0] * sx, r[1] - b[1] * sy] });
     }
     const gone = new Set(refs);
     this.tree.dropAnnots(page.node, (_, raw) => gone.has(raw));
@@ -742,7 +782,7 @@ class Build {
   async picturePage(p, plan, page, i) {
     const layer = new Layer(this.shelf, p.w, p.h), painter = this.painter(layer, true, i), space = await this.spaceOf(p);
     this.notes.picturePages.push(i + 1);
-    await painter.background(p);
+    await painter.background(p, await this.wiped(p, i));
     for (const e of plan.items) if (!e.gone) await painter.draw(e.it, e.o ?? this.origin.get(e.it.oid)?.o, e.change, e.erasers);
     this.attach(page, layer, space, [], true);
     this.tidy(page);
@@ -764,9 +804,9 @@ class Build {
   async added(p, page, i) {
     const layer = new Layer(this.shelf, p.w, p.h), painter = this.painter(layer, true, i);
     if (p.bg) this.notes.picturePages.push(i + 1);
-    await painter.background(p);
+    await painter.background(p, await this.wiped(p, i));
     const { items } = planPage({ ...p, src: { rot: 0, items: [] } });
-    if (await this.coversPicture(p, items)) this.covered(i);
+    if (this.coversItem(items)) this.covered(i);
     const was = this.sources[p.from]?.node.lookup(N("Annots"));
     if (was instanceof PDFArray) this.lose(i, was.asArray().map((r) => this.ctx.lookup(r)).filter((a) => a instanceof PDFDict));
     for (const e of items) if (!e.gone) await painter.draw(e.it, e.it.type === "text" ? this.origin.get(e.it.oid)?.o : undefined, e.change, e.erasers);
@@ -845,15 +885,16 @@ class Build {
  * @param {(item: any) => Promise<{ png: Uint8Array, x: number, y: number, w: number, h: number }|null>} [o.renderText]
  *   draws one text item as a picture; positions in px from the item's corner, before it is turned or stretched
  * @param {(src: string) => Promise<Uint8Array>} [o.convertImage]  any picture -> PNG
+ * @param {typeof paintOver} [o.wipe]  paints boxes over a picture; without it, the user is told that it is only covered
  * @param {(done: number, total: number) => void} [o.onProgress]
  * @param {any} [o.pdfjs] @param {string} [o.wasmUrl]  only needed outside the browser
- * @returns {Promise<{ bytes: Uint8Array, notes: { pictureText: number, picturePages: number[], keptWords: string[], lostExtras: { pages: number[], kinds: string[] }, erasedExtras: { pages: number[], kinds: string[] }, coveredPages: number[], filledFields: boolean, unlocked: boolean, signatureBroken: boolean } }>}
+ * @returns {Promise<{ bytes: Uint8Array, notes: { pictureText: number, picturePages: number[], keptWords: string[], lostExtras: { pages: number[], kinds: string[] }, erasedExtras: { pages: number[], kinds: string[], outlined: string[] }, coveredPages: number[], filledFields: boolean, unlocked: boolean, signatureBroken: boolean } }>}
  *   keptWords: where removed words may still be, see KINDS in keptWords.js, or "other pages". lostExtras: what pages that became
- *   a picture lost. erasedExtras: what went because it was partly under the eraser. filledFields: the result has form fields
+ *   a picture lost. erasedExtras: what went because it was partly under the eraser; outlined: those with something still drawn there. filledFields: the result has form fields
  *   with a value, which the editor doesn't show. coveredPages: pages where the eraser hides part of a picture, which is still in the file
  */
-export async function exportPdf({ model, source, password, renderText, convertImage = toPng, onProgress, pdfjs, wasmUrl }) {
-  const common = { model, renderText, convertImage, onProgress }, pictures = new Set();
+export async function exportPdf({ model, source, password, renderText, convertImage = toPng, wipe = inBrowser ? paintOver : undefined, onProgress, pdfjs, wasmUrl }) {
+  const common = { model, renderText, convertImage, paintOver: wipe, onProgress }, pictures = new Set();
   wasmUrl ??= await qpdfUrl();
   /** Write the file again from nothing, so that no trace of the old content stays. The file is already right without it. */
   const rewritten = async (bytes) => { try { return await rewritePdf(bytes, { wasmUrl }); } catch { return bytes; } };

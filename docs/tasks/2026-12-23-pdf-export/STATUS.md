@@ -1,15 +1,15 @@
 # Real PDF download
 
 - Stages 1 to 3: approved 2026-12-23 (design is in `02-plan.md`).
-- Stage: 4, loop 1 of 3: test (T1 to T4) and review (B1 to B5) findings are fixed. Next is stage 5 again, then review.
+- Stage: 4, loop 2 of 3: second review (C1 to C5, C7) and the eraser findings are fixed. Next is stage 5 again, then review.
 - Lint, type check, unit tests, build and the two browser specs pass. The fixes are not committed.
-- Branch: `topic/pdf-export-fixes`, worktree `.claude/worktrees/pdf-export-fixes`, on top of `053355e`.
+- Branch: `topic/pdf-export-fixes`, worktree `.claude/worktrees/pdf-export-fixes`, on top of `b6587a6`.
 - **Gate:** test and review pass, then the user permits commit and push.
 
 ## Exporter (coder A), 2026-12-23
 - `src/lib/pdf/exportPdf.js` with `pageTree.js`, `drawItems.js`, `itemLayout.js`, on top of the proof's `contentEdit.js`. It ends with `pruneObjects` and `rewritePdf`.
 - Each changed page is read back from the finished file; one that fails is made again as a picture.
-- Known limits: pictures under the eraser are covered, not cut, and so is text saved as a picture. Form fields always show on top of added items. A page turned after its table grew loses its form fields. Highlight comments are flattened on picture pages. In languages PDF.js can't read without extra data (some Japanese files), a picture page would miss the text the editor doesn't show either.
+- Known limits: pictures and drawings under the eraser are covered, not cut, and so is text saved as a picture. Form fields always show on top of added items. A page turned after its table grew loses its form fields. Highlight comments are flattened on picture pages. In languages PDF.js can't read without extra data (some Japanese files), a picture page would miss the text the editor doesn't show either.
 - Not tested: Microsoft Word files, a real OCR scan, Adobe Reader.
 
 ## Editor and copy (coder B), 2026-12-23
@@ -25,4 +25,9 @@
 - Next: coder fixes T1 and B1 to B5 (loop 1 of 3), then test and review again.
 ## Fixes after test and review (coder A), 2026-12-23
 - Fixed: B1 to B5, T1 to T4, N1 to N4, N6, N7, and a message when the eraser covers part of a picture. Tests: `tests/unit/export-pdf-safety.test.js`, plus two in `tests/pdf-download.spec.js`.
-- Left as it is: comment icons the editor doesn't show still appear in the download; standard-font text 3 to 5% wider in Poppler; N5; drawings (not pictures) under the eraser are covered without a message.
+- Left as it is: comment icons the editor doesn't show still appear in the download; standard-font text 3 to 5% wider in Poppler; N5.
+
+## Fixes after the second review (coder A), 2026-12-23
+- Fixed: C1 to C5, C7, address matching, message wording, site copy. Drawings under the eraser are now reported (`artwork.js`), and the picture of a picture page is wiped.
+- Left: C6. One straight-lined outlined letter (I, L, T) by itself under the eraser gives no message.
+- Known: a partly erased stamp or button with a picture is reported as covered, not cut.

@@ -16,14 +16,15 @@ The proof passed (04-proof.md), so the approved plan continues. Two coders work 
   - `pictureText: n`, `picturePages: [n]`, `unlocked`, `signatureBroken`.
   - `keptWords`: where removed words may still be: "bookmarks", "title", "details", "comments", "form fields", "links", "screen reader text", "attached files" (`KINDS` in `keptWords.js`), and "other pages" (a page that can't be read shares the changed content).
   - `lostExtras: { pages, kinds }`: sticky notes, stamps, comments, attached files or form fields that a picture page couldn't keep.
-  - `erasedExtras: { pages, kinds }`: the same kinds, removed because they were partly under the eraser.
-  - `coveredPages: [n]`: the eraser hides part of a picture there, and the picture is still whole in the file.
+  - `erasedExtras: { pages, kinds, outlined }`: the same kinds, removed because they were partly under the eraser. `outlined`: the kinds that still have something drawn there.
+  - `coveredPages: [n]`: the eraser hides a picture or a drawing there, and it is still whole in the file. Drawings are curved or slanted lines, gradients, and codes made of small blocks (`artwork.js`); plain boxes, rules and table borders don't count.
   - `filledFields: bool`: the result has form fields with a value, which the editor shows empty.
 - `renderText(item) -> { png, x, y, w, h } | null`: px from the item's corner, before it is turned or stretched. Invisible letters are laid over the picture, so its text can still be selected and searched.
 - An unchanged file comes back byte for byte (its signature stays valid), unless it had a password.
-- Letters under the eraser are taken out of the page. Pictures under it are only covered (`coveredPages`).
+- Letters under the eraser are taken out of the page. Pictures and drawings under it are only covered (`coveredPages`). An eraser is always solid, in the editor too, whatever opacity an older draft has (`eraser.js`).
 - Form fields, links, stamps and comments wholly under the eraser are removed with their words. Partly covered ones are flattened without their words, except links, which stay. A touch of 4 px or less at the edge doesn't count.
-- Optional: `convertImage(src) -> PNG bytes`; `pdfjs` and `wasmUrl` are only needed outside the browser.
+- On pages with the editor's picture as background, the eraser is painted into the picture before it is embedded. Pages that share a picture each get their own, with only the parts they show.
+- Optional: `convertImage(src) -> PNG bytes`; `wipe(src, { w, h, boxes, keep }) -> PNG bytes` paints the erasers (built in for browsers; without it the page is in `coveredPages`); `pdfjs` and `wasmUrl` are only needed outside the browser.
 - `inspectSource(bytes, password) -> { encrypted, signed, pageCount }` lets the editor warn before saving. `isUnchanged(model, pageCount)` says whether the original is passed on as it is; the signature warning uses that, not `dirty`.
 - Throws when PDF.js and pdf-lib don't see exactly the same pages in the original (count, objects, no repeats), so the editor offers print. The result's pages are checked too.
 - Throws only if no correct file can be made. Never returns a file that failed `verifyPageText`: such pages use the picture fallback.
