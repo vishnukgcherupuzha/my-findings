@@ -243,7 +243,7 @@ export const ALL_TOOLS = [
     ],
     faq: [
       ["Should I white out or retype?", "If the PDF has real text, retyping is cleaner: click the line and change it, and the old words are replaced. Use a white patch for pictures, logos, stamps, or scanned pages with no text layer."],
-      ["Is whiting out the same as redacting?", "No. Text under the patch is taken out of the downloaded PDF, but pictures, drawings and scanned pages may only be covered, and can then still be in the file. The editor tells you when that happens. For sensitive information use a proper redaction tool."],
+      ["Is whiting out the same as redacting?", "No. Text under the patch is taken out of the downloaded PDF, but pictures, drawings and scanned pages may only be covered, and can then still be in the file. The editor usually tells you when that happens, but it can miss simple shapes such as the bars of a chart. For sensitive information use a proper redaction tool."],
       ["What if the page isn't white?", "Select the patch and change its fill colour in the side panel. The colour picker can sample a colour straight from the page."],
       ["Can I white out text on a scanned PDF?", "Yes. Drag a patch over the area, then add new text on top. The scan underneath is not changed."],
       ["Can I undo a patch?", "Yes. Select it and press Delete, or undo with Ctrl or Cmd Z, any time before you save."],

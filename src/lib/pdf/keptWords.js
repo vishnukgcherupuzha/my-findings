@@ -98,8 +98,15 @@ function addresses(s) {
   const found = [];
   return { rest: plain(s).replace(ADDRESS, (_, name, host) => { found.push((name ? `${name}@${host}` : host).toLowerCase()); return ` ${name ?? ""} `; }), found };
 }
+/** Without the dots and @ signs at both ends. Not a pattern: on a long row of dots that takes minutes. */
+function trimmed(s) {
+  let from = 0, to = s.length;
+  while (from < to && (s[from] === "." || s[from] === "@")) from++;
+  while (to > from && (s[to - 1] === "." || s[to - 1] === "@")) to--;
+  return s.slice(from, to);
+}
 /** Everything in a text that could be a web or email address, in small letters. */
-const dotted = (s) => (plain(s).toLowerCase().match(/[\p{L}\p{N}._%+@-]+/gu) ?? []).filter((x) => x.includes(".")).map((x) => x.replace(/^[.@]+|[.@]+$/g, ""));
+const dotted = (s) => (plain(s).toLowerCase().match(/[\p{L}\p{N}._%+@-]+/gu) ?? []).filter((x) => x.includes(".")).map(trimmed);
 const isAt = (x, address) => x === address || x.endsWith(`.${address}`);
 
 /**

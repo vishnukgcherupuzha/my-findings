@@ -38,3 +38,19 @@
 - Fixed: C1 to C5, C7, address matching, message wording, site copy. Drawings under the eraser are now reported (`artwork.js`), and the picture of a picture page is wiped.
 - Left: C6. One straight-lined outlined letter (I, L, T) by itself under the eraser gives no message.
 - Known: a partly erased stamp or button with a picture is reported as covered, not cut.
+
+## Where we are (13:40, 2026-12-23)
+- `topic/pdf-export` at `609b547` holds everything. A last focused test and review of that commit are running.
+- The user tried the download on a real document and said "it works, finish it and push". Hold only for a wrong file, content silently left behind, lost work, a freeze or an untrue claim.
+- Next, if clean: commit the reports and screenshots, merge `origin/main`, fast-forward `main`, push once (Cloudflare publishes by itself, don't run deploy), then edit and download a PDF on the live site.
+- Later work: C6 (qpdf and high object numbers), hidden comment icons, blur-face, passport and convert-pages tests, WebKit photo restore.
+
+## Final check (stage 5), 2026-12-23
+- `609b547` passes except F1 in `05-test-report.md`: a bar chart or block-letter logo under the eraser stays in the file with no message, while the site says the editor tells you. A wording change is enough. 8 screenshots refreshed, not committed.
+
+## Final review (stage 6), 2026-12-23
+- `609b547`: D1 and D2 in `06-review.md` block (freezes on hostile files, one-line fixes). Everything else is closed or listed as later work.
+
+## Last fixes, 2026-12-23
+- Fixed: F1 (wording: the editor "usually" reports covered drawings, and can miss simple shapes), D1 (absurd coordinates) and D2 (long rows of dots). Both hostile files now take about 30 ms. Test added in `export-pdf-safety.test.js`.
+- Later work, added: letters that the font labels as spaces, and simple shapes, stay under the eraser without a message; the eraser hint is hidden on phones; a link stays where it was when its text moves; attached files that unpack to 1 GB take about 5 s.

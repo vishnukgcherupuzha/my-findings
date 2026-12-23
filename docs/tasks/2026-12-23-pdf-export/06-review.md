@@ -109,3 +109,47 @@ Fix: also compare numbers with spaces, dots, dashes, commas and brackets taken o
 - 64 PDFs with the last page moved first, page 2 deleted where there were 3 or more, and a line removed: none refused, every other page had the right text, 0.5 s at most. The 9 warnings were all about deleted headings, and looked right.
 - By reading: injection, double clicks, drafts and the stored original are unchanged by the fixes.
 - Not checked: anything in a browser, including the new messages on screen, IndexedDB and phones; how results look; Word files, real OCR scans, Adobe Reader; lint, build and the test suite (tester).
+
+# Final review
+
+Commit `609b547`, 2026-12-23. **Result: 2 blocking findings, D1 and D2. Both are freezes on hostile files, each with a one-line fix.** Nothing blocking was found on ordinary files.
+
+## Earlier findings, scripts run again
+
+- **Closed:** B1 to B5, T1, C1 to C5 and C7. The retyped number is reported in its `tel:` link; the IBAN, "950", "95,000", "O'Brien", "Zoë Müller" and "diabetes" are found; the "Microsoft Word" warning is gone; see-through and rounded erasers take the text out.
+- **Open, as agreed:** C6 (harmless).
+
+## BLOCKING
+
+**D1. A huge coordinate freezes the tab.** `src/lib/pdf/artwork.js:104-105`
+Proved: a 1 KB file with a stamp that draws 8 small boxes at x = 100000000000000000000, erased in part, blocked for 10 to over 15 s and used 1.5 GB in Node. A phone's tab may well crash. At that size `i++` no longer changes `i`, so the loop only ends when memory runs out. A pattern tile does the same (14 s). Ordinary page drawings don't, as only marks near the eraser are kept.
+Fix: in `path`, don't keep marks with a coordinate beyond ±1e6.
+
+**D2. A long row of dots freezes the tab.** `src/lib/pdf/keptWords.js:101`, `dotted`
+Proved: delete a line with an email address from a 1 KB file whose attached text is "a", many dots, "a". 100,000 dots took 6 s, 200,000 took 20 s; up to 5 million are allowed. `[.@]+$` starts again at every dot.
+Fix: trim both ends with a small loop, not a pattern.
+
+## Painting over page pictures: no problem found
+
+The real `paintOver` ran in Chromium inside a real export, on a colour-coded page picture, and the PDF was rendered with Poppler. Plain, angled, turned in the editor, `/Rotate 90` in the file, reflowed with the eraser on the first page, on the continuation and across a gap, one of two copies, and a see-through eraser from an old draft: every sampled point was right, no hidden colour was left in a wiped picture, and the draft's own picture didn't change.
+Older drafts: see-through, unfilled or odd fills become solid, and the editor shows them that way too.
+
+## Claims
+
+`src/tools.js`, `how-to-edit-a-pdf.mdx` and `how-to-redact-a-pdf-properly.mdx` match the code, **with the wording now in the working copy** ("usually tells you ... but it can miss simple shapes"). The committed "tells you when that happens" isn't true for shapes with only level edges (F1, proved here too), so commit that change.
+
+## Later work
+
+- **Visible letters that the font labels as spaces** stay under the eraser with no message (proved). The editor never shows such text, and it is rare. `artwork.js:181` handles this for drawn (Type 3) fonts only; do the same for all fonts. Strictly this is content left silently; I don't hold the release for it.
+- `src/tutorials.js:145` and `free-pdf-tools-guide.mdx:45` still say the eraser only covers or hides. That errs on the safe side.
+- A moved link text leaves its link at the old spot.
+- An attached file that unpacks to 1 GB took 5 s (proved), though it is now cut off at 5 MB when read. Where the time goes wasn't looked into.
+- C6, hidden comment icons, and simple shapes under the eraser.
+
+## Not checked
+
+The editor's screens, IndexedDB and phones (tester); Safari's and Firefox's `paintOver`; Word files, real OCR scans, Adobe Reader; lint, build and the test suite (tester). The 64 PDFs were run again: none refused, no wrong pages, no new warnings.
+
+**Gate:** fix D1 and D2, commit the wording, rerun `final.mjs`. Then the user's permission to commit and push.
+
+**After this review:** D1 and D2 fixed and the wording committed. `final.mjs`: `hugeStamp`, `hugeTile` and `dots` take about 30 ms each. Unit tests 1,208 of 1,208; the 64 PDFs give no refusals. Released with the user's go-ahead ("it works, finish it and push").

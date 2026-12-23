@@ -299,6 +299,17 @@ describe("hostile and damaged content", () => {
       expect(performance.now() - at).toBeLessThan(2500);
     }
   }, 60000);
+  it("small boxes absurdly far away under the eraser, and long rows of dots in an attached file, don't freeze the tab", async () => {
+    const boxes = Array.from({ length: 8 }, (_, i) => `100000000000000000000 ${i} 5 5 re f`).join(" ");
+    const stamp = (doc, [page], ctx) => page.node.set(N("Annots"), ctx.obj([annot(ctx, { Subtype: "Stamp", Rect: [50, 200, 110, 220], AP: { N: ctx.register(ctx.stream(boxes, { Type: "XObject", Subtype: "Form", BBox: [0, 0, 60, 20] })) } })]));
+    const dots = (doc) => doc.attach(enc(`a${".".repeat(1e6)}a`), "a.txt", { mimeType: "text/plain" });
+    for (const [setup, edit] of [[stamp, (p) => adding(p, erase([45, 190, 75, 230]))], [dots, (p) => without(p, "jane@example.com")]]) {
+      const source = await pdfWith(["jane@example.com", "other"], { setup }), model = await modelOf(source), at = performance.now();
+      model.pages[0] = edit(model.pages[0]);
+      await exportPdf({ model, source, pdfjs });
+      expect(performance.now() - at).toBeLessThan(2500);
+    }
+  }, 60000);
   const odd = " BI /BPC 8 /CS /G ID x EI";
   it("a page that can't be read doesn't stop changes to a form it shares; the other page keeps its own", async () => {
     const shared = (draws) => (doc, pages, ctx, font) => {

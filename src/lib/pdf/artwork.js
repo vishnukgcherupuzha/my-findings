@@ -19,6 +19,7 @@ const touch = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]
 const grow = (b, d) => [b[0] - d, b[1] - d, b[2] + d, b[3] + d];
 const NEAR = 40; // points around the eraser that are looked at to recognise a pattern of small blocks
 const MAX_MARKS = 200_000;
+const FAR = 1e6; // no page reaches this far, and much further out adding 1 to a number no longer changes it
 
 /** Does a straight line pass through the box? */
 function crosses([x0, y0, x1, y1], b) {
@@ -80,7 +81,7 @@ class Finder {
     for (const p of parts) {
       if (p.slanted || p.curves.length) continue;
       if (filled && p.lines > 12) { if (p.hit) { this.found = true; return; } continue; } // blocks joined into one outline
-      for (const b of filled ? [p.box] : p.edges) if (this.marks.length < MAX_MARKS && near.some((t) => touch(t, grow(b, 0.01)))) this.marks.push(cut(b, clip));
+      for (const b of filled ? [p.box] : p.edges) if (this.marks.length < MAX_MARKS && near.some((t) => touch(t, grow(b, 0.01)))) { const mark = cut(b, clip); if (mark.every((v) => Math.abs(v) <= FAR)) this.marks.push(mark); }
     }
   }
 
