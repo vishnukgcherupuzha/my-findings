@@ -23,7 +23,7 @@ for (const t of TUTORIALS) {
   });
 }
 
-test("the tutorials grid and the PDF editor show only Linemend videos", async ({ page }) => {
+test("the tutorials grid shows only Linemend videos and the PDF editor keeps its full tutorial", async ({ page }) => {
   const pdf = tutorialsFor("pdf");
   await page.goto("/tools/pdf/tutorials");
   await expect(page.locator("h1")).toHaveText("Linemend tutorials");
@@ -31,7 +31,7 @@ test("the tutorials grid and the PDF editor show only Linemend videos", async ({
   await page.locator(".tut-card").first().click();
   await expect(page).toHaveURL(new RegExp(`${tutorialUrl(pdf[0])}$`));
   await page.goto("/tools/pdf/pdf-editor");
-  await expect(page.locator(".ta-video")).toHaveAttribute("data-video", pdf[0].id);
+  await expect(page.locator(".ta-video")).toHaveAttribute("data-video", pdf.find((v) => v.slug === "full-pdf-editor-tutorial").id);
 });
 
 for (const category of ["image", "privacy"]) {
@@ -57,9 +57,9 @@ test("home page shows each video under its brand and Linemend nav has Tutorials"
   await expect(page.locator('.lm-nav a.nav-link', { hasText: "Tutorials" })).toHaveAttribute("href", "/tools/pdf/tutorials");
 });
 
-test("pdf hub and editor link to tutorials", async ({ page }) => {
-  for (const url of ["/tools/pdf", "/tools/pdf/pdf-editor"]) {
+test("pdf hub links to the tutorials and the editor to its full tutorial", async ({ page }) => {
+  for (const [url, href] of [["/tools/pdf", "/tools/pdf/tutorials"], ["/tools/pdf/pdf-editor", "/tools/pdf/tutorials/full-pdf-editor-tutorial"]]) {
     await page.goto(url);
-    await expect(page.locator('a[href="/tools/pdf/tutorials"]:visible').first()).toBeVisible();
+    await expect(page.locator(`a[href="${href}"]:visible`).first()).toBeVisible();
   }
 });
