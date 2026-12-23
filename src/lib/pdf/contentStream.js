@@ -8,6 +8,8 @@ const KNOWN = new Set([...OPERATORS, "true", "false", "null"]);
 // Every prefix of an operator, so run-together ones ("ETBT") split the way PDF.js splits them.
 const PREFIX = new Set([...KNOWN].flatMap((o) => Array.from(o, (_, i) => o.slice(0, i + 1))));
 
+const MAX_NESTING = 200, MAX_NUMBER = 400; // arrays in arrays, and characters in one number: real files stay far below
+
 export class ContentError extends Error {}
 
 const isRegular = (c) => c !== undefined && !WS.has(c) && !DELIM.has(c);
@@ -75,7 +77,8 @@ export function parseContent(b) {
   }
 
   /** One object or bare word. @returns {Arg|null} */
-  function next() {
+  function next(depth = 0) {
+    if (depth > MAX_NESTING) throw new ContentError("nested too deeply");
     skip();
     if (i >= n) return null;
     const s = i, c = b[i];
@@ -90,7 +93,7 @@ export function parseContent(b) {
         skip();
         if (i >= n) throw new ContentError("unterminated array or dictionary");
         if (dict ? b[i] === 62 && b[i + 1] === 62 : b[i] === 93) { i += dict ? 2 : 1; break; }
-        items.push(next());
+        items.push(next(depth + 1));
       }
       return done(dict ? "dict" : "arr", items);
     }
@@ -99,6 +102,7 @@ export function parseContent(b) {
       while (b[i] === 43 || b[i] === 45) i++;
       const digits = i;
       while ((b[i] >= 48 && b[i] <= 57) || b[i] === 46) i++;
+      if (i - digits > MAX_NUMBER) throw new ContentError("impossible number");
       const t = String.fromCharCode(...b.subarray(digits, i));
       while (b[i] === 45) while ((b[i] >= 48 && b[i] <= 57) || b[i] === 45) i++; // "12-34" reads as 12
       return done("num", (b[start] === 45 ? -1 : 1) * (parseFloat(t) || 0));
@@ -127,8 +131,10 @@ export function parseContent(b) {
     const cs = get("CS", "ColorSpace"), mask = get("IM", "ImageMask")?.v === "true";
     const comps = mask ? 1 : { G: 1, DeviceGray: 1, RGB: 3, DeviceRGB: 3, CMYK: 4, DeviceCMYK: 4 }[cs?.v];
     if (!get("F", "Filter") && comps) {
-      const bits = mask ? 1 : get("BPC", "BitsPerComponent")?.v ?? 8;
-      i += Math.ceil((get("W", "Width").v * comps * bits) / 8) * get("H", "Height").v;
+      const bits = mask ? 1 : get("BPC", "BitsPerComponent")?.v ?? 8, w = get("W", "Width")?.v, h = get("H", "Height")?.v;
+      const size = [w, h, bits].every((v) => Number.isSafeInteger(v) && v >= 0) ? Math.ceil((w * comps * bits) / 8) * h : NaN;
+      if (!(size <= n - i)) throw new ContentError("inline image with an impossible size");
+      i += size;
     }
     for (; i < n; i++) {
       if (b[i] !== 69 || b[i + 1] !== 73 || isRegular(b[i + 2]) || !WS.has(b[i - 1])) continue;
@@ -141,8 +147,9 @@ export function parseContent(b) {
   const ops = [];
   let args = [];
   for (;;) {
-    const t = next();
+    const from = i, t = next();
     if (!t) break;
+    if (i <= from) throw new ContentError("no progress"); // never read the same bytes twice
     if (t.k !== "word" || t.v === "true" || t.v === "false" || t.v === "null") { args.push(t); continue; }
     if (t.v === "BI") inlineImage();
     ops.push({ op: t.v, args, s: args[0]?.s ?? t.s, e: i });

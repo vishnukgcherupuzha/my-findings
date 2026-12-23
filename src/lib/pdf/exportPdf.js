@@ -4,11 +4,12 @@
 //
 // The parts: pageTree.js (order of pages and all that refers to them), contentEdit.js (text in the original),
 // itemLayout.js (where letters go) and drawItems.js (drawing what is new, moved or restyled).
-import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRef, PDFStream, PDFString, StandardFonts, decodePDFRawStream } from "pdf-lib";
+import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRef, PDFStream, StandardFonts } from "pdf-lib";
 import { rotateModel } from "../../components/tools/pdf-editor/rotate.js";
 import { UnsafePage, openPageText, stateBalance, verifyPageText, withoutText } from "./contentEdit.js";
 import { Layer, Shelf, parseColor } from "./drawItems.js";
 import { layoutItem, standardFont } from "./itemLayout.js";
+import { cutElement, dropPrivateCopies, keptWords, lostPiece, removedWords, xmpOf, xmpStream } from "./keptWords.js";
 import { PageTree } from "./pageTree.js";
 import { pruneObjects } from "./pruneObjects.js";
 import { isEncrypted, rewritePdf, unlockPdf } from "./qpdf.js";
@@ -68,6 +69,16 @@ const inItem = (it) => {
   return (x, y) => { const dx = x - it.x, dy = y - it.y, u = dx * cos - dy * sin, v = dx * sin + dy * cos; return u >= 0 && v >= 0 && u <= it.w && v <= it.h; };
 };
 
+/** How much of a box the erasers cover: "whole", "part", or null when they touch no more than its edge. */
+function coverage([x1, y1, x2, y2], erasers) {
+  const inside = erasers.map(inItem), hit = (x, y) => inside.some((f) => f(x, y)), w = x2 - x1, h = y2 - y1, edge = Math.min(4, w * 0.2, h * 0.2);
+  const spots = (inset, n) => Array.from({ length: n * n }, (_, i) => hit(x1 + inset + ((w - 2 * inset) * (i % n)) / (n - 1), y1 + inset + ((h - 2 * inset) * Math.floor(i / n)) / (n - 1)));
+  if (spots(Math.min(1, edge), 12).every(Boolean)) return "whole";
+  // A thin eraser can fit between the spots, so look at it from both sides.
+  const inner = [x1 + edge, y1 + edge, x2 - edge, y2 - edge];
+  return spots(edge, 24).some(Boolean) || erasers.some((e) => !e.angle && touch([e.x, e.y, e.x + e.w, e.y + e.h], inner)) ? "part" : null;
+}
+
 /** What has to happen to a page of the original. */
 function planPage(p) {
   const pairs = originals(p), byId = new Map(pairs.map((pair) => [keyOf(pair[1]), pair])), used = new Set(), over = [];
@@ -96,7 +107,6 @@ function planPage(p) {
 const apply = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 const invert = ([a, b, c, d, e, f]) => { const k = a * d - b * c; return [d / k, -b / k, -c / k, a / k, (c * f - d * e) / k, (b * e - a * f) / k]; };
 const numbers = (a) => (a instanceof PDFArray ? a.asArray().map((_, i) => a.lookup(i)).map((v) => (v instanceof PDFNumber ? v.asNumber() : NaN)) : []);
-const stringOf = (v) => (v instanceof PDFString || v instanceof PDFHexString ? v.decodeText() : "");
 const subtype = (a) => a.lookup(N("Subtype"))?.decodeText?.() ?? "";
 const real = (v) => v.map((x) => x.toFixed(6).replace(/\.?0+$/, "")).join(" ");
 
@@ -134,7 +144,27 @@ const qpdfUrl = async () => (inBrowser ? (await import("@neslinesli93/qpdf-wasm/
 /** What the user should know before downloading. Throws QpdfError "wrong-password". */
 export async function inspectSource(/** @type {Uint8Array} */ bytes, /** @type {string} */ password, /** @type {string} */ wasmUrl) {
   const encrypted = isEncrypted(bytes), doc = await PDFDocument.load(await unlocked(bytes, password, wasmUrl), LOAD);
-  return { encrypted, signed: signatures(doc).length > 0 };
+  return { encrypted, signed: signatures(doc).length > 0, pageCount: doc.getPageCount() };
+}
+
+/** Is the document still what was opened, so that the original can be passed on as it is? `count`: the original's pages. */
+export const isUnchanged = (model, count) => !model.renamed && model.pages.length === count
+  && model.pages.every((p, i) => p.src?.index === i && !turned(p.src.rot) && !isReflowed(p) && !planPage(p).touched);
+
+const noNotes = () => ({ pictureText: 0, picturePages: [], keptWords: [], lostExtras: { pages: [], kinds: [] }, erasedExtras: { pages: [], kinds: [] }, coveredPages: [], filledFields: false });
+
+/**
+ * The editor numbers pages the way PDF.js finds them, the file is changed with pdf-lib. In damaged files they can see different
+ * pages, or the same one twice: then the wrong page would be changed or deleted.
+ */
+async function samePages(doc, pdf) {
+  const pages = doc.getPages();
+  if (pages.length !== pdf.numPages || new Set(pages.map((p) => p.ref)).size !== pages.length) return false;
+  for (const [i, { ref }] of pages.entries()) {
+    const at = (await pdf.getPage(i + 1)).ref;
+    if (at?.num !== ref.objectNumber || at.gen !== ref.generationNumber) return false;
+  }
+  return true;
 }
 
 /** Any picture the browser can show -> PNG. */
@@ -151,62 +181,42 @@ async function toPng(src) {
   return new Uint8Array(await blob.arrayBuffer());
 }
 
-/* ---------- removed words that may live on elsewhere ---------- */
+/* ---------- words that are gone, and words that are left ---------- */
 
-const plain = (s) => s.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
-/** The words of `before` that are no longer in `after`. */
-function lostWords(before, after = "") {
-  const a = plain(before).split(" "), b = plain(after).split(" ");
-  while (a.length && b.length && a[0] === b[0]) { a.shift(); b.shift(); }
-  while (a.length && b.length && a.at(-1) === b.at(-1)) { a.pop(); b.pop(); }
-  return a.join(" ");
+/** The text of an item that isn't under an eraser, word by word. Where the letters are is only roughly known. */
+function shownText({ it, o, gone, erasers }) {
+  if (gone) return "";
+  if (it.type === "table") return erasers ? "" : it.cells.flat().map((c) => (typeof c === "string" ? c : c?.text ?? "")).join("\n");
+  if (it.type !== "text") return "";
+  if (!erasers) return it.text;
+  if (it.text.includes("\n") || it.w) return "";
+  const inside = erasers.map(inItem), a = ((it.angle || 0) * Math.PI) / 180, chars = Math.max(1, it.text.length);
+  const wide = (o ? (o.tw * it.size * chars) / (o.size * Math.max(1, o.text.length)) : chars * it.size * 0.6) / chars;
+  const hidden = (i) => [0.2, 0.5, 0.8].some((v) => { const x = (i + 0.5) * wide, y = v * it.size; return inside.some((f) => f(it.x + x * Math.cos(a) - y * Math.sin(a), it.y + x * Math.sin(a) + y * Math.cos(a))); });
+  return it.text.replace(/\S+/g, (w, at) => (Array.from(w, (_, i) => hidden(at + i)).some(Boolean) ? " " : w));
 }
-
-const metadata = (doc) => {
-  const meta = doc.catalog.lookup(N("Metadata"));
-  try { return meta instanceof PDFStream ? new TextDecoder().decode(decodePDFRawStream(/** @type {any} */ (meta)).decode()) : ""; } catch { return ""; }
-};
-const xml = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 
 /** Files keep their title in two places. */
 function retitle(doc, title) {
   doc.setTitle(title);
-  const old = metadata(doc);
+  const old = doc.catalog.lookup(N("Metadata")), xml = title.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   if (!old) return;
-  const now = old.replace(/<dc:title\b[^>]*?(?:\/>|>[\s\S]*?<\/dc:title>)/g, () => `<dc:title><rdf:Alt><rdf:li xml:lang="x-default">${xml(title)}</rdf:li></rdf:Alt></dc:title>`)
-    .replace(/\bdc:title=(["'])[\s\S]*?\1/g, () => `dc:title="${xml(title).replace(/"/g, "&quot;")}"`);
-  if (now !== old) doc.catalog.set(N("Metadata"), doc.context.register(doc.context.stream(new TextEncoder().encode(now), { Type: "Metadata", Subtype: "XML" })));
-}
-
-/** Places the editor doesn't change that still hold words the user removed. `title`: the one the user has just given, if any. */
-function wordsKept(doc, lost, title) {
-  const wanted = lost.filter((w) => w.length > 3 || /\d/.test(w));
-  if (!wanted.length) return [];
-  const { catalog, context } = doc, holds = (s) => { const t = plain(s); return !!t && wanted.some((w) => t.includes(w) || (t.length > 3 && w.includes(t))); };
-  const out = [], seen = new Set();
-  const marks = (ref) => {
-    for (let o = context.lookup(ref); o instanceof PDFDict && !seen.has(o); o = o.lookup(N("Next"))) {
-      seen.add(o);
-      if (holds(stringOf(o.lookup(N("Title")))) || (o.get(N("First")) && marks(o.get(N("First"))))) return true;
-    }
-    return false;
-  };
-  const root = catalog.lookup(N("Outlines"));
-  if (root instanceof PDFDict && root.get(N("First")) && marks(root.get(N("First")))) out.push("bookmarks");
-  const info = context.lookup(context.trailerInfo.Info);
-  const about = [...metadata(doc).matchAll(/<rdf:li[^>]*>([^<]*)<|<pdf:Keywords>([^<]*)</g)].map((m) => m[1] ?? m[2]).filter((s) => title === undefined || s !== xml(title));
-  if (["Title", "Subject", "Keywords"].some((k) => (k !== "Title" || title === undefined) && info instanceof PDFDict && holds(stringOf(info.lookup(N(k))))) || about.some(holds)) out.push("title");
-  if (doc.getPages().some((p) => { const a = p.node.lookup(N("Annots")); return a instanceof PDFArray && a.asArray().some((r) => { const d = context.lookup(r); return d instanceof PDFDict && holds(stringOf(d.lookup(N("Contents")))); }); })) out.push("comments");
-  if (fieldsOf(doc).some(({ f }) => holds(stringOf(f.lookup(N("V")))))) out.push("form fields");
-  return out;
+  const now = cutElement(xmpOf(old), "dc:title", `<dc:title><rdf:Alt><rdf:li xml:lang="x-default">${xml}</rdf:li></rdf:Alt></dc:title>`);
+  if (!now) { doc.catalog.delete(N("Metadata")); return; } // broken, and the old title can't be told from the rest
+  const rest = now.rest.split(/\bdc:title=/).map((part, i) => {
+    if (!i) return part;
+    const end = part.indexOf(part[0], 1);
+    return `dc:title="${xml}"${end < 0 ? part : part.slice(end + 1)}`;
+  }).join("");
+  if (now.cut.length || rest !== now.rest) doc.catalog.set(N("Metadata"), doc.context.register(xmpStream(doc, rest)));
 }
 
 /* ---------- drawing ---------- */
 
 /** Draws items on a layer, choosing how each piece of text is best kept. */
 class Painter {
-  constructor(layer, { shelf, renderText, liftFor, penFor, notes, asPicture }) {
-    Object.assign(this, { layer, shelf, renderText, liftFor, penFor, notes, asPicture });
+  constructor(layer, { shelf, renderText, liftFor, penFor, notes, asPicture, onCovered }) {
+    Object.assign(this, { layer, shelf, renderText, liftFor, penFor, notes, asPicture, onCovered });
     this.widthOf = (name, s, size) => { try { return this.shelf.fonts.get(name).widthOfTextAtSize(s, size); } catch { return s.length * size * 0.5; } };
   }
 
@@ -294,6 +304,7 @@ class Painter {
     // 4. A sharp picture, with invisible letters on top so that it can still be selected and searched.
     const pic = await this.renderText?.(it);
     if (!pic) throw new Error("Some text could not be drawn");
+    if (this.covers) this.onCovered?.(); // the picture has all of the text
     if (!exact) this.notes.pictureText++;
     return finish([await layer.picture(pic.png, pic.x, pic.y, pic.w, pic.h), ...layer.ghost(it, shown)], false);
   }
@@ -310,6 +321,7 @@ class Painter {
       const dx = c.x + pad + line / 2, dy = c.y + pad + line / 2;
       const pic = await this.renderText?.({ ...cell, w: c.w - 2 * pad - line + 1, align: "left" });
       if (!pic) throw new Error("Some text could not be drawn");
+      if (this.covers) this.onCovered?.();
       this.notes.pictureText++;
       body.push(await layer.picture(pic.png, dx + pic.x, dy + pic.y, pic.w, pic.h), ...layer.ghost(cell, lines));
     }
@@ -339,12 +351,12 @@ class Build {
 
   async run() {
     const { model, bytes, onProgress } = this;
-    this.notes = { pictureText: 0, picturePages: [], keptWords: [] };
+    this.notes = noNotes();
     this.doc = bytes ? await PDFDocument.load(bytes, LOAD) : await PDFDocument.create({ updateMetadata: false });
     this.ctx = this.doc.context;
     this.shelf = new Shelf(this.doc, this.convertImage);
     this.tree = bytes ? new PageTree(this.doc) : null;
-    this.checks = []; this.lost = []; this.readers = new Map(); this.lifts = new Map();
+    this.checks = []; this.unsure = false; this.erased = { words: [], fields: new Set() }; this.plainForms = { made: new Map(), left: 3e7 }; this.readers = new Map(); this.lifts = new Map();
     this.sources = this.tree ? [...this.tree.pages] : [];
     const isOriginal = (p) => !!p.src && p.src.index < this.sources.length;
     const plans = model.pages.map((p) => (isOriginal(p) ? planPage(p) : null));
@@ -372,16 +384,160 @@ class Build {
     await this.shelf.finish();
     if (!this.tree) this.doc.setTitle(model.title || "Document");
     this.tree?.finish();
+    let renamed = false;
     if (this.tree) {
       const form = this.doc.catalog.lookup(N("AcroForm"));
       if (form instanceof PDFDict) form.delete(N("XFA")); // a second copy of the form, with the old pages and values
       dropSignatures(this.doc);
       const title = model.renamed ? (model.title || "").trim() : undefined;
       if (title !== undefined) retitle(this.doc, title);
-      this.notes.keptWords = wordsKept(this.doc, this.lost, title);
+      renamed = title !== undefined;
+      dropPrivateCopies(this.doc);
     }
     pruneObjects(this.doc);
+    if (this.tree) {
+      const { removed, visible } = await this.words(plans), holds = removedWords(removed, visible);
+      const fields = fieldsOf(this.doc), found = holds ? [...(this.unsure ? ["other pages"] : []), ...keptWords(this.doc, holds, renamed)] : [];
+      // An erased field can be shown in other places too, and then keeps its value.
+      if (fields.some(({ f }) => this.erased.fields.has(f)) && !found.includes("form fields")) found.push("form fields");
+      this.notes.keptWords = found;
+      this.notes.filledFields = fields.some(({ f, type }) => (type === N("Tx") || type === N("Ch")) && !!/** @type {any} */ (f.lookup(N("V")))?.decodeText?.().trim());
+    }
     return this.doc.save({ useObjectStreams: true, updateFieldAppearances: false });
+  }
+
+  /** All text that the original had and the result doesn't show the same way, and all text it does show. */
+  async words(plans) {
+    const visible = [], now = new Map(), removed = [];
+    this.model.pages.forEach((p, i) => {
+      for (const e of (plans[i] ?? planPage({ ...p, src: { rot: 0, items: [] } })).items) {
+        const s = shownText({ ...e, o: e.o ?? this.origin.get(e.it.oid)?.o });
+        visible.push(s);
+        if (e.it.type === "text" && e.it.oid != null) now.set(e.it.oid, [...(now.get(e.it.oid) ?? []), s]);
+      }
+    });
+    const pages = new Set(this.model.pages.flatMap((p) => p.src?.index ?? []));
+    for (const text of this.erased.words) removed.push({ text });
+    for (const { o } of this.origin.values()) {
+      const left = now.get(keyOf(o)) ?? [];
+      if (!left.includes(o.text)) removed.push({ text: o.text, piece: left.length ? lostPiece(o.text, left[0]) : o.text });
+    }
+    for (let i = 0; i < this.sources.length; i++) {
+      if (pages.has(i)) continue;
+      // Not in the result, or only as a picture: the editor's lines of this page are gone, so read them again.
+      try {
+        const page = await this.jsPage(i), { items } = await page.getTextContent();
+        const lines = [...items.map((t) => t.str + (t.hasEOL ? "\n" : "")).join("").split("\n"), ...(await page.getAnnotations()).flatMap((a) => (a.subtype === "FreeText" && a.textContent) || [])];
+        for (const text of lines) if (text.trim()) removed.push({ text, page: true });
+      } catch { /* its words can't be read by anyone */ }
+    }
+    return { removed, visible };
+  }
+
+  /** Where the page's pictures are, in its own units. */
+  async imagesOn(index) {
+    const { OPS, AnnotationMode, Util } = this.pdfjs, { fnArray, argsArray } = await (await this.jsPage(index)).getOperatorList({ annotationMode: AnnotationMode.DISABLE });
+    const draws = new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject, OPS.paintImageXObjectRepeat, OPS.paintImageMaskXObjectRepeat, OPS.paintImageMaskXObjectGroup, OPS.paintInlineImageXObjectGroup, OPS.paintSolidColorImageMask]);
+    const single = new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject, OPS.paintSolidColorImageMask]), stack = [], out = [];
+    let m = [1, 0, 0, 1, 0, 0];
+    fnArray.forEach((fn, i) => {
+      const args = argsArray[i];
+      if (fn === OPS.save || fn === OPS.beginGroup) stack.push(m);
+      else if (fn === OPS.paintFormXObjectBegin) { stack.push(m); if (args[0]) m = Util.transform(m, args[0]); }
+      else if (fn === OPS.restore || fn === OPS.endGroup || fn === OPS.paintFormXObjectEnd) m = stack.pop() ?? m;
+      else if (fn === OPS.transform) m = Util.transform(m, args);
+      else if (draws.has(fn)) out.push(single.has(fn) ? bound([[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => apply(m, x, y))) : [-Infinity, -Infinity, Infinity, Infinity]);
+    });
+    return out;
+  }
+
+  /** The eraser takes letters out, but it only covers pictures. Is one of them under it? */
+  async coversPicture(p, items) {
+    const erasers = items.filter((e) => isEraser(e.it));
+    if (!erasers.length) return false;
+    if (items.some((e, i) => e.it.type === "image" && items.slice(i + 1).some((x) => isEraser(x.it) && touch(x.area, e.area)))) return true;
+    const root = p.contOf ? this.model.pages.find((q) => q.id === p.contOf) : null, index = p.src?.index ?? p.from ?? root?.src?.index ?? root?.from;
+    if (index === undefined || !this.sources[index]) return !!p.bg;
+    try {
+      const images = await this.imagesOn(index);
+      if (!images.length) return false;
+      if (!p.src || isReflowed(p)) return true; // the picture may have moved
+      const toPx = invert(await this.spaceOf(p));
+      return images.some((b) => {
+        const px = b.every(Number.isFinite) ? bound([[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].map(([x, y]) => apply(toPx, x, y))) : b;
+        return erasers.some((e) => touch(e.area, px));
+      });
+    } catch { return true; }
+  }
+  drop(page, refs) { if (refs.length) { const gone = new Set(refs); this.tree.dropAnnots(page.node, (_, raw) => gone.has(raw)); } }
+  covered(i) { if (!this.notes.coveredPages.includes(i + 1)) this.notes.coveredPages.push(i + 1); }
+
+  /** Links whose own text was deleted, and that would stay behind as an invisible spot. */
+  deadLinks(p, plan, page, toPx) {
+    const area = ([a, b, c, d]) => Math.max(0, c - a) * Math.max(0, d - b), shared = (a, b) => area([Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]);
+    const pairs = originals(p), away = new Set([...plan.removed, ...plan.items.filter((e) => e.o && e.gone).map((e) => e.o)]);
+    if (!away.size) return;
+    const gone = pairs.filter(([, o]) => away.has(o)).map(([it, o]) => areaOf(it, it.angle ? undefined : o));
+    const left = plan.items.filter((e) => !e.gone && !isEraser(e.it)).map((e) => e.area);
+    this.tree.dropAnnots(page.node, (a) => {
+      const rect = numbers(a.lookup(N("Rect")));
+      if (subtype(a) !== "Link" || rect.length !== 4 || rect.some(Number.isNaN)) return false;
+      const box = bound([apply(toPx, rect[0], rect[1]), apply(toPx, rect[2], rect[3])]), whole = area(box);
+      return whole > 0 && gone.reduce((t, g) => t + shared(box, g), 0) > whole * 0.5 && !left.some((b) => shared(box, b) > whole * 0.05);
+    });
+  }
+
+  /**
+   * Form fields, stamps and comments are drawn above the page, so an eraser drawn on the page would not hide them. What it
+   * covers whole has to go; what it covers in part becomes part of the page, as the editor shows it: without any words.
+   * @param {Map<any, any>} notes typed-on notes whose lines are items of their own -> the original's
+   * @returns {{ whole: any[], part: any[], typed: Set<any> }} as listed on the page; `typed`: those of `notes`, the original's
+   */
+  underEraser(plan, page, toPx, notes) {
+    const erasers = plan.items.filter((e) => isEraser(e.it)).map((e) => e.it), list = page.node.lookup(N("Annots")), whole = [], part = [], typed = new Set();
+    if (!erasers.length || !(list instanceof PDFArray)) return { whole, part, typed };
+    for (const raw of list.asArray()) {
+      const a = this.ctx.lookup(raw);
+      if (!(a instanceof PDFDict) || subtype(a) === "Popup") continue;
+      const rect = numbers(a.lookup(N("Rect")));
+      if (rect.length !== 4 || rect.some(Number.isNaN)) continue;
+      const how = coverage(bound([[rect[0], rect[1]], [rect[2], rect[1]], [rect[0], rect[3]], [rect[2], rect[3]]].map(([x, y]) => apply(toPx, x, y))), erasers);
+      if (how && notes.has(raw)) typed.add(notes.get(raw));
+      else if (how === "whole") whole.push(raw); else if (how === "part" && subtype(a) !== "Link") part.push(raw);
+    }
+    // Answers to a comment go with it.
+    for (let more = true; more;) {
+      more = false;
+      for (const raw of list.asArray()) {
+        const to = this.ctx.lookup(raw)?.get?.(N("IRT"));
+        if (to && !whole.includes(raw) && !part.includes(raw) && (whole.includes(to) || part.includes(to))) { whole.push(raw); more = true; }
+      }
+    }
+    return { whole, part, typed };
+  }
+
+  /** Before erased annotations go: remember their words, and the fields whose value may have to stay for another place. */
+  noteErased(refs) {
+    for (const raw of refs) {
+      const a = this.ctx.lookup(raw);
+      this.erased.words.push(...["Contents", "T", "Subj"].map((k) => a.lookup(N(k))).filter((v) => subtype(a) !== "Widget" && v?.decodeText).map((v) => v.decodeText()));
+      if (subtype(a) !== "Widget") continue;
+      for (let f = a, d = 0; f instanceof PDFDict && d < 50; f = f.lookup(N("Parent")), d++) {
+        const v = f.lookup(N("V"));
+        if (!v) continue;
+        if (!(v instanceof PDFName)) this.erased.fields.add(f);
+        for (const x of v instanceof PDFArray ? v.asArray().map((_, i) => v.lookup(i)) : [v]) if (!(x instanceof PDFName) && x?.decodeText) this.erased.words.push(x.decodeText());
+        break;
+      }
+    }
+  }
+
+  /** Remember what a page that became a picture can't do any more. */
+  lose(i, annots, { pages, kinds: known } = this.notes.lostExtras) {
+    const kinds = annots.map((a) => ({ Widget: "form fields", Text: "sticky notes", Popup: "", Link: "", FreeText: "", Stamp: "stamps", FileAttachment: "attached files" })[subtype(a)] ?? (/** @type {any} */ (a.lookup(N("Contents")))?.decodeText?.().trim() ? "comments" : ""));
+    if (!kinds.some(Boolean)) return;
+    if (!pages.includes(i + 1)) pages.push(i + 1);
+    for (const k of kinds) if (k && !known.includes(k)) known.push(k);
   }
 
   /** A page of the original in PDF.js. */
@@ -448,8 +604,16 @@ class Build {
 
   async original(p, plan, page, i) {
     if (p.src.rot) page.node.set(N("Rotate"), PDFNumber.of(turned(page.getRotation().angle + p.src.rot)));
-    for (const e of plan.items) if (e.change === "text" || (e.lifted && e.o)) this.lost.push(lostWords(e.o.text, e.it.text));
-    for (const o of plan.removed) this.lost.push(lostWords(o.text));
+    if (await this.coversPicture(p, plan.items)) this.covered(i);
+    if (!isReflowed(p)) { // for those, see placeAnnots
+      const toPx = invert(await this.spaceOf(p));
+      this.deadLinks(p, plan, page, toPx);
+      const ids = new Set(plan.typed?.values()), here = await this.noteRefs(page, ids, p.src.index) ?? [];
+      plan.under = this.underEraser(plan, page, toPx, new Map(here.map((ref, k) => [ref, this.refOf([...ids][k])])));
+      this.noteErased([...plan.under.whole, ...plan.under.part]);
+      this.drop(page, plan.under.whole);
+      this.lose(i, plan.under.part.map((x) => this.ctx.lookup(x)), this.notes.erasedExtras);
+    }
     if (this.usesPicture(p, i)) return this.picturePage(p, plan, page, i);
     if (!plan.touched) return;
     if (!await this.editPage(p, plan, page, i)) return this.picturePage(p, plan, page, i);
@@ -457,13 +621,17 @@ class Build {
 
   /** Change the page itself. False if that isn't safe; the page is then as it was. */
   async editPage(p, plan, page, i) {
+    if (!stateBalance(this.doc, page)) return false; // nobody can say where something added to it would end up
     const { typed } = plan, gone = new Set(), changes = [], waiting = [];
     // A typed-on note is one annotation: if one of its lines changes, all of them are drawn on the page instead.
     const altered = (e) => e.lifted || e.gone || e.erasers || e.change !== "none";
     for (const e of plan.items) if (e.o && typed.has(e.o) && altered(e)) gone.add(typed.get(e.o));
     for (const o of plan.removed) if (typed.has(o)) gone.add(typed.get(o)); else changes.push({ item: o, text: null, invisible: true });
+    for (const id of typed.values()) if (plan.under.typed.has(this.refOf(id))) gone.add(id); // its frame is above the page too
     const notes = await this.noteRefs(page, gone, p.src.index);
     if (!notes) return false;
+    notes.push(...plan.under.part);
+    if (plan.under.part.some((x) => subtype(this.ctx.lookup(x)) === "Stamp")) this.covered(i);
 
     const draws = [];
     for (const [z, e] of plan.items.entries()) {
@@ -489,13 +657,14 @@ class Build {
           : await openPageText({ doc: this.doc, page, pdfjsPage: await this.jsPage(p.src.index), pdfjs: this.pdfjs });
         if (!reader) return false;
         result = reader.edit(changes);
+        this.unsure ||= !!result.unsure;
       } catch (e) {
         if (e instanceof UnsafePage) return false;
         throw e;
       }
       for (const w of waiting) if (!result.results[w.at].drawn) draws.push(w);
     }
-    const layer = new Layer(this.shelf, p.w, p.h), painter = this.painter(layer, false);
+    const layer = new Layer(this.shelf, p.w, p.h), painter = this.painter(layer, false, i);
     for (const { e } of draws.sort((a, b) => a.z - b.z)) await painter.draw(e.it, e.o && !typed.has(e.o) ? e.o : undefined, e.change, e.erasers);
     const under = notes.length ? this.flatten(page, notes) : [];
     const skip = this.attach(page, layer, await this.spaceOf(p), under);
@@ -504,16 +673,18 @@ class Build {
     return true;
   }
 
-  painter(layer, asPicture) {
-    return new Painter(layer, { shelf: this.shelf, renderText: this.renderText, notes: this.notes, asPicture, liftFor: (o) => (this.origin.has(keyOf(o)) ? this.liftOf(o) : null), penFor: (it) => this.penOf(it) });
+  painter(layer, asPicture, i) {
+    return new Painter(layer, { onCovered: () => this.covered(i), shelf: this.shelf, renderText: this.renderText, notes: this.notes, asPicture, liftFor: (o) => (this.origin.has(keyOf(o)) ? this.liftOf(o) : null), penFor: (it) => this.penOf(it) });
   }
+
+  refOf(id) { const m = /^(\d+)R(\d*)$/.exec(id); return m && PDFRef.of(+m[1], +(m[2] || 0)); }
 
   /** The annotations behind PDF.js's ids, on this page (which can be a copy). Null if one can't be told apart. */
   async noteRefs(page, ids, index) {
     if (!ids.size) return [];
     const from = this.sources[index].node.lookup(N("Annots")), here = page.node.lookup(N("Annots"));
     if (!(from instanceof PDFArray) || !(here instanceof PDFArray)) return null;
-    const wanted = [...ids].map((id) => { const m = /^(\d+)R(\d*)$/.exec(id); return m && PDFRef.of(+m[1], +(m[2] || 0)); });
+    const wanted = [...ids].map((id) => this.refOf(id));
     const found = wanted.map((ref) => {
       if (!ref) return null;
       if (here.asArray().includes(ref)) return ref;
@@ -527,7 +698,9 @@ class Build {
   flatten(page, refs) {
     const out = [];
     for (const ref of refs) {
-      const a = this.ctx.lookup(ref), ap = a.lookup(N("AP")), form = ap instanceof PDFDict ? ap.lookup(N("N")) : null, copy = withoutText(this.doc, form);
+      const a = this.ctx.lookup(ref), ap = a.lookup(N("AP")), looks = ap instanceof PDFDict ? ap.lookup(N("N")) : null;
+      if ((a.lookup(N("F"))?.asNumber?.() ?? 0) & 34) continue; // hidden, or only for print
+      const form = looks instanceof PDFDict ? looks.lookup(a.lookup(N("AS")) ?? N("Off")) : looks, copy = withoutText(this.doc, form, this.plainForms);
       const rect = numbers(a.lookup(N("Rect"))), box = form instanceof PDFStream ? numbers(form.dict.lookup(N("BBox"))) : [];
       if (!copy || rect.length !== 4 || box.length !== 4 || [...rect, ...box].some(Number.isNaN)) continue;
       const own = numbers(/** @type {any} */ (form).dict.lookup(N("Matrix"))), m = own.length === 6 ? own : [1, 0, 0, 1, 0, 0];
@@ -554,7 +727,9 @@ class Build {
     node.set(N("Resources"), res);
     const stream = (s) => ctx.register(ctx.flateStream(s)), body = parts.join("\n");
     if (instead) { node.set(N("Contents"), stream(body)); return name; }
-    const { open, extra } = stateBalance(this.doc, page), now = node.get(N("Contents")), list = ctx.lookup(now);
+    const balance = stateBalance(this.doc, page);
+    if (!balance) throw new UnsafePage("syntax", "the page's content can't be read"); // editPage has checked
+    const { open, extra } = balance, now = node.get(N("Contents")), list = ctx.lookup(now);
     const own = list instanceof PDFArray ? list.asArray() : now ? [now] : [];
     node.set(N("Contents"), ctx.obj([stream(`${"q ".repeat(extra + 1)}\n`), ...own, stream(`\n${"Q ".repeat(open + 1)}\n${body}`)]));
     return name;
@@ -565,7 +740,7 @@ class Build {
 
   /** Draw the whole page anew, on the editor's picture of it. */
   async picturePage(p, plan, page, i) {
-    const layer = new Layer(this.shelf, p.w, p.h), painter = this.painter(layer, true), space = await this.spaceOf(p);
+    const layer = new Layer(this.shelf, p.w, p.h), painter = this.painter(layer, true, i), space = await this.spaceOf(p);
     this.notes.picturePages.push(i + 1);
     await painter.background(p);
     for (const e of plan.items) if (!e.gone) await painter.draw(e.it, e.o ?? this.origin.get(e.it.oid)?.o, e.change, e.erasers);
@@ -575,15 +750,25 @@ class Build {
     this.tree.emptied.add(page.ref);
     if (isReflowed(p)) return; // see placeAnnots
     // The picture already shows the page's notes: typed-on text is drawn above, and see-through marks would show twice.
-    this.tree.dropAnnots(page.node, (a) => subtype(a) === "FreeText" || subtype(a) === "Highlight" || (a.lookup(N("CA"))?.asNumber?.() ?? 1) < 1);
+    this.drop(page, plan.under.part);
+    const flat = [];
+    this.tree.dropAnnots(page.node, (a) => {
+      const drop = subtype(a) === "FreeText" || subtype(a) === "Highlight" || (a.lookup(N("CA"))?.asNumber?.() ?? 1) < 1;
+      if (drop) flat.push(a);
+      return drop;
+    });
+    this.lose(i, flat);
   }
 
   /** A page that isn't in the original: blank, from a picture, or a continuation of a reflowed one. */
   async added(p, page, i) {
-    const layer = new Layer(this.shelf, p.w, p.h), painter = this.painter(layer, true);
+    const layer = new Layer(this.shelf, p.w, p.h), painter = this.painter(layer, true, i);
     if (p.bg) this.notes.picturePages.push(i + 1);
     await painter.background(p);
     const { items } = planPage({ ...p, src: { rot: 0, items: [] } });
+    if (await this.coversPicture(p, items)) this.covered(i);
+    const was = this.sources[p.from]?.node.lookup(N("Annots"));
+    if (was instanceof PDFArray) this.lose(i, was.asArray().map((r) => this.ctx.lookup(r)).filter((a) => a instanceof PDFDict));
     for (const e of items) if (!e.gone) await painter.draw(e.it, e.it.type === "text" ? this.origin.get(e.it.oid)?.o : undefined, e.change, e.erasers);
     const space = [PT, 0, 0, -PT, 0, p.h * PT];
     this.attach(page, layer, space, [], true);
@@ -606,7 +791,7 @@ class Build {
     const { model, ctx } = this;
     for (const [i, p] of model.pages.entries()) {
       if (!isOriginal(p) || !isReflowed(p)) continue;
-      const page = pages[i], annots = page.node.lookup(N("Annots")), all = annots instanceof PDFArray ? annots.asArray() : [], stay = [], away = new Set();
+      const page = pages[i], annots = page.node.lookup(N("Annots")), all = annots instanceof PDFArray ? annots.asArray() : [], stay = [], away = new Set(), erased = new Set();
       const back = await this.spaceOf(p), toPx = invert(back);
       for (const raw of all) {
         const a = ctx.lookup(raw);
@@ -620,7 +805,15 @@ class Build {
             if (j !== i && (q.contOf !== p.id || q.src || q.bg !== p.bg)) continue;
             const s = (q.slices || []).find((x) => !x.fill && mid >= x.sy && mid < x.sy + x.h);
             if (!s) continue;
-            const dy = s.y - s.sy, m = j === i ? back : [PT, 0, 0, -PT, 0, q.h * PT];
+            const dy = s.y - s.sy;
+            const under = coverage([px[0], px[1] + dy, px[2], px[3] + dy], q.items.filter((it) => !it.hidden && isEraser(it)));
+            if (under && !(under === "part" && kind === "Link")) {
+              this.noteErased([raw]);
+              if (under === "part") this.lose(j, [a], this.notes.erasedExtras);
+              erased.add(raw);
+              break;
+            }
+            const m = j === i ? back : [PT, 0, 0, -PT, 0, q.h * PT];
             a.set(N("Rect"), ctx.obj(bound([apply(m, px[0], px[1] + dy), apply(m, px[2], px[3] + dy)])));
             if (j === i) stay.push(raw);
             else {
@@ -635,6 +828,7 @@ class Build {
         }
         if (!placed) away.add(raw);
       }
+      this.lose(i, [...away].filter((r) => !erased.has(r)).map((r) => ctx.lookup(r)));
       this.tree.dropAnnots(page.node, (_, raw) => away.has(raw));
       page.node.set(N("Annots"), ctx.obj(stay));
       if (p.links?.length) this.addLinks(page, p.links, back);
@@ -653,8 +847,10 @@ class Build {
  * @param {(src: string) => Promise<Uint8Array>} [o.convertImage]  any picture -> PNG
  * @param {(done: number, total: number) => void} [o.onProgress]
  * @param {any} [o.pdfjs] @param {string} [o.wasmUrl]  only needed outside the browser
- * @returns {Promise<{ bytes: Uint8Array, notes: { pictureText: number, picturePages: number[], keptWords: string[], unlocked: boolean, signatureBroken: boolean } }>}
- *   keptWords: where removed words may still be ("bookmarks", "title", "comments", "form fields")
+ * @returns {Promise<{ bytes: Uint8Array, notes: { pictureText: number, picturePages: number[], keptWords: string[], lostExtras: { pages: number[], kinds: string[] }, erasedExtras: { pages: number[], kinds: string[] }, coveredPages: number[], filledFields: boolean, unlocked: boolean, signatureBroken: boolean } }>}
+ *   keptWords: where removed words may still be, see KINDS in keptWords.js, or "other pages". lostExtras: what pages that became
+ *   a picture lost. erasedExtras: what went because it was partly under the eraser. filledFields: the result has form fields
+ *   with a value, which the editor doesn't show. coveredPages: pages where the eraser hides part of a picture, which is still in the file
  */
 export async function exportPdf({ model, source, password, renderText, convertImage = toPng, onProgress, pdfjs, wasmUrl }) {
   const common = { model, renderText, convertImage, onProgress }, pictures = new Set();
@@ -662,19 +858,19 @@ export async function exportPdf({ model, source, password, renderText, convertIm
   /** Write the file again from nothing, so that no trace of the old content stays. The file is already right without it. */
   const rewritten = async (bytes) => { try { return await rewritePdf(bytes, { wasmUrl }); } catch { return bytes; } };
   if (!source) {
-    const build = new Build({ ...common, pictures });
-    return { bytes: await rewritten(await build.run()), notes: { ...build.notes, picturePages: [], unlocked: false, signatureBroken: false } };
+    const build = new Build({ ...common, pictures }), bytes = await rewritten(await build.run());
+    await countPages(bytes, model);
+    return { bytes, notes: { ...build.notes, picturePages: [], unlocked: false, signatureBroken: false } };
   }
 
   const locked = isEncrypted(source), bytes = await unlocked(source, password, wasmUrl);
-  const before = await PDFDocument.load(bytes, LOAD), signed = signatures(before).length > 0, count = before.getPageCount();
-  const untouched = !model.renamed && model.pages.length === count && model.pages.every((p, i) => p.src?.index === i && !turned(p.src.rot) && !isReflowed(p) && !planPage(p).touched);
-  if (untouched) return { bytes, notes: { pictureText: 0, picturePages: [], keptWords: [], unlocked: locked, signatureBroken: signed && locked } };
-
   pdfjs ??= await (await import("./engine/pdfjs.js")).loadPdfjs();
   const open = (data) => pdfjs.getDocument({ data: data.slice(), fontExtraProperties: true, isEvalSupported: false, verbosity: 0 }); // as in extractPdf
-  const task = open(bytes), pdf = await task.promise;
+  const before = await PDFDocument.load(bytes, LOAD), signed = signatures(before).length > 0, task = open(bytes);
   try {
+    const pdf = await task.promise;
+    if (isUnchanged(model, pdf.numPages)) return { bytes, notes: { ...noNotes(), unlocked: locked, signatureBroken: signed && locked } };
+    if (!await samePages(before, pdf) || model.pages.some((p) => p.src && !(p.src.index < pdf.numPages))) throw new Error("The pages of this file can't be told apart");
     for (;;) {
       const build = new Build({ ...common, bytes, pictures, pdf, pdfjs });
       const out = await rewritten(await build.run()), bad = await failures(out, build, open, pdfjs);
@@ -688,11 +884,10 @@ export async function exportPdf({ model, source, password, renderText, convertIm
 
 /** Read the finished file again: every changed page must have exactly the words it should. Returns the pages that don't. */
 async function failures(bytes, { checks, model }, open, pdfjs) {
-  if (!checks.length) return [];
   const task = open(bytes), bad = [];
   try {
-    const pdf = await task.promise, doc = await PDFDocument.load(bytes, LOAD);
-    if (doc.getPageCount() !== model.pages.length) throw new Error("The new file has the wrong number of pages");
+    const pdf = await task.promise, doc = await countPages(bytes, model);
+    if (!await samePages(doc, pdf)) throw new Error("The new file's pages can't be told apart");
     for (const { i, result, skip } of checks) {
       if (!await verifyPageText({ doc, page: doc.getPage(i), pdfjsPage: await pdf.getPage(i + 1), pdfjs, result, skip })) bad.push(i);
     }
@@ -700,4 +895,10 @@ async function failures(bytes, { checks, model }, open, pdfjs) {
     await task.destroy();
   }
   return bad;
+}
+
+async function countPages(bytes, model) {
+  const doc = await PDFDocument.load(bytes, LOAD);
+  if (doc.getPageCount() !== model.pages.length) throw new Error("The new file has the wrong number of pages");
+  return doc;
 }

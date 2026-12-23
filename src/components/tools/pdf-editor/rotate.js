@@ -19,7 +19,8 @@ export function rotateModel(p) {
   });
   const links = (p.links || []).map((l) => ({ url: l.url, x: R(H - l.y - l.h), y: R(l.x), w: l.h, h: l.w }));
   // The turned background has any reflow baked in, so it no longer matches the page in the original file: drop the link.
-  const src = p.src && !reflowed(p) ? { src: { ...p.src, rot: (p.src.rot + 90) % 360 } } : null;
+  // `from` only says which page it was, so that the export can tell what was lost.
+  const src = p.src && !reflowed(p) ? { src: { ...p.src, rot: (p.src.rot + 90) % 360 } } : p.src || p.from !== undefined ? { from: p.src?.index ?? p.from } : null;
   return { id: p.id, w: p.h, h: p.w, bg: p.bg, thumb: p.thumb, items, links, ...src };
 }
 

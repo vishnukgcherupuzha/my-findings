@@ -189,6 +189,42 @@ test("signed: warns before saving, and Cancel saves nothing", async ({ page }) =
   await Promise.all([page.waitForEvent("download"), warn.getByRole("button", { name: "Download anyway" }).click()]);
 });
 
+test("signed: still warns when the edits were already saved as something else", async ({ page, isMobile }) => {
+  test.skip(isMobile, "keyboard shortcut");
+  await open(page, "signed.pdf");
+  await retitle(page, "Changed");
+  await page.getByLabel("Document title").first().blur();
+  await Promise.all([page.waitForEvent("download"), page.keyboard.press("ControlOrMeta+s")]); // Download HTML
+  await expect(status(page)).toHaveText("Downloaded");
+  await button(page).click();
+  await expect(page.getByRole("alertdialog", { name: "Before you download" })).toContainText("digital signature");
+});
+
+test("a filled-in form field under the eraser is gone from the file", async ({ page, isMobile }) => {
+  test.skip(isMobile, "drawn with the mouse");
+  await open(page, "form.pdf");
+  const sheet = page.locator(".pe-page").first(), save = async () => {
+    const [file] = await Promise.all([page.waitForEvent("download"), button(page).click()]);
+    const doc = await getDocument({ data: new Uint8Array(await readFile(await file.path())), verbosity: 0 }).promise;
+    return (await (await doc.getPage(1)).getAnnotations()).map((a) => a.fieldValue);
+  };
+  await retitle(page, "Kept");
+  expect(await save()).toContain("Ada Lovelace");
+  await expect(page.locator(".pe-banner")).toContainText("filled-in form fields: the editor shows them empty");
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  await expect(page.locator(".pe-banner")).toHaveCount(0); // the page moves up when it goes
+  const box = await sheet.boundingBox(), k = box.width / 793.7; // zoom: the page is A4
+  await page.keyboard.press("e");
+  await page.mouse.move(box.x + 40 * k, box.y + 270 * k);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 300 * k, box.y + 310 * k);
+  await page.mouse.move(box.x + 470 * k, box.y + 345 * k);
+  await page.mouse.up();
+  await expect(page.locator(".pe-page").first().locator(".pe-it")).not.toHaveCount(0);
+  expect(await save()).not.toContain("Ada Lovelace");
+  await expect(page.locator(".pe-banner")).toHaveCount(0);
+});
+
 test("the file has the new words as text, not the old ones, and says when text became a picture", async ({ page, isMobile }) => {
   await open(page);
   const line = page.locator(".pe-page").first().locator(".pe-it.k-text").first();
@@ -210,8 +246,7 @@ test("the file has the new words as text, not the old ones, and says when text b
   const first = await text();
   expect(first).toContain("Signed copy");
   expect(first).not.toContain("Fixture");
-  await expect(page.locator(".pe-banner")).toHaveText("fixture.pdf was downloaded. Words you removed may still be in this PDF's hidden title details. The editor doesn't change those."); // the title is "fixture"
-  await page.getByRole("button", { name: "Dismiss" }).click(); // on a phone it covers the line
+  await expect(page.locator(".pe-banner")).toHaveCount(0); // the title is "fixture", but page 2 still says that too
   await type("മലയാളം");
   expect(await text()).not.toContain("Signed copy");
   await expect(page.locator(".pe-banner")).toContainText("One piece of text was saved as a picture");

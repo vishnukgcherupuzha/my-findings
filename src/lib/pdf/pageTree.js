@@ -58,6 +58,9 @@ export class PageTree {
         const node = PDFPageLeaf.withContextAndParent(ctx, rootRef);
         node.set(N("MediaBox"), ctx.obj([0, 0, ...e.size]));
         node.set(N("Resources"), ctx.obj({}));
+        // What isn't set here would come from the original's page tree.
+        node.set(N("CropBox"), ctx.obj([0, 0, ...e.size]));
+        node.set(N("Rotate"), PDFNumber.of(0));
         return ctx.register(node);
       }
       const page = pages[e.index];

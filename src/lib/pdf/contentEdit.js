@@ -324,9 +324,16 @@ const mapped = new WeakMap();
 function mappedCodes(stream) {
   if (!mapped.has(stream)) {
     const text = Array.from(decode(stream), (c) => String.fromCharCode(c)).join(""), out = [];
-    for (const [, kind, body] of text.matchAll(/beginbf(char|range)([\s\S]*?)endbf/g)) {
-      const items = [...body.matchAll(/\[[^\]]*\]|<([^>]*)>/g)].map((m) => parseInt((m[1] ?? "").replace(/\s/g, ""), 16));
-      const step = kind === "char" ? 2 : 3;
+    for (let at = text.indexOf("beginbf"), end; at >= 0 && (end = text.indexOf("endbf", at)) >= 0; at = text.indexOf("beginbf", end)) {
+      const items = [], step = text.startsWith("char", at + 7) ? 2 : 3;
+      for (let i = at; i < end; i++) {
+        const close = text[i] === "[" ? "]" : text[i] === "<" ? ">" : "";
+        if (!close) continue;
+        const to = text.indexOf(close, i);
+        if (to < 0 || to > end) break;
+        items.push(close === ">" ? parseInt(text.slice(i + 1, to).replace(/\s/g, ""), 16) : NaN);
+        i = to;
+      }
       for (let i = 0; i + step <= items.length; i += step) out.push([items[i], items[i + step - 2]]);
     }
     mapped.set(stream, out);
@@ -592,10 +599,12 @@ function planSpokenText(doc, removed, oldTexts) {
   return jobs;
 }
 
-/** Is this form drawn by anything except the invocations already accounted for on this page? */
+/** Is this form drawn by anything except the invocations already accounted for on this page? "unsure": something can't be read. */
 function usedElsewhere(doc, page, ref) {
   const { context } = doc, seen = new Set();
-  const draws = (res, bytes) => {
+  let unsure = false;
+  const draws = (res, bytes) => { try { return drawn(res, bytes); } catch { unsure = true; return false; } };
+  const drawn = (res, bytes) => {
     const x = sub(res, "XObject");
     if (!x) return false;
     const names = new Map(x.entries().map(([k, v]) => [k.decodeText(), v]));
@@ -629,7 +638,7 @@ function usedElsewhere(doc, page, ref) {
       }
     }
   }
-  return false;
+  return unsure && "unsure";
 }
 
 /** Writes the edited streams back. Forms that are also drawn elsewhere are copied first. */
@@ -640,7 +649,7 @@ function writeBack(doc, page, ctxs) {
   const left = new Map(); // form ref -> placements on this page that stay as they are
   for (const c of ctxs) if (c.parent && !dirty.has(c)) left.set(c.ref, (left.get(c.ref) || 0) + 1);
   const claimed = new Set();
-  let n = 0;
+  let n = 0, unsure = false;
   // Children come after their parents in `ctxs`, so go backwards.
   for (const ctx of [...ctxs].reverse()) {
     if (!dirty.has(ctx)) continue;
@@ -663,10 +672,14 @@ function writeBack(doc, page, ctxs) {
     for (const [k, v] of ctx.form.dict.entries()) if (!["Length", "Filter", "DecodeParms", "PieceInfo"].includes(k.decodeText())) dict[k.decodeText()] = v;
     dict.Resources = ctx.added || !ctx.form.dict.has(N("Resources")) ? res : ctx.form.dict.get(N("Resources"));
     const stream = context.flateStream(bytes, dict);
-    if (ctx.ref instanceof PDFRef && !claimed.has(ctx.ref) && !left.get(ctx.ref) && !usedElsewhere(doc, page, ctx.ref)) {
-      claimed.add(ctx.ref);
-      context.assign(ctx.ref, stream);
-      continue;
+    if (ctx.ref instanceof PDFRef && !claimed.has(ctx.ref) && !left.get(ctx.ref)) {
+      const used = usedElsewhere(doc, page, ctx.ref);
+      if (!used) {
+        claimed.add(ctx.ref);
+        context.assign(ctx.ref, stream);
+        continue;
+      }
+      if (used === "unsure") unsure = true;
     }
     if (ctx.ref instanceof PDFRef) claimed.add(ctx.ref);
     const taken = sub(ctx.parent.res, "XObject");
@@ -675,7 +688,12 @@ function writeBack(doc, page, ctxs) {
     (ctx.parent.added ||= []).push([name, context.register(stream), ctx.op]);
     ctx.parent.edits.push({ s: ctx.op.s, e: ctx.op.e, text: `/${name} Do` });
   }
+  return unsure;
 }
+
+const unsafe = (e) => (e instanceof UnsafePage ? e : new UnsafePage(e instanceof ContentError ? "syntax" : "unreadable", e?.message));
+/** Whatever goes wrong in `fn` means that the page can't be changed safely, not that the export has to stop. */
+const guarded = (fn) => (...args) => { try { return fn(...args); } catch (e) { throw unsafe(e); } };
 
 /** Reads a page: `lines` can be matched to editor items. Throws UnsafePage. */
 async function readPage(doc, page, pdfjsPage, pdfjs) {
@@ -684,8 +702,7 @@ async function readPage(doc, page, pdfjsPage, pdfjs) {
     const { shows, ctxs } = replay(doc, page, shown);
     return { shows, ctxs, text };
   } catch (e) {
-    if (e instanceof UnsafePage) throw e;
-    throw new UnsafePage(e instanceof ContentError ? "syntax" : "unreadable", e?.message);
+    throw unsafe(e);
   }
 }
 
@@ -753,7 +770,7 @@ function liftLine(line, item, shows, viewTransform) {
 export async function openPageText({ doc, page, pdfjsPage, pdfjs }) {
   const { shows, ctxs, text } = await readPage(doc, page, pdfjsPage, pdfjs);
   const view = pdfjsPage.getViewport({ scale: CSS_SCALE });
-  const { runs, glyphs } = alignRuns(shows, text, view, pdfjsPage.view, pdfjs.Util);
+  const { runs, glyphs } = guarded(() => alignRuns(shows, text, view, pdfjsPage.view, pdfjs.Util))();
   const lineOf = (item, taken) => {
     const hit = findLine(runs, item, taken);
     if (hit.runs.some((r) => !r.placed)) throw new UnsafePage("position", "position differs from PDF.js");
@@ -764,10 +781,10 @@ export async function openPageText({ doc, page, pdfjsPage, pdfjs }) {
   return {
     /** How to draw one of the page's lines elsewhere, or null. Changes nothing. */
     lift(item) {
-      try { return liftLine(lineOf(item, new Set()).line, item, shows, view.transform); } catch (e) { if (e instanceof UnsafePage) return null; throw e; }
+      try { return liftLine(lineOf(item, new Set()).line, item, shows, view.transform); } catch { return null; }
     },
     /** See editPageText. A page can be changed once. */
-    edit(changes) {
+    edit: guarded((changes) => {
       const taken = new Set(), copies = [], touched = new Set(), removed = new Set(), inserts = new Map();
       const lines = changes.map(({ item }) => {
         const hit = lineOf(item, taken);
@@ -808,9 +825,9 @@ export async function openPageText({ doc, page, pdfjsPage, pdfjs }) {
       const expected = shows.flatMap((s) => s.els.filter((e) => e.g && !removed.has(e) && isInk(e)).map(trace));
       for (const job of jobs) job();
       for (const [rec, t] of edits) rec.ctx.edits.push({ s: rec.op.s, e: rec.op.e, text: t });
-      writeBack(doc, page, ctxs);
-      return { ok: true, results, expected };
-    },
+      const unsure = writeBack(doc, page, ctxs);
+      return { ok: true, results, expected, unsure };
+    }),
   };
 }
 
@@ -868,7 +885,7 @@ export async function verifyPageText({ doc, page, pdfjsPage, pdfjs, result: { ex
   }
 }
 
-/** How many saved states a page's own content leaves open (`open`) or closes too often (`extra`). */
+/** How many saved states a page's own content leaves open (`open`) or closes too often (`extra`). Null: it can't be read. */
 export function stateBalance(doc, page) {
   let depth = 0, low = 0;
   try {
@@ -876,15 +893,24 @@ export function stateBalance(doc, page) {
       if (op === "q") depth++;
       else if (op === "Q") low = Math.min(low, --depth);
     }
-  } catch { return { open: 0, extra: 0 }; }
+  } catch { return null; }
   return { open: depth - low, extra: -low };
 }
 
-/** A copy of a form without its text (`null` if it can't be read). @returns {any} */
-export function withoutText(doc, form, depth = 0) {
-  if (!(form instanceof PDFStream) || depth > MAX_FORM_DEPTH) return null;
+/**
+ * A copy of a form without its text (`null` if it can't be read).
+ * @param {any} doc @param {any} form
+ * @param {{ made: Map<any, any>, left: number }} [state] forms already copied, and how many bytes may still be read: forms can
+ *   use each other so often that following every path would never end. Share it between calls.
+ * @returns {any}
+ */
+export function withoutText(doc, form, state = { made: new Map(), left: 3e7 }, depth = 0) {
+  if (!(form instanceof PDFStream) || depth > MAX_FORM_DEPTH || state.left <= 0) return null;
+  if (state.made.has(form)) return state.made.get(form);
+  state.made.set(form, null); // a form that draws itself
   try {
     const { context } = doc, bytes = decode(form), dict = {};
+    state.left -= bytes.length;
     for (const [k, v] of form.dict.entries()) if (!["Length", "Filter", "DecodeParms", "PieceInfo", "StructParent", "StructParents"].includes(k.decodeText())) dict[k.decodeText()] = v;
     const res = form.dict.lookup(N("Resources")), xobjects = sub(res, "XObject");
     if (xobjects) {
@@ -892,13 +918,15 @@ export function withoutText(doc, form, depth = 0) {
       for (const [k, v] of xobjects.entries()) {
         const x = context.lookup(v);
         if (!(x instanceof PDFStream) || x.dict.lookup(N("Subtype")) !== N("Form")) continue;
-        const copy = withoutText(doc, x, depth + 1);
+        const copy = withoutText(doc, x, state, depth + 1);
         if (copy) list.set(k, copy); else list.delete(k);
       }
       own.set(N("XObject"), list);
       dict.Resources = own;
     }
     const shows = parseContent(bytes).filter(({ op }) => ["Tj", "TJ", "'", '"'].includes(op));
-    return context.register(context.flateStream(splice(bytes, shows.map(({ s, e }) => ({ s, e, text: "" }))), { Type: "XObject", Subtype: "Form", ...dict }));
+    const copy = context.register(context.flateStream(splice(bytes, shows.map(({ s, e }) => ({ s, e, text: "" }))), { Type: "XObject", Subtype: "Form", ...dict }));
+    state.made.set(form, copy);
+    return copy;
   } catch { return null; }
 }
