@@ -73,6 +73,8 @@ const loadAds = ads && SITE.adsenseClient;
     {analytics && <script is:inline data-host={new URL(SITE.url).hostname}>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      // Google Analytics may not store cookies. AdSense asks for its own consent.
+      gtag('consent', 'default', { analytics_storage: 'denied' });
       gtag('js', new Date());
       // GTM waits until the page has loaded and the main thread is idle, so it never competes with the first paint.
       // Not under automation (navigator.webdriver): automated tests, crawls and Lighthouse must never send analytics.

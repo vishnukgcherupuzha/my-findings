@@ -636,7 +636,7 @@ export const ALL_TOOLS = [
     promise: "Swap personal details for placeholders before you paste into ChatGPT, Claude or Gemini, then swap them back in the answer.",
     tag: "New",
     keywords: ["redact text for chatgpt", "anonymise text", "remove personal data from text", "pii scrubber", "ai privacy"],
-    features: ["Emails, phones, cards, IBANs, NI numbers, postcodes and more", "API keys and secret tokens", "Your own custom words", "Restore originals in the AI's reply", "Nothing stored, ever"],
+    features: ["Emails, phones, addresses, cards, IBANs and NI numbers", "Labelled dates of birth, NHS, passport and driving licence numbers, and card expiry dates", "API keys and secret tokens", "Your own custom words", "Restore originals in the AI's reply", "Nothing stored, ever"],
     steps: ["Paste your text and add any names to hide.", "Tap anything that isn't private to keep it, then copy the safe text into the AI.", "Paste the AI's reply into step 2 to put your details back."],
     faq: [
       ["Is my text saved anywhere?", "No. The text and the list of swaps only live in this page's memory. Close or refresh the page and they're gone."],

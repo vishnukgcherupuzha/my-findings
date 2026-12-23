@@ -14,7 +14,7 @@ Our API key is sk-proj-abcDEF1234567890abcdefGHIJ, please don't share it.`;
 const SAMPLE_WORDS = ["Priya Shah", "Acme Ltd", "Tom Baker"];
 
 const keyOf = (m) => `${m.type}|${/NAME|EMAIL/.test(m.type) ? m.value.toLowerCase() : m.value.replace(/[\s-]/g, "")}`;
-const RISK = { SECRET: "hi", CARD: "hi", IBAN: "hi", ACCOUNT: "hi", SORT_CODE: "hi", NI: "hi", URL: "hi", NAME: "name" };
+const RISK = { SECRET: "hi", CARD: "hi", IBAN: "hi", ACCOUNT: "hi", SORT_CODE: "hi", NI: "hi", DOB: "hi", NHS: "hi", PASSPORT: "hi", LICENCE: "hi", EXPIRY: "hi", URL: "hi", NAME: "name" };
 const tone = (type) => RISK[type] || "mid";
 const PH_RE = /(\[[A-Z_]+_\d+\])/g;
 

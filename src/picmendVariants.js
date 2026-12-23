@@ -491,6 +491,7 @@ export const TOOL_SHOTS = {
 };
 /** Variant pages can show their own shot. */
 export const VARIANT_SHOTS = {
+  "compress-image-to-20kb": { src: "/picmend/shots/compress-20kb.webp", w: 912, h: 332, alt: "A small beach photo compressed from 52 KB to 20 KB, still 450 by 292 pixels" },
   "remove-object-from-photo": { src: "/picmend/shots/ed-erase-pair.webp", w: 912, h: 339, alt: "A beach photo before and after the Eraser: the two people walking along the shore are gone and the sand and waves filled in" },
   "upscale-image": { src: "/picmend/shots/ed-upscale-compare.webp", w: 912, h: 340, alt: "The same small beach photo made twice as big, zoomed in on the surfers: plain resizing on the left looks soft, Upscale 2x on the right has crisper edges" },
   "white-background": { src: "/picmend/shots/bg-white.webp", w: 912, h: 765, alt: "Headphones photo with the yellow background replaced by pure white, before and after" },

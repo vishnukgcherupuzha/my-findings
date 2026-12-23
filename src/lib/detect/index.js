@@ -7,7 +7,8 @@
  * street addresses (UK/US "12 High Street", flats/units, PO boxes, German/Dutch/Nordic, French, Spanish/Italian/
  * Portuguese patterns); UK postcodes (full format check) and US ZIP codes (only after a state or "ZIP"); card
  * numbers (Luhn); IBANs (mod-97); UK NI numbers (HMRC prefix rules); UK sort codes and account numbers (with
- * context); IPv4/IPv6; links with tokens in the query; API keys and tokens for common providers; passwords in
+ * context); dates of birth, NHS, passport and driving licence numbers and card expiry dates (after their label; UK
+ * licence numbers also without one); IPv4/IPv6; links with tokens in the query; API keys and tokens for common providers; passwords in
  * links and database connection strings; generic `password=` / `api_key:` assignments with high-entropy values;
  * PEM, OpenSSH and PGP private key blocks.
  *
@@ -27,7 +28,7 @@
 import { SECRET_RULES } from "./secrets.js";
 import { PERSONAL_RULES } from "./personal.js";
 
-/** @typedef {"EMAIL"|"PHONE"|"NAME"|"ADDRESS"|"POSTCODE"|"CARD"|"IBAN"|"SORT_CODE"|"ACCOUNT"|"NI"|"IP"|"URL"|"SECRET"|"PRIVATE_KEY"} FindingType */
+/** @typedef {"EMAIL"|"PHONE"|"NAME"|"ADDRESS"|"POSTCODE"|"CARD"|"IBAN"|"SORT_CODE"|"ACCOUNT"|"NI"|"DOB"|"NHS"|"PASSPORT"|"LICENCE"|"EXPIRY"|"IP"|"URL"|"SECRET"|"PRIVATE_KEY"} FindingType */
 /** @typedef {{ type: FindingType, label: string, start: number, end: number, value: string,
  *   severity: "high"|"medium"|"low", group: "personal"|"financial"|"secret"|"network", rule: string }} Finding */
 /** @typedef {Finding & { line: number, column: number, masked: string, rule: string }} SecretFinding */
@@ -40,6 +41,11 @@ export const TYPES = {
   ADDRESS: { label: "Address", group: "personal", severity: "medium" },
   POSTCODE: { label: "Postcode", group: "personal", severity: "low" },
   NI: { label: "National Insurance number", group: "personal", severity: "high" },
+  DOB: { label: "Date of birth", group: "personal", severity: "high" },
+  NHS: { label: "NHS number", group: "personal", severity: "high" },
+  PASSPORT: { label: "Passport number", group: "personal", severity: "high" },
+  LICENCE: { label: "Driving licence number", group: "personal", severity: "high" },
+  EXPIRY: { label: "Card expiry date", group: "financial", severity: "high" },
   CARD: { label: "Card number", group: "financial", severity: "high" },
   IBAN: { label: "IBAN", group: "financial", severity: "high" },
   SORT_CODE: { label: "Sort code", group: "financial", severity: "medium" },
@@ -111,15 +117,15 @@ function run(text, rules, custom = []) {
 /**
  * Find personal details and secrets.
  * @param {string} text
- * @param {{ types?: FindingType[] | Set<FindingType>, custom?: string[], heuristics?: boolean }} [opts]
+ * @param {{ types?: FindingType[] | Set<FindingType>, custom?: string[], heuristics?: boolean | FindingType[] }} [opts]
  *   types: only these types (default all). custom: words or phrases to flag as NAME, case-insensitive, whole words.
- *   heuristics: false skips the lower-precision name, address and US ZIP rules (default true).
+ *   heuristics: false skips the lower-precision name, address and US ZIP rules (default true); a list keeps them for those types only.
  * @returns {Finding[]} sorted by start, never overlapping
  */
 export function detect(text, { types, custom = [], heuristics = true } = {}) {
   if (!text) return [];
   const only = types ? new Set(types) : null;
-  const rules = RULES.filter((r) => (!only || only.has(r.type)) && (heuristics || !r.heuristic));
+  const rules = RULES.filter((r) => (!only || only.has(r.type)) && (!r.heuristic || heuristics === true || (Array.isArray(heuristics) && heuristics.includes(r.type))));
   return run(text, rules, !only || only.has("NAME") ? custom : []);
 }
 

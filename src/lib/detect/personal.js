@@ -1,6 +1,6 @@
 // Personal, financial and network rules, in priority order (after the secret rules).
 // `heuristic: true` marks lower-precision rules (name cues, street addresses, US ZIP); detect() skips them with
-// { heuristics: false }, which is how the Text scrubber keeps its original behaviour.
+// { heuristics: false }, or keeps only some types with a list. The Text scrubber keeps addresses only.
 import { luhn, ibanOk } from "./validators.js";
 
 // ---- Names -------------------------------------------------------------------------------------------------
@@ -29,9 +29,38 @@ const AWORD = "\\p{Lu}[\\p{L}'’.-]{0,30}";
 const UNIT = "(?:Flat|Apartment|Apt|Unit|Suite|Ste|Room)\\.?[ \\t]*\\d{1,4}[A-Za-z]?";
 const US_STATES = "AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|PR";
 
+// ---- Labelled details ----------------------------------------------------------------------------------------
+// Dates, NHS and passport numbers look like ordinary numbers, so they only count right after their label.
+// AFTER is what may stand between the two: "number", "(DD/MM/YYYY)", "is", ":" and one line break. All bounded.
+const GAP = "[ \\t]{0,3}";
+const AFTER = `(?:${GAP}(?:number|num|no\\.?|#))?(?:${GAP}\\([^()\\n]{1,20}\\))?(?:${GAP}(?:is|was|on))?${GAP}[:=–-]?${GAP}(?:\\r?\\n${GAP})?`;
+const MONTH = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]{0,6}\\.?";
+const DAY = "\\d{1,2}(?:st|nd|rd|th)?";
+const DATE = `(?:\\d{4}[/.-]\\d{1,2}[/.-]\\d{1,2}|\\d{1,2} ?[/. -] ?\\d{1,2} ?[/. -] ?(?:\\d{4}|\\d{2})|${DAY}[ /-](?:of )?${MONTH},?[ /-](?:\\d{4}|\\d{2})|${MONTH} ${DAY},? \\d{4})(?!\\d)`;
+const digits = (v) => v.replace(/\D/g, "").length;
+
 /** Rules in priority order. */
 export const PERSONAL_RULES = [
   { id: "email", type: "EMAIL", label: "Email", re: /(?<![\w.%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?![\w-])/g },
+  { id: "dob", type: "DOB", label: "Date of birth", re: new RegExp(`(?<![\\p{L}\\d])(?:d\\.?o\\.?b\\.?|date of birth|birth ?date|born)${AFTER}(?<v>${DATE})`, "dgiu") },
+  { id: "nhs", type: "NHS", label: "NHS number", re: new RegExp(`\\bNHS${AFTER}(?<v>\\d{3}[ -]?\\d{3}[ -]?\\d{4})(?!\\d)`, "dgi") },
+  {
+    id: "passport", type: "PASSPORT", label: "Passport number",
+    re: new RegExp(`\\bpassport${AFTER}(?<v>[A-Z0-9]{6,9}|\\d{2,3}(?: \\d{2,4}){2,3})(?![A-Z0-9])`, "dgi"),
+    test: (v) => digits(v) >= 6,
+  },
+  // UK format, clear enough without a label: 5 of the surname, birth date (month + 50 for women), initials, check characters.
+  { id: "uk-licence", type: "LICENCE", label: "Driving licence number", re: /\b[A-Z9]{5} ?\d[0156]\d[0-3]\d\d ?[A-Z9]{2} ?[A-Z0-9][A-Z]{2}(?: ?\d{2})?\b/g },
+  {
+    id: "licence", type: "LICENCE", label: "Driving licence number",
+    re: new RegExp(`\\b(?:(?:driving|driver['’]?s?) (?:licen[cs]e|permit)|licen[cs]e (?=no\\b|number|#))${AFTER}(?<v>[A-Z0-9][A-Z0-9-]{3,18}[A-Z0-9])(?![A-Z0-9])`, "dgi"),
+    test: (v) => digits(v) >= 4,
+  },
+  {
+    // Month and year only: a full date after "expires" is rarely a card.
+    id: "card-expiry", type: "EXPIRY", label: "Card expiry date",
+    re: new RegExp(`\\b(?:expir(?:y|es|ed|ation)|exp\\.?|valid (?:to|thru|through|until|till))(?: date)?${AFTER}(?<v>(?:0?[1-9]|1[0-2]) ?[/-] ?(?:20\\d{2}|\\d{2}))(?![\\d/-])`, "dgi"),
+  },
   { id: "iban", type: "IBAN", label: "IBAN", re: /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g, test: ibanOk },
   {
     id: "card", type: "CARD", label: "Card number",

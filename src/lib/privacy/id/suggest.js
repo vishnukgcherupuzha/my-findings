@@ -168,7 +168,7 @@ export function suggest({ ocr, codes = [], size }) {
   // The general detector knows bank cards, National Insurance numbers, phone numbers and emails.
   const built = buildText({ words: all.flatMap((c) => c.words), lines: ((n) => all.map((c) => ({ text: c.text, bbox: c.box, words: c.words.map(() => n++) })))(0) });
   for (const f of detect(built.text)) {
-    if (["POSTCODE", "ADDRESS", "NAME", "URL", "IP", "SECRET"].includes(f.type)) continue;
+    if (["POSTCODE", "ADDRESS", "NAME", "URL", "IP", "SECRET", "DOB", "NHS", "PASSPORT", "LICENCE", "EXPIRY"].includes(f.type)) continue;
     const ws = built.spans.filter((s) => s.start < f.end && s.end > f.start).map((s) => all.flatMap((c) => c.words)[s.word].bbox);
     if (!ws.length) continue;
     if (["PHONE", "EMAIL"].includes(f.type)) { if (!runs.some((r) => inside(union(ws), r.box) > 0.7)) add("other", f.label, "They may not need it", pad(union(ws), size, 0.3)); }

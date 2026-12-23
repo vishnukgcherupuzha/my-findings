@@ -1,6 +1,18 @@
-# Task Delivery Workflow (mandatory for EVERY task)
+# Task Delivery Workflow
 
-Every task, however small, goes through these 7 stages in order. Never skip a stage.
+Small, low-risk tasks take the fast route. Everything else goes through the 7 stages below, in order, without skipping one.
+
+## Fast route (small, low-risk tasks)
+For copy, styling, small fixes and pattern or config changes. When unsure which route fits, ask the user.
+1. One short plan. The user approves it.
+2. Code on a `topic/<slug>` branch.
+3. Check once: unit tests, `npm run lint`, `npm run typecheck`, `npm run build`, and only the browser tests and screenshots of the pages that changed.
+4. Read the diff once. Fix what matters, then rerun only the check that failed. At most one fix round, then ask the user.
+5. Show a summary and wait for "yes, commit and push".
+
+No separate agents, and one task file at most. **Not for** file export, uploads, passwords and encryption, the database, or security: those take the full route.
+
+## Full route
 Each stage is owned by a dedicated agent defined in `.claude/agents/`.
 Artifacts for a task live in `docs/tasks/<YYYY-MM-DD>-<slug>/`.
 
@@ -14,7 +26,7 @@ Artifacts for a task live in `docs/tasks/<YYYY-MM-DD>-<slug>/`.
 | 6 | Review | `reviewer` | `06-review.md` | No blocking findings, else back to stage 4 |
 | 7 | Deliver | `delivery` | Commit + push (+ PR) | **Explicit user permission ("yes, commit and push")** |
 
-## Rules
+## Rules (full route; rule 4 applies to both)
 1. **Grill first.** Ask focused questions (scope, users, acceptance criteria, edge cases, constraints, out of scope) in small batches until nothing is ambiguous. Offer your own ideas and options. Do not plan before the brief is confirmed.
 2. **No code before an approved plan and design.**
 3. **Loops:** test or review failures return to the coder with specific findings. Max 3 loops, then escalate to the user.

@@ -34,6 +34,12 @@ test("text scrubber: scrub, untick, restore, nothing stored or sent", async ({ p
   await expect(page.locator("#tsc-restored")).toHaveText("Hi [NAME_1]");
 });
 
+test("text scrubber: hides labelled personal details and street addresses", async ({ page }) => {
+  await page.goto("/tools/privacy/text-scrubber");
+  await page.getByLabel("Your text").fill("DOB: 12/03/1985\nNHS number: 943 476 5919\nPassport number: 123456789\nDriving licence: MORGA657054SM9IJ\n12 High Street\nExpiry 12/27");
+  await expect(page.locator("#tsc-out")).toHaveText("DOB: [DOB_1] NHS number: [NHS_1] Passport number: [PASSPORT_1] Driving licence: [LICENCE_1] [ADDRESS_1] Expiry [EXPIRY_1]");
+});
+
 /** Decode a downloaded PNG inside the page with jsQR (loaded from node_modules, not the network). */
 async function decodePng(page, path) {
   const { readFile } = await import("node:fs/promises");
