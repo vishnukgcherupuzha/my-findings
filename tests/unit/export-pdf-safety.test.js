@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { describe, expect, it, vi } from "vitest";
-import { PDFDocument, PDFName, PDFRawStream, PDFString, StandardFonts } from "pdf-lib";
+import { PDFDocument, PDFName, PDFRawStream, PDFString, StandardFonts, decodePDFRawStream } from "pdf-lib";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { noteLines } from "../../src/components/tools/pdf-editor/download.js";
 import { rotateModel } from "../../src/components/tools/pdf-editor/rotate.js";
@@ -279,6 +279,15 @@ describe("hostile and damaged content", () => {
     expect(() => image(more)).toThrow(ContentError);
   });
   it("a right one is read", () => expect(image("/W 4 /H 1 /BPC 8").map((o) => o.op)).toEqual(["BI"]));
+  it("a form without its text has no copy of it for screen readers either, and keeps its layers", async () => {
+    const doc = await PDFDocument.create(), { context: ctx } = doc;
+    const Properties = { P1: { ActualText: str("Jane Doe") }, L1: ctx.register(ctx.obj({ Type: "OCG", Name: str("Layer") })) };
+    const form = ctx.stream("/Span <</ActualText (Jane Doe) /MCID 0>> BDC (Jane Doe) Tj EMC /Span /P1 BDC EMC /X <</Alt (Jane Doe)>> DP /OC /L1 BDC 0 0 5 5 re f EMC", { Type: "XObject", Subtype: "Form", BBox: [0, 0, 9, 9], Resources: { Properties } });
+    const copy = ctx.lookup(withoutText(doc, form)), body = new TextDecoder().decode(decodePDFRawStream(copy).decode());
+    expect(body.replace(/\s+/g, " ").trim()).toBe("/Span BMC EMC /Span BMC EMC /OC /L1 BDC 0 0 5 5 re f EMC");
+    expect(copy.dict.lookup(N("Resources")).lookup(N("Properties")).keys()).toEqual([N("L1")]);
+    expect(form.dict.lookup(N("Resources")).lookup(N("Properties")).keys()).toHaveLength(2); // the original stays as it was
+  });
   it("endless nesting and endless numbers are refused, not a crash", () => {
     for (const s of ["[".repeat(2e5), "1".repeat(3e5)]) expect(() => parseContent(enc(s))).toThrow(ContentError);
   });
@@ -447,6 +456,14 @@ describe("the eraser over a drawing", () => {
     expect(calls[0].boxes.map((b) => [b.y, b.strip[0]])).toEqual([[290, 0], [250, 300]]);
     expect((await exportPdf({ model: await model(), source, pdfjs })).notes.coveredPages).toEqual([1]);
     expect((await exportPdf({ model: await model(), source, pdfjs, wipe: async () => { throw new Error("no canvas"); } })).notes.coveredPages).toEqual([1]);
+  });
+  it("a part of it that went to a page that was then deleted is wiped too, without any eraser", async () => {
+    const source = await pdfWith(["one", "two"]), png = Uint8Array.from(Buffer.from(PNG.split(",")[1], "base64")), calls = [];
+    const wipe = async (src, o) => { calls.push(o); return png; }, saved = async (more) => { const m = await modelOf(source); m.pages[0] = { ...m.pages[0], bg: PNG, ...more }; return exportPdf({ model: m, source, pdfjs, wipe }); };
+    await saved({ slices: [{ sy: 0, y: 0, h: 300 }] });
+    expect(calls).toMatchObject([{ keep: [[-2, 304]], boxes: [] }]);
+    await saved({}); // the whole page is shown: nothing to wipe
+    expect(calls).toHaveLength(1);
   });
 });
 

@@ -898,7 +898,7 @@ export function stateBalance(doc, page) {
 }
 
 /**
- * A copy of a form without its text (`null` if it can't be read).
+ * A copy of a form without its text, and without the copies of it for screen readers (`null` if it can't be read).
  * @param {any} doc @param {any} form
  * @param {{ made: Map<any, any>, left: number }} [state] forms already copied, and how many bytes may still be read: forms can
  *   use each other so often that following every path would never end. Share it between calls.
@@ -912,9 +912,15 @@ export function withoutText(doc, form, state = { made: new Map(), left: 3e7 }, d
     const { context } = doc, bytes = decode(form), dict = {};
     state.left -= bytes.length;
     for (const [k, v] of form.dict.entries()) if (!["Length", "Filter", "DecodeParms", "PieceInfo", "StructParent", "StructParents"].includes(k.decodeText())) dict[k.decodeText()] = v;
-    const res = form.dict.lookup(N("Resources")), xobjects = sub(res, "XObject");
+    const res = form.dict.lookup(N("Resources")), xobjects = sub(res, "XObject"), properties = sub(res, "Properties"), own = xobjects || properties ? res.clone(context) : null;
+    if (own) dict.Resources = own;
+    if (properties) { // only what turns layers on and off is still used
+      const layers = properties.clone(context);
+      for (const [k, v] of properties.entries()) { const d = context.lookup(v); if (!(d instanceof PDFDict) || ![N("OCG"), N("OCMD")].includes(d.lookup(N("Type")))) layers.delete(k); }
+      own.set(N("Properties"), layers);
+    }
     if (xobjects) {
-      const own = res.clone(context), list = xobjects.clone(context);
+      const list = xobjects.clone(context);
       for (const [k, v] of xobjects.entries()) {
         const x = context.lookup(v);
         if (!(x instanceof PDFStream) || x.dict.lookup(N("Subtype")) !== N("Form")) continue;
@@ -922,10 +928,13 @@ export function withoutText(doc, form, state = { made: new Map(), left: 3e7 }, d
         if (copy) list.set(k, copy); else list.delete(k);
       }
       own.set(N("XObject"), list);
-      dict.Resources = own;
     }
-    const shows = parseContent(bytes).filter(({ op }) => ["Tj", "TJ", "'", '"'].includes(op));
-    const copy = context.register(context.flateStream(splice(bytes, shows.map(({ s, e }) => ({ s, e, text: "" }))), { Type: "XObject", Subtype: "Form", ...dict }));
+    const cuts = [];
+    for (const { op, args, s, e } of parseContent(bytes)) {
+      if (["Tj", "TJ", "'", '"', "DP"].includes(op)) cuts.push({ s, e, text: "" });
+      else if (op === "BDC" && !(args[0]?.v === "OC" && args[1]?.k === "name")) cuts.push({ s, e, text: "/Span BMC" });
+    }
+    const copy = context.register(context.flateStream(splice(bytes, cuts), { Type: "XObject", Subtype: "Form", ...dict }));
     state.made.set(form, copy);
     return copy;
   } catch { return null; }

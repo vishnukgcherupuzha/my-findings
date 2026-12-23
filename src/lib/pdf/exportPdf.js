@@ -489,19 +489,20 @@ class Build {
 
   /**
    * The editor's picture of a page, with what the eraser covers wiped from it. Pages that share one picture (reflow) each get
-   * their own, with only the parts they show: otherwise the covered part would stay in the other page's.
+   * their own, with only the parts they show: otherwise the covered part, or a part whose page was deleted, would stay in it.
    */
   async wiped(p, i) {
-    const erasersOf = (q) => q.items.filter((it) => !it.hidden && isEraser(it)).map(solid), boxes = erasersOf(p);
-    if (!p.bg || (!boxes.length && !(p.slices && this.model.pages.some((q) => q.bg === p.bg && erasersOf(q).length)))) return p.bg;
+    const boxes = p.items.filter((it) => !it.hidden && isEraser(it)).map(solid);
+    let left = boxes.length > 0;
+    if (!p.bg || (!left && !isReflowed(p))) return p.bg;
     if (this.paintOver) {
       try {
-        const strips = p.slices?.filter((s) => !s.fill);
-        return await this.paintOver(p.bg, { w: p.w, h: p.h, ...(strips ? { keep: strips.map((s) => [s.sy, s.h + 0.5]) } : {}),
+        const strips = p.slices?.filter((s) => !s.fill); // kept 2 px wider: viewers blend the edge, and white there shows as a line
+        return await this.paintOver(p.bg, { w: p.w, h: p.h, ...(strips ? { keep: strips.map((s) => [s.sy - 2, s.h + 4]) } : {}),
           boxes: strips ? strips.flatMap((s) => boxes.map((b) => ({ ...b, y: b.y - (s.y - s.sy), strip: [s.sy, s.h + 0.5] }))) : boxes });
-      } catch { /* tell the user instead */ }
+      } catch { left = true; } // tell the user instead
     }
-    if (boxes.length) this.covered(i);
+    if (left) this.covered(i);
     return p.bg;
   }
   drop(page, refs) { if (refs.length) { const gone = new Set(refs); this.tree.dropAnnots(page.node, (_, raw) => gone.has(raw)); } }

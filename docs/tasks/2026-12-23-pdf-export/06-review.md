@@ -153,3 +153,17 @@ The editor's screens, IndexedDB and phones (tester); Safari's and Firefox's `pai
 **Gate:** fix D1 and D2, commit the wording, rerun `final.mjs`. Then the user's permission to commit and push.
 
 **After this review:** D1 and D2 fixed and the wording committed. `final.mjs`: `hugeStamp`, `hugeTile` and `dots` take about 30 ms each. Unit tests 1,208 of 1,208; the 64 PDFs give no refusals. Released with the user's go-ahead ("it works, finish it and push").
+
+# Follow-up review, 2026-12-23 (uncommitted, on top of `276928d`)
+
+**No BLOCKING findings. Both leaks are closed (proved with real exports).**
+
+- **NIT N1, new, fix before the push** (`exportPdf.js`, `wiped`): a thin light line can appear on reflowed pages with a coloured background, where two strips meet that weren't neighbours in the picture (a repeated header and the moved text). Each strip's surroundings are now white, and PDF viewers blend that in at the edge. Proved with Poppler at 96, 144 and 192 dpi; the shared picture had no line. White pages aren't affected. Fix: `keep: strips.map((s) => [s.sy - 1, s.h + 2])`. With that the line was gone at all three sizes; half a pixel wasn't enough. It keeps up to 1 px of the hidden neighbour, too little to read. Not tried together with an eraser.
+- **Deleted continuation:** no hidden colour left in the remaining page's picture.
+- **Header, footer and three pages on one picture:** all 20,700 sampled points right, each page has only its own strips.
+- **Form copies:** a stamp with spoken text inline, in `Properties` and in a nested form without its own resources: the name is gone, the visible layers still show, the hidden one stays hidden. By reading only: a layer entry without `/Type` (malformed file) would lose its layer.
+- **Cost:** fine. Noisy full-page picture shared by 11 pages: 1.27 MB (1.30 before), export 1.1 s (0.4 s before). Measured on this Mac, not a phone.
+
+Not checked: Safari, Firefox, phones, Adobe Reader. Tests, lint and the 64 PDFs were not rerun, as asked.
+
+**Gate:** N1 fixed or accepted, then the user's permission to commit and push.

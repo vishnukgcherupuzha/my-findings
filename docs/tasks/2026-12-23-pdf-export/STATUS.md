@@ -54,3 +54,10 @@
 ## Last fixes, 2026-12-23
 - Fixed: F1 (wording: the editor "usually" reports covered drawings, and can miss simple shapes), D1 (absurd coordinates) and D2 (long rows of dots). Both hostile files now take about 30 ms. Test added in `export-pdf-safety.test.js`.
 - Later work, added: letters that the font labels as spaces, and simple shapes, stay under the eraser without a message; the eraser hint is hidden on phones; a link stays where it was when its text moves; attached files that unpack to 1 GB take about 5 s.
+
+## Follow-up review (stage 6), 2026-12-23
+- The two leak fixes on top of `276928d` (uncommitted): nothing blocks. One small new defect, N1 in `06-review.md`: a thin light line on coloured reflowed pages, one-line fix. Next: fix or accept N1, then the user's permission to commit and push.
+
+## Released, and a follow-up (14:05, 2026-12-23)
+- `276928d` is live. An edit and download on vshnoooooo.uk works at desktop and phone size.
+- Follow-up: the two leaks from the push security review are closed (`withoutText`, `wiped`). N1 fixed with a 2 px margin (1 px still showed the line). Released with the user's "yes, commit and push".
