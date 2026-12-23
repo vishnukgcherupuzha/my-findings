@@ -6,22 +6,34 @@ import { SITE } from "../site.js";
   title="Privacy"
   description={`How ${SITE.name} handles your data: files you open in the tools, feedback, the newsletter, analytics and ads.`}
   lede="Your files never leave your device. The little we do collect is listed here, in plain English."
-  updated="22 Dec 2026"
-  toc={[["short", "The short version"], ["files", "Your files"], ["collect", "What we collect"], ["device", "Stored on your device"], ["ads", "Advertising"], ["rights", "Your rights"]]}
+  updated="23 Dec 2026"
+  toc={[["short", "The short version"], ["files", "Your files"], ["sent", "What we send and what we don't"], ["collect", "What we collect"], ["device", "Stored on your device"], ["ads", "Advertising"], ["rights", "Your rights"]]}
 >
   <section id="short" aria-label="The short version">
     <ul class="lg-short">
       <li>PDFs, photos and text you open in the tools are processed in your browser and never uploaded.</li>
       <li>No accounts, no sign up, and no tracking cookies of our own.</li>
-      <li>We only keep what you choose to send: feedback, or your email if you subscribe.</li>
+      <li>We only keep what you choose to send (feedback, or your email if you subscribe) and simple totals that say nothing about you.</li>
       <li>Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a> and we'll show, fix or delete anything we hold about you.</li>
     </ul>
   </section>
 
   <section id="files">
     <h2>Your files</h2>
-    <p>Every tool runs inside your browser. Files you open are read and changed on your device, and the result is saved straight back to it. Nothing is sent to our server, and we can't see your documents.</p>
+    <p>Every tool runs inside your browser. Files you open are read and changed on your device, and the result is saved straight back to it. Your files are never sent to our server, and we can't see your documents.</p>
     <p>The PDF editor keeps your latest PDF in your browser's storage so a refresh doesn't lose your work. It stays on this device until you download it, open another file or clear your browser data.</p>
+  </section>
+
+  <section id="sent">
+    <h2>What we send and what we don't</h2>
+    <p>We never send your files, what's in them, or the text you type or paste into a tool. These are the things a page does send or load:</p>
+    <ul>
+      <li><b>A count of finished tasks.</b> When you save a result, or copy one, the page tells our server to add one to that tool's total. The request is empty: its address names the tool, and it carries no file name, no text and no ID. Like any request it comes from your IP address, which we don't keep with the count. It's sent at most once each time you open a page. Veilmend's tool pages do this too, so you'll see it if you watch your browser's Network tab.</li>
+      <li><b>Analytics.</b> Cloudflare Web Analytics and, on most pages, Google Analytics count visits. Veilmend's own tool pages don't load Google Analytics, and their security policy blocks scripts from other sites.</li>
+      <li><b>YouTube.</b> Pages that show our videos load the preview pictures from YouTube.</li>
+      <li><b>Ads.</b> Some article pages show ads from Google AdSense. The tools never do.</li>
+    </ul>
+    <p>There's more on each of these below. Feedback and your email address are sent only when you press the button.</p>
   </section>
 
   <section id="collect">
@@ -45,7 +57,7 @@ import { SITE } from "../site.js";
       <div>
         <dt>Page counts</dt>
         <dd>
-          <p>A running total of views for each page. It's a single number per page, with nothing about who viewed it.</p>
+          <p>A running total of views for each page. It's a single number per page, with nothing about who viewed it. Finished tasks are kept the same way: one number per tool.</p>
         </dd>
       </div>
       <div>

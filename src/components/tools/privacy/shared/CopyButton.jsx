@@ -9,7 +9,7 @@ export function CopyButton({ value, label = "Copy", done = "Copied", variant = "
   const t = useRef(0);
   useEffect(() => () => clearTimeout(t.current), []);
   const copy = async () => {
-    try { await navigator.clipboard.writeText(typeof value === "function" ? value() : value); setState("ok"); }
+    try { await navigator.clipboard.writeText(typeof value === "function" ? value() : value); setState("ok"); dispatchEvent(new CustomEvent("tool:copied")); }
     catch { setState("fail"); }
     clearTimeout(t.current);
     t.current = window.setTimeout(() => setState("idle"), 2500);

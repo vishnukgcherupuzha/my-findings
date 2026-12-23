@@ -156,6 +156,7 @@ export default function ImageToText() {
 
   async function onCopy(it, el) {
     const ok = await copyText(it.text, el);
+    if (ok) dispatchEvent(new CustomEvent("tool:copied"));
     setCopied(ok ? it.id : null);
     setStatus(ok ? "Copied" : "Couldn't copy. Select the text and copy it yourself.");
     if (ok) setTimeout(() => setCopied((c) => (c === it.id ? null : c)), 1800);

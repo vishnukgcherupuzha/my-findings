@@ -791,6 +791,7 @@ function ExportDialog({ doc, source, onSaved, onClose }) {
       } else if (share === "copy") {
         const png = fmt === "png" ? b : await toBlob(renderExport(source, doc, { maxSide }), "image/png");
         await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+        dispatchEvent(new CustomEvent("tool:copied"));
       } else save(b, name);
       if (share !== "copy") onSaved();
       onClose();

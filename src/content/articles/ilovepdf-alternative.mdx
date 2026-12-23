@@ -2,6 +2,7 @@
 title: "iLovePDF alternative that never uploads your files"
 description: "iLovePDF vs Linemend: a free iLovePDF alternative that edits, merges, compresses and converts PDFs in your browser. No upload, no sign up, no watermark."
 date: 2026-12-21
+updated: 2026-12-23
 tags: ["Tools", "PDF", "Comparison"]
 draft: false
 ads: true
@@ -10,10 +11,14 @@ sources:
     url: "https://www.ilovepdf.com/help/security"
   - title: "iLovePDF pricing"
     url: "https://www.ilovepdf.com/pricing"
+  - title: "iLovePDF: editing existing PDF text"
+    url: "https://www.ilovepdf.com/blog/new-advanced-pdf-editing-ilovepdf"
 ---
 import LinemendCallout from "../../components/article/LinemendCallout.astro";
 
 If you want an **iLovePDF alternative** that is free and keeps your files on your own device, [Linemend](/tools/pdf) does the everyday jobs (edit, merge, split, compress, convert) inside your browser. iLovePDF is a good, popular service, but it uploads every file to its servers and deletes it later. Linemend never receives your file in the first place.
+
+I built Linemend, so weigh this comparison with that in mind.
 
 <LinemendCallout slugs={["pdf-editor", "merge-pdf", "compress-pdf", "pdf-to-word"]} lead="Try the Linemend tools, free and in your browser:" />
 
@@ -29,13 +34,15 @@ If you want an **iLovePDF alternative** that is free and keeps your files on you
 | Watermark | No on most tools | No |
 | Ads | Yes, on the free plan | Some pages show ads, never on top of your file |
 | Works offline | Desktop app, Premium only | Once the page has loaded, work happens on your device |
-| Edit existing text in a PDF | Adds text on top | Click a line and retype it in place |
+| Edit existing text in a PDF | Yes, once the file is uploaded | Yes, on your device: click a line and retype it in place |
 
 Prices and limits change, so check [iLovePDF's pricing page](https://www.ilovepdf.com/pricing) for the current numbers.
 
 ## Why choose an iLovePDF alternative without uploads?
 
 iLovePDF's security page says files are deleted within two hours of processing, and the service is reputable. Still, "we delete it later" and "we never get it" are different promises. For bank statements, payslips, contracts, ID scans and medical letters, the safest copy is the one that never leaves your laptop or phone. Every Linemend tool reads and writes the PDF with code running in the page, so there is no upload to delete.
+
+Both let you change the words already in a PDF for free, so that isn't the reason to switch. Where the work happens is.
 
 ## Which Linemend tool replaces which iLovePDF tool?
 
@@ -49,12 +56,19 @@ iLovePDF's security page says files are deleted within two hours of processing, 
 | JPG or PNG to PDF | JPG to PDF | [Image to PDF](/tools/pdf/image-to-pdf) |
 | PDF to JPG or PNG | PDF to JPG | [PDF to images](/tools/pdf/pdf-to-images) |
 | PDF to Word | PDF to Word | [PDF to Word](/tools/pdf/pdf-to-word) (beta) |
+| Word to PDF | Word to PDF | [Word to PDF](/tools/pdf/word-to-pdf) (beta) |
+| Add a password | Protect PDF | [Protect PDF](/tools/pdf/protect-pdf) |
+| Remove a password you know | Unlock PDF | [Unlock PDF](/tools/pdf/unlock-pdf) |
+| Add a watermark | Watermark | [Watermark PDF](/tools/pdf/watermark-pdf) |
+| Number the pages | Page numbers | [Add page numbers](/tools/pdf/add-page-numbers) |
 
 ## Where iLovePDF is still the better pick
 
 Being honest helps you pick the right tool:
 
-- **More tools.** iLovePDF also does Word to PDF, OCR, protect and unlock, watermarks, page numbers and e-signatures with an audit trail. Linemend does not have those yet.
+- **E-signatures with an audit trail.** In Linemend you can place a picture of your signature on the page, but there's no record of who signed or when.
+- **Excel and PowerPoint to PDF.** Linemend converts Word files, but not spreadsheets or slides.
+- **Creating forms.** Linemend can fill in a PDF form, but it can't add new form fields.
 - **Scanned PDFs.** Making a scan searchable needs OCR, which Linemend does not offer today.
 - **Very large batches.** Server processing does not depend on how powerful your device is.
 

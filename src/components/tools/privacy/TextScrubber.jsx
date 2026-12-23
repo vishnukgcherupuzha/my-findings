@@ -21,7 +21,7 @@ const PH_RE = /(\[[A-Z_]+_\d+\])/g;
 function useCopy() {
   const [done, setDone] = useState("");
   return [done, async (id, text) => {
-    try { await navigator.clipboard.writeText(text); setDone(id); setTimeout(() => setDone(""), 1800); } catch { setDone(""); }
+    try { await navigator.clipboard.writeText(text); setDone(id); dispatchEvent(new CustomEvent("tool:copied")); setTimeout(() => setDone(""), 1800); } catch { setDone(""); }
   }];
 }
 

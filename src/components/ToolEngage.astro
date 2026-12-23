@@ -5,11 +5,12 @@ import { getTool } from "../tools.js";
 import { SITE } from "../site.js";
 import Icon from "./LucideIcon.jsx";
 import BrandIcon from "./Icon.jsx";
-interface Props { slug: string }
+// `page`: a landing page's own slug when it reuses tool `slug` (picmendVariants.js), so its finished tasks are counted separately.
+interface Props { slug: string; page?: string }
 const t = getTool(Astro.props.slug);
 // PDF and image tools also offer "Install Linemend" / "Install Picmend" in the same pill (see LinemendInstall.astro).
 const app = t.category === "pdf" ? "Linemend" : t.category === "image" ? "Picmend" : null;
-// Picmend's AI tools fetch their model from another site, so its install copy makes no blanket offline promise.
+// Picmend's AI tools download their model on first use, so its install copy makes no blanket offline promise.
 const installTitle = app === "Picmend" ? "Install Picmend as an app. Its pages open offline; AI tools may still need a connection" : `Install ${app} as an app that works offline`;
 const url = `${SITE.url}${t.url}`;
 const text = `${t.name}: free, runs in your browser, no upload. ${t.blurb.split(". ")[0].replace(/\.+$/, "")}.`;
@@ -26,7 +27,7 @@ const links = [
 // No page uses Turnstile today. Before setting TURNSTILE_SECRET, let the Worker accept these pages without a token, or their messages will fail.
 const sitekey = t.category === "privacy" ? "" : import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 ---
-<p class="te-quiet">Something not working? <button type="button" class="js-open" data-focus="feedback">Send feedback</button></p>
+<p class="te-quiet">Something not working? <button type="button" class="js-open" data-focus="feedback">Send feedback</button>. <a href="/privacy#sent">What we send and what we don't</a></p>
 <div class="te-fab" role="group" aria-label="Share or send feedback" hidden data-dodge={t.category === "privacy" ? "" : undefined}>
   {app && <button type="button" class="te-install js-lm-install" hidden title={installTitle}><Icon name="download" size={16} /> Install</button>}
   <button type="button" class="js-open te-share" data-focus="share"><Icon name="share" size={16} /> Share</button>
@@ -43,7 +44,7 @@ const sitekey = t.category === "privacy" ? "" : import.meta.env.PUBLIC_TURNSTILE
     </div>
     <button type="button" class="te-close js-close" aria-label="Close"><Icon name="x" size={18} /></button>
   </header>
-<section id="share" class="tool-engage" data-slug={t.slug} data-url={url} data-title={t.name} data-text={text}>
+<section id="share" class="tool-engage" data-slug={t.slug} data-page={Astro.props.page ?? t.slug} data-url={url} data-title={t.name} data-text={text}>
   <div class="card share">
     <p class="te-h">Share this tool</p>
     <p>Free, and your friend's files stay on their device too.</p>
@@ -251,6 +252,20 @@ const sitekey = t.category === "privacy" ? "" : import.meta.env.PUBLIC_TURNSTILE
       } finally { btn.disabled = false; }
     });
   }
+  // Finished-task counter: adds one to this page's total (POST /api/views/done-<page>, listed on /admin) the first time a
+  // result is downloaded or copied. The request is empty and never says what the file or text was. Not under automation,
+  // and only on the live site's own address. /privacy#sent describes this, so keep the two in step.
+  {
+    const { page, url } = document.querySelector<HTMLElement>(".tool-engage")!.dataset as Record<string, string>;
+    let counted = false;
+    const count = () => {
+      if (counted || navigator.webdriver || location.hostname !== new URL(url).hostname) return;
+      counted = true;
+      fetch(`/api/views/done-${page}`, { method: "POST", credentials: "omit", keepalive: true }).catch(() => {});
+    };
+    addEventListener("tool:done", count);
+    addEventListener("tool:copied", count);
+  }
   // Best guess at the visitor's country from the browser language (en-GB -> United Kingdom). Editable, never required.
   const guessCountry = () => {
     try {
@@ -344,13 +359,14 @@ const sitekey = t.category === "privacy" ? "" : import.meta.env.PUBLIC_TURNSTILE
   :global(body:has(.p2h.ws)) .te-fab { display: none; }
   :global(body:has(.p2h.ws)) .te-mini.te-on, :global(body:has(.p2h.ws)) .te-mini.te-on[hidden] { display: grid; }
   .te-quiet { margin: 18px 0 0; font-size: 14px; color: var(--ink-3); }
-  .te-quiet button { font: inherit; font-weight: 600; padding: 4px 0; border: 0; background: none; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-  .te-quiet button:hover { color: var(--ink); }
-  .te-quiet button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+  .te-quiet :is(button, a) { font: inherit; font-weight: 600; padding: 4px 0; border: 0; background: none; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .te-quiet :is(button, a):hover { color: var(--ink); }
+  .te-quiet :is(button, a):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
   /* App views fill the screen; the editors and the header (Nav) carry Feedback there. */
   :global(body:has(.pe, .ie, .p2h.ws)) .te-quiet { display: none; }
   @media (max-width: 767px), (pointer: coarse) {
     .te-fab button, .te-quiet button, .te-chip, .te-dialog .te-seg button { min-height: 44px; }
+    .te-quiet a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; }
     .te-fab .te-min { min-width: 44px; justify-content: center; }
     .te-fab ~ dialog .te-close { width: 44px; height: 44px; }
   }

@@ -252,7 +252,7 @@ export default function SecretChecker({ jwtDecoder = false }) {
   // Values are taken from the original text only here, on request, and never kept.
   const redacted = () => { const t = textRef.current; return redactText(t, result.findings.map((f) => ({ type: f.type, start: f.start, end: f.end, value: t.slice(f.start, f.end) })), { style: "placeholder" }); };
   const copy = async () => {
-    try { await navigator.clipboard.writeText(redacted()); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { setCopied(false); }
+    try { await navigator.clipboard.writeText(redacted()); setCopied(true); dispatchEvent(new CustomEvent("tool:copied")); setTimeout(() => setCopied(false), 1800); } catch { setCopied(false); }
   };
   const download = () => {
     const url = URL.createObjectURL(new Blob([redacted()], { type: "text/plain;charset=utf-8" }));
@@ -270,7 +270,7 @@ export default function SecretChecker({ jwtDecoder = false }) {
 
   return (
     <div className={`scx vmx tk${drag ? " drag" : ""}`} {...dropProps}>
-      <p className="scx-mem"><ShieldCheck size={18} aria-hidden="true" /><span><b>Nothing is stored or sent.</b> Your text is checked in this tab only. Refresh and it's gone.</span></p>
+      <p className="scx-mem"><ShieldCheck size={18} aria-hidden="true" /><span><b>Your text is never stored or sent.</b> It's checked in this tab only. Refresh and it's gone.</span></p>
 
       {error && <p className="tk-alert danger" role="alert"><OctagonAlert size={18} aria-hidden="true" /><span><b>Can't check that.</b> {error}</span></p>}
 

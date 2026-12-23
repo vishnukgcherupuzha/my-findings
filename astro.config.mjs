@@ -2,13 +2,13 @@ import mdx from "@astrojs/mdx";
 import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 import { defineConfig } from "astro/config";
-import { existsSync, writeFileSync, readdirSync, statSync, rmSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { writeFileSync, readdirSync, statSync, rmSync } from "node:fs";
 import { SITE } from "./src/site.js";
 import { REDIRECTS } from "./src/tools.js";
 import { writeLinemendSw, writePicmendSw } from "./scripts/linemend-sw.mjs";
 import { writeVeilmendCsp } from "./scripts/veilmend-csp.mjs";
 import { serveAiAsset } from "./scripts/serve-ai-assets.mjs";
+import { sitemapDates } from "./scripts/sitemap-dates.mjs";
 
 // Permanent (301) redirects from old tool URLs, written to dist/_redirects from src/tools.js so they never drift.
 // Cloudflare Workers static assets apply this file before serving files. Internal links always use the new URLs.
@@ -40,19 +40,6 @@ const aiAssets = {
   },
 };
 
-// <lastmod> for the sitemap: last git commit touching the page's source (page file or article/topic content).
-// Falls back to no lastmod when the source can't be found, rather than guessing.
-const lastmodFor = (url) => {
-  const path = new URL(url).pathname.replace(/\/$/, "") || "/index";
-  const slug = path.split("/").pop();
-  const candidates = [`src/pages${path}.astro`, `src/content/articles/${slug}.mdx`, `src/content/articles/${slug}.md`, `src/topics/${slug}`];
-  const file = candidates.find((f) => existsSync(f));
-  if (!file) return undefined;
-  // Tool pages take their copy from src/tools.js, so its changes count too.
-  const files = path.startsWith("/tools") ? [file, "src/tools.js", "src/components/ToolAbout.astro"] : [file];
-  try { return execFileSync("git", ["log", "-1", "--format=%cI", "--", ...files], { encoding: "utf8" }).trim() || undefined; } catch { return undefined; }
-};
-
 // Fully static output: every route is pre-rendered HTML that crawlers can read without JS.
 // Interactive parts are React islands that hydrate on the client.
 // Worker files are cached for a year, headers included. ".v2" gives them new addresses, so no one keeps a copy saved before
@@ -61,11 +48,12 @@ const workerNames = {
   environments: { client: { build: { rolldownOptions: { output: { assetFileNames: (/** @type {any} */ a) => `_astro/[name]${/worker/i.test(a.names?.[0] ?? "") ? ".v2" : ""}.[hash][extname]` } } } } },
   worker: { rolldownOptions: { output: { entryFileNames: "_astro/[name].v2-[hash].js" } } },
 };
+const lastmodFor = sitemapDates();
 export default defineConfig({
   site: SITE.url,
   trailingSlash: "never",
   build: { format: "file" },
-  integrations: [toolRedirects, react(), mdx(), sitemap({ filter: (page) => !page.includes("/admin"), serialize: (item) => ({ ...item, lastmod: lastmodFor(item.url) ?? item.lastmod }) })],
+  integrations: [toolRedirects, react(), mdx(), sitemap({ filter: (page) => !/\/(admin|tags)(\/|$)/.test(new URL(page).pathname), serialize: (item) => ({ ...item, lastmod: lastmodFor(item.url) }) })],
   // In `astro dev`, send /api/* to the local Worker (`npm run dev:api`, port 8787) so login, admin and subscribe work.
   // optimizeDeps: pre-bundle the lazily imported tool libraries at dev startup, so the first drop doesn't hit
   // Vite's "504 Outdated Optimize Dep" and fail.

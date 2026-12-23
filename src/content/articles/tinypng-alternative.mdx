@@ -2,6 +2,7 @@
 title: "TinyPNG alternative: compress images without uploading"
 description: "A free TinyPNG alternative that compresses JPG, PNG and WebP in your browser. Hit an exact size like 100 KB, batch to ZIP, and never upload a photo."
 date: 2026-12-21
+updated: 2026-12-23
 tags: ["Tools", "Image", "Comparison"]
 product: picmend
 draft: false
@@ -17,10 +18,17 @@ faq:
     a: "No fixed limit on how many photos you compress. Very large images depend on your device's memory."
   - q: "Does compressing remove location data?"
     a: "Yes. Picmend re-encodes the image, which drops EXIF data, including GPS location."
+sources:
+  - title: "TinyPNG: free limits"
+    url: "https://tinypng.com/"
+  - title: "TinyPNG terms: how long uploads are kept"
+    url: "https://tinypng.com/terms"
 ---
 import LinemendCallout from "../../components/article/LinemendCallout.astro";
 
 For a TinyPNG alternative that never uploads your images, try Picmend's [image compressor](/tools/image/compress-image). It shrinks JPG, PNG and WebP in your browser, can hit an exact target like 100 KB, batches to a ZIP, and drops GPS location as it goes. TinyPNG is excellent at shrinking PNG graphics, which Picmend doesn't try to match. For photos and size targets, Picmend is a strong, private choice.
+
+I built Picmend, so weigh this comparison with that in mind.
 
 <LinemendCallout brand="picmend" slugs={["compress-image", "compress-image-to-100kb", "convert-image"]} />
 

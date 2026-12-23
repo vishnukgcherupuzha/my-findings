@@ -28,6 +28,12 @@ bucket_name = "picmend-ai"
 [observability]
 enabled = true
 
+# Keep errors and our own log lines, but no log entry per request: those can hold visitors' IP addresses, and /privacy#sent
+# says the finished-task count is kept without one.
+[observability.logs]
+enabled = true
+invocation_logs = false
+
 # Optional bot check: npx wrangler secret put TURNSTILE_SECRET
 
 # Feedback emails (optional). Messages are always saved to D1; this also emails them to you.

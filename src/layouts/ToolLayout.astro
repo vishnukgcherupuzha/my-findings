@@ -36,7 +36,7 @@ const crumbs = variant ? variantCrumbs(variant) : toolCrumbs(slug);
         </div>
       </header>
       <slot />
-      <ToolEngage slug={slug} />
+      <ToolEngage slug={slug} page={variant} />
     </div>
     <ToolAside slug={slug} steps={v?.steps} />
     <div class="tool-after">{variant ? <VariantAbout slug={variant} /> : <ToolAbout slug={slug} />}</div>

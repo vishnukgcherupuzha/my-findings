@@ -169,7 +169,7 @@ function Workspace({ doc, drag, input, onAnother, onReset }) {
   const show = (n) => { const el = document.getElementById(`${uid}-pg-${n}`); el?.scrollIntoView({ behavior: "smooth", block: "start" }); el?.focus({ preventScroll: true }); };
 
   async function copyText() {
-    try { await navigator.clipboard.writeText(clean); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { setCopied(false); }
+    try { await navigator.clipboard.writeText(clean); setCopied(true); dispatchEvent(new CustomEvent("tool:copied")); setTimeout(() => setCopied(false), 1800); } catch { setCopied(false); }
   }
   const saveText = () => downloadBlob(new Blob([clean], { type: "text/plain;charset=utf-8" }), `${doc.base}-clean.txt`);
 

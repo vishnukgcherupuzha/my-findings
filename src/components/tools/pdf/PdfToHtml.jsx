@@ -145,7 +145,7 @@ function Workspace({ state, drag, picker, onAnother, onDownload, onOpen }) {
   }, [page]);
 
   async function copyHtml() {
-    try { await navigator.clipboard.writeText(state.html); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* clipboard blocked */ }
+    try { await navigator.clipboard.writeText(state.html); setCopied(true); dispatchEvent(new CustomEvent("tool:copied")); setTimeout(() => setCopied(false), 1600); } catch { /* clipboard blocked */ }
   }
 
   const base = state.name.replace(/\.pdf$/i, "");

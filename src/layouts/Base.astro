@@ -70,13 +70,14 @@ const loadAds = ads && SITE.adsenseClient;
 <html lang={SITE.locale} data-brand={pm ? "picmend" : lm ? "linemend" : vm ? "veilmend" : undefined}>
   <head>
     <link rel="preload" href={interUrl} as="font" type="font/woff2" crossorigin />
-    {analytics && <script is:inline>
+    {analytics && <script is:inline data-host={new URL(SITE.url).hostname}>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
       // GTM waits until the page has loaded and the main thread is idle, so it never competes with the first paint.
       // Not under automation (navigator.webdriver): automated tests, crawls and Lighthouse must never send analytics.
-      if (!navigator.webdriver) (function () {
+      // Only on the live site's own address, so local and preview builds don't count either.
+      if (!navigator.webdriver && location.hostname === document.currentScript.dataset.host) (function () {
         var go = function () { var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-PWKXBCTW'; document.head.appendChild(s); };
         var idle = function () { if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 200); };
         if (document.readyState === 'complete') idle(); else addEventListener('load', idle, { once: true });

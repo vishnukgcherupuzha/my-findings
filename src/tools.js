@@ -698,7 +698,7 @@ export const ALL_TOOLS = [
     features: ["API keys and tokens: OpenAI, Anthropic, AWS, GitHub, GitLab, Google, Slack, Stripe", "Private key blocks, JWTs and keys in links", "Passwords and secrets in config files", "Type, severity, line and column for each", "Secrets always shown masked", "Copy or download a redacted version"],
     steps: ["Paste code, logs or config, or drop a text file up to 10 MB.", "Check each finding: select it to see the line, with the secret masked.", "Copy or download the redacted version, then rotate any real key that was exposed."],
     faq: [
-      ["Is my text uploaded?", "No. The check runs in your browser, in this tab. Nothing is stored or sent, and refreshing the page clears it."],
+      ["Is my text uploaded?", "No. The check runs in your browser, in this tab. Your text isn't stored or sent, and refreshing the page clears it."],
       ["Does it find every secret?", "No tool can. It looks for common key and token formats and for values named like secrets in config files. It can miss unusual keys and flag harmless strings, so always read the result."],
       ["Why are the secrets masked?", "So the results never show a full key on screen, in a screenshot or in a screen share. You see enough of the start and end to recognise it."],
       ["I found a real key. Is redacting enough?", "No. Rotate or revoke the key with the provider. If it was ever committed, shared or logged, it's still in history and copies, so treat it as exposed."],
@@ -988,7 +988,7 @@ export const ALL_TOOLS = [
       ["Is it OK to paste a live token here?", "The token stays in the page. It's still better to use an expired or test token when you can, because a live one works like a password until it expires. Take care with screen shares and screenshots too."],
       ["What do exp, iat and nbf mean?", "They're dates. \"exp\" is when the token stops working, \"iat\" is when it was issued, and \"nbf\" is the earliest time it can be used. They're stored as seconds since 1 January 1970 (UTC)."],
       ["I found a JWT in my code or logs. What should I do?", "Treat it as leaked. End the session or revoke the token, and change the signing key if that was exposed too. The secret checker can look for other tokens and keys in the same text."],
-      ["Does the token leave my browser?", "No. It's split and decoded by the page itself. You can check in your browser's developer tools: open the Network tab, paste a test token and watch for requests."],
+      ["Does the token leave my browser?", "No. It's split and decoded by the page itself. You can check in your browser's developer tools: open the Network tab, paste a test token and watch for requests. Copying a result adds one to our count of finished tasks, and that request is empty."],
     ],
   },
   {
