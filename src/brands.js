@@ -8,7 +8,7 @@ import { VEILMEND } from "./veilmend.js";
 // The one switch, for the build and the Worker. Off: the subdomains answer, but nothing points to them. On: the old
 // addresses redirect (301), and canonicals, sitemap, breadcrumbs and footer use the new ones. Turn it on only when all
 // three subdomains open over HTTPS (Cloudflare: my-findings > Settings > Domains & Routes).
-const LIVE = false;
+const LIVE = true;
 export const BRAND_HOMES_LIVE = globalThis.process?.env?.BRAND_HOMES ? globalThis.process.env.BRAND_HOMES === "on" : LIVE;
 
 const site = new URL(SITE.url);

@@ -5,6 +5,9 @@ name = "my-findings"
 main = "worker/index.js"
 compatibility_date = "2026-12-01"
 
+# Custom domains (vshnoooooo.uk and the linemend., picmend. and veilmend. subdomains) are managed in the Cloudflare dashboard.
+# Don't add "routes" here unless it lists all four: Wrangler treats that list as complete and can remove the others.
+
 [assets]
 directory = "./dist"
 binding = "ASSETS"
