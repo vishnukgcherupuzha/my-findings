@@ -148,4 +148,11 @@ test('a PDF titled "undefined" gets its file name, or its heading', async ({ pag
   await expect(title).toHaveValue("My letter");
   await input.setInputFiles({ name: "undefined.pdf", mimeType: "application/pdf", buffer });
   await expect(title).toHaveValue("Employment letter");
+  // Rewriting that heading takes the old words out of the name too.
+  await page.evaluate(() => scrollTo(0, 0));
+  await tapLine(page, "Employment letter");
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Notice");
+  await done(page);
+  await expect(title).toHaveValue("Document");
 });

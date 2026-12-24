@@ -1,6 +1,7 @@
 // Editor state as a plain Redux reducer (no immer: documents are large and already treated immutably).
 // The document model is the same as before: { title, fileName, fontCss, pages: [{ id, w, h, bg, thumb, items, links }] }.
 import { REHYDRATE } from "redux-persist";
+import { dropStaleTitle } from "../../../../lib/pdf/docName.js";
 
 export const PERSIST_KEY = "pdf-editor";
 const HISTORY = 100;
@@ -45,7 +46,11 @@ function commit(s, doc, at, history = true) {
 export const withTyping = ({ doc, typing: t }) => (t && doc?.pages[t.pi] ? updPage(doc, t.pi, (pg) => ({ ...pg, items: pg.items.map((it) => (it.id === t.id ? { ...it, ...t.patch } : it)) })) : doc);
 
 export function editorReducer(s = initialEditor, action) {
-  const next = reduce(s, action);
+  let next = reduce(s, action);
+  if (next.doc !== s.doc && action.type !== E.load.type) {
+    const doc = dropStaleTitle(next.doc);
+    if (doc !== next.doc) next = { ...next, doc };
+  }
   return next.typing && next.editing !== next.typing.id ? { ...next, typing: null } : next;
 }
 

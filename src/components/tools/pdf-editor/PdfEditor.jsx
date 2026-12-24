@@ -147,7 +147,7 @@ function Editor({ startTool }) {
         p.items.forEach((it) => { it.origFont = it.font; it.oid = it.id; });
         p.src = { index, rot: 0, items: p.items };
       });
-      api.load({ ...model, srcId: holdSource(bytes, password), title: docName(model, file.name), fileName: file.name });
+      api.load({ ...model, srcId: holdSource(bytes, password), ...docName(model, file.name), fileName: file.name });
       setLoad({ status: "idle" });
     } catch (e) {
       if (e?.name === "PasswordException") {
