@@ -35,6 +35,10 @@ describe("catches", () => {
     ["12 St. John's Road, Reading", "ADDRESS:12 St. John's Road"],
     ["12 Dr. Martin Luther King Jr. Blvd", "ADDRESS:12 Dr. Martin Luther King Jr. Blvd"],
     ["45 John F. Kennedy Drive", "ADDRESS:45 John F. Kennedy Drive"],
+    ["45 J.F. Kennedy Drive", "ADDRESS:45 J.F. Kennedy Drive"],
+    ["123 N.W. Main Street", "ADDRESS:123 N.W. Main Street"],
+    ["12 Upper St. Martin's Lane", "ADDRESS:12 Upper St. Martin's Lane"],
+    ["8 Old Mt. Pleasant Road", "ADDRESS:8 Old Mt. Pleasant Road"],
   ])("%s", (text, want) => expect(types(text)).toEqual([want]));
 
   it("everything in one message, and puts it back", () => {
