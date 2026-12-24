@@ -189,6 +189,7 @@ const PageBg = memo(function PageBg({ p }) {
   );
 });
 
+const TAP_REACH = 16; // screen px a finger may miss a line by
 const SMALL_DOC = 8; // up to this many pages, everything stays rendered
 
 export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, onView, scrollRef, setZoom, onImageTool, clip, onPaste }) {
@@ -201,6 +202,7 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
   const zoomRef = useRef(zoom);
   const pinched = useRef(false); // a second finger joined: the gesture is a zoom, not a drag or a drawing
   const down = useRef(null); // last touch: { id, already, moved }
+  const openedAt = useRef(0); // when a tap last opened a line for typing
   useLayoutEffect(() => { zoomRef.current = zoom; }, [zoom]);
 
   // Long PDFs: every page keeps its box (so scrolling and positions are exact), but only pages near
@@ -300,34 +302,58 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
   };
 
   /* Touch works on tap (click), not on finger down, so a swipe that starts on a line still scrolls.
-     Tap a line to select it, tap it again to type. flushSync keeps the focus inside the tap, which
-     phones require before they open the keyboard. */
+     One tap on a line, or just beside it, starts typing; other items are selected first. After Done the line
+     stays selected, so it can be dragged. flushSync keeps the focus inside the tap, which phones require
+     before they open the keyboard. */
+  function editByTap(e, id, pi) {
+    const r = scrollRef.current.querySelector(`[data-id="${id}"]`)?.getBoundingClientRect();
+    // The finger may have landed beside the line: put the caret at the nearest place inside it.
+    caretAt.current = r ? { x: clamp(e.clientX, r.left + 1, r.right - 1), y: clamp(e.clientY, r.top + 1, r.bottom - 1) } : null;
+    openedAt.current = performance.now();
+    flushSync(() => { api.select(pi, [id]); api.edit(id); });
+  }
+  // Second half of a double tap. Opening a line zooms in, so that tap can land beside it and must not close it again.
+  const secondTap = () => editing && performance.now() - openedAt.current < 450;
+
+  /** The text line closest to a tap on empty page, if it is near enough. Fitted to a phone, a line is only about 7 px tall. */
+  function lineNear(e) {
+    let best = null, min = TAP_REACH;
+    for (const n of e.currentTarget.querySelectorAll(".pe-it.k-text:not(.hid)")) {
+      const r = n.getBoundingClientRect();
+      const d = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom));
+      if (d <= min) { min = d; best = n.dataset.id; }
+    }
+    return best;
+  }
+
   function onTap(e, it, pi) {
     const d = down.current;
-    if (!d || d.id !== it.id || tool !== "select" || editing === it.id) return;
+    // iOS moves the click of a near miss onto the closest item, although the finger pressed the page (id null).
+    if (!d || (d.id !== null && d.id !== it.id) || tool !== "select" || editing === it.id) return;
     down.current = null;
     e.stopPropagation();
-    if (d.moved) return;
+    if (d.moved || secondTap()) return;
     if (editing) document.activeElement?.blur?.();
-    if (!d.already) { caretAt.current = null; api.select(pi, [it.id]); }
-    else if (it.type === "text") {
-      caretAt.current = { x: e.clientX, y: e.clientY };
-      flushSync(() => api.edit(it.id));
-    }
+    if (it.type === "text") editByTap(e, it.id, pi);
+    else if (!d.already) { caretAt.current = null; api.select(pi, [it.id]); }
   }
 
   function onPageTap(e, pi) {
     const d = down.current;
     if (!d || d.id || e.target.closest(".pe-it")) return;
     down.current = null;
-    if (pinched.current) return;
+    if (pinched.current || secondTap()) return;
     const p0 = pagePoint(e, e.currentTarget);
     if (editing) document.activeElement?.blur?.();
     if (tool === "text") {
       flushSync(() => addTextAt(pi, p0, cellAtSync(doc.pages[pi], p0.x, p0.y)));
       setTool("select");
     } else if (tool === "image") { onImageTool(pi, p0); setTool("select"); }
-    else api.select(pi, []);
+    else {
+      const id = tool === "select" && !editing ? lineNear(e) : null; // while typing, a tap beside the text only finishes it
+      if (id) editByTap(e, id, pi);
+      else api.select(pi, []);
+    }
   }
 
   function onItemDown(e, it, pi) {
@@ -393,6 +419,9 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
   function onHandle(e, it, pi, h) {
     e.stopPropagation();
     e.preventDefault();
+    // Touch: on a short line the handle covers the text, so a tap that doesn't drag still counts as a tap on the item.
+    down.current = e.pointerType === "touch" && e.isPrimary ? { id: it.id, already: true } : null;
+    const begin = () => { api.checkpoint(); if (down.current) down.current.moved = true; };
     const el = e.currentTarget.parentElement;
     const h0 = el.offsetHeight || it.size, w0 = it.w || el.offsetWidth;
     const s = { x: it.x, y: it.y, w: it.w, h: it.h, size: it.size, boxH: it.boxH };
@@ -406,7 +435,7 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
       const c = cropOf(it), fw = s.w / (1 - c.l - c.r), fh = s.h / (1 - c.t - c.b);
       const fx = s.x - c.l * fw, fy = s.y - c.t * fh, MIN = 8;
       track(e, (px, py) => {
-        if (first) { api.checkpoint(); first = false; }
+        if (first) { begin(); first = false; }
         const [dx, dy] = own(px, py);
         let L = s.x, T = s.y, R = s.x + s.w, B = s.y + s.h;
         if (h.includes("w")) L = clamp(L + dx, fx, R - MIN);
@@ -422,7 +451,7 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
       return;
     }
     track(e, (px, py, ev) => {
-      if (first) { api.checkpoint(); first = false; }
+      if (first) { begin(); first = false; }
       const [dx, dy] = own(px, py);
       let patch;
       if (h === "scale") patch = { size: round(clamp(s.size * (h0 + dy) / h0, 4, 400)) };
@@ -469,14 +498,15 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
   }
 
   async function onPageDbl(e, pi) {
-    if (tool !== "select" || e.target.closest(".pe-it")) return;
+    if (tool !== "select" || e.target.closest(".pe-it") || secondTap()) return;
     const p0 = pagePoint(e, e.currentTarget);
     const cell = await cellAt(doc.pages[pi], p0.x, p0.y);
     addTextAt(pi, p0, cell);
   }
 
   function onPageMove(e, pi) {
-    if ((tool !== "select" && tool !== "text") || e.buttons) return;
+    // Not for touch: iOS can drop the tap when a hover changes the page.
+    if ((tool !== "select" && tool !== "text") || e.buttons || e.pointerType === "touch") return;
     const pageEl = e.currentTarget, onItem = !!e.target.closest(".pe-it");
     cancelAnimationFrame(hoverRaf.current);
     hoverRaf.current = requestAnimationFrame(() => {
@@ -752,7 +782,7 @@ export default function Canvas({ doc, sel, editing, zoom, tool, api, setTool, on
           <div className="pe-pagewrap" key={p.id}>
             <span className="pe-pnum">Page {pi + 1}</span>
             <CanvasMenu ctx={menu} actions={menuActions}>
-            <div className="pe-page" data-i={pi} onContextMenu={(e) => onContext(e, pi)} style={{ width: p.w * zoom, height: p.h * zoom }} onPointerDown={(e) => onPageDown(e, pi)} onClick={(e) => onPageTap(e, pi)} onMouseDown={(e) => { if (tool === "text") e.preventDefault(); }}
+            <div className="pe-page" data-i={pi} onContextMenu={(e) => onContext(e, pi)} style={{ width: p.w * zoom, height: p.h * zoom }} onPointerDown={(e) => onPageDown(e, pi)} onClick={(e) => onPageTap(e, pi)} onMouseDown={(e) => { if (tool === "text" || (editing && down.current)) e.preventDefault(); /* a tap elsewhere: keep the focus until the click, or the page zooms back under the finger */ }}
               onDoubleClick={(e) => onPageDbl(e, pi)} onPointerMove={(e) => onPageMove(e, pi)} onPointerEnter={() => preloadCells(p)} onPointerLeave={() => setHoverCell(null)}>
               {near && !near.has(pi) ? (p.thumb && <img className="pe-bg" src={p.thumb} alt="" draggable={false} />) : <div className="pe-pi" style={{ width: p.w, height: p.h, transform: `scale(${zoom})`, "--z": zoom }}>
                 <PageBg p={p} />
