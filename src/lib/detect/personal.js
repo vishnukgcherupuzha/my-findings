@@ -25,7 +25,9 @@ const SIGN_OFFS = "(?:Best regards|Kind regards|Warm regards|Regards|Many thanks
 
 // ---- Addresses ---------------------------------------------------------------------------------------------
 const STREET = "Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Drive|Dr|Close|Cl|Court|Ct|Crescent|Cres|Place|Pl|Square|Sq|Terrace|Gardens|Gdns|Grove|Gr|Way|Walk|Hill|Row|Mews|Park|Parade|Boulevard|Blvd|Highway|Hwy|Parkway|Pkwy|Circle|Cir|Wharf|Green|View|Rise|Vale|Broadway";
-const AWORD = "\\p{Lu}[\\p{L}'’.-]{0,30}";
+// Words in a street name. A full stop ends the sentence, so only these may carry one: a leading "St." or "Dr.", "Jr.", initials.
+const AWORD = "(?:(?:Jr|Sr|\\p{Lu})\\.|\\p{Lu}[\\p{L}'’-]{0,30})";
+const ALEAD = "(?:(?:St|Dr|Mt|Ft)\\.[ \\t]+)?";
 const UNIT = "(?:Flat|Apartment|Apt|Unit|Suite|Ste|Room)\\.?[ \\t]*\\d{1,4}[A-Za-z]?";
 const US_STATES = "AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|PR";
 
@@ -121,7 +123,7 @@ export const PERSONAL_RULES = [
   {
     id: "street-address", type: "ADDRESS", label: "Street address", heuristic: true,
     // 12 High Street, Flat 3, 10 Downing Street, 1600 Pennsylvania Avenue NW, 12A-14 Mill Lane
-    re: new RegExp(`(?<![\\p{L}\\d])(?:${UNIT},?[ \\t]+)?\\d{1,5}[A-Za-z]?(?:-\\d{1,5}[A-Za-z]?)?,?[ \\t]+(?:${AWORD}[ \\t]+){1,4}(?:${STREET})\\b\\.?(?:[ \\t]+(?:NE|NW|SE|SW|N|S|E|W)\\b)?`, "gu"),
+    re: new RegExp(`(?<![\\p{L}\\d])(?:${UNIT},?[ \\t]+)?\\d{1,5}[A-Za-z]?(?:-\\d{1,5}[A-Za-z]?)?,?[ \\t]+${ALEAD}(?:${AWORD}[ \\t]+){1,4}(?:${STREET})\\b(?:\\.?[ \\t]+(?:NE|NW|SE|SW|N|S|E|W)\\b)?`, "gu"),
   },
   { id: "unit", type: "ADDRESS", label: "Flat or unit", heuristic: true, re: /\b(?:Flat|Apartment|Apt\.?)[ \t]*\d{1,4}[A-Za-z]?\b/g },
   { id: "po-box", type: "ADDRESS", label: "PO box", heuristic: true, re: /\bP\.?[ \t]?O\.?[ \t]+Box[ \t]+\d{1,6}\b/gi },

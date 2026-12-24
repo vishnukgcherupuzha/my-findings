@@ -91,6 +91,7 @@
 .tsx-tag button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font-size: 16px; line-height: 1; cursor: pointer; }
 .tsx-tag button:hover { background: var(--surface); color: var(--ink); }
 .tsx-tags input[type="text"] { flex: 1; width: auto; min-width: 130px; height: 34px; padding: 0 8px; border: 0; outline: 0; background: transparent; font: 15px var(--ts-font); color: var(--ink); }
+.tsx-hint { margin: 0; font-size: 14px; color: var(--ink-2); }
 
 .tsx-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 .tsx-actions .btn { padding: 13px 22px; }

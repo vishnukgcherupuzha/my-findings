@@ -38,6 +38,12 @@ test("text scrubber: hides labelled personal details and street addresses", asyn
   await page.goto("/tools/privacy/text-scrubber");
   await page.getByLabel("Your text").fill("DOB: 12/03/1985\nNHS number: 943 476 5919\nPassport number: 123456789\nDriving licence: MORGA657054SM9IJ\n12 High Street\nExpiry 12/27");
   await expect(page.locator("#tsc-out")).toHaveText("DOB: [DOB_1] NHS number: [NHS_1] Passport number: [PASSPORT_1] Driving licence: [LICENCE_1] [ADDRESS_1] Expiry [EXPIRY_1]");
+
+  // The address stops at the full stop, and a town typed in the box is hidden too.
+  await page.getByLabel("Your text").fill("I live at 14B High Street. My town is Reading.");
+  await page.getByLabel("Also hide these names").fill("Reading");
+  await page.getByLabel("Also hide these names").press("Enter");
+  await expect(page.locator("#tsc-out")).toHaveText("I live at [ADDRESS_1]. My town is [NAME_1].");
 });
 
 /** Decode a downloaded PNG inside the page with jsQR (loaded from node_modules, not the network). */

@@ -11,7 +11,7 @@ const SAMPLE = `Hi, I'm Priya Shah from Acme Ltd. Can you help me reply to this 
 Customer: Tom Baker, tom.baker@example.com, 07700 900123, 12 High Street, Leeds LS1 4AP.
 He paid with card 4111 1111 1111 1111 and wants a refund to sort code 20-00-00, account number 31926819.
 Our API key is sk-proj-abcDEF1234567890abcdefGHIJ, please don't share it.`;
-const SAMPLE_WORDS = ["Priya Shah", "Acme Ltd", "Tom Baker"];
+const SAMPLE_WORDS = ["Priya Shah", "Acme Ltd", "Tom Baker", "Leeds"];
 
 const keyOf = (m) => `${m.type}|${/NAME|EMAIL/.test(m.type) ? m.value.toLowerCase() : m.value.replace(/[\s-]/g, "")}`;
 const RISK = { SECRET: "hi", CARD: "hi", IBAN: "hi", ACCOUNT: "hi", SORT_CODE: "hi", NI: "hi", DOB: "hi", NHS: "hi", PASSPORT: "hi", LICENCE: "hi", EXPIRY: "hi", URL: "hi", NAME: "name" };
@@ -127,8 +127,8 @@ export default function TextScrubber() {
                   {words.map((w) => (
                     <span key={w} className="tsx-tag">{w}<button type="button" aria-label={`Stop hiding ${w}`} onClick={() => setWords((s) => s.filter((x) => x !== w))}>×</button></span>
                   ))}
-                  <input id="tsc-custom" type="text" value={draft} autoComplete="off" spellCheck={false}
-                    placeholder={words.length ? "Add another" : "Type a name or company, press Enter"}
+                  <input id="tsc-custom" type="text" aria-describedby="tsc-custom-note" value={draft} autoComplete="off" spellCheck={false}
+                    placeholder={words.length ? "Add another" : "Type a name, company or town, press Enter"}
                     onChange={(e) => { const v = e.target.value; if (/[,\n]/.test(v)) v.split(/[,\n]/).forEach(addWord); else setDraft(v); }}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") { e.preventDefault(); addWord(draft); }
@@ -136,6 +136,7 @@ export default function TextScrubber() {
                     }}
                     onBlur={() => draft && addWord(draft)} />
                 </div>
+                <p id="tsc-custom-note" className="tsx-hint">Town names aren't spotted automatically. Type yours here too.</p>
               </div>
             </section>
 

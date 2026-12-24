@@ -116,7 +116,7 @@ describe("ADDRESS (heuristic)", () => {
   hit("ADDRESS", "10 Downing Street", "Send it to 10 Downing Street, London");
   hit("ADDRESS", "Flat 3, 27 Mill Lane");
   hit("ADDRESS", "1600 Pennsylvania Avenue NW");
-  hit("ADDRESS", "221B Baker St.");
+  hit("ADDRESS", "221B Baker St", "x 221B Baker St. y");
   hit("ADDRESS", "PO Box 1234");
   hit("ADDRESS", "Hauptstraße 5");
   hit("ADDRESS", "Berliner Straße 12");

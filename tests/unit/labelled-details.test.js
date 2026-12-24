@@ -31,12 +31,29 @@ describe("catches", () => {
     ["Valid thru 09/29", "EXPIRY:09/29"],
     ["I live at 10 Downing Street, London", "ADDRESS:10 Downing Street"],
     ["Flat 3, 12A Mill Lane", "ADDRESS:Flat 3, 12A Mill Lane"],
+    ["123 Main St. NW, Washington", "ADDRESS:123 Main St. NW"],
+    ["12 St. John's Road, Reading", "ADDRESS:12 St. John's Road"],
+    ["12 Dr. Martin Luther King Jr. Blvd", "ADDRESS:12 Dr. Martin Luther King Jr. Blvd"],
+    ["45 John F. Kennedy Drive", "ADDRESS:45 John F. Kennedy Drive"],
   ])("%s", (text, want) => expect(types(text)).toEqual([want]));
 
   it("everything in one message, and puts it back", () => {
     const text = "Tom, DOB: 12/03/1985, NHS number 943 476 5919, passport number 123456789, driving licence MORGA657054SM9IJ, 12 High Street, Leeds LS1 4AP. Card 4111 1111 1111 1111 exp 12/27.";
     const r = scrub(text, detect(text));
     expect(r.text).toBe("Tom, DOB: [DOB_1], NHS number [NHS_1], passport number [PASSPORT_1], driving licence [LICENCE_1], [ADDRESS_1], Leeds [POSTCODE_1]. Card [CARD_1] exp [EXPIRY_1].");
+    expect(restore(r.text, r.mapping).text).toBe(text);
+  });
+});
+
+describe("an address stops at the end of its sentence", () => {
+  it.each([
+    ["I live at 14B High Street. Please call.", "I live at [ADDRESS_1]. Please call."],
+    ["I live at 14B High St. Please call.", "I live at [ADDRESS_1]. Please call."],
+    ["Go to 14 High Street. The Drive is closed.", "Go to [ADDRESS_1]. The Drive is closed."],
+    ["Go to 14 High St. The Drive is closed.", "Go to [ADDRESS_1]. The Drive is closed."],
+  ])("%s", (text, want) => {
+    const r = scrub(text, detect(text));
+    expect(r.text).toBe(want);
     expect(restore(r.text, r.mapping).text).toBe(text);
   });
 });
