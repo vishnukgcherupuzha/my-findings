@@ -1,7 +1,8 @@
 // Picmend Image Editor: three panels (tools | photo | layers), adapts to tablet (floating tool card, layers drawer)
 // and phone or small tablet (full screen, one control at a time: Mobile.jsx). Everything happens in this tab; nothing is uploaded.
 import { UploadArt } from "../UploadArt.jsx";
-import { ArrowLeft, Crop, Cpu, Download, Eraser, Expand, Layers as LayersIcon, Lock, Maximize, MessageSquare, Pencil, Redo2, ScanFace, Scaling, Shapes, Share2, Shrink, SlidersHorizontal, SquareSplitHorizontal, Sparkles, Trash2, Type, Undo2, WandSparkles, X, MousePointer2, ImagePlus, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeft, Crop, Cpu, Download, Eraser, Expand, Layers as LayersIcon, Lock, Maximize, Pencil, Redo2, ScanFace, Scaling, Shapes, Shrink, SlidersHorizontal, SquareSplitHorizontal, Sparkles, Trash2, Type, Undo2, WandSparkles, X, MousePointer2, ImagePlus, ZoomIn, ZoomOut } from "lucide-react";
+import EngageRow from "../EngageRow.jsx";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { decode, EXT, MIME, canEncodeAvif, kb, outName, save, toBlob } from "../../../lib/image/core.js";
 import { applyAdjust, autoEnhance, combine, PRESETS } from "../../../lib/image/editor/adjust.js";
@@ -629,7 +630,7 @@ function Workspace({ leave, unsaved, onSaved, error, startTool, pending, resolve
 
       {!phone && <aside className="ie-right" aria-label="Layers and history">
         <Layers doc={doc} sel={sel} setSel={setSel} api={api} thumb={baseThumb} tab={rtab} setTab={setRtab} hist={{ past: hist.past.length, future: hist.future.length }} />
-        <EngageRow />
+        <EngageRow app="Picmend" className="ie-engage" btn="ie-ib wb-btn" />
       </aside>}
       {!phone && drawer === "layers" && <button type="button" className="ie-scrim2" aria-label="Close layers" onClick={() => setDrawer(null)} />}
 
@@ -651,7 +652,7 @@ function Workspace({ leave, unsaved, onSaved, error, startTool, pending, resolve
             <button type="button" className="danger" onClick={() => { setDrawer(null); setClearing(true); }}><Trash2 aria-hidden="true" />Clear from this device</button>
           </div>
           <p className="ie-note"><Lock aria-hidden="true" /> Your photo and edits are kept in this browser only.</p>
-          <EngageRow />
+          <EngageRow app="Picmend" className="ie-engage" btn="ie-ib wb-btn" />
         </Sheet>
       )}
 
@@ -685,36 +686,6 @@ function Workspace({ leave, unsaved, onSaved, error, startTool, pending, resolve
 }
 
 /* ---------------- replace warning ---------------- */
-
-// Share / Feedback / Install at the foot of the right panel. The site's floating pill (ToolEngage) is hidden inside
-// the editor, so these open its dialog and press its Install button, which is only un-hidden when installing is possible.
-function EngageRow() {
-  const [canInstall, setCanInstall] = useState(false);
-  useEffect(() => {
-    const pill = document.querySelector(".te-fab .js-lm-install");
-    if (!pill) return;
-    const sync = () => setCanInstall(!pill.hidden);
-    sync();
-    const mo = new MutationObserver(sync);
-    mo.observe(pill, { attributes: true, attributeFilter: ["hidden"] });
-    return () => mo.disconnect();
-  }, []);
-  // The dialog and the iPhone hint live outside the editor, so real full screen has to end before they can show.
-  const run = async (fn) => {
-    if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
-    fn();
-  };
-  const open = (detail) => run(() => dispatchEvent(new CustomEvent("tool-engage:open", { detail })));
-  // Deferred a tick so this click has finished bubbling before the pill's own outside-click handler sees its hint.
-  const install = () => run(() => setTimeout(() => document.querySelector(".te-fab .js-lm-install")?.click()));
-  return (
-    <div className="ie-engage">
-      <button type="button" className="ie-ib wb-btn" onClick={() => open("share")} title="Share this tool"><Share2 aria-hidden="true" />Share</button>
-      <button type="button" className="ie-ib wb-btn" onClick={() => open("feedback")} title="Send feedback"><MessageSquare aria-hidden="true" />Feedback</button>
-      {canInstall && <button type="button" className="ie-ib wb-btn" onClick={install} title="Install Picmend as an app"><Download aria-hidden="true" />Install</button>}
-    </div>
-  );
-}
 
 /** "You may lose something" question: keep editing, save a copy first, or go ahead. */
 function AskDialog({ icon: Icon, title, go, onCancel, onSave, onGo, children }) {

@@ -11,6 +11,7 @@ import { VARIANTS, variantUrl, TOOL_GUIDES, TOOL_SHOTS, VARIANT_SHOTS } from "..
 import { getArticles } from "../../lib/content.js";
 import TutorialCard from "../../components/TutorialCard.astro";
 import { tutorialsFor } from "../../tutorials.js";
+import ToolEngage from "../../components/ToolEngage.astro";
 import VeilmendHub from "../../components/VeilmendHub.astro";
 
 export function getStaticPaths() {
@@ -122,6 +123,7 @@ const jsonLd = [
       </aside>
     </div>
   </main>
+  {c.brand && <ToolEngage hub={c} />}
 </Base>
 
 <style>

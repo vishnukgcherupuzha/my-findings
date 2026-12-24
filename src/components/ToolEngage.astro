@@ -1,14 +1,18 @@
 ---
-// Share + feedback on every tool page: a quiet Feedback link under the tool, a floating pill that shows up once a file
-// has been downloaded (tool:done; on Veilmend also once a result is copied), the one dialog both open, and the after-download popup. Plain HTML with a small inline script, no framework.
+// Share + feedback on every tool page: a quiet Feedback link under the tool, a floating pill (also on the brand home pages),
+// the one dialog both open, and the after-download popup. The pill never shows while a file is open in an editor: the PDF and
+// image editors have the same buttons in their right panel (EngageRow.jsx). Plain HTML with a small inline script, no framework.
 import { getTool } from "../tools.js";
+import type { Category } from "../tools.js";
 import { SITE } from "../site.js";
 import { publicUrl } from "../brands.js";
 import Icon from "./LucideIcon.jsx";
 import BrandIcon from "./Icon.jsx";
 // `page`: a landing page's own slug when it reuses tool `slug` (picmendVariants.js), so its finished tasks are counted separately.
-interface Props { slug: string; page?: string }
-const t = getTool(Astro.props.slug);
+// `hub`: a brand's home page instead of a tool, sharing the brand itself.
+interface Props { slug?: string; page?: string; hub?: Category }
+const { slug, hub } = Astro.props;
+const t = hub ? { slug: hub.brand!.toLowerCase(), category: hub.id, name: hub.brand!, title: hub.title, blurb: hub.tagline, url: hub.url } : getTool(slug!);
 // PDF, image and privacy tools also offer "Install Linemend" / "Picmend" / "Veilmend" in the same pill (see LinemendInstall.astro).
 const app = t.category === "pdf" ? "Linemend" : t.category === "image" ? "Picmend" : t.category === "privacy" ? "Veilmend" : null;
 // Picmend's AI tools download their model on first use, and Veilmend's text reader its language data, so their install copy makes no blanket offline promise.
@@ -28,8 +32,8 @@ const links = [
 // No page uses Turnstile today. Before setting TURNSTILE_SECRET, let the Worker accept these pages without a token, or their messages will fail.
 const sitekey = t.category === "privacy" ? "" : import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? "";
 ---
-<p class="te-quiet">Something not working? <button type="button" class="js-open" data-focus="feedback">Send feedback</button>. <a href="/privacy#sent">What we send and what we don't</a></p>
-<div class="te-fab" role="group" aria-label="Share or send feedback" hidden data-dodge={t.category === "privacy" ? "" : undefined}>
+{!hub && <p class="te-quiet">Something not working? <button type="button" class="js-open" data-focus="feedback">Send feedback</button>. <a href="/privacy#sent">What we send and what we don't</a></p>}
+<div class="te-fab" role="group" aria-label="Share or send feedback">
   {app && <button type="button" class="te-install js-lm-install" hidden title={installTitle}><Icon name="download" size={16} /> Install</button>}
   <button type="button" class="js-open te-share" data-focus="share"><Icon name="share" size={16} /> Share</button>
   <button type="button" class="js-open" data-focus="feedback"><Icon name="message" size={16} /> Feedback</button>
@@ -47,7 +51,7 @@ const sitekey = t.category === "privacy" ? "" : import.meta.env.PUBLIC_TURNSTILE
   </header>
 <section id="share" class="tool-engage" data-slug={t.slug} data-page={Astro.props.page ?? t.slug} data-url={url} data-title={t.name} data-text={text}>
   <div class="card share">
-    <p class="te-h">Share this tool</p>
+    <p class="te-h">Share {hub ? t.name : "this tool"}</p>
     <p>Free, and your friend's files stay on their device too.</p>
     <div class="row te-links">
       <button type="button" class="te-chip js-native" hidden><Icon name="share" size={16} /> Share…</button>
@@ -60,7 +64,7 @@ const sitekey = t.category === "privacy" ? "" : import.meta.env.PUBLIC_TURNSTILE
     <div class="te-head">
       <p class="te-h">Feedback</p>
       <div class="row votes" role="group" aria-label="Did this tool work for you?">
-        <span>Did it work for you?</span>
+        <span>{hub ? `Do you like ${t.name}?` : "Did it work for you?"}</span>
         <button type="button" class="te-chip js-vote" data-v="true" aria-pressed="false"><Icon name="thumbs-up" size={15} /> Yes</button>
         <button type="button" class="te-chip js-vote" data-v="false" aria-pressed="false"><Icon name="thumbs-down" size={15} /> Not really</button>
       </div>
@@ -141,39 +145,43 @@ const sitekey = t.category === "privacy" ? "" : import.meta.env.PUBLIC_TURNSTILE
       focusFirst(dialog.dataset.tab!);
     };
     document.querySelectorAll<HTMLButtonElement>(".js-open").forEach((b) => b.addEventListener("click", () => open(b.dataset.focus!)));
-    // The PDF editor has its own Share / Feedback buttons in its toolbar.
+    // The editors have their own Share / Feedback buttons (EngageRow.jsx).
     addEventListener("tool-engage:open", (e) => open((e as CustomEvent).detail));
     // ✕ shrinks the pill to a small round button; remembered on this device.
     const fab = document.querySelector<HTMLElement>(".te-fab")!, mini = document.querySelector<HTMLElement>(".te-mini")!;
     let done = false, min = false;
     try { min = !!localStorage.getItem("te-min"); } catch {}
-    const sync = () => { fab.hidden = !done || min; mini.hidden = !done || !min; mini.classList.toggle("te-on", done); };
+    const sync = () => { fab.hidden = min; mini.hidden = !min; mini.classList.toggle("te-on", done); };
+    sync();
     const setMin = (m: boolean) => { min = m; sync(); try { m ? localStorage.setItem("te-min", "1") : localStorage.removeItem("te-min"); } catch {} };
-    // Nothing floats over the tool until a file has been downloaded. LinemendInstall and the image editor keep using the
-    // Install button inside the hidden pill: they read and press it through the DOM.
-    addEventListener("tool:done", (e) => { if (!done && (e as CustomEvent).detail?.file) { done = true; sync(); } });
-    // Most Veilmend tools end with a copy, not a file, so there a copied result counts as finished too.
-    if (fab.hasAttribute("data-dodge")) addEventListener("tool:copied", () => { if (!done) { done = true; sync(); } });
+    // Tool workspaces (.p2h.ws) fill the screen, so there only the small button shows, and only once there is a result.
+    const finish = () => { if (!done) { done = true; sync(); } };
+    addEventListener("tool:done", (e) => { if ((e as CustomEvent).detail?.file) finish(); });
+    addEventListener("tool:copied", finish);
     fab.querySelector(".js-min")!.addEventListener("click", () => setMin(true));
     mini.addEventListener("click", () => setMin(false));
-    // Veilmend tools: step the pill aside while it sits over one of the tool's own controls (Download, Copy safe text),
-    // so it never hides them. Other tools keep the pill as it is.
-    if (fab.hasAttribute("data-dodge")) {
+    // Step the pill aside while it sits over one of the tool's own controls (Download, Copy safe text), so it never hides them.
+    const main = document.querySelector(".tool-main");
+    if (main) {
       let raf = 0;
-      const near = (a: DOMRect, b: DOMRect) => b.width > 0 && b.left < a.right + 8 && b.right > a.left - 8 && b.top < a.bottom + 8 && b.bottom > a.top - 8;
+      const CONTROL = "button, a[href], textarea, input, select, [role=button]", OURS = ".tool-after, .intro, .tool-engage, .te-quiet, .te-fab, .te-mini, dialog";
+      const control = (el: Element) => { const c = main.contains(el) && el.closest(CONTROL); return !!c && !c.closest(OURS); };
       const check = () => {
         raf = 0;
-        if (fab.hidden) return;
-        const r = fab.getBoundingClientRect();
-        const hit = [...document.querySelectorAll<HTMLElement>(".tool-main :is(button, a[href], textarea, input, select, [role=button])")]
-          .some((el) => !el.closest(".tool-after, .intro, .tool-engage, .te-fab, dialog") && near(r, el.getBoundingClientRect()));
-        fab.classList.toggle("te-away", hit);
+        const pill = fab.hidden ? mini : fab, r = pill.getBoundingClientRect();
+        if (!r.width) return; // hidden while an editor is open
+        // Look only at what lies under the pill (points up to 16px apart, out to 8px beyond its edge). Measuring every control made
+        // scrolling a 220-page PDF stall in Safari.
+        const steps = (from: number, to: number) => { const n = Math.ceil((to - from) / 16); return Array.from({ length: n + 1 }, (_, k) => from + ((to - from) * k) / n); };
+        const xs = steps(r.left - 8, r.right + 8);
+        const hit = steps(r.top - 8, r.bottom + 8).some((y) => xs.some((x) => document.elementsFromPoint(x, y).some(control)));
+        pill.classList.toggle("te-away", hit);
       };
       const later = () => { if (!raf) raf = requestAnimationFrame(check); };
       addEventListener("scroll", later, { passive: true });
       addEventListener("resize", later);
-      const main = document.querySelector(".tool-main");
-      if (main) new MutationObserver(later).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
+      new ResizeObserver(later).observe(main); // late fonts and pictures move the page without a scroll
+      new MutationObserver(later).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
       later();
     }
     dialog.querySelector(".js-close")!.addEventListener("click", () => dialog.close());
@@ -337,8 +345,8 @@ const sitekey = t.category === "privacy" ? "" : import.meta.env.PUBLIC_TURNSTILE
   .te-lm-ios[hidden] { display: none; }
   .te-fab[hidden], .te-mini[hidden], .btn-main[hidden], .te-chip[hidden] { display: none; }
   .te-fab, .te-mini { transition: opacity .2s, transform .2s; }
-  /* Veilmend tools: hidden (and out of the tab order) while it would cover a tool control; see data-dodge. */
-  .te-fab.te-away { opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .2s, transform .2s, visibility 0s .2s; }
+  /* Hidden (and out of the tab order) while it would cover one of the tool's own controls. */
+  :is(.te-fab, .te-mini).te-away { opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .2s, transform .2s, visibility 0s .2s; }
   /* Room under the footer so the floating pill never covers its links. */
   :global(body:has(.te-fab:not([hidden])) .site-foot), :global(body:has(.te-mini:not([hidden])) .site-foot) { padding-bottom: 88px; }
 
@@ -356,10 +364,10 @@ const sitekey = t.category === "privacy" ? "" : import.meta.env.PUBLIC_TURNSTILE
   .te-fab .te-min { background: transparent !important; color: var(--on-solid) !important; opacity: .6; padding: 8px 10px; }
   .te-fab .te-min:hover { opacity: 1; }
   .te-mini { position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); z-index: 30; width: 44px; height: 44px; border: 0; border-radius: 99px; cursor: pointer; display: grid; place-items: center; color: var(--on-solid); background: var(--solid); box-shadow: var(--shadow); }
-  /* The PDF editor has these actions in its own toolbar, so no floating button covers the page. */
+  /* The editors have these buttons in their right panel, so nothing floats over the page being edited. */
   :global(body:has(.pe, .ie)) .te-fab, :global(body:has(.pe, .ie)) .te-mini { display: none; }
-  /* Tool workspaces fill the screen: keep only the small round button so it covers less. */
-  :global(body:has(.p2h.ws)) .te-fab { display: none; }
+  /* Tool workspaces fill the screen: keep only the small round button, once there is a result. */
+  :global(body:has(.p2h.ws)) :is(.te-fab, .te-mini) { display: none; }
   :global(body:has(.p2h.ws)) .te-mini.te-on, :global(body:has(.p2h.ws)) .te-mini.te-on[hidden] { display: grid; }
   .te-quiet { margin: 18px 0 0; font-size: 14px; color: var(--ink-3); }
   .te-quiet :is(button, a) { font: inherit; font-weight: 600; padding: 4px 0; border: 0; background: none; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

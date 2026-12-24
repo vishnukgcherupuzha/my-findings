@@ -1,5 +1,5 @@
 import { UploadArt } from "../UploadArt.jsx";
-import { BringToFront, Copy, Ellipsis, Eraser, FileCode, FileDown, FilePlus, FolderOpen, Heading1, Highlighter, ImagePlus, Layers, Maximize, MessageSquare, Minimize, MoveHorizontal, Pilcrow, Printer, Redo2, RotateCw, Scan, Search, SendToBack, Share2, SlidersHorizontal, Square, Table, Trash2, Type, Undo2, X } from "lucide-react";
+import { BringToFront, Copy, Download, Ellipsis, Eraser, FileCode, FileDown, FilePlus, FolderOpen, Heading1, Highlighter, ImagePlus, Layers, Maximize, MessageSquare, Minimize, MoveHorizontal, Pilcrow, Printer, Redo2, RotateCw, Scan, Search, SendToBack, Share2, SlidersHorizontal, Square, Table, Trash2, Type, Undo2, X } from "lucide-react";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFileDrop } from "../pdf/useFileDrop.js";
@@ -10,6 +10,7 @@ import { createEditorStore } from "./state/store.js";
 import { HANDOFF_KEY, idbStorage } from "./state/idbStorage.js";
 import Canvas from "./Canvas.jsx";
 import { Inspector, LeftPanel } from "./Panels.jsx";
+import { installApp, openEngage, useCanInstall } from "../EngageRow.jsx";
 import Palette from "./Palette.jsx";
 import SignDialog from "./Sign.jsx";
 import { KeyboardBar } from "./mobile.jsx";
@@ -213,6 +214,7 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
   const sheet = mobile && sheetWanted === "props" && !sel.ids.length ? null : sheetWanted;
   const [signing, setSigning] = useState(false);
   const canShare = useMemo(() => canShareHtml(), []);
+  const canInstall = useCanInstall();
   const toggleSheet = (s) => setSheet((cur) => (cur === s ? null : s));
   const scrollRef = useRef(null);
   // The editor fills the window and the page itself stops scrolling (editor.css). If the window was
@@ -430,9 +432,10 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
     { group: "Document", icon: <Redo2 size={16} aria-hidden="true" />, hidden: mobile, label: "Redo", keys: `${MOD} ⇧ Z`, disabled: !future.length, run: api.redo },
     { group: "Document", icon: <FolderOpen size={16} aria-hidden="true" />, label: "New PDF", keys: `${MOD} O`, keywords: "open another upload new file replace", run: pick },
     { group: "Document", icon: <X size={16} aria-hidden="true" />, label: "Close and clear from this browser", keywords: "discard reset start over delete", run: async () => { if (!state.dirty || await confirmModal({ title: "Close this PDF?", description: "Edits you haven't downloaded will be removed from this browser.", tone: "destructive", actions: [{ id: "cancel", label: "Cancel" }, { id: "ok", label: "Close and clear" }] }) === "ok") api.reset(); } },
-    { group: "Linemend", hidden: !mobile, icon: <Share2 size={16} aria-hidden="true" />, label: "Share this tool", run: () => dispatchEvent(new CustomEvent("tool-engage:open", { detail: "share" })) },
-    { group: "Linemend", hidden: !mobile, icon: <MessageSquare size={16} aria-hidden="true" />, label: "Send feedback", run: () => dispatchEvent(new CustomEvent("tool-engage:open", { detail: "feedback" })) },
-  ], [doc, sel, view, zoom, mobile, canShare, past.length, future.length]); // eslint-disable-line react-hooks/exhaustive-deps
+    { group: "Linemend", hidden: !mobile, icon: <Share2 size={16} aria-hidden="true" />, label: "Share this tool", run: () => openEngage("share") },
+    { group: "Linemend", hidden: !mobile, icon: <MessageSquare size={16} aria-hidden="true" />, label: "Send feedback", run: () => openEngage("feedback") },
+    { group: "Linemend", hidden: !mobile || !canInstall, icon: <Download size={16} aria-hidden="true" />, label: "Install Linemend", run: installApp },
+  ], [doc, sel, view, zoom, mobile, canShare, canInstall, past.length, future.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keyboard: tools, edits, clipboard, zoom.
   useEffect(() => {
@@ -540,10 +543,8 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
             <Tip side="bottom" label="Pages and layers"><button type="button" className={sheet === "pages" ? "on" : ""} aria-pressed={sheet === "pages"} onClick={() => toggleSheet("pages")} aria-label="Pages and layers">{PAGES_ICON}</button></Tip>
             <Tip side="bottom" label="Properties"><button type="button" className={sheet === "props" ? "on" : ""} aria-pressed={sheet === "props"} onClick={() => toggleSheet("props")} aria-label="Properties">{PROPS_ICON}</button></Tip>
           </div>
-          <div className="pe-extra" role="group" aria-label="New PDF, share, feedback and full screen">
+          <div className="pe-extra" role="group" aria-label="New PDF and full screen">
             <Tip side="bottom" label={`New PDF (${MOD} O)`}><button type="button" className="pe-new" onClick={pick} aria-label="New PDF"><FilePlus size={17} aria-hidden="true" /></button></Tip>
-            <Tip side="bottom" label="Share this tool"><button type="button" onClick={() => dispatchEvent(new CustomEvent("tool-engage:open", { detail: "share" }))} aria-label="Share this tool"><Share2 size={17} aria-hidden="true" /></button></Tip>
-            <Tip side="bottom" label="Send feedback"><button type="button" onClick={() => dispatchEvent(new CustomEvent("tool-engage:open", { detail: "feedback" }))} aria-label="Send feedback"><MessageSquare size={17} aria-hidden="true" /></button></Tip>
             <FullscreenButton />
           </div>
           <div className="pe-hist">

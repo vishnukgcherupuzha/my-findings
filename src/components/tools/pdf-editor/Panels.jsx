@@ -8,6 +8,7 @@ import { tableOps, tableWidth } from "./table.js";
 import { cropImgCss, cropOf, hasCrop } from "../../../lib/pdf/convert.js";
 import { cssObj } from "./util.js";
 import { SheetHead } from "./mobile.jsx";
+import EngageRow from "../EngageRow.jsx";
 
 /** Scale (keeping shape) and centre an image item inside its page. */
 function fitToPage(it, page) {
@@ -361,6 +362,7 @@ export function Inspector({ doc, sel, view, api, onExport, mobile, find, onClose
           </div>
         </Section>
       </TipProvider></NumGesture.Provider>
+      {!mobile && <EngageRow app="Linemend" className="pe-engage" btn="pe-btn wb-btn" />}
     </aside>
   );
 }
@@ -422,6 +424,7 @@ function DocPanel({ doc, view, api, onExport }) {
           <li><kbd>{MOD} scroll</kbd> zoom, <kbd>⇧ drag</kbd> straight line</li>
         </ul>
       </Section>
+      <EngageRow app="Linemend" className="pe-engage" btn="pe-btn wb-btn" />
     </aside>
   );
 }
