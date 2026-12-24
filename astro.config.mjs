@@ -4,6 +4,7 @@ import sitemap from "@astrojs/sitemap";
 import { defineConfig } from "astro/config";
 import { writeFileSync, readdirSync, statSync, rmSync } from "node:fs";
 import { SITE } from "./src/site.js";
+import { publicUrl } from "./src/brands.js";
 import { REDIRECTS } from "./src/tools.js";
 import { writeLinemendSw, writePicmendSw } from "./scripts/linemend-sw.mjs";
 import { writeVeilmendCsp } from "./scripts/veilmend-csp.mjs";
@@ -49,11 +50,13 @@ const workerNames = {
   worker: { rolldownOptions: { output: { entryFileNames: "_astro/[name].v2-[hash].js" } } },
 };
 const lastmodFor = sitemapDates();
+// The brand home pages are listed at their own address once that is live (src/brands.js); every other page as it is.
+const sitemapUrl = (/** @type {string} */ url) => { const path = new URL(url).pathname, to = publicUrl(path); return to === `${SITE.url}${path}` ? url : to; };
 export default defineConfig({
   site: SITE.url,
   trailingSlash: "never",
   build: { format: "file" },
-  integrations: [toolRedirects, react(), mdx(), sitemap({ filter: (page) => !/\/(admin|tags)(\/|$)/.test(new URL(page).pathname), serialize: (item) => ({ ...item, lastmod: lastmodFor(item.url) }) })],
+  integrations: [toolRedirects, react(), mdx(), sitemap({ filter: (page) => !/\/(admin|tags)(\/|$)/.test(new URL(page).pathname), serialize: (item) => ({ ...item, url: sitemapUrl(item.url), lastmod: lastmodFor(item.url) }) })],
   // In `astro dev`, send /api/* to the local Worker (`npm run dev:api`, port 8787) so login, admin and subscribe work.
   // optimizeDeps: pre-bundle the lazily imported tool libraries at dev startup, so the first drop doesn't hit
   // Vite's "504 Outdated Optimize Dep" and fail.

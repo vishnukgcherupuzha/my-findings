@@ -5,6 +5,7 @@
 // using <ToolLayout slug="...">. Tools with status "coming-soon" are kept here but never rendered or listed,
 // and a category only appears once it has at least one live tool.
 import { SITE } from "./site.js";
+import { publicUrl } from "./brands.js";
 
 /**
  * @typedef {{ h1?: string, brand?: string, id: string, name: string, short: string, icon: string, tagline: string, status?: "coming-soon",
@@ -1384,7 +1385,7 @@ export function breadcrumbLd(items) {
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${SITE.url}${path}` })),
+    itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: publicUrl(path) })),
   };
 }
 

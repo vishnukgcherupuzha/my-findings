@@ -1,11 +1,12 @@
 // Cloudflare Worker entry. Static files in ./dist are served by Workers Assets;
-// only /api/* and /ai/* reach this code (see run_worker_first in wrangler.toml).
+// only /api/*, /ai/* and the home pages (main and brand) reach this code (see run_worker_first in wrangler.toml).
 import * as subscribe from "./subscribe.js";
 import * as feedback from "./feedback.js";
 import * as views from "./views.js";
 import * as auth from "./auth.js";
 import * as admin from "./admin.js";
 import { json } from "./lib.js";
+import { brandResponse, asset } from "./brands.js";
 
 // [path regex, method, handler, params from match]
 const ROUTES = [
@@ -77,6 +78,6 @@ export default {
       }
       return json({ error: pathMatched ? "method not allowed" : "not found" }, pathMatched ? 405 : 404);
     }
-    return env.ASSETS.fetch(request);
+    return (await brandResponse(request, env, url)) ?? asset(request, env);
   },
 };
