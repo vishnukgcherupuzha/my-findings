@@ -11,6 +11,7 @@ import { turnedSize } from "../../../lib/image/editor/geometry.js";
 import { bounds, cutSource, exportScale, renderExport, renderFinal, renderGeo, renderTone } from "../../../lib/image/editor/render.js";
 import { clearSession, flushSession, loadSession, saveSession } from "../../../lib/image/editor/session.js";
 import { useFileDrop } from "../pdf/useFileDrop.js";
+import { useWindowPinned } from "../useWindowPinned.js";
 import { AiCard } from "./Ai.jsx";
 import Canvas from "./Canvas.jsx";
 import { Before, FontList, MobileBar, Sheet } from "./Mobile.jsx";
@@ -205,6 +206,7 @@ function useMedia(q) {
 function Workspace({ leave, unsaved, onSaved, error, startTool, pending, resolvePending, hist, dispatch, src, setSrc, picker, pick, drag, onClose, restored }) {
   const doc = hist.doc;
   const phone = useMedia(COMPACT);
+  useWindowPinned(phone);
   const [tool, setToolRaw] = useState(startTool || (phone ? "select" : "adjust"));
   // Phone: the history as it was when a tool was opened (Cancel goes back to it), and the control on show.
   const [session, setSession] = useState(() => (phone && startTool && startTool !== "select" ? { past: hist.past, doc: hist.doc, future: hist.future } : null));

@@ -14,6 +14,8 @@ import Palette from "./Palette.jsx";
 import SignDialog from "./Sign.jsx";
 import { KeyboardBar } from "./mobile.jsx";
 import { useBackGuard, useKeyboard, useMobile, useNoFocusZoom } from "./mobileHooks.js";
+import { docName } from "../../../lib/pdf/docName.js";
+import { useWindowPinned } from "../useWindowPinned.js";
 import { Tip, TipProvider } from "./ui.jsx";
 import { makeTable } from "./table.js";
 import { downloadPdf, printPdf } from "./download.js";
@@ -145,7 +147,7 @@ function Editor({ startTool }) {
         p.items.forEach((it) => { it.origFont = it.font; it.oid = it.id; });
         p.src = { index, rot: 0, items: p.items };
       });
-      api.load({ ...model, srcId: holdSource(bytes, password), title: (model.title?.trim().length > 3 ? model.title.trim() : "") || file.name.replace(/\.pdf$/i, ""), fileName: file.name });
+      api.load({ ...model, srcId: holdSource(bytes, password), title: docName(model, file.name), fileName: file.name });
       setLoad({ status: "idle" });
     } catch (e) {
       if (e?.name === "PasswordException") {
@@ -268,6 +270,7 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
   const typing = mobile && !!editItem;
   const kb = useKeyboard(typing);
   useNoFocusZoom(mobile);
+  useWindowPinned(mobile);
   const reveal = (id) => {
     const sc = scrollRef.current, box = sc?.querySelector(`[data-id="${id}"]`);
     if (!box) return;

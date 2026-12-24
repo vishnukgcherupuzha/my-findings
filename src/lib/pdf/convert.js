@@ -9,6 +9,7 @@
 // The output is a single self-contained HTML document (fonts + backgrounds inlined).
 
 import * as pdfjs from "pdfjs-dist";
+import { realTitle } from "./docName.js";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { CSS_SCALE, mergeRuns, r2, runBox } from "./textRuns.js";
 import { solid } from "./eraser.js";
@@ -77,7 +78,7 @@ export async function extractPdf(data, { onProgress, password, signal } = {}) {
   let title = "";
   try {
     const meta = await doc.getMetadata().catch(() => null);
-    title = meta?.info?.Title || "";
+    title = realTitle(meta?.info?.Title);
 
     for (let n = 1; n <= doc.numPages; n++) {
       if (signal?.aborted) throw new DOMException("Aborted", "AbortError");

@@ -136,3 +136,16 @@ test("a double tap opens the line too, and keeps it open", async ({ page }) => {
     await page.touchscreen.tap(330, 480);
   }
 });
+
+test('a PDF titled "undefined" gets its file name, or its heading', async ({ page }) => {
+  const doc = await PDFDocument.create();
+  doc.setTitle("undefined");
+  const pg = doc.addPage([595, 842]);
+  pg.drawText("Employment letter", { x: 60, y: 760, size: 20 });
+  pg.drawText("To whom it may concern", { x: 60, y: 700, size: 11 });
+  const buffer = Buffer.from(await doc.save()), input = page.locator('input[type="file"]').first(), title = page.getByLabel("Document title").first();
+  await input.setInputFiles({ name: "My letter.pdf", mimeType: "application/pdf", buffer });
+  await expect(title).toHaveValue("My letter");
+  await input.setInputFiles({ name: "undefined.pdf", mimeType: "application/pdf", buffer });
+  await expect(title).toHaveValue("Employment letter");
+});

@@ -96,8 +96,9 @@ const crumbs = variant ? variantCrumbs(variant) : toolCrumbs(slug);
     .tool:has(.pe, .ie), .tool:has(.p2h.ws) { grid-template-columns: 64px minmax(0, 1fr); }
   }
   @media (min-width: 1800px) { .tool:not(:has(.pe, .ie)):not(:has(.p2h.ws)) { grid-template-columns: 260px minmax(0, 1fr) 340px; gap: 0 56px; } }
-  /* Full-screen app views give the quick-help space back to the tool, at every width. */
-  .tool:has(.pe, .ie) .tool-aside, .tool:has(.p2h.ws) .tool-aside { display: none; }
+  /* While a file is open the tool stands alone, at every width: quick help, FAQ and tutorial link belong to the start
+     screen. Removed, not just out of sight: iOS can scroll a page whose overflow is hidden. */
+  .tool:has(.pe, .ie, .p2h.ws) :is(.tool-aside, .tool-after, .tut-link) { display: none; }
   /* The image editor has its own tool dock: the site tool rail steps aside and the editor takes the full width. */
   .tool:has(.ie) { grid-template-columns: minmax(0, 1fr) !important; }
   .tool:has(.ie) > * { grid-column: 1 !important; }

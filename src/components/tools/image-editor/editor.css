@@ -382,13 +382,13 @@ button.ie-aichip:hover { background: var(--sky-soft); }
 /* ---------- phones and small tablets: the photo gets the screen, one bar under it (Mobile.jsx) ----------
    Same query as COMPACT in ImageEditor.jsx. Only the edit view has .compact; the empty page keeps the site around it. */
 @media (max-width: 899px), (max-width: 1023px) and (max-height: 500px) {
-  html:has(.ie) { overscroll-behavior: none; }
+  html:has(.ie) { overflow: hidden; overscroll-behavior: none; }
   body:has(.ie) > :is(.nav, header, footer) { display: none !important; }
   .ie-scrim .ie-btn, .ie-scrim .ie-chips button, .ie-scrim .ie-ib { min-height: 44px; }
   .ie-scrim .ie-ib { min-width: 44px; }
   .tool-main .ie-range input[type="range"]:not(.wb-raw) { --hit: 44px; --th: 28px; }
 
-  .ie.compact { --ctl-h: 52px; --row-h: 60px; height: 100dvh; gap: 0; background: var(--bg); touch-action: manipulation; -webkit-touch-callout: none;
+  .ie.compact { --ctl-h: 52px; --row-h: 60px; position: fixed; inset: 0; height: auto; /* pinned: no page for iOS to scroll away */ gap: 0; background: var(--bg); touch-action: manipulation; -webkit-touch-callout: none;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
     grid-template: "top" 48px "stage" minmax(0, 1fr) "bar" auto / minmax(0, 1fr); }
   .compact .ie-ib { height: 44px; min-width: 44px; }
