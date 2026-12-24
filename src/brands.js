@@ -17,7 +17,7 @@ const BRAND_HOMES_LIVE = globalThis.process?.env?.BRAND_HOMES ? globalThis.proce
  * @typedef {{ homes: boolean, tools: Record<string, Mode> }} Switches */
 
 /** The switch for every page under a brand's home page. @type {Record<string, Mode>} */
-const TOOLS = { linemend: 0, picmend: 0, veilmend: 0 };
+const TOOLS = { linemend: 0, picmend: 0, veilmend: 302 };
 
 /** TOOLS with the BRAND_TOOLS override: "off", "302" or "301" for all, or "veilmend=302,picmend=off" (the rest keep theirs).
  * @param {string} [env] @param {Record<string, Mode>} [base] @returns {Record<string, Mode>} */

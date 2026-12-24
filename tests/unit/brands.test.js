@@ -19,8 +19,8 @@ const router = (sw) => brandRouter(build(sw));
 const route = (u, sw) => router(sw).route(new URL(u));
 
 describe("switches", () => {
-  it("are committed with every tools switch off", () => {
-    if (!process.env.BRAND_TOOLS) expect(SWITCHES.tools).toEqual(all(0));
+  it("are committed as they should be live: change this with TOOLS in src/brands.js", () => {
+    if (!process.env.BRAND_TOOLS) expect(SWITCHES.tools).toEqual({ linemend: 0, picmend: 0, veilmend: 302 });
   });
 
   it("read the BRAND_TOOLS override, and stop the build when it is wrong", () => {

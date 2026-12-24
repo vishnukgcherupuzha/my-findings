@@ -91,21 +91,22 @@ test("images to PDF hands its document to the editor on the same subdomain", asy
 test.describe("share, feedback and the finished-task count", () => {
   test.skip(({ browserName }) => browserName !== "chromium", "same code in every browser");
 
-  test("use the short address", async ({ page }) => {
+  for (const [host, slug, file] of [[LM, "merge-pdf", "merged.pdf"], [VM, "text-scrubber", "scrubbed.txt"]]) test(`use the short address: ${slug}`, async ({ page }) => {
     await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }));
     await hideDoneModal(page);
     const sent = [], counted = [];
     await page.route("**/api/feedback", async (r) => { sent.push(r.request().postDataJSON()); await r.fulfill({ json: { ok: true } }); });
     await page.route("**/api/views/*", async (r) => { counted.push(r.request().url()); await r.fulfill({ json: { views: 1 } }); });
-    await page.goto(`${LM}/merge-pdf`);
-    await page.evaluate(() => dispatchEvent(new CustomEvent("tool:done", { detail: { file: "merged.pdf" } })));
-    await expect.poll(() => counted).toEqual([`${LM}/api/views/done-merge-pdf`]);
-    await expect(page.locator(".tool-engage")).toHaveAttribute("data-url", `${LM}/merge-pdf`);
+    await page.goto(`${host}/${slug}`);
+    await page.evaluate((file) => dispatchEvent(new CustomEvent("tool:done", { detail: { file } })), file);
+    await expect.poll(() => counted).toEqual([`${host}/api/views/done-${slug}`]);
+    await expect(page.locator(".tool-engage")).toHaveAttribute("data-url", `${host}/${slug}`);
+    await page.locator(".tool-after").scrollIntoViewIfNeeded(); // on a phone the pill steps aside while it is over a Veilmend control
     await page.locator(".te-fab").getByRole("button", { name: "Feedback" }).click();
     const fb = page.locator(".te-dialog[open] .js-fb");
     await fb.locator("textarea").fill("Works at the new address");
     await fb.getByRole("button", { name: /Send/ }).click();
     await expect(fb.locator(".status")).toHaveText(/Thanks/);
-    expect(sent).toMatchObject([{ slug: "merge-pdf", page: `${LM}/merge-pdf` }]);
+    expect(sent).toMatchObject([{ slug, page: `${host}/${slug}` }]);
   });
 });
