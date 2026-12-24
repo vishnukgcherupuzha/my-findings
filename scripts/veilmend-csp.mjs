@@ -2,6 +2,7 @@
 // /tools/privacy/ (the tools, not the hub or the video pages in tutorials/, which play YouTube) to dist/_headers, so the browser itself blocks anything these pages might send to, or load from,
 // another site. Each page's inline scripts are allowed by hash, never with 'unsafe-inline'. Workers follow the policy on
 // their own response, not the page's, so every worker script a page can reach gets a rule of its own.
+// The pages and the service worker reach visitors through the Worker, which sets the same policies itself (worker/brands.js).
 import { createHash } from "node:crypto";
 import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -52,20 +53,22 @@ export function workersFor(htmls, astroDir) {
   return [...seen].filter((f) => /worker/i.test(f)).sort();
 }
 
+/** Returns each page's policy by path, for the Worker. @returns {Record<string, string>} */
 export function writeVeilmendCsp(distUrl) {
   const dist = fileURLToPath(distUrl);
   const pages = readdirSync(join(dist, "tools/privacy")).filter((f) => f.endsWith(".html"));
   const lines = ["", "# Veilmend: written by scripts/veilmend-csp.mjs"];
   const htmls = pages.map((f) => readFileSync(join(dist, "tools/privacy", f), "utf8"));
+  const policies = {};
   for (const [i, f] of pages.entries()) {
-    const value = `  Content-Security-Policy: ${pagePolicy(inlineHashes(htmls[i]))}`;
+    const path = `/tools/privacy/${f.replace(/\.html$/, "")}`, value = `  Content-Security-Policy: ${policies[path] = pagePolicy(inlineHashes(htmls[i]))}`;
     if (value.length > LINE_MAX) throw new Error(`Security policy for ${f} is ${value.length} characters; Cloudflare allows ${LINE_MAX}.`);
-    lines.push(`/tools/privacy/${f.replace(/\.html$/, "")}`, value);
+    lines.push(path, value);
   }
   const workers = workersFor(htmls, join(dist, "_astro"));
   if (!workers.length) throw new Error("No worker scripts found for the Veilmend pages; check workersFor().");
   for (const w of workers) lines.push(`/_astro/${w}`, `  Content-Security-Policy: ${WORKER_POLICY}`);
   lines.push("/tools/privacy/sw.js", "  Cache-Control: no-cache", `  Content-Security-Policy: ${SW_POLICY}`);
   appendFileSync(join(dist, "_headers"), `${lines.join("\n")}\n`);
-  return pages.length;
+  return policies;
 }

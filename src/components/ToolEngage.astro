@@ -3,6 +3,7 @@
 // has been downloaded (tool:done; on Veilmend also once a result is copied), the one dialog both open, and the after-download popup. Plain HTML with a small inline script, no framework.
 import { getTool } from "../tools.js";
 import { SITE } from "../site.js";
+import { publicUrl } from "../brands.js";
 import Icon from "./LucideIcon.jsx";
 import BrandIcon from "./Icon.jsx";
 // `page`: a landing page's own slug when it reuses tool `slug` (picmendVariants.js), so its finished tasks are counted separately.
@@ -12,7 +13,7 @@ const t = getTool(Astro.props.slug);
 const app = t.category === "pdf" ? "Linemend" : t.category === "image" ? "Picmend" : t.category === "privacy" ? "Veilmend" : null;
 // Picmend's AI tools download their model on first use, and Veilmend's text reader its language data, so their install copy makes no blanket offline promise.
 const installTitle = app === "Picmend" ? "Install Picmend as an app. Its pages open offline; AI tools may still need a connection" : app === "Veilmend" ? "Install Veilmend as an app. Its pages open offline; reading text in pictures may still need a connection" : `Install ${app} as an app that works offline`;
-const url = `${SITE.url}${t.url}`;
+const url = publicUrl(t.url);
 const text = `${t.name}: free, runs in your browser, no upload. ${t.blurb.split(". ")[0].replace(/\.+$/, "")}.`;
 const e = encodeURIComponent;
 const links = [

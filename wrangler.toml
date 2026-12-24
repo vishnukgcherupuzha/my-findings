@@ -1,5 +1,6 @@
 # Cloudflare Worker: serves the static Astro build from ./dist and runs /api/* from worker/index.js.
 # Deploy: npm run build && npx wrangler deploy   (Workers Builds does this on every push to main)
+# worker/index.js also imports dist/_brand/build.mjs, so without a build Wrangler stops with a missing file: run npm run build first.
 # Apply DB schema: npm run db:migrate
 name = "my-findings"
 main = "worker/index.js"
@@ -12,8 +13,28 @@ compatibility_date = "2026-12-01"
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "404-page"
-# "/" and the three brand pages: worker/brands.js serves or redirects them by hostname.
-run_worker_first = ["/api/*", "/ai/*", "/", "/tools/pdf", "/tools/image", "/tools/privacy"]
+# worker/brands.js serves or redirects these by hostname; every other page stays static. Each page under a brand has an entry for
+# its short address. "*" covers its slash and .html forms and longer names ("/compress-image*" is also /compress-image-to-20kb);
+# Wrangler refuses an entry that another one already covers. Checked by tests/unit/worker-first.test.js; Cloudflare allows 100.
+# Never write "/tools/pdf*": it would catch old links such as /tools/pdf-editor, which dist/_redirects handles.
+run_worker_first = [
+  "/api/*", "/ai/*", "/", "/tools", "/tools/pdf", "/tools/image", "/tools/privacy", "/tools/pdf/*", "/tools/image/*",
+  "/tools/privacy/*", "/tutorials*", "/sw.js", "/manifest.webmanifest",
+  # Linemend
+  "/add-image-to-pdf*", "/add-page-numbers*", "/add-text-to-pdf*", "/compress-pdf*", "/delete-pdf-pages*", "/fill-pdf*",
+  "/highlight-pdf*", "/image-to-pdf*", "/merge-pdf*", "/organise-pdf*", "/pdf-editor*", "/pdf-to-html*",
+  "/pdf-to-images*", "/pdf-to-word*", "/protect-pdf*", "/redact-pdf*", "/rotate-pdf*", "/sign-pdf*", "/split-pdf*",
+  "/unlock-pdf*", "/watermark-pdf*", "/whiteout-pdf*", "/word-to-pdf*",
+  # Picmend
+  "/add-text-to-photo*", "/ai-privacy*", "/blur-face*", "/compress-image*", "/convert-image*", "/crop-image*", "/favicon-generator*",
+  "/heic-to-jpg*", "/image-editor*", "/image-to-text*", "/instagram-image-size*", "/passport-photo-maker*",
+  "/passport-photo-size*", "/photo-collage*", "/png-to-jpg*", "/remove-background*", "/remove-object-from-photo*",
+  "/resize-image*", "/upscale-image*", "/watermark-image*", "/webp-to-jpg*", "/white-background*",
+  "/youtube-thumbnail-size*",
+  # Veilmend
+  "/licences*", "/password-generator*", "/pdf-scrubber*", "/protect-id-photo*", "/remove-photo-metadata*",
+  "/screenshot-scrubber*", "/secret-checker*", "/text-scrubber*",
+]
 
 [[d1_databases]]
 binding = "DB"

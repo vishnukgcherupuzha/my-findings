@@ -1408,7 +1408,7 @@ export function toolCrumbs(slug) {
 /** @param {string} slug */
 export function toolSeo(slug) {
   const t = getTool(slug);
-  const url = `${SITE.url}${t.url}`;
+  const url = publicUrl(t.url);
   const image = `/og/tool-${t.slug}.png`;
   return {
     title: t.title,

@@ -4,10 +4,12 @@ import sitemap from "@astrojs/sitemap";
 import { defineConfig } from "astro/config";
 import { writeFileSync, readdirSync, statSync, rmSync } from "node:fs";
 import { SITE } from "./src/site.js";
-import { publicUrl } from "./src/brands.js";
+import { modeOf, publicUrl } from "./src/brands.js";
 import { REDIRECTS } from "./src/tools.js";
 import { writeLinemendSw, writePicmendSw, writeVeilmendSw } from "./scripts/linemend-sw.mjs";
 import { writeVeilmendCsp } from "./scripts/veilmend-csp.mjs";
+import { linkHref, rewriteLinks } from "./scripts/brand-links.mjs";
+import { writeBrandBuild } from "./scripts/brand-build.mjs";
 import { serveAiAsset } from "./scripts/serve-ai-assets.mjs";
 import { sitemapDates } from "./scripts/sitemap-dates.mjs";
 
@@ -19,12 +21,16 @@ const toolRedirects = {
     "astro:build:done": ({ dir }) => {
       // Each old URL also gets its trailing-slash form (/heic-to-jpg/): Cloudflare matches _redirects paths exactly, so
       // without it the slash version 404s instead of going straight to the page in one hop.
-      const lines = REDIRECTS.flatMap((r) => [`${r.from} ${r.to} 301`, `${r.from}/ ${r.to} 301`, `${r.from}.html ${r.to} 301`]);
+      // Once a brand's tools are on their subdomain, its short links go straight there.
+      const lines = REDIRECTS.flatMap((r) => [r.from, `${r.from}/`, `${r.from}.html`].map((from) => `${from} ${linkHref(r.to)} ${modeOf(r.to) || 301}`));
       writeFileSync(new URL("_redirects", dir), lines.join("\n") + "\n");
       // Picmend: the ONNX Runtime wasm is loaded from /ai/ort/ (R2, see src/lib/ai/assets.js); drop the unused bundled copy, it's over the 25 MiB asset limit.
       const astroDir = new URL("_astro/", dir);
       for (const f of readdirSync(astroDir)) if (/^ort-wasm.*\.wasm$/.test(f) && statSync(new URL(f, astroDir)).size > 20e6) rmSync(new URL(f, astroDir));
-      console.log(`[veilmend] security policy written for ${writeVeilmendCsp(dir)} pages`);
+      console.log(`[brands] links updated in ${rewriteLinks(dir)} pages`); // before the policies and service workers, which are made from the final pages
+      const policies = writeVeilmendCsp(dir);
+      console.log(`[veilmend] security policy written for ${Object.keys(policies).length} pages`);
+      console.log(`[brands] ${writeBrandBuild(dir, policies)} pages listed for the Worker`);
       const sw = writeLinemendSw(dir);
       console.log(`[linemend] service worker ${sw.version}: ${sw.count} files precached`);
       const pmSw = writePicmendSw(dir);
@@ -52,7 +58,7 @@ const workerNames = {
   worker: { rolldownOptions: { output: { entryFileNames: "_astro/[name].v2-[hash].js" } } },
 };
 const lastmodFor = sitemapDates();
-// The brand home pages are listed at their own address once that is live (src/brands.js); every other page as it is.
+// Brand pages are listed at their own address once that is live (src/brands.js); every other page as it is.
 const sitemapUrl = (/** @type {string} */ url) => { const path = new URL(url).pathname, to = publicUrl(path); return to === `${SITE.url}${path}` ? url : to; };
 export default defineConfig({
   site: SITE.url,

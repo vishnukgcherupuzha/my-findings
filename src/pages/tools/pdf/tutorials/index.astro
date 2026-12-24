@@ -6,12 +6,12 @@ import TutorialCard from "../../../../components/TutorialCard.astro";
 import { TUTORIALS_URL, tutorialUrl, tutorialsFor } from "../../../../tutorials.js";
 import { breadcrumbLd } from "../../../../tools.js";
 import { LINEMEND, linemendTitle } from "../../../../linemend.js";
-import { SITE } from "../../../../site.js";
+import { publicUrl } from "../../../../brands.js";
 
 const tutorials = tutorialsFor("pdf");
 const crumbs: [string, string][] = [["Tools", "/tools"], ["PDF", LINEMEND.base], ["Tutorials", TUTORIALS_URL]];
 const jsonLd = [
-  { "@context": "https://schema.org", "@type": "ItemList", name: "Linemend tutorials", itemListElement: tutorials.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: `${SITE.url}${tutorialUrl(t)}` })) },
+  { "@context": "https://schema.org", "@type": "ItemList", name: "Linemend tutorials", itemListElement: tutorials.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: publicUrl(tutorialUrl(t)) })) },
   breadcrumbLd([["Home", ""], ...crumbs]),
 ];
 ---

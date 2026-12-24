@@ -7,7 +7,7 @@ import ToolCard from "../components/ToolCard.astro";
 import DeviceBadge from "../components/DeviceBadge.astro";
 import Icon from "../components/LucideIcon.jsx";
 import { CATEGORIES, TOOLS, breadcrumbLd } from "../tools.js";
-import { SITE } from "../site.js";
+import { publicUrl } from "../brands.js";
 import LinemendMark from "../components/LinemendMark.astro";
 import PicmendMark from "../components/PicmendMark.astro";
 import VeilmendMark from "../components/VeilmendMark.astro";
@@ -30,7 +30,7 @@ const hay = (t: (typeof TOOLS)[number]) => { const c = cats.find((x) => x.id ===
 // tools.js has no "added" date, so "New" is on nearly every card and says nothing. Keep only Beta / Editor.
 const card = <T extends { tag?: string }>(t: T): T => ({ ...t, tag: t.tag?.split(" · ").filter((x) => x !== "New").join(" · ") || undefined });
 const jsonLd = [
-  { "@context": "https://schema.org", "@type": "ItemList", name: "Free browser tools", itemListElement: TOOLS.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: `${SITE.url}${t.url}` })) },
+  { "@context": "https://schema.org", "@type": "ItemList", name: "Free browser tools", itemListElement: TOOLS.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: publicUrl(t.url) })) },
   breadcrumbLd([["Home", ""], ["Tools", "/tools"]]),
 ];
 const count = (n: number) => `${n} tool${n === 1 ? "" : "s"}`;

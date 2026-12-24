@@ -5,16 +5,16 @@ import { Wordmark } from "./Line.jsx";
 import Icon from "./Icon.jsx";
 import { SITE } from "../site.js";
 import { PROFILE } from "../profile.js";
-import { homeHref } from "../brands.js";
+import { publicHref } from "../brands.js";
 const YEAR = new Date().getFullYear();
 ---
 <footer class="site-foot">
   <Wordmark />
   <span>© {YEAR} {SITE.author} · {SITE.name}</span>
   <nav class="foot-links" aria-label="Products">
-    <a href={homeHref("/tools/pdf")}>Linemend PDF tools</a>
-    <a href={homeHref("/tools/image")}>Picmend image tools</a>
-    <a href={homeHref("/tools/privacy")}>Veilmend privacy tools</a>
+    <a href={publicHref("/tools/pdf")}>Linemend PDF tools</a>
+    <a href={publicHref("/tools/image")}>Picmend image tools</a>
+    <a href={publicHref("/tools/privacy")}>Veilmend privacy tools</a>
     <a href="/tools/pdf/tutorials">PDF tutorials</a>
   </nav>
   <nav class="foot-links" aria-label="Explore">

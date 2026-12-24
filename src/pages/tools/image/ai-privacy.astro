@@ -5,6 +5,7 @@ import Legal from "../../../layouts/Legal.astro";
 import { AI_MODELS } from "../../../lib/image/editor/ai.js";
 import { breadcrumbLd, faqLd } from "../../../tools.js";
 import { SITE } from "../../../site.js";
+import { publicUrl } from "../../../brands.js";
 const models = Object.values(AI_MODELS);
 const title = "How Picmend AI works";
 const description = "Picmend's AI tools run on your device. Your photos are never uploaded. Here is every model we use, its size, licence and what it can't do.";
@@ -25,7 +26,7 @@ const faq: [string, string][] = [
 ];
 const jsonLd = [
   breadcrumbLd([["Home", ""], ...crumbs]),
-  { "@context": "https://schema.org", "@type": "Article", headline: title, description, dateModified: new Date("2026-12-22").toISOString(), author: { "@type": "Person", "@id": `${SITE.url}/#person`, name: SITE.author, url: `${SITE.url}/about` }, publisher: { "@type": "Person", name: SITE.author }, mainEntityOfPage: `${SITE.url}${path}` },
+  { "@context": "https://schema.org", "@type": "Article", headline: title, description, dateModified: new Date("2026-12-22").toISOString(), author: { "@type": "Person", "@id": `${SITE.url}/#person`, name: SITE.author, url: `${SITE.url}/about` }, publisher: { "@type": "Person", name: SITE.author }, mainEntityOfPage: publicUrl(path) },
   faqLd(faq),
 ];
 ---

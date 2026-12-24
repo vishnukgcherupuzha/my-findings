@@ -1,6 +1,8 @@
 ---
 import Legal from "../layouts/Legal.astro";
 import { SITE } from "../site.js";
+import { SWITCHES } from "../brands.js";
+const moved = Object.values(SWITCHES.tools).some(Boolean);
 ---
 <Legal
   title="Privacy"
@@ -86,6 +88,7 @@ import { SITE } from "../site.js";
   <section id="device">
     <h2>Stored on your device</h2>
     <p>A few settings are saved in your browser so the site remembers them: light or dark theme, whether you hid the share and feedback buttons or the after-download box, colours you recently picked in the PDF editor, and your progress in the interactive findings. They never leave your browser and stay until you clear its site data.</p>
+    {moved && <p>Linemend, Picmend and Veilmend each have their own web address. Your browser keeps what it saves separately for each address, so a setting you change on one doesn't carry over to the others.</p>}
     <p>The PDF editor also keeps a draft here: your edits and a copy of the original PDF, so a refresh doesn't lose your work. It's removed when you download the PDF, close it with "Close and clear from this browser", open another file or clear your browser data.</p>
     <p>The PDF, image and privacy tools also save copies of their own pages and code in your browser, so they can open without a connection. That copy never includes your files or text.</p>
   </section>

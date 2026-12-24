@@ -6,7 +6,7 @@ import ToolCard from "../../components/ToolCard.astro";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import DeviceBadge from "../../components/DeviceBadge.astro";
 import { CATEGORIES, breadcrumbLd, faqLd } from "../../tools.js";
-import { SITE } from "../../site.js";
+import { publicUrl } from "../../brands.js";
 import { VARIANTS, variantUrl, TOOL_GUIDES, TOOL_SHOTS, VARIANT_SHOTS } from "../../picmendVariants.js";
 import { getArticles } from "../../lib/content.js";
 import TutorialCard from "../../components/TutorialCard.astro";
@@ -34,7 +34,7 @@ const guides = isImg ? (await getArticles()).filter((a) => guideIds.has(a.id)) :
 // tools.js has no "added" date, so "New" is on nearly every card and says nothing. Keep only Beta / Editor.
 const card = <T extends { tag?: string }>(t: T): T => ({ ...t, tag: t.tag?.split(" · ").filter((x) => x !== "New").join(" · ") || undefined });
 const jsonLd = [
-  { "@context": "https://schema.org", "@type": "ItemList", name: c.name, itemListElement: listed.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: `${SITE.url}${t.url}` })) },
+  { "@context": "https://schema.org", "@type": "ItemList", name: c.name, itemListElement: listed.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: publicUrl(t.url) })) },
   breadcrumbLd([["Home", ""], ...crumbs]),
   faqLd(c.faq),
 ];

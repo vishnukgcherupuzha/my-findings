@@ -3,6 +3,7 @@
 // Routes: src/pages/tools/image/<slug>.astro -> <ToolLayout variant="<slug>">. Sitemap picks them up automatically.
 // `title` gets " · Picmend" appended by Base.astro (src/picmend.js), so keep it under ~50 characters here.
 import { SITE } from "./site.js";
+import { publicUrl } from "./brands.js";
 import { getTool, getCategory, breadcrumbLd, faqLd } from "./tools.js";
 
 /**
@@ -388,7 +389,7 @@ export const getVariant = (slug) => {
 export const variantUrl = (/** @type {string} */ slug) => `/tools/image/${slug}`;
 /** Variants that use a given tool, for "Popular presets" links on tool pages. */
 export const variantsForTool = (/** @type {string} */ tool) => VARIANTS.filter((v) => v.tool === tool);
-export const variantAbs = (/** @type {string} */ slug) => `${SITE.url}${variantUrl(slug)}`;
+export const variantAbs = (/** @type {string} */ slug) => publicUrl(variantUrl(slug));
 
 /**
  * Picmend guide articles per tool (first = main guide). Only articles that exist and aren't drafts are linked,
