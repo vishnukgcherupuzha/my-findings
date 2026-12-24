@@ -1,6 +1,6 @@
 ---
 // Share + feedback on every tool page: a quiet Feedback link under the tool, a floating pill that shows up once a file
-// has been downloaded (tool:done), the one dialog both open, and the after-download popup. Plain HTML with a small inline script, no framework.
+// has been downloaded (tool:done; on Veilmend also once a result is copied), the one dialog both open, and the after-download popup. Plain HTML with a small inline script, no framework.
 import { getTool } from "../tools.js";
 import { SITE } from "../site.js";
 import Icon from "./LucideIcon.jsx";
@@ -8,10 +8,10 @@ import BrandIcon from "./Icon.jsx";
 // `page`: a landing page's own slug when it reuses tool `slug` (picmendVariants.js), so its finished tasks are counted separately.
 interface Props { slug: string; page?: string }
 const t = getTool(Astro.props.slug);
-// PDF and image tools also offer "Install Linemend" / "Install Picmend" in the same pill (see LinemendInstall.astro).
-const app = t.category === "pdf" ? "Linemend" : t.category === "image" ? "Picmend" : null;
-// Picmend's AI tools download their model on first use, so its install copy makes no blanket offline promise.
-const installTitle = app === "Picmend" ? "Install Picmend as an app. Its pages open offline; AI tools may still need a connection" : `Install ${app} as an app that works offline`;
+// PDF, image and privacy tools also offer "Install Linemend" / "Picmend" / "Veilmend" in the same pill (see LinemendInstall.astro).
+const app = t.category === "pdf" ? "Linemend" : t.category === "image" ? "Picmend" : t.category === "privacy" ? "Veilmend" : null;
+// Picmend's AI tools download their model on first use, and Veilmend's text reader its language data, so their install copy makes no blanket offline promise.
+const installTitle = app === "Picmend" ? "Install Picmend as an app. Its pages open offline; AI tools may still need a connection" : app === "Veilmend" ? "Install Veilmend as an app. Its pages open offline; reading text in pictures may still need a connection" : `Install ${app} as an app that works offline`;
 const url = `${SITE.url}${t.url}`;
 const text = `${t.name}: free, runs in your browser, no upload. ${t.blurb.split(". ")[0].replace(/\.+$/, "")}.`;
 const e = encodeURIComponent;
@@ -151,6 +151,8 @@ const sitekey = t.category === "privacy" ? "" : import.meta.env.PUBLIC_TURNSTILE
     // Nothing floats over the tool until a file has been downloaded. LinemendInstall and the image editor keep using the
     // Install button inside the hidden pill: they read and press it through the DOM.
     addEventListener("tool:done", (e) => { if (!done && (e as CustomEvent).detail?.file) { done = true; sync(); } });
+    // Most Veilmend tools end with a copy, not a file, so there a copied result counts as finished too.
+    if (fab.hasAttribute("data-dodge")) addEventListener("tool:copied", () => { if (!done) { done = true; sync(); } });
     fab.querySelector(".js-min")!.addEventListener("click", () => setMin(true));
     mini.addEventListener("click", () => setMin(false));
     // Veilmend tools: step the pill aside while it sits over one of the tool's own controls (Download, Copy safe text),

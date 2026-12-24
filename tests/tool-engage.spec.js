@@ -87,3 +87,15 @@ for (const w of [390, 1440]) {
     })).toEqual([]);
   });
 }
+
+test("a copy brings up the pill on Veilmend, without the popup, but not on a PDF tool", async ({ page }) => {
+  const copied = () => page.evaluate(() => dispatchEvent(new CustomEvent("tool:copied")));
+  await page.goto("/tools/privacy/text-scrubber");
+  await expect(page.locator(".te-fab")).toHaveAttribute("hidden");
+  await copied();
+  await expect(page.locator(".te-fab")).not.toHaveAttribute("hidden");
+  await expect(page.locator(".te-done[open]")).toHaveCount(0);
+  await page.goto("/tools/pdf/merge-pdf");
+  await copied();
+  await expect(page.locator(".te-fab")).toBeHidden();
+});

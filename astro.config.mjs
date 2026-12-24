@@ -6,7 +6,7 @@ import { writeFileSync, readdirSync, statSync, rmSync } from "node:fs";
 import { SITE } from "./src/site.js";
 import { publicUrl } from "./src/brands.js";
 import { REDIRECTS } from "./src/tools.js";
-import { writeLinemendSw, writePicmendSw } from "./scripts/linemend-sw.mjs";
+import { writeLinemendSw, writePicmendSw, writeVeilmendSw } from "./scripts/linemend-sw.mjs";
 import { writeVeilmendCsp } from "./scripts/veilmend-csp.mjs";
 import { serveAiAsset } from "./scripts/serve-ai-assets.mjs";
 import { sitemapDates } from "./scripts/sitemap-dates.mjs";
@@ -29,6 +29,8 @@ const toolRedirects = {
       console.log(`[linemend] service worker ${sw.version}: ${sw.count} files precached`);
       const pmSw = writePicmendSw(dir);
       console.log(`[picmend] service worker ${pmSw.version}: ${pmSw.count} files precached`);
+      const vmSw = writeVeilmendSw(dir);
+      console.log(`[veilmend] service worker ${vmSw.version}: ${vmSw.count} files precached`);
     },
   },
 };

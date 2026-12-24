@@ -1,10 +1,10 @@
 ---
-// Linemend and Picmend PWA wiring, only rendered on /tools/pdf and /tools/image pages. Registers that app's service
-// worker (scope /tools/pdf/ or /tools/image/) and drives the "Install" button inside the Share / Feedback pill (ToolEngage): beforeinstallprompt where supported, a one-line
+// Linemend, Picmend and Veilmend PWA wiring, only rendered on /tools/pdf, /tools/image and /tools/privacy pages. Registers that app's service
+// worker (scope /tools/pdf/, /tools/image/ or /tools/privacy/) and drives the "Install" button inside the Share / Feedback pill (ToolEngage): beforeinstallprompt where supported, a one-line
 // Add to Home Screen hint on iOS Safari (shown once per tap). Hidden when running as the installed app.
 ---
 <script>
-  const scope = ["/tools/pdf/", "/tools/image/"].find((b) => location.pathname.startsWith(b));
+  const scope = ["/tools/pdf/", "/tools/image/", "/tools/privacy/"].find((b) => location.pathname.startsWith(b));
   if ("serviceWorker" in navigator && scope) {
     addEventListener("load", () => navigator.serviceWorker.register(`${scope}sw.js`, { scope }).catch(() => {}));
   }

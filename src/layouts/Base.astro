@@ -153,7 +153,7 @@ const loadAds = ads && SITE.adsenseClient;
     <Nav />
     <slot />
     {footer && <Footer />}
-    {(lm || pm) && !home && <LinemendInstall />}
+    {(lm || pm || vm) && !home && <LinemendInstall />}
     <script is:inline>
       // Decorative loops ([data-deco], .soon-badge) pause off screen (class "paused") and while the tab is hidden.
       (function () {

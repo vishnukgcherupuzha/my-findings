@@ -34,6 +34,9 @@ export const pagePolicy = (hashes) => [
 ].join("; ");
 export const WORKER_POLICY = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'";
 
+/** The service worker (linemend-sw.mjs) only fetches this site's own files. */
+export const SW_POLICY = "default-src 'none'; connect-src 'self'";
+
 const fileNames = (text) => text.match(/[\w@.-]+\.m?js\b/g) ?? [];
 
 /** Every worker script reachable from these pages: follows script names from the HTML through the built files. */
@@ -62,6 +65,7 @@ export function writeVeilmendCsp(distUrl) {
   const workers = workersFor(htmls, join(dist, "_astro"));
   if (!workers.length) throw new Error("No worker scripts found for the Veilmend pages; check workersFor().");
   for (const w of workers) lines.push(`/_astro/${w}`, `  Content-Security-Policy: ${WORKER_POLICY}`);
+  lines.push("/tools/privacy/sw.js", "  Cache-Control: no-cache", `  Content-Security-Policy: ${SW_POLICY}`);
   appendFileSync(join(dist, "_headers"), `${lines.join("\n")}\n`);
   return pages.length;
 }
