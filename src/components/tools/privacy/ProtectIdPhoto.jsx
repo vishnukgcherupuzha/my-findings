@@ -16,6 +16,7 @@ import { MAX_PAGES, OpenError, openFile } from "../../../lib/privacy/id/open.js"
 import { signatureSpot, turnRect } from "../../../lib/privacy/id/suggest.js";
 import { COLOURS, DEFAULT_LOOK, LIMITS, PURPOSES, TEXT_MAX, drawStamp, stampDate, stampText } from "../../../lib/privacy/id/stamp.js";
 import "./protect-id-photo.css";
+import { toolHref } from "../../../lib/toolHref.js";
 
 const ACCEPT = "image/jpeg,image/png,.heic,.heif,application/pdf,.pdf";
 const PREVIEW_MAX = 1600;
@@ -237,7 +238,7 @@ export default function ProtectIdPhoto() {
     if (!signal.aborted) setSaving(0);
   }
 
-  const alert = error && <>{error.text}{error.heic && <> <a href="/tools/image/heic-to-jpg">Turn HEIC into JPG</a>, also on your device.</>}</>;
+  const alert = error && <>{error.text}{error.heic && <> <a href={toolHref("/tools/image/heic-to-jpg")}>Turn HEIC into JPG</a>, also on your device.</>}</>;
 
   // ---------- empty ----------
   if (!page) {

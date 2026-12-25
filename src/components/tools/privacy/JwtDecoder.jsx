@@ -8,6 +8,7 @@ import { CopyButton } from "./shared/CopyButton.jsx";
 import { dateStatus, decodeJwt, formatDate, makeSample, readDate, relative, TokenError } from "../../../lib/privacy/jwt/decode.js";
 import "../veilmend.css";
 import "./jwt-decoder.css";
+import { toolHref } from "../../../lib/toolHref.js";
 
 const DATES = [["exp", "Expires"], ["nbf", "Not valid before"], ["iat", "Issued"]];
 const STATUS = {
@@ -110,7 +111,7 @@ export default function JwtDecoder() {
         </header>
         <label htmlFor={`${uid}-t`}>Paste a JSON Web Token</label>
         <textarea ref={area} id={`${uid}-t`} rows={5} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} autoComplete="off" autoCapitalize="none" translate="no" aria-invalid={!!error} aria-describedby={`${uid}-h`} />
-        <p className="hint" id={`${uid}-h`}>A token that still works is like a password: don't share it or post it. To look for tokens in code or logs, use the <a href="/tools/privacy/secret-checker">Secret checker</a>.</p>
+        <p className="hint" id={`${uid}-h`}>A token that still works is like a password: don't share it or post it. To look for tokens in code or logs, use the <a href={toolHref("/tools/privacy/secret-checker")}>Secret checker</a>.</p>
         {error && <p className="tk-alert danger" role="alert"><OctagonAlert size={18} aria-hidden="true" /><span><b>Can't decode that.</b> {error}</span></p>}
       </section>
       {token ? <Result token={token} /> : !error && <p className="jdx-empty"><ShieldQuestion size={20} aria-hidden="true" /><span>The header, payload and dates appear here as soon as you paste a token.</span></p>}

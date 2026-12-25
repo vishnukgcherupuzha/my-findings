@@ -18,6 +18,7 @@ import { cleanExport } from "../../../../lib/privacy/clean-export.js";
 import { renderPhoto } from "../../../../lib/image/blur-face/render.js";
 import { DEFAULT_STRENGTH } from "../../../../lib/image/blur-face/effects.js";
 import { centreBox, clampBox, dragHandle, faceBoxes, fitArea, moveBox, nextNumber, outputType, resizeBox } from "../../../../lib/image/blur-face/boxes.js";
+import { toolHref } from "../../../../lib/toolHref.js";
 
 const EFFECTS = [["solid", "Solid cover"], ["blur", "Blur"], ["pixelate", "Pixelate"]];
 const EFFECT_NAME = { solid: "solid cover", blur: "blur", pixelate: "pixelate" };
@@ -427,7 +428,7 @@ export default function BlurFace() {
               <button type="button" className="linkish" onClick={() => inputRef.current?.click()}>Add more photos</button>
               <button type="button" className="linkish" onClick={reset}>Start over</button>
             </div>
-            <p className="bf-also">Hiding text in a screenshot? Use the <a href="/tools/privacy/screenshot-scrubber">screenshot scrubber</a>. Only need the location gone? <a href="/tools/privacy/remove-photo-metadata">Remove photo metadata</a>.</p>
+            <p className="bf-also">Hiding text in a screenshot? Use the <a href={toolHref("/tools/privacy/screenshot-scrubber")}>screenshot scrubber</a>. Only need the location gone? <a href={toolHref("/tools/privacy/remove-photo-metadata")}>Remove photo metadata</a>.</p>
           </section>
         </aside>
       </div>

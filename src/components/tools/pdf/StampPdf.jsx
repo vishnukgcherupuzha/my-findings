@@ -8,6 +8,7 @@ import { usePdfInput } from "./kit/usePdfInput.jsx";
 import { PageViewer } from "./PageViewer.jsx";
 import { baseName, isPdfFile, MAX_BYTES } from "../../../lib/pdf/engine/client.js";
 import { downloadBlob, pdfBlob, plural } from "../../../lib/pdf/engine/files.js";
+import { toolHref } from "../../../lib/toolHref.js";
 
 const loadRender = () => import("../../../lib/pdf/render.js");
 const loadStamp = () => import("../../../lib/pdf/stamp.js");
@@ -160,7 +161,7 @@ function Workspace({ doc, isNum, input, drag, pick }) {
       {input}
       <aside className="side wb-panel lift">
         <div className="side-head">
-          <a className="label crumb" href="/tools/pdf">PDF tools / {isNum ? "Add page numbers" : "Watermark PDF"}</a>
+          <a className="label crumb" href={toolHref("/tools/pdf")}>PDF tools / {isNum ? "Add page numbers" : "Watermark PDF"}</a>
           <h1 title={doc.file.name}>{doc.base}</h1>
           <p className="stat"><b>{doc.total}</b><span>{doc.total === 1 ? "page" : "pages"}{isNum && skipFirst ? ", cover skipped" : ""}</span></p>
         </div>

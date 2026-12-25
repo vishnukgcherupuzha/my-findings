@@ -2,6 +2,7 @@
 import { Cpu, HardDrive, Lock, ShieldCheck, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AI_MODELS, hasWebGpu } from "../../../lib/image/editor/ai.js";
+import { toolHref } from "../../../lib/toolHref.js";
 
 export function AiChip({ onClick, label = "On-device AI" }) {
   return (
@@ -45,7 +46,7 @@ export function AiCard({ id, cached, onGo, onClose, goLabel }) {
           <button type="button" className="ie-btn ghost" onClick={onClose}>Not now</button>
           <button type="button" ref={goRef} className="ie-btn sky" onClick={onGo}>{goLabel ?? (cached ? "Use it" : `Download ${mb} MB and use`)}</button>
         </div>
-        <p className="ie-card-foot"><ShieldCheck aria-hidden="true" /><a href="/tools/image/ai-privacy" target="_blank" rel="noopener">How Picmend AI works</a><span>·</span><HardDrive aria-hidden="true" /><span>Delete models any time in Settings</span></p>
+        <p className="ie-card-foot"><ShieldCheck aria-hidden="true" /><a href={toolHref("/tools/image/ai-privacy")} target="_blank" rel="noopener">How Picmend AI works</a><span>·</span><HardDrive aria-hidden="true" /><span>Delete models any time in Settings</span></p>
       </div>
     </div>
   );

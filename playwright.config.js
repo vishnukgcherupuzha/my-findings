@@ -26,6 +26,6 @@ export default defineConfig({
     { name: "firefox", use: { ...devices["Desktop Firefox"] }, testMatch: CROSS_BROWSER, grepInvert: / look (light|dark)$/ },
     { name: "webkit", use: { ...devices["Desktop Safari"] }, testMatch: CROSS_BROWSER, grepInvert: / look (light|dark)$/ },
   ],
-  // Two builds: the site with the brand tools switches off, and one with them on for the brand-*.spec.js files (see tests/serve.mjs).
-  webServer: { command: `BRAND_TOOLS=302 npx astro build --outDir dist-brands && BRAND_TOOLS=off npx astro build && node tests/serve.mjs ${PORT}`, port: PORT, reuseExistingServer: !process.env.CI, timeout: 480_000 },
+  // Two builds: the site with the brand tools switches off, and one as committed in src/brands.js for the brand-*.spec.js files (see tests/serve.mjs).
+  webServer: { command: `npx astro build --outDir dist-brands && BRAND_TOOLS=off npx astro build && node tests/serve.mjs ${PORT}`, port: PORT, reuseExistingServer: !process.env.CI, timeout: 480_000 },
 });

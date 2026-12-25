@@ -19,7 +19,7 @@ export function OldDraft({ app, save }) {
   useEffect(() => (blocked ? offerWindow(app, save) : undefined), [blocked, app, save]);
   if (state === "found") return (
     <>
-      <p className="hint" style={{ margin: 0 }}>You have unfinished work at our old address.</p>
+      <p className="hint" role="status" style={{ margin: 0 }}>You have unfinished work at our old address.</p>
       <button type="button" className="btn ghost" disabled={opening} onClick={() => { setOpening(true); openFound(app, save, () => empty.current).finally(() => setOpening(false)); }}>{opening ? "Opening…" : "Open it"}</button>
     </>
   );

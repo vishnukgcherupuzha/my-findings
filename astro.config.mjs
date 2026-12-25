@@ -4,7 +4,7 @@ import sitemap from "@astrojs/sitemap";
 import { defineConfig } from "astro/config";
 import { writeFileSync, readdirSync, statSync, rmSync } from "node:fs";
 import { SITE } from "./src/site.js";
-import { modeOf, publicUrl } from "./src/brands.js";
+import { BRANDS, modeOf, publicUrl, SWITCHES } from "./src/brands.js";
 import { REDIRECTS } from "./src/tools.js";
 import { writeLinemendSw, writePicmendSw, writeVeilmendSw } from "./scripts/linemend-sw.mjs";
 import { writeVeilmendCsp } from "./scripts/veilmend-csp.mjs";
@@ -61,6 +61,8 @@ const workerNames = {
 const lastmodFor = sitemapDates();
 // Brand pages are listed at their own address once that is live (src/brands.js); every other page as it is.
 const sitemapUrl = (/** @type {string} */ url) => { const path = new URL(url).pathname, to = publicUrl(path); return to === `${SITE.url}${path}` ? url : to; };
+// For links drawn in the browser, see src/lib/toolHref.js.
+const toolSites = { main: SITE.url, moved: Object.fromEntries(BRANDS.filter((b) => SWITCHES.tools[b.id]).map((b) => [b.path, new URL(b.url).origin])) };
 export default defineConfig({
   site: SITE.url,
   trailingSlash: "never",
@@ -69,6 +71,6 @@ export default defineConfig({
   // In `astro dev`, send /api/* to the local Worker (`npm run dev:api`, port 8787) so login, admin and subscribe work.
   // optimizeDeps: pre-bundle the lazily imported tool libraries at dev startup, so the first drop doesn't hit
   // Vite's "504 Outdated Optimize Dep" and fail.
-  vite: { plugins: [aiAssets], server: { proxy: { "/api": "http://localhost:8787" } }, optimizeDeps: { include: ["exifr", "qrcode-generator"] }, ...workerNames },
+  vite: { plugins: [aiAssets], define: { __TOOL_SITES__: JSON.stringify(toolSites) }, server: { proxy: { "/api": "http://localhost:8787" } }, optimizeDeps: { include: ["exifr", "qrcode-generator"] }, ...workerNames },
   prefetch: { prefetchAll: false, defaultStrategy: "hover" },
 });

@@ -22,7 +22,7 @@ export const releaseSource = (doc) => { if (!sourceOf(doc)) held = null; };
 export async function readDraft(key) {
   const state = await idbStorage.getItem(key), id = state?.draft?.doc?.srcId;
   const bytes = id && await idbStorage.getItem(SRC_KEY + id).catch(() => null);
-  if (bytes) held = { id, bytes };
+  if (bytes && !held) held = { id, bytes }; // a slow read must not replace the original of a PDF opened meanwhile
   return state;
 }
 

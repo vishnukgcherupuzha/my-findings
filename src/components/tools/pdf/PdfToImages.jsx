@@ -6,6 +6,7 @@ import { PageViewer } from "./PageViewer.jsx";
 import { useFileDrop } from "./useFileDrop.js";
 import { askPdfPassword } from "../../ui/modal.js";
 import { parseRange, formatRange } from "../../../lib/pdf/pageRange.js";
+import { toolHref } from "../../../lib/toolHref.js";
 
 // Lazy-load PDF.js only when a file is chosen.
 const loadEngine = () => import("../../../lib/pdf/rasterize.js");
@@ -145,7 +146,7 @@ function Workspace({ doc, drag, input, onAnother }) {
       {input}
       <aside className="side wb-panel lift">
         <div className="side-head">
-          <a className="label crumb" href="/tools/pdf">PDF tools / PDF to images</a>
+          <a className="label crumb" href={toolHref("/tools/pdf")}>PDF tools / PDF to images</a>
           <h1 title={doc.name}>{doc.base}</h1>
           <p className="stat"><b>{pages.length}</b><span>of {doc.total} page{doc.total === 1 ? "" : "s"} selected</span></p>
         </div>

@@ -6,6 +6,8 @@ import { SITE } from "../src/site.js";
 const MAIN_HOST = new URL(SITE.url).hostname;
 // The "/*" rules in public/_headers, which Cloudflare doesn't promise to add to responses that come from the Worker.
 const HEADERS = { "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" };
+// Browsers may remember a 301 for good. An hour at most, so a brand can still be switched off again; search engines ignore this.
+export const REDIRECT_CACHE = { "cache-control": "public, max-age=3600" };
 const CONDITIONAL = ["if-none-match", "if-modified-since"];
 
 /** @param {{ switches: import("../src/brands.js").Switches, pages: Record<string, string[]>, redirects: Record<string, string>, policies: Record<string, string>, swPolicy: string }} data
@@ -76,7 +78,7 @@ export function brandRouter(data) {
   /** The response for any request that isn't for /api/ or /ai/. */
   async function respond(request, env, url) {
     const to = route(url);
-    if (to?.redirect) return new Response(null, { status: to.status, headers: { location: to.redirect, ...HEADERS } });
+    if (to?.redirect) return new Response(null, { status: to.status, headers: { location: to.redirect, ...HEADERS, ...REDIRECT_CACHE } });
     const path = to?.serve ?? to?.file ?? url.pathname, onBrand = BRANDS.some((b) => b.host === url.hostname);
     const req = new Request(new URL(path + url.search, url), request);
     // Pages are changed below, so "not modified" would describe the wrong version.

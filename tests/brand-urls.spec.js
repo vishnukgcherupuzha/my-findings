@@ -1,4 +1,4 @@
-// Brand tools on their own subdomains, with the switches on (302): tests/serve.mjs serves the dist-brands build at
+// Brand tools on their own subdomains, with the switches as committed: tests/serve.mjs serves the dist-brands build at
 // site.localhost, linemend.site.localhost and so on, through the Worker's own routing (worker/brands.js).
 import { test, expect } from "./fixtures.js";
 import { fixture, hideDoneModal, upload, watchConsole, watchRequests } from "./helpers.js";
@@ -27,7 +27,7 @@ for (const [old, short, h1] of [
 ]) {
   test(`${old.replace(/:\d+/, "")} lands on its short address in one hop`, async ({ page }) => {
     const r = await hops(page, old);
-    expect(r).toMatchObject({ statuses: [302], url: short });
+    expect(r).toMatchObject({ statuses: [short.startsWith(VM) ? 302 : 301], url: short });
     expect(r.res.status()).toBe(200);
     await expect(page.locator("h1").first()).toHaveText(h1);
   });

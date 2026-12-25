@@ -514,3 +514,6 @@ button.ie-aichip:hover { background: var(--sky-soft); }
 .ie-wrap.tool-eraser { cursor: crosshair; }
 .ie-over .ie-mask { pointer-events: none; }
 .ie-over .ie-brush { fill: rgba(63, 167, 201, .12); stroke: #fff; pointer-events: none; }
+
+/* OldDraft.jsx */
+.ie-stage .hint { font-size: 14px; line-height: 1.5; color: var(--ink-2); }

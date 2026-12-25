@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { PageViewer } from "./PageViewer.jsx";
 import { useFileDrop } from "./useFileDrop.js";
 import { askPdfPassword } from "../../ui/modal.js";
+import { toolHref } from "../../../lib/toolHref.js";
 
 // Lazy-load pdf-lib (and PDF.js for flatten mode) only when a file is chosen.
 const loadEngine = () => import("../../../lib/pdf/compress.js");
@@ -169,7 +170,7 @@ function Workspace({ result, busy, level, drag, input, onLevel, onDownload, onAn
       {input}
       <aside className="side wb-panel lift">
         <div className="side-head">
-          <a className="label crumb" href="/tools/pdf">PDF tools / Compress PDF</a>
+          <a className="label crumb" href={toolHref("/tools/pdf")}>PDF tools / Compress PDF</a>
           <h1 title={result.name}>{base}</h1>
           <p className="stat"><b>{result.alreadyOptimal ? "0%" : `-${saved}%`}</b><span>{fmtSize(result.before)} → {fmtSize(result.after)}</span>{!busy && <Stamp key={result.ms} />}</p>
           <p className="meta">

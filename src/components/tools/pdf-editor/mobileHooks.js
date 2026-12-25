@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { mainHref } from "../../../lib/toolHref.js";
 
 // Keep in step with the phone block in editor.css. The second part is a phone held sideways.
 const QUERY = "(max-width: 899px), (max-height: 500px) and (pointer: coarse)";
@@ -50,7 +51,7 @@ export function useBackGuard(active, ask) {
       busy = false;
       if (!leaving) return;
       // Nothing to go back to (opened in a new tab): show the tool list instead.
-      const t = setTimeout(() => location.assign("/tools"), 500);
+      const t = setTimeout(() => location.assign(mainHref("/tools", "/tools/pdf")), 500);
       addEventListener("pagehide", () => clearTimeout(t), { once: true });
       history.go(-2);
     };

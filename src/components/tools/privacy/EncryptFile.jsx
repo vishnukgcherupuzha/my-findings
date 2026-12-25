@@ -13,6 +13,7 @@ import { runJob } from "../../../lib/privacy/stream.js";
 import { MIN_PASSWORD, limitFor, lockedName, openedName, passwordAdvice, peek } from "../../../lib/privacy/encrypt/model.js";
 import "../veilmend.css";
 import "./encrypt-file.css";
+import { toolHref } from "../../../lib/toolHref.js";
 
 const SCRIPT = "/tools/privacy/veilmend-decrypt.mjs";
 const OPEN_ERRORS = {
@@ -122,7 +123,7 @@ function Work({ file, lock, onOther, onFile, openError }) {
             </span>
           </label>
           {lock && <>
-            <p id="vef-advice" className="hint" aria-live="polite">{advice?.text ?? <>Six or more random words work well. <a href="/tools/privacy/password-generator" target="_blank">Make one</a> (opens in a new tab).</>}</p>
+            <p id="vef-advice" className="hint" aria-live="polite">{advice?.text ?? <>Six or more random words work well. <a href={toolHref("/tools/privacy/password-generator")} target="_blank">Make one</a> (opens in a new tab).</>}</p>
             <label className="pw-field">
               <span>Type it again</span>
               <span className="pw-input"><input {...field} autoComplete="off" value={pw2} aria-invalid={mismatch} onChange={(e) => setPw2(e.target.value)} /></span>
@@ -140,7 +141,7 @@ function Work({ file, lock, onOther, onFile, openError }) {
           </div>}
           {(error || openError) && <p className="err" role="alert">{error || openError}</p>}
           <ul className="facts">
-            {lock && /\.pdf$/i.test(file.name) && <li><b>Sending a PDF?</b> <a href="/tools/pdf/protect-pdf">Protect PDF</a> makes one that opens in any PDF reader.</li>}
+            {lock && /\.pdf$/i.test(file.name) && <li><b>Sending a PDF?</b> <a href={toolHref("/tools/pdf/protect-pdf")}>Protect PDF</a> makes one that opens in any PDF reader.</li>}
             {lock ? <li><b>The name and size still show.</b> Rename the file first if its name is private.</li>
               : <li><b>Other ways to open it.</b> Use the <a href="https://age-encryption.org" rel="noopener noreferrer" target="_blank">age app</a>, or our <a href={SCRIPT} download="veilmend-decrypt.mjs">small Node.js script</a>.</li>}
             <li><b>Stays on your device.</b> <button type="button" className="pw-link" disabled={!!busy} onClick={onOther}>Use another file</button></li>

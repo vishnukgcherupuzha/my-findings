@@ -6,6 +6,7 @@ import { PageViewer } from "./PageViewer.jsx";
 import { confirmModal } from "../../ui/modal.js";
 import { useFileDrop } from "./useFileDrop.js";
 import { HANDOFF_KEY, idbStorage } from "../pdf-editor/state/idbStorage.js";
+import { toolHref } from "../../../lib/toolHref.js";
 
 // pdf-lib and the image helpers load only once images are chosen.
 const loadLib = () => import("../../../lib/pdf/images.js");
@@ -131,7 +132,7 @@ export default function ImageToPdf() {
       {picker}
       <aside className="side wb-panel lift">
         <div className="side-head">
-          <a className="label crumb" href="/tools/pdf">PDF tools / Image to PDF</a>
+          <a className="label crumb" href={toolHref("/tools/pdf")}>PDF tools / Image to PDF</a>
           <h1 title={title()}>{title()}</h1>
           <p className="meta">{count} {count === 1 ? "image" : "images"}, {count === 1 ? "1 page" : `${count} pages`}</p>
         </div>

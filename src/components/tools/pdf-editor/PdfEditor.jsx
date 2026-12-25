@@ -24,6 +24,7 @@ import { downloadPdf, printPdf } from "./download.js";
 import { holdSource } from "./state/source.js";
 import { DEFAULT_FONT, HIGHLIGHTS, MOD, SWATCHES, canShareHtml, clamp, downloadBlob, htmlFile, readImage, round } from "./util.js";
 import { askPdfPassword, confirmModal } from "../../ui/modal.js";
+import { mainHref } from "../../../lib/toolHref.js";
 
 const loadLib = () => import("../../../lib/pdf/convert.js");
 
@@ -515,8 +516,8 @@ function Workspace({ startTool = "select", state, api, live, drag, picker, pick,
 
       <header className="pe-top">
         <div className="pe-doc">
-          <a className="pe-back wb-btn" href="/tools" title="All tools" aria-label="All tools"
-            onClick={async (e) => { if (!guarded) return; e.preventDefault(); if (await askLeave()) location.assign("/tools"); }}>
+          <a className="pe-back wb-btn" href={mainHref("/tools", "/tools/pdf")} title="All tools" aria-label="All tools"
+            onClick={async (e) => { if (!guarded) return; e.preventDefault(); if (await askLeave()) location.assign(mainHref("/tools", "/tools/pdf")); }}>
             <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
           </a>
           <div className="pe-name">

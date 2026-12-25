@@ -8,6 +8,7 @@ import { usePdfInput } from "./kit/usePdfInput.jsx";
 import { baseName, isPdfFile, MAX_BYTES } from "../../../lib/pdf/engine/client.js";
 import { downloadBlob, pdfBlob, fmtBytes, plural } from "../../../lib/pdf/engine/files.js";
 import { readFields, writeFields } from "../../../lib/pdf/form.js";
+import { toolHref } from "../../../lib/toolHref.js";
 /** @typedef {import("../../../lib/pdf/form.js").Field} Field */
 
 export default function FillPdf() {
@@ -25,14 +26,14 @@ export default function FillPdf() {
       const bytes = new Uint8Array(await f.arrayBuffer());
       const fields = await readFields(bytes);
       if (!fields.length) {
-        setError(<>"{f.name}" has no fillable fields. It is a flat form, so <a href="/tools/pdf/add-text-to-pdf">type on it with Add text to PDF</a> instead.</>);
+        setError(<>"{f.name}" has no fillable fields. It is a flat form, so <a href={toolHref("/tools/pdf/add-text-to-pdf")}>type on it with Add text to PDF</a> instead.</>);
         return;
       }
       setFile({ f, bytes, fields });
     } catch (e) {
       const msg = String(e?.message || e);
       setError(/encrypt/i.test(msg)
-        ? <>"{f.name}" is password-protected. <a href="/tools/pdf/unlock-pdf">Unlock it</a> first, then fill it here.</>
+        ? <>"{f.name}" is password-protected. <a href={toolHref("/tools/pdf/unlock-pdf")}>Unlock it</a> first, then fill it here.</>
         : `Couldn't read "${f.name}": ${msg}`);
     } finally { setBusy(null); }
   }
@@ -111,7 +112,7 @@ function Workspace({ file, pick, input }) {
         </div>
         {busy && <Progress label="Saving" />}
         {error && <p className="pk-rerr" role="alert">{error}</p>}
-        {done && <p className="pk-note" role="status"><Stamp /> {done} Need to sign it? <a href="/tools/pdf/sign-pdf">Open Sign PDF</a>.</p>}
+        {done && <p className="pk-note" role="status"><Stamp /> {done} Need to sign it? <a href={toolHref("/tools/pdf/sign-pdf")}>Open Sign PDF</a>.</p>}
       </form>
     </div>
   );

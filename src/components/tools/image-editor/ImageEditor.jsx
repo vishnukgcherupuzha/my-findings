@@ -19,6 +19,7 @@ import { AiCard } from "./Ai.jsx";
 import Canvas from "./Canvas.jsx";
 import { Before, FontList, MobileBar, Sheet } from "./Mobile.jsx";
 import { AdjustPanel, CropPanel, CutoutPanel, DrawPanel, EraserPanel, FacesPanel, FiltersPanel, Layers, Range, RedactPanel, ShapesPanel, TextPanel, UPSCALE_MAX, UpscalePanel } from "./Panels.jsx";
+import { toolHref } from "../../../lib/toolHref.js";
 
 /** Blur: a soft dot dissolving into fading rings (lucide has no blur icon). Matches lucide sizing/stroke. */
 function BlurIcon(props) {
@@ -168,7 +169,7 @@ function useLeaveGuard(unsaved) {
     go: () => {
       const url = asking?.url;
       setAsking(null);
-      if (url || window.navigation?.canGoBack === false) location.assign(url ?? "/tools/image");
+      if (url || window.navigation?.canGoBack === false) location.assign(url ?? toolHref("/tools/image"));
       else window.history.back();
     },
   };
@@ -183,7 +184,7 @@ function Empty({ load, drag, picker, pick }) {
       {picker}
       <UploadArt kind="photo" />
       <div className="copy">
-        <p className="ie-drop-t">{drag ? "Drop it. Nothing leaves your device." : busy ? (load.status === "checking" ? <Restoring what="photo">Getting ready…</Restoring> : "Opening your photo…") : "Drop a photo to start editing"}</p>
+        <p className="ie-drop-t" role="status">{drag ? "Drop it. Nothing leaves your device." : busy ? (load.status === "checking" ? <Restoring what="photo">Getting ready…</Restoring> : "Opening your photo…") : "Drop a photo to start editing"}</p>
         {!busy && (
           <div className="ie-stage-acts">
             <button type="button" className="btn primary pick" onClick={pick}><ImagePlus aria-hidden="true" />Choose a photo</button>
@@ -570,7 +571,7 @@ function Workspace({ leave, unsaved, onSaved, error, startTool, pending, resolve
       {picker}
       <header className="ie-top">
         <div className="ie-doc">
-          <a className={`ie-ib ie-back${phone ? "" : " wb-btn"}`} href="/tools/image" onClick={(e) => { if (unsaved && !(e.metaKey || e.ctrlKey || e.shiftKey)) { e.preventDefault(); leave.ask(e.currentTarget.href); } }} title="All image tools" aria-label="All image tools"><ArrowLeft /></a>
+          <a className={`ie-ib ie-back${phone ? "" : " wb-btn"}`} href={toolHref("/tools/image")} onClick={(e) => { if (unsaved && !(e.metaKey || e.ctrlKey || e.shiftKey)) { e.preventDefault(); leave.ask(e.currentTarget.href); } }} title="All image tools" aria-label="All image tools"><ArrowLeft /></a>
           {!phone && <div className="ie-docname">
             <input className="ie-name" value={doc.name} onChange={(e) => commit((d) => ({ ...d, name: e.target.value }), "name")} onBlur={api.seal} aria-label="File name" spellCheck={false} />
             <span className="ie-saved" title="Your photo and edits are kept in this browser only"><Lock aria-hidden="true" />On this device · {Math.round(doc.crop.w)} × {Math.round(doc.crop.h)}</span>
@@ -838,7 +839,7 @@ function Settings({ cached, onClose, onDelete, onNew }) {
         <div className="ie-card-acts">
           <button type="button" className="ie-btn ghost" onClick={onNew}>Close photo and clear it from this device</button>
         </div>
-        <p className="ie-card-foot"><a href="/tools/image/ai-privacy" target="_blank" rel="noopener">How Picmend AI works</a></p>
+        <p className="ie-card-foot"><a href={toolHref("/tools/image/ai-privacy")} target="_blank" rel="noopener">How Picmend AI works</a></p>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { downloadBlob } from "../../../lib/pdf/engine/files.js";
 import { useEffect, useRef, useState } from "react";
 import { useFileDrop } from "./useFileDrop.js";
 import { askPdfPassword } from "../../ui/modal.js";
+import { toolHref } from "../../../lib/toolHref.js";
 
 // Lazy-load the converter (and PDF.js) only when a file is chosen.
 const loadConverter = () => import("../../../lib/pdf/convert.js");
@@ -154,7 +155,7 @@ function Workspace({ state, drag, picker, onAnother, onDownload, onOpen }) {
       {picker}
       <aside className="side wb-panel lift">
         <div className="side-head">
-          <a className="label crumb" href="/tools/pdf">PDF tools / PDF to HTML</a>
+          <a className="label crumb" href={toolHref("/tools/pdf")}>PDF tools / PDF to HTML</a>
           <h1 title={state.name}>{state.title || base}</h1>
           <p className="meta"><Stamp /> {state.pages} {state.pages === 1 ? "page" : "pages"}, {fmtSize(state.size)}, ready in {(state.ms / 1000).toFixed(1)}s</p>
         </div>

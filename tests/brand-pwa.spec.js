@@ -55,6 +55,6 @@ test.describe("brand PWAs", () => {
       await navigator.serviceWorker.register("/tools/image/sw.js", { scope: "/tools/image/" });
     });
     await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
-    expect((await page.evaluate(() => caches.keys())).sort()).toEqual(["linemend-0ld", "transformers-cache"]);
+    expect((await page.evaluate(() => caches.keys())).sort()).toEqual(["linemend-0ld"]); // at 301 Picmend's old AI models go too
   });
 });

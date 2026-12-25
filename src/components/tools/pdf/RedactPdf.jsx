@@ -7,6 +7,7 @@ import { PageViewer } from "./PageViewer.jsx";
 import { useFileDrop } from "./useFileDrop.js";
 import { askPdfPassword } from "../../ui/modal.js";
 import { downloadBlob, pdfBlob, fmtBytes, plural } from "../../../lib/pdf/engine/files.js";
+import { toolHref } from "../../../lib/toolHref.js";
 
 // Lazy: PDF.js, the redaction engine and qpdf load only once a file is chosen.
 const loadPdfjs = () => import("../../../lib/pdf/engine/pdfjs.js");
@@ -232,7 +233,7 @@ function Workspace({ doc, drag, input, onAnother }) {
       <p className="sr" role="status" aria-live="polite">{live}</p>
       <aside className="side wb-panel lift">
         <div className="side-head">
-          <a className="label crumb" href="/tools/pdf">PDF tools / Redact PDF</a>
+          <a className="label crumb" href={toolHref("/tools/pdf")}>PDF tools / Redact PDF</a>
           <h1 title={doc.name}>{doc.base}</h1>
           <p className="stat"><b>{onCount}</b><span>{onCount === 1 ? "box" : "boxes"} on {plural(pagesHit, "page")}</span></p>
         </div>

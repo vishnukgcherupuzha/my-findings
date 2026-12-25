@@ -1,13 +1,13 @@
 // Tiny static server for dist/ (clean URLs like Cloudflare). Avoids clashing with a running `astro preview`.
-// localhost serves dist (tools switches off). site.localhost, linemend.site.localhost and so on serve dist-brands (switches at
-// 302) through the Worker's own routing, as vshnoooooo.uk and its subdomains would be.
+// localhost serves dist (tools switches off). site.localhost, linemend.site.localhost and so on serve dist-brands (switches
+// as committed) through the Worker's own routing, as vshnoooooo.uk and its subdomains would be.
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { serveAiAsset } from "../scripts/serve-ai-assets.mjs";
 import { BRANDS } from "../src/brands.js";
 import { SITE } from "../src/site.js";
-import { brandRouter } from "../worker/brands.js";
+import { brandRouter, REDIRECT_CACHE } from "../worker/brands.js";
 
 const port = Number(process.argv[2] || 4410);
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".woff": "font/woff", ".json": "application/json", ".xml": "application/xml", ".txt": "text/plain", ".wasm": "application/wasm", ".ico": "image/x-icon" };
@@ -53,7 +53,7 @@ async function brandSite() {
   const answer = async (u) => {
     if (!workerFirst.some((re) => re.test(u.pathname))) return asset(u.pathname, u.search);
     const to = router.route(u);
-    if (to?.redirect) return { status: to.status, headers: { location: to.redirect } };
+    if (to?.redirect) return { status: to.status, headers: { location: to.redirect, ...REDIRECT_CACHE } };
     const p = to?.serve ?? to?.file ?? u.pathname, res = await asset(p, u.search), type = res.headers["content-type"];
     const { set, refuse } = router.headers(p, res.status, type);
     if (refuse) return { status: 500, headers: { "cache-control": "no-store" }, body: "refused" };
@@ -65,7 +65,7 @@ async function brandSite() {
   };
   return async (host, u) => {
     const res = await answer(new URL(u.pathname + u.search, `https://${host.replace("site.localhost", site.hostname)}`));
-    if (res.headers["content-type"] === "text/html") res.body = local(String(res.body));
+    if (/^text\/(html|javascript)$/.test(res.headers["content-type"])) res.body = local(String(res.body));
     for (const k of Object.keys(res.headers)) res.headers[k] = local(res.headers[k]);
     return res;
   };

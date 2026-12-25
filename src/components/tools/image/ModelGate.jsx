@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { AiProgress } from "../image-editor/Ai.jsx";
 import { hasWebGpu } from "../../../lib/image/editor/ai.js";
 import "../image-editor/editor.css";
+import { toolHref } from "../../../lib/toolHref.js";
 
 /** Size in MB from an AI_MODELS-style `size` ({ webgpu, wasm } or a number). */
 const sizeMb = (size, gpu) => (typeof size === "number" ? size : size ? (gpu ? size.webgpu : size.wasm) ?? size.wasm ?? size.webgpu : null);
@@ -73,7 +74,7 @@ export default function ModelGate({ model: m, load, onReady, cached = false, chi
           <div className="ie-card-acts">
             <button type="button" ref={focus} className="ie-btn sky" onClick={start}>{cached ? "Start" : mb ? `Download ${mb} MB and start` : "Download and start"}</button>
           </div>
-          <p className="ie-card-foot"><ShieldCheck aria-hidden="true" /><a href="/tools/image/ai-privacy" target="_blank" rel="noopener">How Picmend AI works</a><span>·</span><HardDrive aria-hidden="true" /><span>Downloaded once, then kept by your browser</span></p>
+          <p className="ie-card-foot"><ShieldCheck aria-hidden="true" /><a href={toolHref("/tools/image/ai-privacy")} target="_blank" rel="noopener">How Picmend AI works</a><span>·</span><HardDrive aria-hidden="true" /><span>Downloaded once, then kept by your browser</span></p>
         </section>
       )}
     </div>

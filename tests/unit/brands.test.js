@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BRANDS, modeOf, publicHref, publicUrl, shortPath, SWITCHES, toolModes } from "../../src/brands.js";
 import { brandRouter } from "../../worker/brands.js";
 import { rewriteHtml } from "../../scripts/brand-links.mjs";
+import { mainHref, toolHref } from "../../src/lib/toolHref.js";
 import { retiredSw, shortManifest } from "../../scripts/linemend-sw.mjs";
 
 const MAIN = "https://vshnoooooo.uk", LM = "https://linemend.vshnoooooo.uk", PM = "https://picmend.vshnoooooo.uk", VM = "https://veilmend.vshnoooooo.uk";
@@ -20,7 +21,7 @@ const route = (u, sw) => router(sw).route(new URL(u));
 
 describe("switches", () => {
   it("are committed as they should be live: change this with TOOLS in src/brands.js", () => {
-    if (!process.env.BRAND_TOOLS) expect(SWITCHES.tools).toEqual({ linemend: 0, picmend: 0, veilmend: 302 });
+    if (!process.env.BRAND_TOOLS) expect(SWITCHES.tools).toEqual({ linemend: 301, picmend: 301, veilmend: 302 });
   });
 
   it("read the BRAND_TOOLS override, and stop the build when it is wrong", () => {
@@ -238,7 +239,15 @@ describe("respond", () => {
 
   it("redirects with the security headers and without asking for a page", async () => {
     const { res, asked } = await ask(`${MAIN}/tools/pdf/merge-pdf?a=1`, build(ON));
-    expect([res.status, res.headers.get("location"), res.headers.get("x-content-type-options"), asked]).toEqual([302, `${LM}/merge-pdf?a=1`, "nosniff", undefined]);
+    expect([res.status, res.headers.get("location"), res.headers.get("x-content-type-options"), res.headers.get("cache-control"), asked]).toEqual([302, `${LM}/merge-pdf?a=1`, "nosniff", "public, max-age=3600", undefined]);
+  });
+});
+
+describe("links drawn in the browser", () => {
+  it("go to the new address only for brands that have moved", () => {
+    const sites = { main: MAIN, moved: { "/tools/pdf": LM } };
+    expect(["/tools/pdf", "/tools/pdf/merge-pdf?a=1", "/tools/pdf-editor", "/tools/image/image-editor"].map((p) => toolHref(p, sites))).toEqual([`${LM}/`, `${LM}/merge-pdf?a=1`, "/tools/pdf-editor", "/tools/image/image-editor"]);
+    expect([mainHref("/tools", "/tools/pdf", sites), mainHref("/tools", "/tools/image", sites)]).toEqual([`${MAIN}/tools`, "/tools"]);
   });
 });
 
