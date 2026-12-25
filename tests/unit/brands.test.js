@@ -21,7 +21,7 @@ const route = (u, sw) => router(sw).route(new URL(u));
 
 describe("switches", () => {
   it("are committed as they should be live: change this with TOOLS in src/brands.js", () => {
-    if (!process.env.BRAND_TOOLS) expect(SWITCHES.tools).toEqual({ linemend: 301, picmend: 301, veilmend: 302 });
+    if (!process.env.BRAND_TOOLS) expect(SWITCHES.tools).toEqual({ linemend: 301, picmend: 301, veilmend: 301 });
   });
 
   it("read the BRAND_TOOLS override, and stop the build when it is wrong", () => {

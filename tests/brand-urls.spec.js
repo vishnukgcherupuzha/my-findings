@@ -27,7 +27,7 @@ for (const [old, short, h1] of [
 ]) {
   test(`${old.replace(/:\d+/, "")} lands on its short address in one hop`, async ({ page }) => {
     const r = await hops(page, old);
-    expect(r).toMatchObject({ statuses: [short.startsWith(VM) ? 302 : 301], url: short });
+    expect(r).toMatchObject({ statuses: [301], url: short });
     expect(r.res.status()).toBe(200);
     await expect(page.locator("h1").first()).toHaveText(h1);
   });
