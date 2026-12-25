@@ -158,3 +158,25 @@ export const tutorialUrl = (t) => `/tools/${t.category}/tutorials/${t.slug}`;
 export const thumb = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 /** "4:16" style label from an ISO duration like PT4M30S. */
 export const durationLabel = (iso) => { const m = /PT(?:(\d+)M)?(?:(\d+)S)?/.exec(iso) || []; return `${m[1] || 0}:${String(m[2] || 0).padStart(2, "0")}`; };
+/** Length in seconds. @param {{ duration: string }} t */
+export const videoSeconds = (t) => toSeconds(durationLabel(t.duration));
+
+/** VideoObject for a tutorial page, with a Clip per chapter. No contentUrl: that has to be the video file itself, which YouTube
+ *  doesn't give. Clip links open our page, which starts the video at ?t=. @param {Tutorial} v @param {string} pageUrl its canonical */
+export const videoLd = (v, pageUrl) => ({
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  name: v.title,
+  description: v.description,
+  thumbnailUrl: thumb(v.id),
+  uploadDate: v.uploadDate,
+  duration: v.duration,
+  embedUrl: `https://www.youtube-nocookie.com/embed/${v.id}`,
+  hasPart: v.chapters.map(([t, name], i) => ({
+    "@type": "Clip",
+    name,
+    startOffset: toSeconds(t),
+    endOffset: v.chapters[i + 1] ? toSeconds(v.chapters[i + 1][0]) : videoSeconds(v),
+    url: `${pageUrl}?t=${toSeconds(t)}`,
+  })),
+});

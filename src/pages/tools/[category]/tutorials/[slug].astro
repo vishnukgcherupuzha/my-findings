@@ -2,8 +2,9 @@
 // One video page for Linemend, Picmend or Veilmend. Videos load from youtube-nocookie only after the visitor clicks play.
 import Base from "../../../../layouts/Base.astro";
 import Breadcrumbs from "../../../../components/Breadcrumbs.astro";
-import { TUTORIALS, TUTORIALS_URL, toSeconds, tutorialUrl, tutorialsFor, thumb } from "../../../../tutorials.js";
+import { TUTORIALS, TUTORIALS_URL, toSeconds, tutorialUrl, tutorialsFor, thumb, videoLd, videoSeconds } from "../../../../tutorials.js";
 import { breadcrumbLd, getCategory } from "../../../../tools.js";
+import { publicUrl } from "../../../../brands.js";
 
 export function getStaticPaths() {
   return TUTORIALS.map((v) => ({ params: { category: v.category, slug: v.slug }, props: { v } }));
@@ -17,24 +18,7 @@ const tint = isPdf ? "lm" : v.category === "image" ? "pm" : "vm";
 const crumbs: [string, string][] = [["Tools", "/tools"], [hub.short, hub.url], ...(isPdf ? [["Tutorials", TUTORIALS_URL] as [string, string]] : []), [v.name, tutorialUrl(v)]];
 const description = v.summary;
 const jsonLd = [
-  ...[v].map((v) => ({
-    "@context": "https://schema.org",
-    "@type": "VideoObject",
-    name: v.title,
-    description: v.description,
-    thumbnailUrl: thumb(v.id),
-    uploadDate: v.uploadDate,
-    duration: v.duration,
-    contentUrl: `https://www.youtube.com/watch?v=${v.id}`,
-    embedUrl: `https://www.youtube-nocookie.com/embed/${v.id}`,
-    hasPart: v.chapters.map(([t, name], i) => ({
-      "@type": "Clip",
-      name,
-      startOffset: toSeconds(t),
-      ...(v.chapters[i + 1] ? { endOffset: toSeconds(v.chapters[i + 1][0]) } : {}),
-      url: `https://www.youtube.com/watch?v=${v.id}&t=${toSeconds(t)}s`,
-    })),
-  })),
+  videoLd(v, publicUrl(tutorialUrl(v))),
   breadcrumbLd([["Home", ""], ...crumbs]),
 ];
 ---
@@ -42,7 +26,7 @@ const jsonLd = [
   <main class="tut-page">
     <Breadcrumbs items={crumbs} />
     {[v].map((v) => (
-      <article class="video" data-video={v.id}>
+      <article class="video" data-video={v.id} data-seconds={videoSeconds(v)}>
         <h1>{v.title}</h1>
         <div class="tv-main">
           <div class="player">
@@ -107,8 +91,12 @@ const jsonLd = [
     }
     frame.src = src;
   }
-  document.querySelectorAll(".video").forEach((article) => {
-    article.querySelector("[data-play]")?.addEventListener("click", () => load(article));
+  // ?t=71 (Google's links to a chapter): Play starts there. Nothing loads from YouTube before that click.
+  const t = Number(/^(\d+)s?$/.exec(new URLSearchParams(location.search).get("t") ?? "")?.[1] ?? 0);
+  document.querySelectorAll<HTMLElement>(".video").forEach((article) => {
+    const cue = t < Number(article.dataset.seconds) ? t : 0, play = article.querySelector("[data-play]");
+    if (cue) play?.setAttribute("aria-label", `${play.getAttribute("aria-label")}, from ${Math.floor(cue / 60)}:${String(cue % 60).padStart(2, "0")}`);
+    play?.addEventListener("click", () => load(article, cue));
     article.querySelectorAll<HTMLButtonElement>("[data-start]").forEach((b) =>
       b.addEventListener("click", () => {
         load(article, Number(b.dataset.start));

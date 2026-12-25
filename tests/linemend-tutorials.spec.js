@@ -19,7 +19,27 @@ for (const t of TUTORIALS) {
     await page.locator(".chapters button", { hasText: name }).click();
     await expect(page.locator(".player iframe")).toHaveAttribute("src", new RegExp(`youtube-nocookie\\.com/embed/${t.id}\\?.*start=${toSeconds(at)}&`));
     const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
-    expect(ld.join("")).toContain('"VideoObject"');
+    const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
+    const video = ld.map((s) => JSON.parse(s)).flat().find((x) => x["@type"] === "VideoObject"), clips = video.hasPart;
+    expect(video.contentUrl).toBeUndefined();
+    expect(video.embedUrl).toContain(t.id);
+    expect(clips).toHaveLength(t.chapters.length);
+    for (const [i, c] of clips.entries()) {
+      expect(c.endOffset, c.name).toBeGreaterThan(c.startOffset);
+      if (clips[i + 1]) expect(c.endOffset, c.name).toBe(clips[i + 1].startOffset);
+      expect(c.url).toBe(`${canonical}?t=${c.startOffset}`);
+    }
+    const [, min, sec] = /^PT(\d+)M(\d+)S$/.exec(video.duration);
+    expect(clips.at(-1).endOffset).toBe(Number(min) * 60 + Number(sec));
+
+    // A clip's link: Play starts at that time, and the canonical stays without the query.
+    yt.length = 0;
+    await page.goto(`${tutorialUrl(t)}?t=${clips[2].startOffset}`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical);
+    expect(canonical).not.toContain("?");
+    expect(yt).toEqual([]);
+    await page.locator("[data-play]").click();
+    await expect(page.locator(".player iframe")).toHaveAttribute("src", new RegExp(`start=${clips[2].startOffset}&`));
   });
 }
 
