@@ -72,3 +72,10 @@ export const publicUrl = (href, sw = SWITCHES) => {
 
 /** Link to a page: its own address once that is live, the path until then. @param {string} href @param {Switches} [sw] */
 export const publicHref = (href, sw = SWITCHES) => (modeOf(pathOf(href), sw) ? publicUrl(href, sw) : href);
+
+/** Which editor's draft each subdomain may fetch from the main site's /draft-bridge: only brands whose tools have moved.
+ *  @param {Switches} [sw] @returns {Record<string, "pdf-editor" | "picmend-editor">} origin -> app (its database name) */
+export const draftApps = (sw = SWITCHES) => Object.fromEntries(BRANDS.flatMap((b) => {
+  const app = b.id === "linemend" ? "pdf-editor" : b.id === "picmend" ? "picmend-editor" : undefined;
+  return app && sw.tools[b.id] ? [[new URL(b.url).origin, app]] : [];
+}));

@@ -1,5 +1,6 @@
 // Installed apps on the brand subdomains: one service worker for the whole subdomain, and the old one removes itself.
 import { test, expect } from "./fixtures.js";
+import { fixture, hideDoneModal, upload } from "./helpers.js";
 
 const PORT = Number(process.env.PORT) || 4410;
 const at = (brand) => `http://${brand ? `${brand}.` : ""}site.localhost:${PORT}`;
@@ -22,6 +23,21 @@ test.describe("brand PWAs", () => {
         await expect(page.locator("h1").first()).toBeVisible();
         if (brand === "veilmend" && p !== "/") expect(res.headers()["content-security-policy"]).toContain("default-src 'none'");
       }
+      await context.setOffline(false);
+    });
+  }
+
+  for (const [where, base] of [["old", `http://localhost:${PORT}/tools/pdf/`], ["short", `${at("linemend")}/`]]) {
+    test(`images to PDF opens the editor offline at the ${where} address`, async ({ page, context }) => {
+      await hideDoneModal(page);
+      await page.goto(`${base}image-to-pdf`);
+      await page.evaluate(() => navigator.serviceWorker.ready);
+      await page.waitForFunction(async () => { const k = (await caches.keys()).find((x) => x.startsWith("linemend-")); return !!k && (await (await caches.open(k)).keys()).length > 50; });
+      await context.setOffline(true);
+      await upload(page, fixture("photo-upright.jpg"));
+      await page.getByRole("button", { name: "Crop and arrange in PDF editor" }).click();
+      await expect(page).toHaveURL(`${base}pdf-editor`);
+      await expect(page.locator(".pe-page").first()).toBeVisible({ timeout: 20_000 });
       await context.setOffline(false);
     });
   }

@@ -59,3 +59,74 @@ Visible text, canonicals, links, structured data and `_redirects` are the same. 
 - 301 mode and mixed switches on the real Worker (unit tests only).
 - With switches on, old to short redirects in a browser on the real Worker: local `wrangler dev` has no HTTPS. Followed with HTTP requests instead.
 - Real iPhone, installed apps, `TURNSTILE_SECRET`.
+
+# Draft move (step 8), 24 December 2026
+
+**Result: FAIL, back to the coder.** Branch `topic/brand-draft-move`, uncommitted, on `fe2a013`. Loop 1 of 3.
+
+| Check | Result |
+|---|---|
+| Lint, typecheck, `npm run build` | Pass (lint: warnings only) |
+| Unit tests | 1351 passed |
+| Playwright, 4 browsers | 1666 passed, 13 failed, 33 skipped |
+
+11 of the 13 are the known failures and also fail on `fe2a013`. The other 2 are defect 2.
+
+## Must fix
+
+**1. Work done in an old tab after the move can't be reached any more** (`src/lib/draftMove.js:37`, `:45`, `:62`)
+1. With the brand on, keep an editor tab from before the switch open at the old address, with a draft.
+2. Open the editor at the new address. The draft moves and `done` is stored.
+3. Edit again in the old tab. It autosaves at the old address. Close it.
+4. The new address shows the version without those edits. Once it is empty and reopened, it doesn't ask again.
+
+The old address redirects, so the work is on the device with no way to open it. The same happens if the first visit found nothing and the old tab was used later. Seen with both editors in Chromium and Firefox. `done` must not be final.
+
+**2. A visible change on a live page with the switches off** (`src/pages/draft-bridge.astro:5`)
+- On touch screens, "Take a photo" on `/tools/image/image-to-text` turns from a plain button into a filled blue one with a shadow. `visual.spec.js:16` fails on mobile, light and dark, every time; both pass on `fe2a013`.
+- Cause: importing `index.css` a second time makes Astro split the shared CSS into another file, which loads after `picmend.css`. In a scratch copy without that import, the page's stylesheets and computed styles match `fe2a013` again.
+- Computed styles of 138 pages, phone and desktop: no other page differs, apart from random passwords. Only each page's first screen was compared.
+
+## Smaller, for the user or coder to decide
+
+**3. Three failed tries and the old draft can't be reached** (`draftMove.js:62`, `:77`). Full storage, or a bridge that doesn't load, on three visits: nothing is asked again, even once the cause is gone. The design says three tries; the old copy is never deleted.
+**4. A finished draft can come back.** Closing the tab after the save but before the editor opens leaves both copies. The old one isn't cleaned up while the new one exists, and returns as unfinished work once the new one is finished.
+**5. Popup blocked: "Look for it" does nothing visible** (`draftMove.js:120`). The draft stays safe.
+
+## Attempts to lose, overwrite or leak a draft
+
+| Attempt | Result |
+|---|---|
+| Closed or reloaded at 24 moments, both editors, Chromium and Firefox | Always at least one copy; opened on the next visit |
+| Small window or editor closed or reloaded mid-move, 12 moments, both editors, Chromium and WebKit | Always at least one copy |
+| Two tabs at once, 5 rounds, both editors, Chromium and Firefox | Both open the draft; one move |
+| Storage full (Chromium) | Nothing half-written; old copy stays |
+| Draft arrives after the 10 s limit (Chromium) | Ignored; old copy stays |
+| Another file opened here while the small window moves | New file kept; old copy stays |
+| Newer draft here; old draft changed mid-move | Pass (existing specs) |
+| Images handed over while an old draft waits | Asks first; "Keep editing" keeps the draft |
+| Corrupt drafts, 6 kinds (Chromium) | 4: a copy is still stored; 2 (original missing, no time saved) open normally. A PDF draft with no pages crashes the editor, and its old copy is deleted after an identical one is stored |
+| 30 MB; 150 MB photo | Move whole |
+| Outside site frames the editor, poses as the small window, or asks the bridge; wrong app; sandboxed frame | No draft given |
+
+## Switches, headers, offline
+
+- Committed switches: no page has `data-draft-from`, the editors don't look for a draft, and the bridge allows nobody. Defect 2 is the visible exception.
+- Real Worker, local: `/draft-bridge` has `frame-ancestors 'none'` when off and exactly the two brand origins when on, with `no-cache`, also for HEAD and 304. Other spellings redirect to it or are 404. Not in the sitemap.
+- Images to PDF offline handoff: pass at the old and short addresses.
+- Safari line: shows, works through the small window, stops after three visits.
+
+## Not proven
+
+- Real iPhone or Safari, and in-app browsers. The live site over HTTPS, where the addresses are truly one site.
+- A 150 MB PDF: Chromium refused to store the test file. Full storage in Firefox and WebKit.
+- WebKit photo popup-blocked probe: the test profile can't store photos.
+- Later screens of each tool were only checked by the existing specs for defect 2.
+
+## Real iPhone, once a brand is on
+
+1. Before switching on: in Safari, open the old editor, make an edit, wait for it to save, close the tab.
+2. After: open the editor at the new address. Tap "Look for it", then "Move it".
+3. The draft opens with the edit and the window closes. Reload: it is still there.
+4. On a phone with no old draft: the line shows on three visits, then stops.
+5. Repeat step 2 from a link opened inside another app.

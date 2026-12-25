@@ -14,14 +14,14 @@ function open() {
 
 // The connection stays open, so a save made while the page is closing starts at once instead of waiting to connect.
 let db = null;
-async function tx(mode, fn) {
+async function tx(mode, fn, options) {
   if (!db) {
     db = await open();
     db.onclose = db.onversionchange = () => { db?.close(); db = null; };
   }
   return new Promise((res, rej) => {
     let t;
-    try { t = db.transaction(STORE, mode); } catch (e) { db = null; return rej(e); }
+    try { t = db.transaction(STORE, mode, options); } catch (e) { db = null; return rej(e); }
     const req = fn(t.objectStore(STORE));
     t.oncomplete = () => res(req?.result);
     t.onerror = t.onabort = () => rej(t.error);
@@ -53,3 +53,14 @@ export const clearSession = () => {
   try { localStorage.removeItem(DB); } catch { /* blocked */ }
   return write((s) => s.delete(KEY));
 };
+
+/** Store a session from the old address (lib/draftMove.js). `add` fails if there is one here, so newer work is never replaced.
+ *  "strict": really on the disk before the old copy may go. Says whether it was stored. */
+export async function adoptSession({ stamp, session, photo, mask }) {
+  const blob = (f) => new Blob([f.bytes], { type: f.type });
+  const v = { ...session, at: stamp, blob: blob(photo), ...(mask ? { maskBlob: blob(mask) } : {}) };
+  try { await tx("readwrite", (s) => s.add(v, KEY), { durability: "strict" }); return true; } catch (e) {
+    if (await loadSession()) return false;
+    throw e ?? new Error("The photo could not be stored");
+  }
+}

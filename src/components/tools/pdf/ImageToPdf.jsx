@@ -81,7 +81,7 @@ export default function ImageToPdf() {
     try {
       const doc = await lib.imagesToDoc(images, { ...opts, title: title() }, (done, total) => setBusy((b) => ({ ...b, done, total })));
       await idbStorage.setItem(HANDOFF_KEY, doc);
-      location.href = "/tools/pdf/pdf-editor?from=images";
+      location.href = "pdf-editor?from=images"; // relative: right at /tools/pdf/ and on the subdomain, and saved for offline at both
     } catch (e) {
       setErrors([`Could not open the editor: ${e?.message || e}`]);
       setBusy(null);

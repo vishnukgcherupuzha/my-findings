@@ -42,3 +42,22 @@ export async function writeDraft(key, state) {
   // No room for both: the edits matter more. After a reload the document opens without its original and prints instead.
   return write(true).catch(async () => { await write(false); src.noRoom = true; });
 }
+
+/** Store a draft from the old address (lib/draftMove.js), unless there is one here: checked in the same step, so newer work is
+ *  never replaced. "strict": really on the disk before the old copy may go. Says whether it was stored. */
+export async function adoptDraft(key, { state, bytes }) {
+  const id = state?.draft?.doc?.srcId;
+  let stored = false;
+  if (!state?.draft?.doc?.pages?.length) return false; // the editor can't open one without pages
+  await runTx("readwrite", (s) => {
+    const req = s.get(key);
+    req.onsuccess = () => {
+      if (req.result?.draft?.doc) return;
+      s.put(state, key);
+      if (id && bytes) s.put(bytes, SRC_KEY + id);
+      stored = true;
+    };
+    return req;
+  }, { durability: "strict" });
+  return stored;
+}

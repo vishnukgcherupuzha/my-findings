@@ -18,7 +18,7 @@ import { PROFILE } from "../profile.js";
 import { pageImage } from "../lib/og.js";
 import { isLinemendPath, linemendTitle, LINEMEND } from "../linemend.js";
 import { isPicmendPath, picmendTitle, PICMEND } from "../picmend.js";
-import { brandHome, brandOf, modeOf, publicUrl, SWITCHES } from "../brands.js";
+import { brandHome, brandOf, draftApps, modeOf, publicUrl, SWITCHES } from "../brands.js";
 import { isVeilmendPath, isVeilmendTool, veilmendTitle, VEILMEND } from "../veilmend.js";
 
 interface Props {
@@ -45,6 +45,8 @@ const canonical = new URL(publicUrl(path)).href;
 const brand = modeOf(path) ? brandOf(path) : undefined;
 // A brand's home page while its tools are still on the main site.
 const home = brand && brandHome(path) && !SWITCHES.tools[brand.id] ? brand : undefined;
+// Linemend and Picmend: the editors look for a draft left at the old address once their tools have moved (lib/draftMove.js).
+const draftFrom = brand && draftApps()[new URL(brand.url).origin] ? SITE.url : undefined;
 // PDF tools are branded Linemend: "{keyword phrase} · Linemend" and og:site_name "Linemend".
 const lm = isLinemendPath(path);
 const pm = isPicmendPath(path);
@@ -72,7 +74,7 @@ const schema = [
 const loadAds = ads && SITE.adsenseClient;
 ---
 <!doctype html>
-<html lang={SITE.locale} data-brand={pm ? "picmend" : lm ? "linemend" : vm ? "veilmend" : undefined}>
+<html lang={SITE.locale} data-brand={pm ? "picmend" : lm ? "linemend" : vm ? "veilmend" : undefined} data-draft-from={draftFrom}>
   <head>
     <link rel="preload" href={interUrl} as="font" type="font/woff2" crossorigin />
     {analytics && <script is:inline data-host={new URL(brand?.url ?? SITE.url).hostname}>

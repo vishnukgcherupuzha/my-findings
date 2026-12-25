@@ -1,4 +1,5 @@
 import { UploadArt } from "../UploadArt.jsx";
+import { OldDraft, Restoring } from "../OldDraft.jsx";
 import { BringToFront, Copy, Download, Ellipsis, Eraser, FileCode, FileDown, FilePlus, FolderOpen, Heading1, Highlighter, ImagePlus, Layers, Maximize, MessageSquare, Minimize, MoveHorizontal, Pilcrow, Printer, Redo2, RotateCw, Scan, Search, SendToBack, Share2, SlidersHorizontal, Square, Table, Trash2, Type, Undo2, X } from "lucide-react";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -6,7 +7,7 @@ import { useFileDrop } from "../pdf/useFileDrop.js";
 import { Provider } from "react-redux";
 import { PersistGate } from "redux-persist/integration/react";
 import { useEditorStore } from "./store.js";
-import { createEditorStore } from "./state/store.js";
+import { createEditorStore, restored, saveMoved } from "./state/store.js";
 import { HANDOFF_KEY, idbStorage } from "./state/idbStorage.js";
 import Canvas from "./Canvas.jsx";
 import { Inspector, LeftPanel } from "./Panels.jsx";
@@ -54,7 +55,7 @@ export default function PdfEditor({ startTool = "select" }) {
   const { store, persistor } = getStore();
   return (
     <Provider store={store}>
-      <PersistGate persistor={persistor} loading={<div className="pe-restoring" role="status">Checking for your last session…</div>}>
+      <PersistGate persistor={persistor} onBeforeLift={restored} loading={<div className="pe-restoring" role="status"><Restoring what="PDF">Checking for your last session…</Restoring></div>}>
         <Editor startTool={startTool} />
       </PersistGate>
     </Provider>
@@ -188,6 +189,7 @@ function Stage({ load, drag, picker, pick }) {
           <h2>{drag ? "Drop it to start editing." : "Drop a PDF to start editing"}</h2>
           <button type="button" className="btn primary pick" onClick={pick}>Choose a PDF</button>
           {load.status === "error" && <p className="err" role="alert">{load.msg}</p>}
+          <OldDraft app="pdf-editor" save={saveMoved} />
           <ul className="facts">
             <li><b>Click any line to change it.</b> Fonts and layout stay put.</li>
             <li><b>Add text, boxes, highlights and images.</b> Drag them anywhere.</li>

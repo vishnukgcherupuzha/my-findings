@@ -5,7 +5,8 @@
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 import { persistReducer, persistStore } from "redux-persist";
 import { idbStorage } from "./idbStorage.js";
-import { readDraft, writeDraft } from "./source.js";
+import { draftOpened, moveDraft } from "../../../../lib/draftMove.js";
+import { adoptDraft, readDraft, writeDraft } from "./source.js";
 import { E, PERSIST_KEY, editorReducer, withTyping } from "./editorReducer.js";
 
 const combined = combineReducers({ editor: editorReducer, draft: (s = null) => s });
@@ -25,9 +26,17 @@ function root(state, action) {
 
 let store; // late-bound for the storage callbacks below
 
+/** Store a draft that comes from the old address. */
+export const saveMoved = (message) => adoptDraft(`persist:${PERSIST_KEY}`, message);
+/** The editor is about to show what was restored: the old address may now let go of the same draft. */
+export const restored = () => draftOpened(PERSIST_KEY, store.getState().editor.savedAt);
+
 // Report successful writes and failures back into the editor (drives the "Saved on this device" chip).
 const storage = {
-  getItem: readDraft,
+  getItem: async (key) => {
+    const own = await readDraft(key);
+    return !own?.draft?.doc && await moveDraft(PERSIST_KEY, saveMoved) ? readDraft(key) : own;
+  },
   removeItem: idbStorage.removeItem,
   setItem: (key, value) => writeDraft(key, value).then(() => {
     store?.dispatch(E.persisted(value?.draft?.savedAt ?? Date.now()));

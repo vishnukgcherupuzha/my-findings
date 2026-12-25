@@ -198,10 +198,15 @@ export default {
 - **Missing old database:** abort in `onupgradeneeded`, so the bridge never creates one.
 - **Size:** one message, no chunks. A 30 MB draft briefly needs about twice that in memory. If storage is full, the write aborts whole and the old draft stays.
 - **Time limits:** 3 s to hear step 2, 10 s to receive step 4, both under redux-persist's 15 s. After a limit the port closes, so a late draft can't land on top of new work. If the write itself runs past 15 s, the confirm check fails and the old draft is kept.
-- **Remembered** in `localStorage["draft-move"]` as `{ stamp, done, tries }`. `none` or `deleted` sets `done`, so the wait happens once per browser. After 3 failed tries the editor stops waiting.
-- **Partitioned storage looks empty, not blocked.** The bridge therefore answers `blocked`, never `none`, if `document.hasStorageAccess()` is false or IndexedDB throws.
+- **Remembered** in `localStorage["draft-move"]` as `{ asked, saved, stamp, tries, triedAt }`. `asked`: the old address has answered. `saved`: a draft stored here, maybe not opened yet. `stamp`: the last one opened here. Only `stamp`, or the draft open right now, allows the old copy to be deleted.
+- **Asked again on every visit with an empty editor**, because a tab left open at the old address can still save there. The editor waits for the frame only until the first answer; later it opens at once and the frame looks in the background. What it finds is offered ("Open it"), never opened by itself. A draft with another stamp is new work.
+- **Closed between save and open:** the draft counts as moved when it opens on a later visit (`saved` becomes `stamp`), and the old copy with that stamp is deleted then, or when it is next seen.
+- **Failures:** the editor waits on the first three visits. After three failures in a row the frame tries at most once a day, in the background. An answer sets the count back to 0.
+- **Safari's engine** gives the frame its own empty storage, so only the small window can tell. The line shows on an empty editor's first three visits and never again. Work saved at the old address after that isn't found.
+- **A PDF draft without pages** can't be opened, so the bridge says `none` and leaves it where it is.
+- **Partitioned storage looks empty, not blocked.** The bridge therefore answers `blocked`, never `none`, if `document.hasStorageAccess()` is false, IndexedDB throws, or a frame in Safari's engine finds nothing.
 
-**If blocked:** the editor opens normally with one extra line and a button. The button opens `/draft-bridge?app=…` in a small window, which runs the same messages with `window.opener`. Then the editor reloads.
+**If blocked:** the editor opens normally with one extra line and a button. The button opens `/draft-bridge?app=…` in a small window, which runs the same messages with `window.opener`. Then the editor reloads, opens the draft, and only then asks the window to delete the old copy.
 
 ### Screens
 
@@ -213,6 +218,8 @@ Existing styles only (`.pe-restoring`, `.hint`, `.btn`, `ie-*`), so no new visua
 | Editor | Found | "Moving your saved PDF to its new address…" / "…your saved photo…" |
 | Editor | Moved | Opens with the draft, as any restored draft |
 | Editor | Blocked (first 3 visits) | "Left something unfinished at our old address?" **Look for it** |
+| Editor | Small window blocked | "Your browser blocked the small window. Allow pop-ups for this site, then press the button again." |
+| Editor | Found after the editor opened | "You have unfinished work at our old address." **Open it** |
 | Window | Ready | "Move your unfinished PDF" **Move it** |
 | Window | Nothing there | "Nothing unfinished here. You can close this window." |
 | Window | Done | "Moved. You can close this window." (closes itself) |

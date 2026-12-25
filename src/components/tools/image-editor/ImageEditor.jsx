@@ -1,6 +1,7 @@
 // Picmend Image Editor: three panels (tools | photo | layers), adapts to tablet (floating tool card, layers drawer)
 // and phone or small tablet (full screen, one control at a time: Mobile.jsx). Everything happens in this tab; nothing is uploaded.
 import { UploadArt } from "../UploadArt.jsx";
+import { OldDraft, Restoring } from "../OldDraft.jsx";
 import { ArrowLeft, Crop, Cpu, Download, Eraser, Expand, Layers as LayersIcon, Lock, Maximize, Pencil, Redo2, ScanFace, Scaling, Shapes, Shrink, SlidersHorizontal, SquareSplitHorizontal, Sparkles, Trash2, Type, Undo2, WandSparkles, X, MousePointer2, ImagePlus, ZoomIn, ZoomOut } from "lucide-react";
 import EngageRow from "../EngageRow.jsx";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
@@ -10,7 +11,8 @@ import { AI_MODELS, aiSeen, cachedModels, deleteModel, eraseArea, findFaces, mar
 import { history, newDoc, ops, uid } from "../../../lib/image/editor/doc.js";
 import { turnedSize } from "../../../lib/image/editor/geometry.js";
 import { bounds, cutSource, exportScale, renderExport, renderFinal, renderGeo, renderTone } from "../../../lib/image/editor/render.js";
-import { clearSession, flushSession, loadSession, saveSession } from "../../../lib/image/editor/session.js";
+import { adoptSession, clearSession, flushSession, loadSession, saveSession } from "../../../lib/image/editor/session.js";
+import { draftOpened, moveDraft } from "../../../lib/draftMove.js";
 import { useFileDrop } from "../pdf/useFileDrop.js";
 import { useWindowPinned } from "../useWindowPinned.js";
 import { AiCard } from "./Ai.jsx";
@@ -88,7 +90,8 @@ export default function ImageEditor({ preset = {} } = {}) {
   // Restore the last session from this device.
   useEffect(() => {
     let off = false;
-    loadSession().then(async (s) => {
+    loadSession().then(async (own) => {
+      const s = !own && await moveDraft("picmend-editor", adoptSession) ? await loadSession() : own;
       if (off) return;
       if (s?.blob && s.doc) {
         try {
@@ -97,9 +100,11 @@ export default function ImageEditor({ preset = {} } = {}) {
           setSrc({ bmp, blob: s.blob, mask, maskBlob: s.maskBlob, id: 1, photo: s.photo?.split("|")[0] ?? uid() });
           dispatch({ type: "load", doc: s.doc });
           setLoad({ status: "idle", restored: true });
+          draftOpened("picmend-editor", s.at);
           return;
         } catch { /* fall through to empty */ }
       }
+      draftOpened("picmend-editor");
       setLoad({ status: "idle" });
     });
     return () => { off = true; };
@@ -178,7 +183,7 @@ function Empty({ load, drag, picker, pick }) {
       {picker}
       <UploadArt kind="photo" />
       <div className="copy">
-        <p className="ie-drop-t">{drag ? "Drop it. Nothing leaves your device." : busy ? (load.status === "checking" ? "Getting ready…" : "Opening your photo…") : "Drop a photo to start editing"}</p>
+        <p className="ie-drop-t">{drag ? "Drop it. Nothing leaves your device." : busy ? (load.status === "checking" ? <Restoring what="photo">Getting ready…</Restoring> : "Opening your photo…") : "Drop a photo to start editing"}</p>
         {!busy && (
           <div className="ie-stage-acts">
             <button type="button" className="btn primary pick" onClick={pick}><ImagePlus aria-hidden="true" />Choose a photo</button>
@@ -186,6 +191,7 @@ function Empty({ load, drag, picker, pick }) {
           </div>
         )}
         {load.status === "error" && <p className="err" role="alert">{load.msg}</p>}
+        {!busy && <OldDraft app="picmend-editor" save={adoptSession} />}
         <ul className="facts">
           <li><b>Crop, adjust, filters, text, drawing and blur.</b> Everything stays editable until you save.</li>
           <li><b>AI that runs on your device.</b> Remove backgrounds, erase objects, upscale and hide faces without uploading. We always show what downloads before it does.</li>

@@ -9,7 +9,7 @@ import { REDIRECTS } from "./src/tools.js";
 import { writeLinemendSw, writePicmendSw, writeVeilmendSw } from "./scripts/linemend-sw.mjs";
 import { writeVeilmendCsp } from "./scripts/veilmend-csp.mjs";
 import { linkHref, rewriteLinks } from "./scripts/brand-links.mjs";
-import { writeBrandBuild } from "./scripts/brand-build.mjs";
+import { writeBrandBuild, writeDraftBridgePolicy } from "./scripts/brand-build.mjs";
 import { serveAiAsset } from "./scripts/serve-ai-assets.mjs";
 import { sitemapDates } from "./scripts/sitemap-dates.mjs";
 
@@ -31,6 +31,7 @@ const toolRedirects = {
       const policies = writeVeilmendCsp(dir);
       console.log(`[veilmend] security policy written for ${Object.keys(policies).length} pages`);
       console.log(`[brands] ${writeBrandBuild(dir, policies)} pages listed for the Worker`);
+      writeDraftBridgePolicy(dir);
       const sw = writeLinemendSw(dir);
       console.log(`[linemend] service worker ${sw.version}: ${sw.count} files precached`);
       const pmSw = writePicmendSw(dir);
@@ -64,7 +65,7 @@ export default defineConfig({
   site: SITE.url,
   trailingSlash: "never",
   build: { format: "file" },
-  integrations: [toolRedirects, react(), mdx(), sitemap({ filter: (page) => !/\/(admin|tags)(\/|$)/.test(new URL(page).pathname), serialize: (item) => ({ ...item, url: sitemapUrl(item.url), lastmod: lastmodFor(item.url) }) })],
+  integrations: [toolRedirects, react(), mdx(), sitemap({ filter: (page) => !/\/(admin|tags|draft-bridge)(\/|$)/.test(new URL(page).pathname), serialize: (item) => ({ ...item, url: sitemapUrl(item.url), lastmod: lastmodFor(item.url) }) })],
   // In `astro dev`, send /api/* to the local Worker (`npm run dev:api`, port 8787) so login, admin and subscribe work.
   // optimizeDeps: pre-bundle the lazily imported tool libraries at dev startup, so the first drop doesn't hit
   // Vite's "504 Outdated Optimize Dep" and fail.

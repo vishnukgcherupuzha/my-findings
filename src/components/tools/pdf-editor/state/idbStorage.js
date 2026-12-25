@@ -19,10 +19,11 @@ function open() {
   return dbp;
 }
 
-/** Run one transaction: `fn` gets the store and returns the request whose result is wanted. */
-export function runTx(mode, fn) {
+/** Run one transaction: `fn` gets the store and returns the request whose result is wanted.
+ *  @param {IDBTransactionMode} mode @param {(s: IDBObjectStore) => any} fn @param {IDBTransactionOptions} [options] */
+export function runTx(mode, fn, options) {
   return open().then((db) => new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, mode);
+    const tx = db.transaction(STORE, mode, options);
     const req = fn(tx.objectStore(STORE));
     tx.oncomplete = () => resolve(req?.result);
     tx.onerror = tx.onabort = () => reject(tx.error || new Error("IndexedDB write failed"));

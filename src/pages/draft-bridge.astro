@@ -1,0 +1,95 @@
+---
+// Hands a draft saved at this address to the same editor at its new one, linemend. or picmend.vshnoooooo.uk (lib/draftBridge.js).
+// Mostly in a hidden frame; opened as a small window where the browser keeps frames apart. Its own bare page: no site layout,
+// no analytics, and its own few styles (the colours of src/index.css): importing the shared CSS here changes how Astro splits it
+// for every other page. scripts/brand-build.mjs writes its security policy, which says who may frame it.
+import { SITE } from "../site.js";
+import { draftApps, publicHref } from "../brands.js";
+---
+<!doctype html>
+<html lang={SITE.locale} data-site={SITE.url} data-allow={JSON.stringify(draftApps())}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>{`Move your unfinished work · ${SITE.name}`}</title>
+    <script is:inline>
+      try { document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); } catch { document.documentElement.dataset.theme = "light"; }
+    </script>
+    <style is:inline>
+      :root { color-scheme: light; --paper: #F3F0E6; --ink: #1C1F16; --ink-2: #4B5240; --line: #1F2A14; --shadow: #9DB83A; --focus: #4F6A00; }
+      [data-theme="dark"] { color-scheme: dark; --paper: #14160F; --ink: #F1EDE1; --ink-2: #C7CCB6; --line: #B4BBA0; --shadow: #6F8428; --focus: #CBF53D; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 Inter, system-ui, -apple-system, sans-serif; }
+      main { max-width: 440px; padding: 24px 18px 48px; }
+      h1 { margin: 0 0 12px; font-size: 26px; line-height: 1.15; letter-spacing: -.02em; }
+      p { margin: 0 0 16px; color: var(--ink-2); }
+      p:empty, [hidden] { display: none !important; }
+      a { color: inherit; }
+      .js-failed { color: var(--ink); font-weight: 600; }
+      button { min-height: 48px; padding: 12px 22px; border: 1.5px solid var(--line); border-radius: 12px; background: #CBF53D; color: #1C1F16; box-shadow: 3px 3px 0 var(--shadow); font: inherit; font-weight: 650; cursor: pointer; }
+      button:disabled { opacity: .6; cursor: default; }
+      :focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Your unfinished work</h1>
+      <p class="js-direct" hidden>Open this from <a href={publicHref("/tools/pdf/pdf-editor")}>Linemend</a> or <a href={publicHref("/tools/image/image-editor")}>Picmend</a>.</p>
+      <p class="js-status" role="status"></p>
+      <p class="js-failed" role="alert"></p>
+      <button type="button" class="js-move" hidden>Move it</button>
+    </main>
+    <script>
+      import { hasDraft, listen } from "../lib/draftBridge.js";
+      const { site, allow: raw } = document.documentElement.dataset;
+      const allow: Record<string, string> = location.origin === site ? JSON.parse(raw ?? "{}") : {};
+      const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+      const status = $(".js-status"), failed = $(".js-failed"), button = $<HTMLButtonElement>(".js-move");
+
+      if (window.parent !== window) listen(allow); // the hidden frame: nobody sees this page
+      else {
+        const app = new URLSearchParams(location.search).get("app");
+        const editor = Object.keys(allow).find((o) => allow[o] === app), opener = window.opener as Window | null;
+        let asking = 0, limit = 0;
+        const stop = () => { clearInterval(asking); clearTimeout(limit); button.disabled = false; };
+        const fail = () => {
+          stop();
+          status.textContent = "";
+          failed.textContent = "Couldn't move it. It's still saved here.";
+          button.textContent = "Try again";
+          button.hidden = false;
+          button.focus();
+        };
+        const look = async () => {
+          if (!app || !await hasDraft(app)) { status.textContent = "Nothing unfinished here. You can close this window."; return; }
+          $("h1").textContent = `Move your unfinished ${app === "pdf-editor" ? "PDF" : "photo"}`;
+          button.hidden = false;
+          button.focus();
+        };
+        if (!editor || !opener) $(".js-direct").hidden = false;
+        else {
+          listen(allow, (type) => {
+            if (type === "changed") return fail();
+            stop();
+            button.hidden = true;
+            failed.textContent = "";
+            status.textContent = "Moved. You can close this window.";
+            setTimeout(() => window.close(), 1500);
+          });
+          button.addEventListener("click", () => {
+            button.disabled = true;
+            failed.textContent = "";
+            status.textContent = "Moving…";
+            // The editor saves the draft, reloads to open it and only then asks for this copy to go, so keep saying we're here.
+            const ask = () => opener.postMessage({ v: 1, type: "ready", app }, editor);
+            ask();
+            asking = window.setInterval(ask, 500);
+            limit = window.setTimeout(fail, 30_000);
+          });
+          look().catch(fail);
+        }
+      }
+    </script>
+  </body>
+</html>
